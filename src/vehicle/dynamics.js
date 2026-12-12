@@ -120,7 +120,7 @@ export function stepVehicle(car, dt) {
   car.prevHeave = car.heave;
   // Vehicle profile characteristics (GT3 race, supercar, muscle, street)
   const prof = car.profile;
-  const steerRateMult = (prof?.steerRateMult || 1.0) * (car.steerBoost || 1.0);
+  const steerRateMult = (prof?.steerRateMult || 1.0) * (car.steerBoost || 1.0) * (car.focusBoost || 1.0);   // focusBoost: main.js, 1 / the Focus time scale
   const mass = prof?.mass || V.mass;
   const sprungMass = prof?.sprungMass || V.sprungMass;
   const inertia = prof?.inertia || V.inertia;

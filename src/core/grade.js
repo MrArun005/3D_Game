@@ -277,7 +277,7 @@ export function createGrade(renderer, scene, camera, {
       grain: { uniforms: { uTime: { value: 0 }, uAmount: { value: 0 } } },
       lens: { uniforms: { uTime: { value: 0 }, uAmt: { value: 0 } } },
       gtao: null, bloomNode: null, post: null, bloom: false,
-      setBloom() {}, setDrops() {}, setHurt() {}, setSpeed() {}, setWet() {},
+      setBloom() {}, setDrops() {}, setHurt() {}, setSpeed() {}, setFocus() {}, setWet() {},
       setNight() {}, setGradeProfile() {}, setPreset() { return 'DEFAULT'; }, cyclePreset() { return 'DEFAULT'; },
       currentPreset: 'DEFAULT', presetDetails: GRADE_PRESETS.DEFAULT, presets: GRADE_PRESETS,
       beginScene(renderer) { renderer.setRenderTarget(null); return null; },
@@ -294,6 +294,7 @@ export function createGrade(renderer, scene, camera, {
   const lTime = uniform(0);
   const lAmt = uniform(0.7);
   const uHurt = uniform(0);      // 0..1: red at the frame edge -- a hit pulses it, low health holds it
+  const uFocus = uniform(0);     // 0..1: Focus slow motion (game/focus.js) -- cooler, a little drained, a blue edge
   const uSat = uniform(1.0);     // colour saturation
   const uVibrance = uniform(0.05); // selective vibrance protection for neon and skin tones
   const uSplit = uniform(0.0);   // split tone amount
@@ -447,7 +448,7 @@ export function createGrade(renderer, scene, camera, {
     c.assign(mix(c, c.mul(toneMult), uSplit));
 
     // 5. Saturation & Vibrance (with Hurt desaturation)
-    const effSat = uSat.mul(float(1.0).sub(uHurt.mul(0.35)));
+    const effSat = uSat.mul(float(1.0).sub(uHurt.mul(0.35))).mul(float(1.0).sub(uFocus.mul(0.28)));
     c.assign(mix(vec3(lum), c, effSat));
 
     // Vibrance: boosts low-saturation hues more than already saturated ones
@@ -461,6 +462,10 @@ export function createGrade(renderer, scene, camera, {
     // 6. Hurt: blood vignette at the edges of vision
     const hurtEdge = smoothstep(0.30, 0.80, r).mul(uHurt);
     c.assign(mix(c, vec3(0.42, 0.01, 0.01), hurtEdge.mul(0.85)));
+
+    // 6b. Focus: a cool edge closing in, the centre left clean to drive by
+    const focusEdge = smoothstep(0.35, 0.95, r).mul(uFocus);
+    c.assign(mix(c, c.mul(vec3(0.55, 0.78, 1.15)), focusEdge.mul(0.7)));
 
     // 7. Film S-curve contrast
     const contrasted = c.mul(c).mul(float(3.0).sub(c.mul(2.0)));
@@ -605,6 +610,7 @@ export function createGrade(renderer, scene, camera, {
     ssrNode: ssrPass,
     setHurt(amount) { uHurt.value = Math.max(0, Math.min(1, amount)); },
     setSpeed(amount) { uSpeed.value = Math.max(0, Math.min(1, amount)); },
+    setFocus(amount) { uFocus.value = Math.max(0, Math.min(1, amount || 0)); },
 
     beginScene(renderer) { renderer.setRenderTarget(null); return null; },
     sync() {},

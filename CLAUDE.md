@@ -108,6 +108,22 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **Focus, the driver's ability (2026-12-12, `game/focus.js`, pure, tested).**
+  GTA V's slow-motion bar tied to the street skill loop: near misses and
+  finished drifts fill it (`focus.charge(e.pts)` beside `skillHud.event`),
+  driving over 110 km/h trickles it; Y / D-pad down toggles it (action
+  `focus`); the bar drains in REAL seconds (6 s full) and switches itself
+  off. `focus.update(realDt, focusAllowed())` returns the frame's dt factor
+  (0.4..1, eased ~0.3 s), applied in `frameBody` right after hit-stop --
+  the one place dt is scaled. Your hands stay real-time: keyboardSteer gets
+  `dt / focusScale`, and `car.focusBoost = 1 / focusScale` multiplies
+  dynamics.js's steer rate. Car only: off on foot, in the tank/heli, photo,
+  film, the wasted clip and multiplayer. Look: `grade.setFocus(k)` (uFocus:
+  -28% saturation, a cool edge). HUD: `ui/focusHud.js`, a bar under the
+  minimap (the stars own the space above; hidden on touch, where FOCUS is
+  a drawer button with no meter). The bar is
+  not saved between sessions (starts at 0.5).
+
 - **Regent Street, the Quadrant, London markings (2026-09-24).** All node-
   verified, headless renders checked; nobody has driven it on a GPU.
   - **Regent Street** = the Kingsway boundary road (1907,1769)-(2880,1763),

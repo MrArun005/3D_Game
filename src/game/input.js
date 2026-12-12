@@ -15,7 +15,8 @@
  *   Circle     camera                       reload
  *   L1 / R1    hold gear + NOS / fire       -
  *   L3 / R3    horn / look back             crouch / -
- *   D-pad      up phone, left-right radio   up phone, left-right weapon
+ *   D-pad      up phone, left-right radio,  up phone, left-right weapon
+ *              down Focus (game/focus.js)
  *   touchpad   map                          map
  *   Options    take / abandon a job         take / abandon a job
  *   Create     respawn                      respawn
@@ -34,7 +35,7 @@ const LOOK_Y = 650;
 
 /* Button index -> the action its press raises. Held buttons (the triggers,
    Cross, L1, R1, R3, Square on foot) are read by padControls instead. */
-export const PAD_CAR = { 1: 'camera', 2: 'lights', 3: 'use', 8: 'reset', 9: 'run', 10: 'horn', 12: 'phone', 14: 'radio', 15: 'radio', 17: 'map' };
+export const PAD_CAR = { 1: 'camera', 2: 'lights', 3: 'use', 8: 'reset', 9: 'run', 10: 'horn', 12: 'phone', 13: 'focus', 14: 'radio', 15: 'radio', 17: 'map' };
 export const PAD_FOOT = { 1: 'reload', 3: 'use', 8: 'reset', 9: 'run', 10: 'camera', 12: 'phone', 14: 'prevgun', 15: 'nextgun', 17: 'map' };
 const PAD_BUTTONS = 18;   // 0-15 standard, 16 PS, 17 touchpad click
 
@@ -250,6 +251,7 @@ export function createInput(onAction, { chatAllowed = () => true } = {}) {
     if (e.code === 'KeyP') onAction('photo');  // photo mode: free camera + the plan's acceptance presets
     if (e.code === 'KeyO') onAction('tour');   // automated feature tour and demo video recording
     if (e.code === 'KeyT') onAction(e.shiftKey ? 'track' : 'time');   // Shift+T: Halstead Raceway; T: next time of day (morning, midday, afternoon, sunset, night)
+    if (e.code === 'KeyY') onAction('focus');  // Focus: slow motion from the skill bar (game/focus.js). Y was chat once; Enter is chat now
     if (e.code === 'KeyI') onAction('horn');   // the horn: pedestrians ahead scatter, the car in front gets a move on
     // weapons: 1-4 select, X reloads. Digits are the only keys left that a
     // driving game has not already spent, and they are what shooters use.

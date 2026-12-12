@@ -68,6 +68,12 @@ going, and put status in the same message as the next action.
       sprint), phase-locked feet, body roll capped at 7° (was ~50° on a sharp
       turn), near-miss whoosh — `1df8689` *(seen: jog = walk 0.61 / run 0.39
       at ~1x, sprint = run 1.0 at 1.15x, stop = idle; 0 errors)*
+- [x] Focus: a slow-motion bar (Y / D-pad down) filled by near misses,
+      drifts and speed; the world runs at 0.4x, steering stays real-time —
+      `game/focus.js`, 7 tests
+- [ ] `[owner]` Focus play-test: press Y at speed in traffic. Does the slow
+      motion feel smooth going in and out, is 6 s per full bar right, does
+      the blue edge read well, and is the bar under the minimap easy to see?
 - [ ] `[owner]` run around on foot: does it read as running now?
 - [ ] `[owner]` play-test: the chain pays, a crash feels heavy, slow motion
       never sticks

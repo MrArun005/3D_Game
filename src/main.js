@@ -38,6 +38,8 @@ import { createSkill } from './game/skill.js';
 import { offline } from './core/offline.js';
 import { benchStats } from './game/bench.js';
 import { createSkillHud } from './ui/skillHud.js';
+import { createFocus, FOCUS } from './game/focus.js';
+import { createFocusHud } from './ui/focusHud.js';
 import { City, releaseCell } from './world/city.js';
 import { DistrictWorld } from './world/districtWorld.js';
 import { loadDistrict } from './world/district.js';
@@ -430,6 +432,15 @@ let vehicleVFX = null, puddles = null;
 let people = null;
 const skill = createSkill();
 const skillHud = createSkillHud();
+const focus = createFocus();   // the driver's slow-motion bar, filled by the skill loop (game/focus.js)
+const focusHud = createFocusHud();
+let focusScale = 1;            // this frame's dt factor from focus.update(); 1 = off
+/* Focus is the CAR's: not on foot, in the tank or helicopter, in photo or
+   film mode, during the wasted clip, or in multiplayer (clocks must agree). */
+function focusAllowed() {
+  return started && !net && !film && !photo.on && !onFoot.active && !wastedAnim
+    && (!activeVehicle || activeVehicle === carVehicle);
+}
 let hornCooldown = 0;
 let hitStop = 0, lastHitStopAt = -1e9;
 /* F9: the benchmark (game/bench.js). The film autopilot drives the route for
@@ -2379,6 +2390,11 @@ const onInputAction = (action) => {
     clock.hour = h;
     hud.flash(`${name} · ${clock.formattedTime} · T for the next`);
   }
+  if (action === 'focus' && focusAllowed()) {
+    const r = focus.toggle();
+    if (r === 'empty') hud.flash('FOCUS EMPTY · near misses and drifts fill it');
+    else audio.hitmark?.();
+  }
   if (action === 'horn' && !onFoot.active) {
     // your horn: heard, and answered -- pedestrians ahead break for the kerb, the car in front picks up for three seconds
     audio.horn?.(0, 0);
@@ -2579,6 +2595,11 @@ function frameBody() {
     hitStop = Math.max(0, hitStop - Math.min(rawDt, 0.05));
     if (!net) dt *= hitStop > 0.2 ? 0.25 : 0.25 + (1 - hitStop / 0.2) * 0.75;
   }
+  /* Focus (game/focus.js): the same lever as hit-stop, held by the player.
+     Real time drives the bar; the scaled dt drives the world. */
+  focusScale = focus.update(Math.min(rawDt, 0.05), focusAllowed());
+  dt *= focusScale;
+  car.focusBoost = 1 / focusScale;   // dynamics.js steer rate: the road wheel keeps its REAL-time speed while the world slows
   lastTime = now;
   if (wastedAnim === 1) dt *= 0.35;   // wasted: the fall plays at a third speed, GTA's beat
 
@@ -2694,7 +2715,7 @@ function frameBody() {
      c.analogue: with R2 held, `analogue` let A/D through unramped as
      instant full lock. */
   if (c.steerAnalogue) car.steerTarget = c.steer;
-  else car.steerTarget = keyboardSteer(car.steerTarget, c.steer, Math.hypot(car.vx, car.vz), dt);
+  else car.steerTarget = keyboardSteer(car.steerTarget, c.steer, Math.hypot(car.vx, car.vz), dt / focusScale);   // real time under Focus: your hands do not slow down with the world
   }
   }
 
@@ -3025,11 +3046,15 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   if (!onFoot.active && (!activeVehicle || activeVehicle === carVehicle) && started && !photo.on) {
     for (const e of skill.update(car, traffic.cars.filter((t) => t.live && t.mesh.visible), dt)) {
       skillHud.event(e);
+      if (e.kind === 'near' || e.kind === 'drift') focus.charge(e.pts);   // tricks fill the Focus bar
       if (e.kind === 'bank') { garage?.addCash?.(e.cash, 'STREET SKILL'); audio.hitmark?.(); }
       else if (e.kind === 'near') audio.whiz?.(-e.side);   // the car you threaded, heard going past on its own side (the bullet near-miss voice; the panner's -1 is left, skill's +1 is the car's left)
     }
   }
   skillHud.update(skill.live(), dt);
+  if (focusAllowed()) focus.cruise(Math.hypot(car.vx || 0, car.vz || 0) * 3.6, dt);
+  focusHud.update(focus.state, focusAllowed(), FOCUS.minStart);
+  grade.setFocus?.(focus.state.k);
   heroBrake.value += (((car.brake || 0) > 0.1 ? 1 : 0) - heroBrake.value) * Math.min(1, dt * 20);   // vendorCars.decodeLampMasks: the brake lens
   if (beach) beach.update(dt);
   if (water) water.update(dt);
