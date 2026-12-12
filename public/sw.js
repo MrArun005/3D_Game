@@ -52,7 +52,12 @@ self.addEventListener('fetch', (e) => {
     const hit = await cache.match(req, { ignoreSearch: true });
     if (hit) return hit;
     const res = await fetch(req);
-    if (res.ok && res.type === 'basic' && (hashed || !url.pathname.endsWith('offline.json'))) cache.put(req, res.clone());
+    /* Never keep a PAGE under a file's address: the host answers a missing
+       /assets/x.js with index.html (single-page fallback, 200 text/html).
+       Cached "forever" as a hashed bundle, that left the game unable to
+       start until the cache was cleared by hand. */
+    const page = (res.headers.get('content-type') || '').includes('text/html') && !url.pathname.endsWith('.html');
+    if (res.ok && res.type === 'basic' && !page && (hashed || !url.pathname.endsWith('offline.json'))) cache.put(req, res.clone());
     return res;
   })());
 });

@@ -108,6 +108,23 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **A boot that dies says so (2026-12-12; Arun: "stuck at loading, Waking
+  the GPU").** The deployed build boots in headless Chromium, so the hang was
+  his machine; the loading card had no way to show why. Three holes closed:
+  (1) `index.html`'s inline script writes any error, unhandled rejection or
+  failed script download onto the card while `#boot` is up (`#booterr`,
+  cleared by `setBootProgress` when the boot moves on), and says so after
+  20 s if the module never ran (`window.__bootRan`); (2) `renderer.init()`
+  can HANG (WebGPU adapter/device request never settles, so three never
+  falls back): 15 s without an answer reloads ONCE with `?webgl`;
+  `core/gpu.js` gives its own adapter requests 2 s (`soon`) -- they hung the
+  same way one phase later; (3) `sw.js` no longer caches a text/html answer
+  under an `/assets/*` address (the hosts answer a missing bundle with
+  index.html, 200). Verified in headless Chromium against `vite preview`:
+  aborted bundle and html-for-js both show the message; a never-resolving
+  `navigator.gpu.requestAdapter` reloads to `?webgl` and reaches 75%. NOT
+  confirmed as the cause on Arun's machine: wait for what his card says.
+
 - **Focus, the driver's ability (2026-12-12, `game/focus.js`, pure, tested).**
   GTA V's slow-motion bar tied to the street skill loop: near misses and
   finished drifts fill it (`focus.charge(e.pts)` beside `skillHud.event`),

@@ -215,8 +215,10 @@ const setBootProgress = (pct, m) => {
     bootLiT = now; bootLiKey = key;
   }
   if (bootLi) bootLi.firstChild.textContent = m;
+  document.getElementById('booterr')?.remove();   // index.html's error line: a boot that moved on was not stopped by it
   armBootStall();
 };
+window.__bootRan = true;   // index.html's 20 s 'the module never started' notice
 setBootProgress(10, 'Waking the GPU…');
 const renderer = createRenderer(canvas);
 setBootProgress(25, 'Starting the renderer…');
@@ -233,7 +235,29 @@ const districtReady = loadDistrict(undefined, { play: COMPACT ? COMPACT_POLY : n
 let moduleDone;
 const moduleReady = new Promise((r) => { moduleDone = r; });
 districtReady.catch(() => {});   // handled where it is awaited; this only stops an early 'unhandled rejection' before that
-await renderer.init();
+/* renderer.init() can HANG, not fail: on some machines WebGPU's adapter or
+   device request never settles (a sleeping or blocklisted GPU, a driver
+   mid-reset), and with no rejection three never falls back to WebGL2 -- the
+   card sat on this phase for good (2026-12-12, Arun: "stuck at loading").
+   Fifteen seconds without an answer and the page reloads ONCE on the WebGL2
+   backend (?webgl, the path browsers without WebGPU already take); if that
+   one hangs too, the card says so instead of reloading in a loop. */
+{
+  let done = false;
+  const init = renderer.init().then(() => { done = true; });
+  const hung = new Promise((r) => setTimeout(r, 15000, 'hung'));
+  if (await Promise.race([init, hung]) === 'hung' && !done) {
+    const q = new URLSearchParams(location.search);
+    if (!q.has('webgl')) {
+      setBootProgress(25, 'The GPU did not answer: retrying on WebGL…');
+      q.set('webgl', '');
+      location.replace(location.pathname + '?' + q.toString().replace(/=(&|$)/g, '$1') + location.hash);
+      await new Promise(() => {});   // the reload is on its way: nothing below may run on a dead device
+    }
+    window.__bootSay?.('The graphics device did not start', 'Neither WebGPU nor WebGL answered within 15 s. Close other tabs or apps using the GPU, or restart the browser.');
+    await init;   // keep waiting: a slow answer still boots
+  }
+}
 /* Safari's WebGPU throws "Range consisting of offset and length are out of
    bounds" from getMappedRange on a zero-byte buffer (Chrome allows it), and
    three maps every vertex buffer at creation -- so ONE empty attribute

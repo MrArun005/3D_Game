@@ -136,6 +136,31 @@ body.photo #gameplay-prompt-bar, body.photo #wanted, body.photo #ammo, body.phot
        so the flags silently did nothing (2026-09-26). Every later "?" is read
        as "&" before any module parses the address. */
     (function () { var q = location.search; if (q.indexOf('?', 1) > 0) history.replaceState(null, '', location.pathname + '?' + q.slice(1).replace(/\?/g, '&') + location.hash); })();
+    /* A boot that dies must SAY so (2026-12-12, Arun: "stuck at loading,
+       Waking the GPU"). The loading card is static HTML: if the game module
+       never runs (a script that did not download, a browser too old to parse
+       it) or throws before its first frame, nothing ever changed the card and
+       it sat on its first line for good. While #boot is up, any error or a
+       script that fails to load is written onto it, and 20 s with the module
+       still not started says that too. main.js owns the card once it runs. */
+    (function () {
+      function say(head, detail) {
+        if (!document.getElementById('boot')) return;
+        var m = document.getElementById('bootmsg'); if (!m) return;
+        m.textContent = head;
+        var d = document.getElementById('booterr');
+        if (!d) { d = document.createElement('div'); d.id = 'booterr'; d.style.cssText = 'margin-top:10px;font:12px/1.5 ui-monospace,Menlo,monospace;color:#ffb4a8;white-space:pre-wrap;word-break:break-word;max-width:520px'; m.parentNode.parentNode.appendChild(d); }
+        d.textContent = detail + '\nReload the page. If it stays: add ?webgl to the address, or try Chrome.';
+      }
+      window.__bootSay = say;
+      addEventListener('error', function (e) {
+        var t = e.target;
+        if (t && t !== window && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) say('The game could not be downloaded', 'failed: ' + (t.src || t.href || 'a script'));
+        else if (e.message) say('The game could not start', e.message + (e.filename ? '\n' + String(e.filename).split('/').pop() + ':' + e.lineno : ''));
+      }, true);
+      addEventListener('unhandledrejection', function (e) { var r = e.reason; say('The game could not start', String((r && (r.message || r)) || 'unknown error')); });
+      setTimeout(function () { if (!window.__bootRan) say('Still downloading the game…', 'The game code has not started after 20 s: a slow connection, or an old copy held by the browser.'); }, 20000);
+    })();
   </script>
   <script type="module" src="/src/main.js"></script>
 </body>

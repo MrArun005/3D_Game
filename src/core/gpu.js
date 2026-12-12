@@ -17,6 +17,12 @@ export const INTEGRATED_GPU_REGEX =
  * @param {import('three').WebGPURenderer} [renderer]
  * @returns {Promise<{ vendor: string, architecture: string, description: string, gpuDesc: string, isIntegrated: boolean }>}
  */
+/* A GPU request that never settles must not hold the boot: on a machine whose
+   WebGPU hangs (main.js retries it on WebGL) these calls hang too, and the
+   loading card sat on "Analyzing GPU architecture" for good. Two seconds,
+   then carry on without the answer -- it only picks the quality preset. */
+const soon = (p, ms = 2000) => Promise.race([p, new Promise((r) => setTimeout(r, ms, null))]);
+
 export async function detectGpuInfo(renderer = null) {
   let vendor = '';
   let architecture = '';
@@ -31,7 +37,7 @@ export async function detectGpuInfo(renderer = null) {
       description = adapter.info.description || adapter.info.device || '';
     } else if (typeof adapter.requestAdapterInfo === 'function') {
       try {
-        const info = await adapter.requestAdapterInfo();
+        const info = (await soon(adapter.requestAdapterInfo())) || {};
         vendor = info.vendor || '';
         architecture = info.architecture || '';
         description = info.description || info.device || '';
@@ -44,13 +50,13 @@ export async function detectGpuInfo(renderer = null) {
   // 2. Query navigator.gpu directly if vendor is still unspecified or generic
   if ((!vendor || vendor.toLowerCase() === 'google') && typeof navigator !== 'undefined' && navigator.gpu?.requestAdapter) {
     try {
-      const navAdapter = await navigator.gpu.requestAdapter();
+      const navAdapter = await soon(navigator.gpu.requestAdapter());
       if (navAdapter?.info) {
         if (!vendor || vendor.toLowerCase() === 'google') vendor = navAdapter.info.vendor || vendor;
         architecture = architecture || navAdapter.info.architecture || '';
         description = description || navAdapter.info.description || navAdapter.info.device || '';
       } else if (typeof navAdapter?.requestAdapterInfo === 'function') {
-        const info = await navAdapter.requestAdapterInfo();
+        const info = (await soon(navAdapter.requestAdapterInfo())) || {};
         if (!vendor || vendor.toLowerCase() === 'google') vendor = info.vendor || vendor;
         architecture = architecture || info.architecture || '';
         description = description || info.description || info.device || '';
