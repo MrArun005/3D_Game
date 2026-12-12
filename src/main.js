@@ -1,3 +1,4 @@
+import './core/base.js';   // FIRST: teaches the loaders and fetch() the site's base path before any module asks for a file
 import { createHaze } from './core/haze.js';
 import * as THREE from 'three';
 import { additive } from './core/additive.js';

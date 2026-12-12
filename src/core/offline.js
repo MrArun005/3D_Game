@@ -10,6 +10,8 @@
  * district behind it). One shared state; every button (boot page, desktop
  * chip, phone drawer) subscribes to it.
  */
+import { url } from './base.js';
+
 const CACHE = 'hb-offline-v1';
 const subs = new Set();
 export const offline = {
@@ -23,14 +25,14 @@ const emit = () => { for (const fn of subs) { try { fn(offline); } catch { /* a 
 
 if (!offline.ok) { offline.state = 'off'; }
 else {
-  navigator.serviceWorker.register('/sw.js').catch((e) => { console.warn('sw:', e.message); offline.state = 'off'; emit(); });
+  navigator.serviceWorker.register(url('/sw.js')).catch((e) => { console.warn('sw:', e.message); offline.state = 'off'; emit(); });
   let list = null;
   (async () => {
     try {
       list = await (await fetch('/offline.json', { cache: 'no-store' })).json();
       const cache = await caches.open(CACHE);
       const keys = new Set((await cache.keys()).map((r) => new URL(r.url).pathname));
-      const have = list.files.filter((f) => keys.has(f)).length;
+      const have = list.files.filter((f) => keys.has(new URL(url(f), location.href).pathname)).length;   // url(): under a sub-path the cache holds /<repo>/models/..., the list says /models/...
       offline.mb = Math.round(list.bytes / 1e6);
       offline.state = have >= list.files.length ? 'done' : 'ready';
     } catch { offline.state = 'off'; }
@@ -45,7 +47,7 @@ else {
     const worker = async () => {
       while (todo.length) {
         const f = todo.shift();
-        try { if (!(await cache.match(f))) { const r = await fetch(f); if (r.ok) await cache.put(f, r); else offline.failed++; } } catch { offline.failed++; }
+        try { const u = url(f); if (!(await cache.match(u))) { const r = await fetch(u); if (r.ok) await cache.put(u, r); else offline.failed++; } } catch { offline.failed++; }
         done++;
         offline.pct = Math.round((done / list.files.length) * 100); emit();
       }
