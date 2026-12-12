@@ -108,6 +108,16 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **Installable (2026-12-12; Arun: "how can users land it on their
+  laptop").** `public/manifest.webmanifest` (relative `start_url`/`scope`/
+  icon paths, so it installs from any folder) + `public/icons/` (cut from
+  `assets/art/app_icon.jpg`) + the existing service worker make the page a
+  PWA: Chrome and Edge show their install icon, and the loading card's
+  `#bootinstall` button calls the saved `beforeinstallprompt` (tail of
+  `core/offline.js`). Safari/Firefox never fire the event; the button stays
+  hidden there. SAVE OFFLINE is what makes the installed app play with no
+  connection. Not yet seen installing in a real Chrome.
+
 - **GitHub Pages (2026-12-12; Arun: "deploy it in github.io, easy to load
   anywhere").** `.github/workflows/pages.yml` builds on every push to `main`
   (npm ci, npm test, `vite build --base=./`, offline list) and publishes

@@ -73,3 +73,25 @@ if (typeof document !== 'undefined') {
     });
   }
 }
+
+/* Install (2026-12-12): Chrome and Edge fire `beforeinstallprompt` when the
+   page can be installed as an app (public/manifest.webmanifest + the service
+   worker above). The loading card offers it as a button; the browser's own
+   install icon in the address bar does the same. Safari and Firefox never
+   fire the event, so the button stays hidden there. */
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  const b = document.getElementById('bootinstall');
+  let ask = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault(); ask = e;
+    if (b) { b.hidden = false; b.innerHTML = '⤓ INSTALL ON THIS COMPUTER <span>opens like an app, from the dock or desktop</span>'; }
+  });
+  b?.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    if (!ask) return;
+    ask.prompt();
+    try { await ask.userChoice; } catch { /* dismissed */ }
+    ask = null; b.hidden = true;
+  });
+  window.addEventListener('appinstalled', () => { if (b) b.hidden = true; });
+}
