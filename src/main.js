@@ -459,12 +459,14 @@ const skillHud = createSkillHud();
 const focus = createFocus();   // the driver's slow-motion bar, filled by the skill loop (game/focus.js)
 const focusHud = createFocusHud();
 let focusScale = 1;            // this frame's dt factor from focus.update(); 1 = off
-/* Focus is the CAR's: not on foot, in the tank or helicopter, in photo or
-   film mode, during the wasted clip, or in multiplayer (clocks must agree). */
+/* Focus works in the car and on foot (bullet time: hits on officers and range
+   targets fill it there). Not in the tank or helicopter, in photo or film
+   mode, during the wasted clip, or in multiplayer (clocks must agree). */
 function focusAllowed() {
-  return started && !net && !film && !photo.on && !onFoot.active && !wastedAnim
-    && (!activeVehicle || activeVehicle === carVehicle);
+  return started && !net && !film && !photo.on && !wastedAnim
+    && (onFoot.active || !activeVehicle || activeVehicle === carVehicle);
 }
+const FOCUS_HIT = { target: 60, body: 110, head: 260, down: 300 };   // skill-point equivalents (focus.charge): a headshot is a good near miss
 let hornCooldown = 0;
 let hitStop = 0, lastHitStopAt = -1e9;
 /* F9: the benchmark (game/bench.js). The film autopilot drives the route for
@@ -1083,6 +1085,7 @@ function pullTrigger() {
     weapon.bloodAt(ox + dx * along, oy + dy * along, oz + dz * along, dx, dz);
   }
   if (hit) { crosshair.hit(hit.kind === 'person'); if (hit.kind !== 'target' && hit.kind !== 'car') audio.hitmark?.(!!hit.head); }   // the marker you hear
+  if (hit && (hit.kind === 'officer' || hit.kind === 'target')) focus.charge(hit.kind === 'target' ? FOCUS_HIT.target : hit.head ? FOCUS_HIT.head : FOCUS_HIT.body);   // marksmanship fills the Focus bar; civilians never do
   else {
     let t = wall2;
     if (t === Infinity && dy < -1e-4) t = Math.min(weapon.spec.range, (oy - groundHeightAt(ox, oz)) / -dy);
@@ -1105,7 +1108,7 @@ function pullTrigger() {
   if (hit?.kind !== 'target' && modes?.active !== 'range') traffic.reportCrime(hit ? (hit.kind === 'person' ? 'person' : (hit.kind === 'police' || hit.kind === 'officer') ? 'police' : 'traffic') : 'traffic',
                       hit ? 9 : 1);
   // one path per officer hit: hitAny returns false on a non-downing hit, and the old `hitAny || hitPost` then took the same hp again through hitPost
-  if (hit && hit.kind === 'officer') { const dmg = weapon.spec.damage * (hit.head ? 3 : 1); if (hit.head) hud.flash('HEADSHOT'); const downed = (hit.ref.mesh || hit.ref.roof) ? traffic.hitAny?.(hit.ref, dmg) : roadblock?.hitPost?.(hit.ref, dmg); if (downed) { modes?.onOfficerDown(); story?.onOfficerDown?.(); hud.flash(modes?.active === 'holdout' ? 'OFFICER DOWN · +50' : 'OFFICER DOWN'); } crosshair.hit(hit.ref.down > 0); }
+  if (hit && hit.kind === 'officer') { const dmg = weapon.spec.damage * (hit.head ? 3 : 1); if (hit.head) hud.flash('HEADSHOT'); const downed = (hit.ref.mesh || hit.ref.roof) ? traffic.hitAny?.(hit.ref, dmg) : roadblock?.hitPost?.(hit.ref, dmg); if (downed) { focus.charge(FOCUS_HIT.down); modes?.onOfficerDown(); story?.onOfficerDown?.(); hud.flash(modes?.active === 'holdout' ? 'OFFICER DOWN · +50' : 'OFFICER DOWN'); } crosshair.hit(hit.ref.down > 0); }
   if (hit && hit.kind === 'person') { hit.ref.down = 0.001; hit.ref.dead = true;   /* a shot pedestrian stays down (crowd.js clears the body later) */ bloodDecals.stamp(hit.ref.x, groundHeightAt(hit.ref.x, hit.ref.z) + 0.01, hit.ref.z, 0, 1, 0, 0.8 + Math.random() * 0.5); }
   if (hit && (hit.kind === 'car' || hit.kind === 'police')) {   // vehicles only: boards, marksmen and posts have no .mesh
     hit.ref.speed *= 0.55;
@@ -2416,7 +2419,7 @@ const onInputAction = (action) => {
   }
   if (action === 'focus' && focusAllowed()) {
     const r = focus.toggle();
-    if (r === 'empty') hud.flash('FOCUS EMPTY · near misses and drifts fill it');
+    if (r === 'empty') hud.flash(onFoot.active ? 'FOCUS EMPTY · hits fill it, headshots most' : 'FOCUS EMPTY · near misses and drifts fill it');
     else audio.hitmark?.();
   }
   if (action === 'horn' && !onFoot.active) {
@@ -2653,7 +2656,7 @@ function frameBody() {
   }
   if (c.lookX || c.lookY) {   // right stick: the mouse-look path at a rate, slower with sights up
     idleT = 0;
-    const k = dt * (ads > 0.5 ? 0.45 : 1), dx = c.lookX * k, dy = c.lookY * k;
+    const k = dt / focusScale * (ads > 0.5 ? 0.45 : 1), dx = c.lookX * k, dy = c.lookY * k;
     if (photo.on) photo.look(dx, dy); else if (onFoot.active) onFoot.look(dx, dy); else chase.look(dx, dy);
   }
   if (featureTour?.active) {
@@ -3076,7 +3079,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     }
   }
   skillHud.update(skill.live(), dt);
-  if (focusAllowed()) focus.cruise(Math.hypot(car.vx || 0, car.vz || 0) * 3.6, dt);
+  if (focusAllowed() && !onFoot.active) focus.cruise(Math.hypot(car.vx || 0, car.vz || 0) * 3.6, dt);
   focusHud.update(focus.state, focusAllowed(), FOCUS.minStart);
   grade.setFocus?.(focus.state.k);
   heroBrake.value += (((car.brake || 0) > 0.1 ? 1 : 0) - heroBrake.value) * Math.min(1, dt * 20);   // vendorCars.decodeLampMasks: the brake lens

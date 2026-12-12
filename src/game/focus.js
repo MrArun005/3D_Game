@@ -10,6 +10,8 @@
  *   - it DRAINS in real seconds and switches itself off when empty.
  * Tricks pulled while it is on still pay cash, but do not refill the bar --
  * or one long drift would hold the world in slow motion for good.
+ * On foot it is bullet time: hits on officers and range targets fill it
+ * (main.js FOCUS_HIT), you slow with the world, your aim does not.
  *
  * Pure: no DOM, no three. main.js multiplies the frame's dt by `update()`'s
  * return value and reads `state` for the HUD and the grade. Everything here

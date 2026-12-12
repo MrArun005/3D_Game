@@ -74,6 +74,8 @@ going, and put status in the same message as the next action.
 - [ ] `[owner]` Focus play-test: press Y at speed in traffic. Does the slow
       motion feel smooth going in and out, is 6 s per full bar right, does
       the blue edge read well, and is the bar under the minimap easy to see?
+      On foot (range from the phone): do hits fill the bar, and does bullet
+      time help the aim?
 - [ ] `[owner]` run around on foot: does it read as running now?
 - [ ] `[owner]` play-test: the chain pays, a crash feels heavy, slow motion
       never sticks

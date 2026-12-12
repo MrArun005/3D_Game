@@ -134,8 +134,11 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   (0.4..1, eased ~0.3 s), applied in `frameBody` right after hit-stop --
   the one place dt is scaled. Your hands stay real-time: keyboardSteer gets
   `dt / focusScale`, and `car.focusBoost = 1 / focusScale` multiplies
-  dynamics.js's steer rate. Car only: off on foot, in the tank/heli, photo,
-  film, the wasted clip and multiplayer. Look: `grade.setFocus(k)` (uFocus:
+  dynamics.js's steer rate. Car AND on foot (bullet time: `FOCUS_HIT` in
+  main.js -- range target 60, officer body 110, head 260, downed 300; the
+  pad's look rate also runs on real dt); off in the tank/heli, photo, film,
+  the wasted clip and multiplayer. Seen in a headless boot (software GL):
+  bar gold at 0.5, Y turns it blue and drains it to off, 0 errors. Look: `grade.setFocus(k)` (uFocus:
   -28% saturation, a cool edge). HUD: `ui/focusHud.js`, a bar under the
   minimap (the stars own the space above; hidden on touch, where FOCUS is
   a drawer button with no meter). The bar is
