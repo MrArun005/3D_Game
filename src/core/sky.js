@@ -131,7 +131,8 @@ export function createSky(scene, renderer, day = false) {
   scene.add(sunRaySprite, sunSprite);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
-  pmrem.compileEquirectangularShader();
+  // fromScene never samples an equirectangular map. Compiling that unused
+  // variant would allocate a canvas-sized HDR target before the first frame.
   const envRT = pmrem.fromScene(envScene, 0, 1, 200);
   scene.environment = envRT.texture;
   scene.environmentIntensity = day ? 0.85 : 0.85;   // clock.js owns this per hour; 0.85 by day since 2026-09-08 (was 1.15: half the flat fill)

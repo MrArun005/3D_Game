@@ -1,3 +1,4 @@
+import { paintPoster } from './bayPosters.js';
 import * as THREE from 'three';
 import { texture, uv, attribute, vec2, materialReference, float, floor, mod, time, uniform, step, mix } from 'three/tsl';
 import { cv, toTex } from './textures.js';
@@ -187,74 +188,9 @@ function paintV(g, t, i) {
   g.setTransform(1, 0, 0, 1, 0, 0);
 }
 
-/* The eight screen ads, brand-free. Big shapes and big words: they are read
-   from the far side of a junction, through bloom. */
-const ADS = [
-  (g, x, y, w, h) => {   // matcha latte
-    grad(g, x, y, h, '#0f5a3a', '#1f7a4f');
-    g.fillStyle = '#f1ead2'; g.beginPath(); g.arc(x + 128, y + 128, 84, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#7fb069'; g.beginPath(); g.arc(x + 128, y + 128, 62, 0, Math.PI * 2); g.fill();
-    words(g, '抹茶ラテ', 900, JP, '#f6f1dc', x + 360, y + 104, 260, 70);
-    words(g, 'MATCHA LATTE  ¥480', 700, EN, '#d9ead0', x + 360, y + 176, 250, 22);
-  },
-  (g, x, y, w, h) => {   // a phone network
-    grad(g, x, y, h, '#6fd0ff', '#2a7fe0');
-    g.fillStyle = '#ffffff'; round(g, x + 360, y + 34, 108, 190, 18); g.fill();
-    g.fillStyle = '#2a7fe0'; round(g, x + 370, y + 50, 88, 150, 8); g.fill();
-    words(g, 'HALSTEAD', 800, EN, '#ffffff', x + 180, y + 84, 300, 44);
-    words(g, 'MOBILE 5G', 800, EN, '#ffffff', x + 180, y + 136, 300, 44);
-    words(g, '渋谷 どこでも つながる', 700, JP, '#e8f6ff', x + 180, y + 196, 300, 24);
-  },
-  (g, x, y, w, h) => {   // a live show
-    grad(g, x, y, h, '#ff5fa2', '#7b2be2');
-    for (let k = 0; k < 14; k++) { g.fillStyle = `rgba(255,255,255,${0.08 + (k % 3) * 0.05})`; g.beginPath(); g.arc(x + (k * 97) % w, y + (k * 53) % h, 14 + (k % 4) * 10, 0, Math.PI * 2); g.fill(); }
-    words(g, 'SAKURA LIVE', 900, EN, '#ffffff', x + w / 2, y + 100, 440, 66);
-    words(g, '2026  渋谷ホール', 700, JP, '#ffe3f1', x + w / 2, y + 180, 400, 30);
-  },
-  (g, x, y, w, h) => {   // a sale
-    grad(g, x, y, h, '#ff1a2e', '#c4000f');
-    g.fillStyle = '#ffd200'; g.beginPath();
-    for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12, r = k % 2 ? 70 : 104; g.lineTo(x + 400 + Math.cos(a) * r, y + 128 + Math.sin(a) * r); }
-    g.fill();
-    words(g, '50%', 900, EN, '#c4000f', x + 400, y + 120, 120, 50);
-    words(g, 'SALE', 900, EN, '#ffd200', x + 160, y + 106, 270, 110);
-    words(g, '夏のセール 開催中', 800, JP, '#ffffff', x + 160, y + 196, 270, 30);
-  },
-  (g, x, y, w, h) => {   // the radio station that is really in the game (game/radio.js)
-    grad(g, x, y, h, '#101a3a', '#05070f');
-    for (let k = 0; k < 22; k++) { const bh = 20 + ((k * 37) % 90); g.fillStyle = k % 2 ? '#00e5ff' : '#ff3fb4'; g.fillRect(x + 30 + k * 21, y + 226 - bh, 14, bh); }
-    words(g, 'SHIBUYA CITY POP', 900, EN, '#ffffff', x + w / 2, y + 62, 460, 44);
-    words(g, 'FM 88.1  24H  シティポップ', 700, JP, '#9fe9ff', x + w / 2, y + 112, 440, 24);
-  },
-  (g, x, y, w, h) => {   // a new game
-    grad(g, x, y, h, '#ffe14d', '#ffc400');
-    for (let k = 0; k < 18; k++) { g.fillStyle = ['#141414', '#d7141f', '#0a53b5'][k % 3]; g.fillRect(x + 20 + (k % 6) * 22, y + 150 + Math.floor(k / 6) * 22, 18, 18); }
-    words(g, '新作ゲーム', 900, JP, '#141414', x + w / 2 + 50, y + 92, 330, 74);
-    words(g, 'NOW ON SALE', 900, EN, '#d7141f', x + w / 2 + 50, y + 170, 300, 34);
-  },
-  (g, x, y, w, h) => {   // a soda
-    grad(g, x, y, h, '#e8f7ff', '#8fd3ff');
-    g.fillStyle = '#12a5b8'; round(g, x + 60, y + 70, 70, 160, 20); g.fill(); g.fillRect(x + 82, y + 34, 26, 44);
-    g.fillStyle = '#ffffff'; g.fillRect(x + 66, y + 120, 58, 34);
-    words(g, 'KAZE SODA', 900, EN, '#0b3a66', x + 320, y + 92, 320, 56);
-    words(g, '爽快', 900, JP, '#12a5b8', x + 320, y + 178, 300, 74);
-  },
-  (g, x, y, w, h) => {   // a race meet
-    grad(g, x, y, h, '#2a0e3f', '#08040d');
-    g.strokeStyle = 'rgba(255,190,60,0.5)'; g.lineWidth = 3;
-    for (let k = 0; k < 9; k++) { g.beginPath(); g.moveTo(x, y + 150 + k * 9); g.lineTo(x + 200 - k * 12, y + 150 + k * 9); g.stroke(); }
-    g.fillStyle = '#d7141f'; g.beginPath(); g.moveTo(x + 180, y + 216); g.lineTo(x + 250, y + 170); g.lineTo(x + 420, y + 176); g.lineTo(x + 470, y + 216); g.fill();
-    words(g, 'HALSTEAD BAY RACING', 900, EN, '#ffffff', x + w / 2, y + 60, 470, 40);
-    words(g, '首都高  峠  ナイトレース', 800, JP, '#ffbe3c', x + w / 2, y + 112, 440, 28);
-  },
-];
-function grad(g, x, y, h, a, b) { const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(x, y, 512, h); }
-function words(g, text, weight, family, colour, cx, cy, w, max) { g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = colour; fit(g, text, weight, family, w, max); g.fillText(text, cx, cy); }
-function round(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
-
 function paintS(g, t, i) {
   g.save(); g.beginPath(); g.rect(t.x, t.y, t.w, t.h); g.clip();
-  ADS[i % ADS.length](g, t.x, t.y, t.w, t.h);
+  g.save(); g.translate(t.x, t.y); paintPoster(g, i); g.restore();
   // LED rows: a faint dark line every 4 px, which is what a screen looks like from under it
   g.fillStyle = 'rgba(0,0,0,0.07)';
   for (let yy = t.y; yy < t.y + t.h; yy += 4) g.fillRect(t.x, yy, t.w, 1);

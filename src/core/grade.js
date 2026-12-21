@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {
-  Fn, Loop, uv, uniform, vec2, vec3, vec4, float, mix, smoothstep, clamp, fract, sin, dot,
+  Fn, If, Loop, uv, uniform, vec2, vec3, vec4, float, mix, smoothstep, clamp, fract, sin, dot,
   pass, mrt, output, emissive, normalView, convertToTexture, cameraWorldMatrix,
   max, min, pow, toneMappingExposure, screenCoordinate,
 } from 'three/tsl';
@@ -261,9 +261,26 @@ export function hableToneMap(rgb, exposure) {
 const hableToneMapNode = Fn(([color, exposure]) =>
   hableCurve(color.mul(exposure).mul(HABLE.BIAS)).div(hableCurve(HABLE.W)).clamp());
 
+export function sceneTargets(scene, camera, { msaa, ao, ssr, bloom }) {
+  // Explicit scene samples keep the final fullscreen composite single-sampled.
+  // Only request textures that downstream effects actually sample.
+  const needsGeometry = ao || ssr;
+  const scenePass = pass(scene, camera, { samples: msaa ? 4 : 0 });
+  const targets = { output };
+  if (needsGeometry) targets.normal = normalView;
+  if (bloom) targets.emissive = emissive;
+  scenePass.setMRT(mrt(targets));
+
+  const beauty = scenePass.getTextureNode('output');
+  const normalTex = needsGeometry ? scenePass.getTextureNode('normal') : null;
+  const depthTex = needsGeometry ? scenePass.getTextureNode('depth') : null;
+  const emissiveTex = bloom ? scenePass.getTextureNode('emissive') : null;
+  return { scenePass, beauty, normalTex, depthTex, emissiveTex };
+}
+
 export function createGrade(renderer, scene, camera, {
   bloomScale = 0.5, ao: withAO = true, bloom: withBloom = true, aa: withAA = true, post: withPost = true, blur: withBlur = true,
-  ssr: withSSR = false,
+  ssr: withSSR = false, msaa = true,
 } = {}) {
   /* ?nopost: no pipeline, no MRT, no grade — the pre-Tier-1.1 render path.
      An A/B lever and an escape hatch: the MRT pass does make every scene
@@ -312,17 +329,9 @@ export function createGrade(renderer, scene, camera, {
   const uOffset = uniform(new THREE.Vector3(0.0, 0.0, 0.0));
   const uPower = uniform(new THREE.Vector3(1.0, 1.0, 1.0));
 
-  /* --- scene pass --------------------------------------------------------
-     GTAO needs geometry (depth + view normals) and selective bloom needs the
-     emissive term; one MRT scene pass gets all three without rendering the
-     world twice. */
-  const scenePass = pass(scene, camera);
-  scenePass.setMRT(mrt({ output, normal: normalView, emissive }));
-
-  const beauty = scenePass.getTextureNode('output');
-  const normalTex = scenePass.getTextureNode('normal');
-  const depthTex = scenePass.getTextureNode('depth');
-  const emissiveTex = scenePass.getTextureNode('emissive');
+  const { scenePass, beauty, normalTex, depthTex, emissiveTex } = sceneTargets(scene, camera, {
+    msaa, ao: withAO, ssr: withSSR, bloom: withBloom,
+  });
 
   /* --- GTAO --------------------------------------------------------------
      Radius in world units. The city is authored in metres and the detail that
@@ -483,23 +492,25 @@ export function createGrade(renderer, scene, camera, {
     c.addAssign(vec3(n.mul(gAmount).mul(grainMask)));
 
     // 10. Rain on the lens: 14 drops, each seeded off its own index
-    const col = vec3(0).toVar();
-    const a = float(0).toVar();
-    Loop(14, ({ i }) => {
-      const fi = float(i);
-      const s = vec2(fi.mul(13.17), fi.mul(7.91));
-      const px = hash2(s);
-      const spd = hash2(s.add(2.1)).mul(0.07).add(0.035);
-      const py = fract(hash2(s.add(1.4)).sub(lTime.mul(spd)));
-      const d = uv().sub(vec2(px, py)).mul(vec2(1.7, 1.0)).toVar();
-      d.y.mulAssign(hash2(s.add(3.3)).mul(0.25).add(0.38));
-      const rd = d.length();
-      const drop = smoothstep(0.026, 0.004, rd);
-      const hl = smoothstep(0.012, 0.0, d.sub(vec2(-0.004, 0.003)).length());
-      col.addAssign(vec3(0.72, 0.82, 0.95).mul(drop.mul(0.28).add(hl.mul(0.4))));
-      a.addAssign(drop.mul(0.22));
+    If(lAmt.greaterThan(0), () => {
+      const col = vec3(0).toVar();
+      const a = float(0).toVar();
+      Loop(14, ({ i }) => {
+        const fi = float(i);
+        const s = vec2(fi.mul(13.17), fi.mul(7.91));
+        const px = hash2(s);
+        const spd = hash2(s.add(2.1)).mul(0.07).add(0.035);
+        const py = fract(hash2(s.add(1.4)).sub(lTime.mul(spd)));
+        const d = uv().sub(vec2(px, py)).mul(vec2(1.7, 1.0)).toVar();
+        d.y.mulAssign(hash2(s.add(3.3)).mul(0.25).add(0.38));
+        const rd = d.length();
+        const drop = smoothstep(0.026, 0.004, rd);
+        const hl = smoothstep(0.012, 0.0, d.sub(vec2(-0.004, 0.003)).length());
+        col.addAssign(vec3(0.72, 0.82, 0.95).mul(drop.mul(0.28).add(hl.mul(0.4))));
+        a.addAssign(drop.mul(0.22));
+      });
+      c.addAssign(col.mul(lAmt).mul(clamp(a.mul(lAmt), 0.0, 0.55)));
     });
-    c.addAssign(col.mul(lAmt).mul(clamp(a.mul(lAmt), 0.0, 0.55)));
 
     return vec4(c, 1.0);
   })();
@@ -615,6 +626,23 @@ export function createGrade(renderer, scene, camera, {
     beginScene(renderer) { renderer.setRenderTarget(null); return null; },
     sync() {},
     resize() {},
+
+    // Compile the actual skinned material against the same attachments as
+    // gameplay. Three r185 captures the target synchronously on an initialized
+    // renderer. Restore it before yielding so the live scene keeps drawing.
+    warmActor(renderer,root) {
+      const target=renderer.getRenderTarget(), mrt=renderer.getMRT(), visible=root.visible;
+      try {
+        root.visible=true;
+        renderer.setRenderTarget(scenePass.renderTarget);
+        renderer.setMRT(scenePass.getMRT());
+        return renderer.compileAsync(root,camera,scene);
+      } finally {
+        renderer.setRenderTarget(target);
+        renderer.setMRT(mrt);
+        root.visible=visible;
+      }
+    },
 
     render(renderer, time) {
       gTime.value = time;

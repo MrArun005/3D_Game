@@ -142,7 +142,7 @@ export function buildSurrounds(scene, bounds, day = true) {
   const x0 = -INSET, x1 = bounds.w + INSET, z0 = -INSET, z1 = bounds.h + INSET;
   // three runs, not four: you do not fence the sea
   const runs = [
-    [x0, z0, x1, z0], [x1, z1, x0, z1], [x0, z1, x0, z0],
+    [x0,z0,1775,z0], [1795,z0,x1,z0], [x1, z1, x0, z1], [x0, z1, x0, z0],
   ];
   const fpos = [], fuv = [], fidx = [];
   const posts = [];

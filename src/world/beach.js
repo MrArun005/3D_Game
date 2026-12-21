@@ -504,11 +504,11 @@ export function buildBeach(scene, district, day = true, catalogue = null) {
         M4(x, WATER_TOP, z, 0, seawardYaw(r) + Math.PI / 2 + (hash(c, 107) - 0.5) * 0.5, 0, 1, 1, 1));
     }
 
-    batch.emit(props, { lod: 0 }).then(() => {
+    batch.emit(props, { cellSize: 512, lod: 0 }).then(() => {
       /* NOT frustumCulled = false: this group is not a render bundle, so culling is
          free, and the flag also defeated the shadow cameras' culling -- 613k tris of
          balustrade were cast into the cascades from 1.3 km away (census 2026-09-22). */
-      props.traverse((o) => { if (o.isMesh) { o.receiveShadow = true; o.geometry?.computeBoundingSphere?.(); } });
+      props.traverse((o) => { if (o.isMesh) { o.receiveShadow = true;  } });
     });
   }
 

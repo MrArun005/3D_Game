@@ -125,11 +125,6 @@ export function texAsphalt(kind) {
     for (const flip of [0, 1]) {
       g.save();
       if (flip) { g.translate(S, S); g.rotate(Math.PI); }
-      for (let i = 0; i < 9; i++) {
-        const bx = (PARKING + (i * (W - PARKING * 2)) / 9) * px;
-        g.fillStyle = 'rgba(206,208,202,0.58)';
-        g.fillRect(bx, 1.6 * px + band * 1.6, ((W - PARKING * 2) / 9) * px * 0.55, 3.0 * px);
-      }
       g.fillStyle = 'rgba(206,208,202,0.68)';
       g.fillRect((W / 2) * px, 0.4 * px, (W / 2 - PARKING) * px, band);
       g.restore();

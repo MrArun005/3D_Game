@@ -1,3 +1,4 @@
+import { RACEWAY_POLY } from '../world/playArea.js';
 import { V } from '../vehicle/config.js';
 import { searchRadius } from '../game/policeAi.js';
 import { CELL } from '../world/metrics.js';
@@ -139,7 +140,14 @@ export class Hud {
         const body = localStorage.getItem('hb.body');
         // a phone wears the coupe unless a light body is saved (vendorCars.tooHeavy)
         if (document.body.classList.contains('touch') && (!body || body.startsWith('s-'))) tag = 'SPORTS COUPE · RWD';
-        if (body === 's-corvette-zr1') tag = 'CORVETTE C8 ZR1 · RWD';
+        if (body === 'riva-6' || (!body && import.meta.env?.VITE_HOSTED==='1')) tag='RIVA SIX · RWD';
+        else if (body === 'kestrel-r') tag='KESTREL R · V8';
+        else if (body === 'lumen-t') tag='LUMEN · GT';
+        else if (body === 'alpine-rs') tag='AERON RS · SIX';
+        else if (body === 'alpine-s') tag='AERON S8 · V8';
+        else if (body === 'vela-gt') tag='VELA GT · TURBO';
+        else if (body === 'q-cop') tag='CRUISER · POLICE';
+        else if (body === 's-corvette-zr1') tag = 'CORVETTE C8 ZR1 · RWD';
         else if (body === 's-monza') tag = 'FERRARI MONZA SP1 · RWD';
         else if (body === 's-corvette-c6r') tag = 'CORVETTE C6.R · GT2';
         else if (body === 's-camaro-jewel') tag = "'67 CAMARO SS · V8";
@@ -282,7 +290,7 @@ export class Hud {
       const t = performance.now();
       if (!this._distAt || t - this._distAt > 500) {
         this._distAt = t;
-        this._dist = this.district.districtAt ? this.district.districtAt(car.x, car.z) : null;   // the spatial bucket, not a 506-block scan
+        this._dist = car.z < -18 && this.district.passRoad ? 'KESAR · '+Math.round(car.y)+' M' : this.district.districtAt ? this.district.districtAt(car.x, car.z) : null;   // the spatial bucket, not a 506-block scan
       }
       if (this._dist) {
         g.fillStyle = 'rgba(8,11,16,0.55)'; g.fillRect(C - 60, S - 18, 120, 15);
@@ -306,7 +314,7 @@ export class Hud {
     const el = this.mapEl, pb = this.district.playBounds, b = this.district.bounds;
     const box = pb
       ? { x0: pb.x0 - PLAY_MARGIN, z0: pb.z0 - PLAY_MARGIN, x1: pb.x1 + PLAY_MARGIN, z1: pb.z1 + PLAY_MARGIN }
-      : { x0: 0, z0: 0, x1: b.w, z1: b.h };
+      : { x0: 0, z0: this.district.passRoad ? -970 : 0, x1: b.w, z1: b.h };
     return mapTransform(el.width, el.height, box);
   }
 
@@ -325,6 +333,25 @@ export class Hud {
 
     // ground
     g.fillStyle = '#0a0d13'; g.fillRect(0, 0, W, H);
+
+    // Use the driving world's water geometry so bridges, docks and the
+    // raceway causeway read as distinct routes. Cache this with the streets.
+    const water = this.district.data?.water;
+    if (water?.river && water.bay) {
+      g.save();
+      g.beginPath(); g.rect(0, 54, W, H - 54); g.clip();
+      const trace = points => {
+        g.beginPath();
+        points.forEach(([x, z], i) => i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)));
+      };
+      g.strokeStyle = g.fillStyle = '#123747';
+      g.lineWidth = water.river.width * sc;
+      trace(water.river.points); g.stroke();
+      trace(water.bay); g.fill();
+      g.fillStyle = '#18232e';
+      trace(RACEWAY_POLY); g.fill();
+      g.restore();
+    }
 
     /* Land. Without filled blocks the city is a wire mesh with nothing between
        the lines; with them the streets become the gaps and the map reads as a
@@ -355,6 +382,13 @@ export class Hud {
       ramp:     { w: 0.85, casing: '#141108', fill: '#8b7647' },
       freeway:  { w: 1.05, casing: '#141108', fill: '#c9a961' },
     };
+    if (this.district.passRoad) {
+      g.beginPath();
+      for (const p of this.district.passRoad) g.lineTo(X(p.x),Z(p.z));
+      g.strokeStyle='#ffbe59';g.lineWidth=2.5;g.stroke();
+      g.fillStyle='#ffda98';g.font='bold 14px system-ui';g.textAlign='center';
+      g.fillText('KESAR PASS',X(1985),Z(-820));
+    }
     const byClass = new Map();
     for (const seg of this.district.segments) {
       let l = byClass.get(seg.cls); if (!l) byClass.set(seg.cls, (l = []));
@@ -409,7 +443,7 @@ export class Hud {
     // district names, letterspaced, over a soft plate so they read on any block
     g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const [name, c] of Object.entries(this.districtCentres())) {
-      const px = X(c[0]), pz = Z(c[1]);
+      const px = X(c[0]), pz = Z(c[1]) - (name === 'LITTLE TOKYO' ? 48 : 0);
       const label = name.split('').join(' ');
       g.font = '600 13px ui-sans-serif,system-ui,sans-serif';
       const wpx = g.measureText(label).width;
@@ -419,23 +453,29 @@ export class Hud {
       g.fillText(label, px, pz);
     }
 
+    if (!play && this.district.isRacewayLand) {
+      g.fillStyle = '#f0d49a'; g.font = '650 15px system-ui,sans-serif';
+      g.fillText('HALSTEAD RACEWAY', X(3830), Z(2710));
+    }
+
     // title bar and scale
     g.textAlign = 'left'; g.textBaseline = 'middle';
-    g.fillStyle = '#e6edf7'; g.font = '700 15px ui-sans-serif,system-ui,sans-serif';
-    const title = play ? 'K I N G S W A Y   ·   L I T T L E   T O K Y O' : 'H A L S T E A D   B A Y';
+    g.fillStyle = '#f0d49a'; g.font = '750 25px system-ui,sans-serif';
+    const title = play ? 'Kingsway   /   Little Tokyo' : 'Halstead Bay';
     g.fillText(title, 26, 28);
     const titleW = g.measureText(title).width;
-    g.fillStyle = 'rgba(150,168,192,0.75)'; g.font = '11px ui-monospace,Menlo,monospace';
-    g.fillText(play ? 'click to set a GPS waypoint  ·  TAB to close  ·  ?fullmap for the whole bay' : 'click anywhere to set a GPS waypoint  ·  TAB to close',
+    g.fillStyle = '#aab9cd'; g.font = '500 16px system-ui,sans-serif';
+    g.fillText('Click for GPS   ·   Tab to close',
       Math.max(250, 26 + titleW + 24), 29);
     const barM = 500, barPx = barM * sc;
-    const bx = W - 26 - barPx, by = H - 26;
+    const bx = 32, by = H - 30;
     g.strokeStyle = 'rgba(190,205,225,0.8)'; g.lineWidth = 1.5;
     g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + barPx, by); g.moveTo(bx, by - 5); g.lineTo(bx, by + 5);
     g.moveTo(bx + barPx, by - 5); g.lineTo(bx + barPx, by + 5); g.stroke();
     g.fillStyle = 'rgba(190,205,225,0.8)'; g.textAlign = 'center';
     g.fillText('500 m', bx + barPx / 2, by - 12);
 
+    this.#drawMapLegend(g, W);
     this._mapBase = c; this._mapBaseW = el.width;
     return c;
   }
@@ -499,42 +539,45 @@ export class Hud {
     const px = X(car.x), pz = Z(car.z);
     g.save();
     g.translate(px, pz);
+    g.fillStyle = 'rgba(255,210,129,0.22)';
+    g.beginPath(); g.arc(0, 0, 23, 0, 2 * Math.PI); g.fill();
+    g.strokeStyle = '#ffd389'; g.lineWidth = 2; g.stroke();
+    g.scale(1.45, 1.45);
     g.rotate(-car.yaw + Math.PI / 2);
     g.beginPath(); g.moveTo(0, -10); g.lineTo(6.5, 8); g.lineTo(0, 4.5); g.lineTo(-6.5, 8); g.closePath();
     g.fillStyle = '#ffffff'; g.fill();
     g.strokeStyle = 'rgba(6,8,12,0.9)'; g.lineWidth = 1.5; g.stroke();
     g.restore();
 
-    this.#drawMapLegend(g, W, H);
+
   }
 
-  #drawMapLegend(g, W, H) {
+  #drawMapLegend(g, W) {
     const items = [
       ['#ffffff', 'tri', 'You'],
-      ['#b026ff', 'dot', 'GPS waypoint — click the map'],
+      ['#b026ff', 'dot', 'GPS waypoint'],
       ['#ff2d95', 'line', 'Route'],
       ['#ffc23c', 'dot', 'Objective'],
       ['#2fbf6a', 'dot', 'Hospital'],
       ['#3f7dff', 'dot', 'Police station'],
-      ['#ff6b6b', 'dot', 'Police cruiser (flashing: lit)'],
-      ['rgba(255,255,255,0.7)', 'line', 'Search area when they lost you'],
+      ['#ff6b6b', 'dot', 'Police cruiser'],
+      ['rgba(255,255,255,0.7)', 'line', 'Police search area'],
       ['rgba(255,64,180,0.6)', 'dot', 'Little Tokyo'],
     ];
-    if (this.district?.play) items.push(['rgba(255,176,32,0.9)', 'line', 'Road closed (?fullmap: whole bay)']);
-    const w = 250, h = 30 + items.length * 20, x = W - w - 26, y = H - h - 26;
-    g.fillStyle = 'rgba(9,12,18,0.9)'; g.fillRect(x, y, w, h);
-    g.strokeStyle = 'rgba(120,140,170,0.28)'; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    if (this.district?.play) items.push(['rgba(255,176,32,0.9)', 'line', 'City boundary']);
     g.textAlign = 'left'; g.textBaseline = 'middle';
-    items.forEach(([col, kind, text], i) => {
-      const iy = y + 22 + i * 20, ix = x + 20;
+    g.font = '500 15px system-ui,sans-serif';
+    let right = W - 26;
+    for (const [col, kind, text] of items.reverse()) {
+      const iy = 28, ix = right - g.measureText(text).width - 14;
+      right = ix - 24;
       g.fillStyle = col; g.strokeStyle = col; g.lineWidth = 3; g.lineCap = 'round';
       if (kind === 'dot') { g.beginPath(); g.arc(ix, iy, 5, 0, 7); g.fill(); }
       else if (kind === 'line') { g.beginPath(); g.moveTo(ix - 6, iy); g.lineTo(ix + 6, iy); g.stroke(); }
       else { g.beginPath(); g.moveTo(ix, iy - 6); g.lineTo(ix + 4.5, iy + 5); g.lineTo(ix, iy + 2.5); g.lineTo(ix - 4.5, iy + 5); g.closePath(); g.fill(); }
       g.fillStyle = 'rgba(200,214,234,0.9)';
-      g.font = '11px ui-sans-serif,system-ui,sans-serif';
-      g.fillText(text, x + 38, iy);
-    });
+      g.fillText(text, ix + 14, iy);
+    }
   }
 
   districtCentres() {
@@ -1082,6 +1125,13 @@ export class Hud {
         g.lineTo((seg.bx - car.x) * SC, (seg.bz - car.z) * SC);
       }
       g.stroke();
+      if (car.z<580 && this.district.passRoad) {
+        g.strokeStyle='#ffbd57';g.beginPath();
+        for(let i=0;i<this.district.passRoad.length;i+=3){
+          const p=this.district.passRoad[i];g.lineTo((p.x-car.x)*SC,(p.z-car.z)*SC);
+        }
+        g.stroke();
+      }
       /* The compact city's wall (world/playArea.js), dashed amber as on the
          big map: five segments, so no culling -- the canvas clips the rest. */
       const play = this.district.play;

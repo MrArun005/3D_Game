@@ -325,12 +325,13 @@ export function createAudio() {
     /** Returns the resume promise: a first-key caller (radio L) can wait for the context to run. */
     resume() {
       boot();
-      if (ctx && ctx.state === 'suspended') return ctx.resume();
+      if (ctx && (ctx.state === 'suspended' || ctx.state === 'interrupted')) return ctx.resume();
       return ctx ? Promise.resolve() : null;
     },
     /* A car horn: two detuned tones through a fast envelope. `pan` is -1..1
        across the stereo field, `far` 0..1 fades it with distance. Traffic
        sounds it at near misses (main.js); the city stops being silent. */
+    close() { if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {}); },
     context() { return ready && ctx && ctx.state === 'running' ? ctx : null; },
     bus() { return master; },
     horn(pan = 0, far = 0) {

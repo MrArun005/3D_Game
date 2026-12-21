@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { sidewalkSites } from './boulevard.js';
 import { KERB_H } from './metrics.js';
 import { pieceHas } from './playArea.js';
 
@@ -232,10 +233,10 @@ function nearJunction(district, x, z, r) {
   return false;
 }
 
-/** Things in the kerb gutter, away from vehicle tyre paths (no black road patches). */
+// Keep the top just above asphalt and the whole fitting inside the edge stripe.
 const ROAD_ROWS = [
-  { asset: 'props/drain_grate', every: 32, chance: 0.45, lateral: 0.94 },   // in the gutter, by the kerb
-  { asset: 'props/drain_grate', every: 48, chance: 0.40, lateral: 0.95 },
+  { asset: 'props/drain_grate', every: 36, inset: .215, depth: .06 },
+  { asset: 'props/manhole', every: 87, inset: 1.16, depth: .04 },
 ];
 
 /* Roadworks: they cluster, so one seeded site owns a run of the kerb rather
@@ -314,7 +315,21 @@ function pick(kit, r) {
 export function dressChunk(batch, ctx) {
   const { segments, blocks, district, solids, pools, heads } = ctx;
   kerbside(batch, segments, district, solids, pools, heads);
-  // Carriageway clutter/ironwork removed to keep roads 100% clean and unobstructed
+  roads(batch, segments, district);
+  if (ctx.plant) for (const s of segments) {
+    sidewalkSites(s,district,ctx.boxes,(x,y,z,yaw,bench,t,side)=>{
+      if (nearJunction(district,x,z,15)) return;
+      // Avoid the lamp and sign rows, including lamps in a neighbouring piece.
+      for (const row of KERB_ROWS) {
+        if (row.on && !row.on.includes(s.cls)) continue;
+        const first=rowStart(row,s);
+        const along=first+Math.max(0,Math.round((t-first)/row.every))*row.every;
+        if (Math.abs(t-along)<2.7 && (hash(s.az+along,s.ax)<.5?1:-1)===side) return;
+      }
+      if (bench) batch.add(hash(x,z)<.55?'props/park_bench':'props/bench',place(x,y+KERB_H,z,yaw));
+      else ctx.plant(x,y+KERB_H,z);
+    });
+  }
   blockDressing(batch, blocks, district, solids);
 }
 
@@ -449,14 +464,15 @@ function roads(batch, segments, district) {
     if (L < 20) continue;
     const ux = dx / L, uz = dz / L, nx = -uz, nz = ux;
     for (const row of ROAD_ROWS) {
-      for (let t = 12; t < L - 8; t += row.every) {
-        const seed = hash(s.bx + t * 0.53, s.bz + t * 1.9);
-        if (seed > row.chance) continue;
-        const side = seed < row.chance / 2 ? 1 : -1;
-        const off = s.half * row.lateral * side;
-        const px = s.ax + ux * t + nx * off, pz = s.az + uz * t + nz * off;
-        batch.add(row.asset, place(px, district.elevationAt(px, pz) + 0.01, pz,
-          hash(t, s.ax) * Math.PI));
+      for (let t = row.inset<1?18:33; t < L-14; t+=row.every) {
+        if (!pieceHas(s.pieces,t)) continue;
+        const side=hash(s.bx+t,s.az)<.5?1:-1;
+        const off=(s.half-row.inset)*side;
+        const px=s.ax+ux*t+nx*off, pz=s.az+uz*t+nz*off;
+        if (nearJunction(district,px,pz,16) || district.tarmacDepth(px,pz,s.pieces?Object.getPrototypeOf(s):s)<1) continue;
+        const y=district.elevationAt(px,pz);
+        if (Math.abs(y)>.1) continue;
+        batch.add(row.asset,place(px,y+.009-row.depth,pz,Math.atan2(-uz,ux)));
       }
     }
   }

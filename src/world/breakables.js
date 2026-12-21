@@ -304,8 +304,9 @@ export class Debris {
   }
 
   async #spawnDebris(entry, car, speed) {
-    const lods = await this.catalogue.fetchAsset(entry.name).catch(() => null);
-    const parts = lods?.[0];
+    const parts = await (this.catalogue.fetchLevel
+      ? this.catalogue.fetchLevel(entry.name, 0)
+      : this.catalogue.fetchAsset(entry.name).then(levels => levels?.[0])).catch(() => null);
     if (!parts?.length) return;
 
     let box = this.boxes.get(entry.name);

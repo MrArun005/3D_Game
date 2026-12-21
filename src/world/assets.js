@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+import { treeGrille } from './boulevard.js';
 import { additive } from '../core/additive.js';
-import { texAsphalt, texWalk, texPool, toTex, cv, normalFromCanvas, anisotropyOf } from './textures.js';
+import { texAsphalt, texWalk, texPool, anisotropyOf } from './textures.js';
 import { buildFacadeMaterials, buildBaseMaterials, BASE_H } from './facades.js';
 import { makeTileable } from './city.js';
 import { leafMaterial, barkMaterial, lawnMaterial } from './foliage.js';
@@ -20,16 +21,12 @@ import { buildLampGeometry } from './signals.js';
 /** Every geometry and material the city draws from, built once at boot. */
 export function createAssets() {
   const road = texAsphalt('road');
-  const plain = texAsphalt('plain');
   const intersection = texAsphalt('inter');
   const walk = texWalk();
-  // built from the same canvas the albedo uses, before repeat is applied
-  const plainNormal = normalFromCanvas(plain.image, 2.4);
   const pool = texPool();
 
   const armLen = CELL - ROAD_HALF * 2;
   road.repeat.set(1, armLen / (ROAD_HALF * 2));
-  plain.wrapS = plain.wrapT = THREE.RepeatWrapping;
   walk.repeat.set(WALK_W / 2.4, CELL / 2.4);
 
   const carMats = buildMaterials();
@@ -70,6 +67,7 @@ export function createAssets() {
     canopy: buildCanopy(),
     bollard: buildBollard(),
     bin: buildBin(),
+    treeGrille: treeGrille(),
     shelter: buildShelter(),
     ac: buildAcUnit(),
     tank: buildWaterTank(),
@@ -115,17 +113,17 @@ export function createAssets() {
       return m;
     })(),
     /* Road paint, drawn as geometry a hair above the tarmac. LIT since
-       2026-09-23: as MeshBasicMaterial every stop line and zebra glowed at full
+       2026-09-23: as MeshBasicMaterial all the road markings glowed at full
        white in the shade of a tower, took no shadow (a car's shadow stopped at
        the stripe) and shone at night like a light source -- one of the loudest
        "not GTA" tells in the recording. Now it is worn paint on the road:
        shadowed, dark at night outside the lamp pools. */
     paint: wornPaint(new THREE.MeshStandardNodeMaterial({
-      color: 0xdadcd4, roughness: 0.62, metalness: 0, envMapIntensity: 0.4,
+      color: 0xbebfb7, roughness: 0.62, metalness: 0, envMapIntensity: 0.4,
       polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
     })),
     paintWarm: wornPaint(new THREE.MeshStandardNodeMaterial({
-      color: 0xe0b52a, roughness: 0.62, metalness: 0, envMapIntensity: 0.4,
+      color: 0xd1a453, roughness: 0.62, metalness: 0, envMapIntensity: 0.4,
       polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
     })),
     kerbFace: kerbStone(),

@@ -1,3 +1,4 @@
+import { paintShops } from './shopWindows.js';
 import * as THREE from 'three';
 import { seed, rp, rr, ri, pick } from '../core/rng.js';
 import { cv, toTex, shade, noiseWash } from './textures.js';
@@ -392,43 +393,47 @@ function paintBase(variant) {
       g.fillStyle = 'rgba(220,235,255,0.45)';
       g.fillRect(BW * (0.07 + i * 0.16), gy + gh * 0.12, BW * 0.05, 3);
     }
+    // Brass entrance surrounds, vertical timber slats and a recessed desk.
+    for (const start of [6, 430]) {
+      for (let x = start; x < start + 74; x += 6) {
+        g.fillStyle = '#715142'; g.fillRect(x, gy, 5, gh);
+        g.fillStyle = '#b99269'; g.fillRect(x, gy, 1, gh);
+      }
+    }
+    g.fillStyle = '#172631'; g.fillRect(302, 135, 116, 52);
+    g.fillStyle = '#ba9672'; g.fillRect(300, 134, 120, 4);
+    for (const x of [192, 249, 261, 318]) {
+      g.fillStyle = '#ac9574'; g.fillRect(x, 95, 3, 134);
+      if (x > 200 && x < 310) { g.fillStyle = '#fff2db'; g.fillRect(x, 153, 3, 32); }
+    }
+    g.fillStyle = '#cfb28d'; g.fillRect(192, 93, 129, 3);
+    // Hanging globes, a reception terminal and a palm in a stone planter.
+    for (const x of [112,145,362,395]) {
+      const y = x % 2 ? 86 : 68;
+      g.fillStyle = '#211e1c'; g.fillRect(x,gy,1,y-gy);
+      g.fillStyle = '#ffdda4'; g.beginPath(); g.arc(x,y,7,0,Math.PI*2); g.fill();
+    }
+    g.fillStyle = '#121820'; g.fillRect(365,114,32,16); g.fillRect(380,130,3,5);
+    g.save(); g.translate(129,185);
+    for (let i=-3; i<=3; i++) {
+      g.save(); g.rotate(i*.19);
+      g.fillStyle = ['#346361','#527665','#274948'][(i+3)%3];
+      g.fill(new Path2D('M0 1 Q-12 -45 3 -72 Q11 -45 0 1'));
+      g.restore();
+    }
+    g.fillStyle = '#aa9886'; g.fill(new Path2D('M-21 0 H21 L15 39 H-15 Z'));
+    g.restore();
     g.fillStyle = '#1a1e24';
     for (let x = 0; x <= BW; x += BW / 6) g.fillRect(x - 3, gy, 6, gh);
     g.fillStyle = '#3a424c'; g.fillRect(0, 0, BW, gy);
     g.fillStyle = 'rgba(220,230,240,0.08)'; g.fillRect(0, gy - 2, BW, 2);
     g.fillStyle = '#1c2026'; g.fillRect(0, gy + gh, BW, BH - gy - gh);
-    litGlow(e, 0, gy + gh * 0.24, BW, gh * 0.5, ['#d8e8f8', '#8aa4bc'], 0.95);
+    e.drawImage(mc, 0, 0);
+    e.fillStyle = '#f9d3a0'; e.fillRect(192, 93, 129, 3);
 
   } else if (variant === 1) {
-    g.fillStyle = '#2c3036'; g.fillRect(0, 0, BW, BH);
-    const band = BH * 0.18;
-    g.fillStyle = '#181c22'; g.fillRect(0, 0, BW, band);
-    g.fillStyle = 'rgba(210,230,250,0.45)';
-    for (let u = 0; u < 3; u++) {
-      g.fillRect((u * BW) / 3 + 18, band * 0.38, BW / 3 - 48, band * 0.28);
-    }
-    const gy = band + 3, gh = BH * 0.64;
-    for (let u = 0; u < 3; u++) {
-      const x = (u * BW) / 3 + 6, w = BW / 3 - 12;
-      const shop = pick(SHOP);
-      const lit = rp() < 0.82;
-      const grd = g.createLinearGradient(0, gy, 0, gy + gh);
-      if (lit) { grd.addColorStop(0, shop[0]); grd.addColorStop(1, shop[1]); }
-      else { grd.addColorStop(0, '#232a33'); grd.addColorStop(1, '#12171c'); }
-      g.fillStyle = grd; g.fillRect(x, gy, w, gh);
-      recess(x, gy, w, gh, { depth: 6, ao: 0.72 });
-      g.fillStyle = 'rgba(16,18,22,0.45)';
-      for (let i = 0; i < 3; i++) {
-        const sw = rr(12, 26);
-        g.fillRect(x + 8 + rp() * (w - 22), gy + gh * rr(0.36, 0.55), sw, gh * 0.4);
-      }
-      g.fillStyle = '#10141a';
-      g.fillRect(x, gy, w, 4); g.fillRect(x, gy + gh - 4, w, 4);
-      g.fillRect(x + w / 2 - 2, gy, 4, gh);
-      if (lit) litGlow(e, x, gy, w, gh, shop, 1.2);
-    }
-    g.fillStyle = '#1a1e24'; g.fillRect(0, gy + gh, BW, BH - gy - gh);
-
+    paintShops(g, e);
+    for (let u = 0; u < 3; u++) recess(u * BW / 3 + 5, 49, BW / 3 - 10, 161, { depth: 5 });
   } else {
     g.fillStyle = '#3a3e44'; g.fillRect(0, 0, BW, BH);
     noiseWash(g, BW, BH, 80, 0.08, '24,26,30');

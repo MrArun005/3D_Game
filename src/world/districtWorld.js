@@ -1,7 +1,10 @@
+import { useCityAttributes } from '../core/cityInstances.js';
+import { leadCell, streamPlan, retainAxis } from './streamPlan.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { step as tslStep, abs as tslAbs, float as tslFloat, normalLocal } from 'three/tsl';
 import { InstanceBatch } from './catalogue.js';
+import { Forest } from './forest.js';
 import { dressChunk, dressRoofs, dressFacades, place as placeAsset, farLampHeads } from './dressing.js';
 import { KERB_H, roadDepth } from './metrics.js';
 import { ARCH, TOWER, MID, LOFT, PODIUM, DECK } from './facades.js';
@@ -135,6 +138,10 @@ export class DistrictWorld {
     this.scene = scene;
     this.assets = assets;
     this.district = district;
+    this.pack = opts.pack;
+    this.retired = [];
+    this.cityInstances = opts.cityInstances;
+    this.forest = new Forest(scene,assets.geo.species,this.cityInstances);
     this.chunks = new Map();
     /* Arun's authored neon towers, baked once and merged into each Tokyo chunk
        mesh. Async: chunks build from frame one, so until this lands every
@@ -580,8 +587,11 @@ export class DistrictWorld {
    * frame is not.
    */
   update(x, z, vx = 0, vz = 0) {
+    // Scatter GPU releases across frames instead of destroying hundreds
+    // of buffers together when three adjacent cells retire on a border.
+    const deadline = performance.now()+.7;
+    while(this.retired.length && performance.now()<deadline) this.retired.pop().dispose();
     const ix = Math.floor(x / CHUNK), iz = Math.floor(z / CHUNK);
-    const speed = Math.hypot(vx, vz);
     /* Compact city: photo mode lifts the clip (every preset still renders),
        and dropping it again releases whatever it built outside -- below. A
        change re-runs the far cull and the scan at once. */
@@ -602,36 +612,31 @@ export class DistrictWorld {
       this.lastCull = [x, z];
     }
 
-    // what is missing, prioritised by distance ahead of the car's velocity vector
     const wasPrimed = this.primed;
-    const sameChunk = this._lastScanIx === ix && this._lastScanIz === iz;
-    if (!sameChunk || this.queue.length === 0 || !wasPrimed) {
+    const aheadX = wasPrimed ? leadCell(x, vx, CHUNK) : ix;
+    const aheadZ = wasPrimed ? leadCell(z, vz, CHUNK) : iz;
+    const retain = (cx, cz, k) => (!clipped || this.keptCells.has(k))
+      && retainAxis(cx, x, aheadX, this.radius, CHUNK)
+      && retainAxis(cz, z, aheadZ, this.radius, CHUNK);
+    if (ix !== this._lastScanIx || iz !== this._lastScanIz ||
+        aheadX !== this._aheadX || aheadZ !== this._aheadZ) {
+      this.pack?.prepare(aheadX, aheadZ, this.radius);
       this._lastScanIx = ix;
       this._lastScanIz = iz;
-      const want = [];
-      const hasVel = speed > 1.5;
-      const normVx = hasVel ? vx / speed : 0;
-      const normVz = hasVel ? vz / speed : 0;
-      // Pre-warm one ring ahead at low priority while stationary
-      const scanRadius = (wasPrimed && speed < 1.0) ? this.radius + 1 : this.radius;
-
-      for (let dx = -scanRadius; dx <= scanRadius; dx++) {
-        for (let dz = -scanRadius; dz <= scanRadius; dz++) {
-          const k = ck(ix + dx, iz + dz);
-          if (this.chunks.has(k) || this.pending.has(k)) continue;
-          if (this.only && !this.#cellTouches(ix + dx, iz + dz)) continue;   // race mode: outside the raceway, never built
-          if (clipped && !this.keptCells.has(k)) continue;                    // compact city: beyond the city + 128 m, never built
-          const d2 = dx * dx + dz * dz;
-          // Chunks ahead in velocity vector get higher priority (lower effective d)
-          const dotAhead = hasVel ? (dx * normVx + dz * normVz) : 0;
-          const priority = (Math.abs(dx) > this.radius || Math.abs(dz) > this.radius)
-            ? d2 + 500 // pre-warm outer ring at lowest priority
-            : d2 - dotAhead * 2.2;
-          want.push({ k, cx: ix + dx, cz: iz + dz, d: d2, priority });
-        }
+      this._aheadX = aheadX;
+      this._aheadZ = aheadZ;
+      // Replan queued work on a turn. The active generator owns its partial
+      // geometry until completion or teardown, so never queue its key twice.
+      this.queue.length = 0;
+      this.pending.clear();
+      if (this.building) this.pending.add(this.building.k);
+      for (const w of streamPlan(ix, iz, aheadX, aheadZ, this.radius)) {
+        if (this.chunks.has(w.k) || this.pending.has(w.k)) continue;
+        if (this.only && !this.#cellTouches(w.cx, w.cz)) continue;
+        if (clipped && !this.keptCells.has(w.k)) continue;
+        this.queue.push(w);
+        this.pending.add(w.k);
       }
-      want.sort((a, b) => a.priority - b.priority);
-      for (const w of want) { this.queue.push(w); this.pending.add(w.k); }
     }
 
     /* The first frame has to be complete -- streaming the world in around a
@@ -642,19 +647,20 @@ export class DistrictWorld {
        one gulp — a felt steering hitch at exactly the moment you cross a
        boundary at speed. The group only enters the scene when its generator
        finishes, so nobody ever sees half a chunk. */
+    // Drop abandoned work before resuming its generator, including after a warp.
+    let released = false;
+    const active = this.building;
+    if (active && !retain(active.cx, active.cz, active.k)) {
+      this.#releaseChunk(active.k, active.group);
+      this.building = null;
+      released = true;
+    }
     const budget = wasPrimed ? BUILD_MS : Infinity;
     const t0 = performance.now();
     while (performance.now() - t0 < budget) {
       if (!this.building) {
         const w = this.queue.shift();
         if (!w) break;
-        // it may have gone out of range while it sat in the queue
-        const maxR = wasPrimed ? this.radius + 1 : this.radius;
-        if (Math.abs(w.cx - ix) > maxR || Math.abs(w.cz - iz) > maxR || (clipped && !this.keptCells.has(w.k))) {
-          this.pending.delete(w.k);
-          continue;
-        }
-        // stays in `pending` until the build completes, or the rescan re-queues it
         /* A chunk is a RENDER BUNDLE (three BundleGroup). Its contents are
            static, so the renderer records their draws once and replays the
            recording every frame -- the CPU stops re-walking, re-culling and
@@ -673,7 +679,29 @@ export class DistrictWorld {
       if (done) {
         if (wasPrimed && this.onChunkDone) this.onChunkDone(b.ms);
         // bundle rule: nothing inside a bundle is culled per object
-        b.group.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+        b.group.traverse(o => {
+          if (!o.isMesh) return;
+          o.frustumCulled = false;
+          if (this.cityInstances) useCityAttributes(o);
+        });
+        // Roads are owned by midpoint and can cross several chunk edges.
+        // Include their full extent, rotated plots, towers and roadside props.
+        const bounds = new THREE.Box3(
+          new THREE.Vector3(b.cx * CHUNK, -30, b.cz * CHUNK),
+          new THREE.Vector3((b.cx+1) * CHUNK, 350, (b.cz+1) * CHUNK));
+        const include = (x,z) => bounds.expandByPoint(_v.set(x, 0, z));
+        for (const i of this.segByChunk.get(b.k) ?? []) {
+          const seg = this.district.segments[i];
+          include(seg.ax, seg.az); include(seg.bx, seg.bz);
+        }
+        for (const i of this.edgeByChunk.get(b.k) ?? []) {
+          for (const [x,z] of this.graph.edges[i].points) include(x,z);
+        }
+        for (const bl of this.blkByChunk.get(b.k) ?? []) {
+          const r = Math.hypot(bl.w, bl.h) / 2;
+          include(bl.x-r, bl.y-r); include(bl.x+r, bl.y+r);
+        }
+        b.group.userData.chunkBounds = bounds.expandByScalar(32);
         b.group.needsUpdate = true;
         this.chunks.set(b.k, b.group);
         this.pending.delete(b.k);
@@ -688,28 +716,6 @@ export class DistrictWorld {
     const slice = performance.now() - t0;
     if (wasPrimed && slice > 0.2 && this.onChunkBuilt) this.onChunkBuilt(slice);
     this.primed = true;
-    /* An in-flight build whose chunk left the radius is abandoned: nothing of
-       it is in the scene yet, but sections may have parked entries in the
-       per-chunk registries and owned geometry in the group. */
-    if (this.building) {
-      const b = this.building;
-      const maxAbandonR = (wasPrimed && speed < 1.0) ? this.radius + 1 : this.radius;
-      if (Math.abs(b.cx - ix) > maxAbandonR || Math.abs(b.cz - iz) > maxAbandonR || (clipped && !this.keptCells.has(b.k))) {
-        b.group.traverse((o) => {
-          if (o.userData?.batched) this.catalogue.releaseBatched(o.userData.batched);
-          if (!o.isMesh) return;
-          if (o.isInstancedMesh) o.dispose();
-          if (o.geometry?.userData?.owned) o.geometry.dispose();
-        });
-        for (const m of [this.propGroups, this.facadeGroups, this.parkedLod,
-                         this.parkedByChunk, this.signalsByChunk,
-                         this.solidsByChunk, this.poolsByChunk]) m.delete(b.k);
-        this.pending.delete(b.k);
-        this.building = null;
-        this.#rerecordAll();
-      }
-    }
-
     /* Dressing is visible only in the near ring. Props are small, numerous and
        the single biggest contributor to the draw count; at 400m they are a few
        pixels each and cost exactly as much as they do at 10m. One boolean per
@@ -719,7 +725,8 @@ export class DistrictWorld {
        drawn -- it casts the shadows that fall into view from behind the camera
        -- and rings beyond it are drawn only when their box meets the frustum. */
     if (this.camera) {
-      _frustum.setFromProjectionMatrix(_pv.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
+      this.camera.updateMatrixWorld();
+      _frustum.setFromProjectionMatrix(_pv.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse), this.camera.coordinateSystem);
       for (const [k, g] of this.chunks) {
         const [a, b] = k.split(',').map(Number);
         const d = Math.max(Math.abs(a - ix), Math.abs(b - iz));
@@ -786,43 +793,44 @@ export class DistrictWorld {
         for (const m of g.children) m.castShadow = m.userData.shell ? d <= 1 : cast;
       }
     }
-    const maxReleaseR = (this.primed && speed < 1.0) ? this.radius + 1 : this.radius;
-    for (const [k, g] of [...this.chunks]) {
+    for (const [k, g] of this.chunks) {
       const [a, b] = k.split(',').map(Number);
-      /* ...and, in the compact city, a chunk photo mode built outside the
-         clip goes the moment the clip is back: left standing, #cullFar would
-         raise the far stand-ins through it (the pale-cube overlap). */
-      if (Math.abs(a - ix) > maxReleaseR || Math.abs(b - iz) > maxReleaseR || (clipped && !this.keptCells.has(k))) {
-        this.scene.remove(g);
-        /* Only geometry this chunk built. The old sweep disposed shared
-           assets.geo.* buffers that 24 other live chunks were still drawing
-           from, forcing a silent GPU re-upload at every chunk boundary. */
-        this.propGroups.delete(k);
-        this.facadeGroups.delete(k);
-        this.parkedLod.delete(k);
-        const rgm = this.regentMeshes.get(k);
-        if (rgm) {
-          for (const m of [rgm.mesh, rgm.proxy]) if (m) { this.scene.remove(m); m.geometry.dispose(); }
-          this.regentMeshes.delete(k);
-        }
-        g.traverse((o) => {
-          if (o.userData?.batched) this.catalogue.releaseBatched(o.userData.batched);   // city-wide batches: free the ids
-          if (!o.isMesh) return;
-          if (o.isInstancedMesh) o.dispose();      // frees the instance buffers
-          if (o.geometry?.userData?.owned) o.geometry.dispose();
-        });
-        this.chunks.delete(k);
-        this.pending.delete(k);
-        this.parkedByChunk.delete(k);
-        this.signalsByChunk.delete(k);
-        this.solidsByChunk.delete(k);
-        this.poolsByChunk.delete(k);
-        this.headsByChunk.delete(k);
-        this.heroLightsByChunk.delete(k);
-        this.onBreakablesGone?.(k);
-        this.#rerecordAll();
+      if (!retain(a, b, k)) {
+        this.#releaseChunk(k, g);
+        released = true;
       }
     }
+    if (this.pass) {
+      this.pass.detail.visible = z < 620;
+      if(this.pass.detail.visible)this.pass.trail(x,z);
+    }
+    this.forest.update(this.camera ? _frustum : null, ix+','+iz);
+    if (released) this.#rerecordAll();
+  }
+
+  #releaseChunk(k, group) {
+    this.scene.remove(group);
+    this.forest.cells.delete(k);
+    const regent = this.regentMeshes.get(k);
+    if (regent) {
+      for (const mesh of [regent.mesh, regent.proxy]) {
+        if (mesh) { this.scene.remove(mesh); this.retired.push(mesh.geometry); }
+      }
+    }
+    // InstanceBatch.emit checks this flag after each await, including on
+    // child groups. Never dispose geometry shared with another street.
+    group.traverse(o => {
+      if (o.isGroup || o === group) o.userData.dead = true;
+      if (o.userData?.batched) this.catalogue.releaseBatched(o.userData.batched);
+      if (o.isInstancedMesh) this.retired.push(o);
+      if (o.geometry?.userData?.owned) this.retired.push(o.geometry);
+    });
+    for (const registry of [this.chunks, this.pending, this.regentMeshes, this.propGroups,
+      this.facadeGroups, this.parkedLod, this.parkedByChunk, this.signalsByChunk,
+      this.solidsByChunk, this.poolsByChunk, this.headsByChunk, this.heroLightsByChunk]) {
+      registry.delete(k);
+    }
+    this.onBreakablesGone?.(k);
   }
 
   /**
@@ -1045,7 +1053,7 @@ export class DistrictWorld {
    * edge and trimmed back from both junctions, so nothing is ever painted
    * across a crossroads.
    */
-  #streetFurniture(edgeIds, group) {
+  *#streetFurniture(tick, edgeIds, group) {
     const A = this.assets;
     const white = [], warm = [], kerb = [], kerbN = [], walk = [], walkUv = [], walkN = [];
 
@@ -1079,6 +1087,7 @@ export class DistrictWorld {
     };
 
     for (const ei of edgeIds) {
+      yield* tick('streetFurniture');
       const e = this.graph.edges[ei];
       if (e.class === 'freeway' || e.class === 'ramp') continue;
       const half = e.width / 2;
@@ -1091,7 +1100,7 @@ export class DistrictWorld {
       // gets no paint at all -- which is exactly what half+3 was doing
       /* Per END, from the junction there (2026-09-24): lines stopped
          min(half, 11) + 2 from the node, so every dash and the centre line ran
-         on through the zebra and the stop line (those sit up to 7 m further
+         on through the crossing and the stop line (those sit up to 7 m further
          out) and, where a narrow street met a wide one, into the wide road.
          A signalled end clears its stop line; any other end clears the
          widest road that meets it. */
@@ -1230,10 +1239,10 @@ export class DistrictWorld {
    * same pure phase function the traffic reads. Lenses are one instanced mesh
    * per chunk whose colours are rewritten each frame.
    */
-  #signals(edgeIds, group, key) {
+  *#signals(tick, edgeIds, group, key) {
     const A = this.assets;
-    const posts = [], arms = [], lens = [], meta = [], zebra = [];
-    const seen = new Set(), scrambled = new Set();
+    const posts = [], arms = [], lens = [], meta = [];
+    const seen = new Set(), litCorners = new Set();
     const sigBatch = this.catalogue ? new InstanceBatch(this.catalogue) : null;
     const ly = (x, z) => this.district.elevationAt(x, z);
 
@@ -1301,6 +1310,7 @@ export class DistrictWorld {
     };
 
     for (const ei of edgeIds) {
+      yield* tick('signals');
       const e = this.graph.edges[ei];
       if (e.class === 'freeway' || e.class === 'ramp') continue;
       for (const end of [e.a, e.b]) {
@@ -1325,29 +1335,9 @@ export class DistrictWorld {
         const pz = node.y - dz * back + dx * (half - 1.2);
         const yaw = Math.atan2(-dz, dx);
 
-        /* Little Tokyo's four-way junctions are SCRAMBLE crossings, Shibuya's
-           signature: two diagonal zebra rows through the junction centre on
-           top of the four approach crossings. Once per node. */
-        if (node.kind === 'cross' && !scrambled.has(end) && this.district.districtAt?.(node.x, node.y) === 'LITTLE TOKYO') {
-          scrambled.add(end);
-          /* Same convention as the approach zebra: a stripe's run direction
-             (ddx, ddz) becomes yaw = atan2(-ddz, ddx) and the row steps along
-             its perpendicular (-ddz, ddx). Built from the approach direction
-             turned 45 degrees either way -- a yaw offset alone put the 26 m run
-             across the row and the stripes merged into two white wedges. */
-          /* Shibuya's diagonals are striped CROSSWALKS: a 4 m wide band along
-             each diagonal whose stripes run across it (perpendicular to the
-             walking direction), stepping along the band every 1.45 m. The
-             first cut ran the stripes along the diagonal and they merged into
-             solid wedges. */
-          const c45 = Math.SQRT1_2, reach = half * 1.05;
-          for (const sgn of [1, -1]) {
-            const ddx = dx * c45 - sgn * dz * c45, ddz = dz * c45 + sgn * dx * c45;   // the walking direction
-            const sx = -ddz, sz = ddx;                                             // the stripe runs across it
-            const ys = Math.atan2(-sz, sx);
-            // flatRect's first extent runs ACROSS the yaw direction here (measured: the 4 m run merged the row into a band), so the stripe's 0.62 goes first
-            for (let k = -reach; k <= reach; k += 1.45) zebra.push(flatRect(node.x + ddx * k, 0.022, node.y + ddz * k, ys, 0.62, 4.0));
-          }
+        // One set of lanterns per Little Tokyo junction.
+        if (node.kind === 'cross' && !litCorners.has(end) && this.district.districtAt?.(node.x, node.y) === 'LITTLE TOKYO') {
+          litCorners.add(end);
           /* Globe lanterns on the four corners: black posts with old-style
              globes stand at every corner of the crossing in Arun's night photos.
              Kit props through the signal batch (no new draws); a corner whose
@@ -1361,31 +1351,8 @@ export class DistrictWorld {
           }
         }
 
-        /* WHERE FIVE OR MORE ROADS MEET, PAINT NOTHING (2026-09-14).
-           Every marking below -- crossing, stop line, lane arrows -- is built
-           from ONE approach and laid on the tarmac in front of it. That is
-           right for a crossroads and nonsense past it: counted over the
-           district file, 83 nodes have five or more roads meeting (50 five-way,
-           29 six-way, one seven-way, three eight-way), so a six-way node drew
-           SIX sets of crossing, stop line and arrows across the same few metres
-           of asphalt, overlapping at every angle. That is the "road paintings
-           colliding each other, you cannot tell which road goes where" report,
-           and no amount of nudging the offsets fixes it -- the shapes are
-           correct, there are just too many of them on one piece of ground.
-
-           Bare asphalt reads as an open junction, which is honest. The real
-           answer for these is a roundabout with an island and a circulating
-           lane; until that exists, clean tarmac beats a white scribble. */
+        // Keep complex junctions clear of overlapping lane arrows.
         if (this.#nodeDegree(end) >= 5) continue;
-
-        /* A crossing on every signalled approach, and the mast beside it.
-           Without one the cars pulled up nose-to-post at the signal itself,
-           which is where the pole is, not where a car should stop. */
-        for (let k = -half + 1.6; k <= half - 1.6; k += 1.45) {
-          const bx = node.x - dx * (jh + 1.2 + ZEBRA_DEPTH / 2) + -dz * k;
-          const bz = node.y - dz * (jh + 1.2 + ZEBRA_DEPTH / 2) + dx * k;
-          zebra.push(flatRect(bx, 0.02, bz, yaw, ZEBRA_DEPTH, 0.62));
-        }
 
         /* Stop line and lane arrows.
            Traffic keeps RIGHT here -- traffic.js:#laneOffset returns a positive
@@ -1393,28 +1360,21 @@ export class DistrictWorld {
            (-dz, dx) -- so the approach lanes are the right half of the
            carriageway and the paint only covers that half. Painting the full
            width would put a stop line across the oncoming side. */
-        /* 1.6m of clear tarmac between the crossing and the stop line. At the
-           0.5m the first pass used, the line touched the zebra and read as one
-           more stripe rather than as the place you stop. */
+        // Match the clearance used by traffic even on unpainted crossings.
         const stopBack = jh + 1.2 + ZEBRA_DEPTH + 1.6;
         const sx = node.x - dx * stopBack + -dz * (half / 2);
         const sz = node.y - dz * stopBack + dx * (half / 2);
-        rect(sx, sz, dx, dz, 0.3, half / 2 - 0.3);
+        rect(sx, sz, dx, dz, 0.18, half / 2 - 0.3);
 
         /* Lane count from METRES, the same derivation the lane dividers use --
            the file's `lanes` field is a planning number and disagrees with the
            width on most edges. */
         const lanes = Math.max(1, Math.round((half - 1.8) / 3.6));
         const laneW = (half - 1.0) / lanes;
-        /* Only the turn lanes and ONE through lane carry an arrow. A 34 m
-           arterial derives four lanes an approach, so four approaches painted
-           sixteen 5 m arrows into a junction that already carries four zebra
-           crossings, four stop lines and (in Little Tokyo) two diagonal
-           scramble crosswalks -- the tarmac disappeared under white paint.
-           Real arterials mark the turn lanes and leave the through lanes bare. */
+        // Restrict arrows to turn lanes to leave the through lanes clear.
         for (let i = 0; i < lanes; i++) {
           const isTurn = (lanes > 1 && i === lanes - 1) || (lanes > 2 && i === 0);
-          if (!isTurn && i !== 1) continue;
+          if (!isTurn) continue;
           const off = laneW * (i + 0.5);
           const ax2 = node.x - dx * (stopBack + 9) + -dz * off;
           const az2 = node.y - dz * (stopBack + 9) + dx * off;
@@ -1537,15 +1497,6 @@ export class DistrictWorld {
       .catch((e) => console.warn('signals failed:', e.message));
     inst(posts, A.mat.pole);
     inst(arms, A.mat.pole);
-    if (zebra.length) {
-      const zm = new THREE.InstancedMesh(A.geo.plane, A.mat.paint, zebra.length);
-      zm.receiveShadow = true;
-      zebra.forEach((mm, i) => zm.setMatrixAt(i, mm));
-      zm.instanceMatrix.needsUpdate = true;
-      zm.computeBoundingSphere();
-      group.add(zm);
-    }
-
     const lensMesh = new THREE.InstancedMesh(
       A.geo.lens ?? new THREE.SphereGeometry(0.11, 8, 6),
       /* Basic, not Standard: instanceColor multiplies the DIFFUSE term, so an
@@ -1556,6 +1507,7 @@ export class DistrictWorld {
     );
     lens.forEach((mm, i) => lensMesh.setMatrixAt(i, mm));
     lensMesh.instanceMatrix.needsUpdate = true;
+    if (lens.length) lensMesh.setColorAt(0, _colour.setHex(0xffffff));
     // only the colours change per frame; the transforms are fixed
     lensMesh.computeBoundingSphere();
     group.add(lensMesh);
@@ -2125,7 +2077,7 @@ export class DistrictWorld {
        boot's unbudgeted build); each building after that is its own slice. ?noregent */
     yield* brk('regent');
     if (regentEnabled()) {
-      const rg = yield* regentChunk(this.district, k, tick);
+      const rg = this.pack?.take(k) ?? (yield* regentChunk(this.district, k, tick));
       if (rg) {
         rg.geo.userData.owned = true;
         /* NOT in the chunk's bundle (review: the 3x3 ring's 295k regent
@@ -2149,9 +2101,9 @@ export class DistrictWorld {
     }
 
     yield* brk('streetFurniture');
-    this.#streetFurniture(this.edgeByChunk.get(k) ?? [], group);
+    yield* this.#streetFurniture(tick, this.edgeByChunk.get(k) ?? [], group);
     yield* brk('signals');
-    this.#signals(this.edgeByChunk.get(k) ?? [], group, k);
+    yield* this.#signals(tick, this.edgeByChunk.get(k) ?? [], group, k);
     yield* brk('lamps');
 
     /* Lamps every 30m down each segment, alternating sides. The old procedural
@@ -2159,6 +2111,7 @@ export class DistrictWorld {
        without a single one, which is why Halstead Bay looked like a dark plain
        rather than a lit street. */
     const lamps = [], heads = [], pools = [], solidParked = [];
+    const grilles = [];
     const parked = {}, parkedCol = {};       // keyed by silhouette
     const dressed = !!this.catalogue;
     // one bucket per species, so a street never plants the same tree twice over
@@ -2194,7 +2147,7 @@ export class DistrictWorld {
           const hx = px + Math.cos(yaw) * 1.42, hz = pz - Math.sin(yaw) * 1.42;
           pools.push(flat(hx, 0.03 + ly, hz, 13));
         }
-        if (!onTarmac && hash(px, pz) < 0.35) {
+        if (!dressed && !onTarmac && hash(px, pz) < 0.35) {
           /* Species by place (2026-09-28, the owner: London plane trees and
              Tokyo street trees, not palms as a theme). London streets are
              plane-dominated with lime (poplar crown) and a few oaks and
@@ -2309,7 +2262,21 @@ export class DistrictWorld {
           return pieces ? Object.assign(Object.create(sg), { pieces }) : sg;
         }),
         blocks, district: this.district, solids: solidParked, pools: dressPools,
-        heads: dressHeads,
+        heads: dressHeads, boxes,
+        plant: (x,y,z) => {
+          const tokyo = (x>1950 && x<2400 && z>1300 && z<1850) || this.district.districtAt?.(x,z)==='LITTLE TOKYO';
+          const r=hash(x*.29,z*.83);
+          const shore=this.district.inWater?.(x+28,z)||this.district.inWater?.(x-28,z)||this.district.inWater?.(x,z+28)||this.district.inWater?.(x,z-28);
+          const sp=tokyo ? (r<.55?'ginkgo':r<.84?'sakura':'red_maple')
+            : shore ? (r<.5?'palm':'willow')
+            : r<.62?'plane':r<.86?'magnolia':'autumn_oak';
+          const scale=.85+.32*hash(z,x);
+          const width=scale*(sp==='plane' ? .82 : .92);
+          trees[sp].push(mat4(x,y,z,hash(x,z)*6.28,width,scale,width));
+          leafCol[sp].push(treeColour(sp,hash(x*.71,z*1.3),hash(z*.53,x*.37)));
+          grilles.push(mat4(x,y,z,0,1,1,1));
+          solidParked.push({x,z,yaw:0,offsets:[0],radius:.29,reach:.65,tag:'prop'});
+        },
       });
       // the compact city's barriers and hoarding, when this chunk carries part of its edge
       for (const p of this.wallByChunk?.get(k) ?? []) batch.add(p.name, placeAsset(p.x, p.y, p.z, p.yaw));
@@ -2405,6 +2372,7 @@ export class DistrictWorld {
          at the old cost with better geometry. A 3.6m bay's lod0 detail is sub-pixel
          past fifteen metres anyway. */
       batch.emit(props, { lod: 1 }).then(() => {
+        if (props.userData.dead) return;
         landed(props);
         if (batch.tracked.length) {
           this.onBreakables?.(k, batch.tracked, solidParked, this.poolsByChunk.get(k));
@@ -2558,9 +2526,15 @@ export class DistrictWorld {
        dressing.js already placed it at the arm tip. Only one is in use per
        world, so pick by whether the catalogue dressed this chunk. */
     inst(dressed ? A.geo.lampCap : A.geo.lampHead, A.mat.lampGlow, heads);
+    if (grilles.length) inst(A.geo.treeGrille,A.mat.pole,grilles,false,grilles.map(()=>0x4b4943));
     for (const sp of Object.keys(trees)) {
-      inst(A.geo.species[sp].trunk, A.mat.bark, trees[sp], true, trees[sp].map(() => BARK[sp] ?? BARK.plane));
-      inst(A.geo.species[sp].canopy, A.mat.leaf, trees[sp], true, leafCol[sp]);
+      const model = A.geo.species[sp];
+      if (model?.leaves) {
+        trees[sp].forEach((matrix,i)=>this.forest.add(k,sp,matrix,leafCol[sp][i]));
+        continue;
+      }
+      inst(model.trunk, A.mat.bark, trees[sp], true, trees[sp].map(() => BARK[sp] ?? BARK.plane));
+      inst(model.canopy, A.mat.leaf, trees[sp], true, leafCol[sp]);
     }
     yield* brk('parked fleet');
     /* No glazing on the parked fleet. There are ~390 of them in the streaming
@@ -2705,7 +2679,7 @@ export class DistrictWorld {
         for (let p = o; p && p !== g; p = p.parent) if (!p.visible) return;
         const geo = o.geometry;
         const n = (geo.index ? geo.index.count : geo.attributes.position?.count ?? 0) / 3;
-        const k = o.isInstancedMesh ? o.count : 1;
+        const k = o.isInstancedMesh ? o.count : o.geometry.instanceCount ?? 1;
         if (k === 0) return;
         draws++; tris += n * k;
       });
@@ -2730,6 +2704,7 @@ export class DistrictWorld {
 
   /** Solid building footprints in the 3x3 chunks around a point. */
   nearbyBuildings(x, z) {
+    if (z < -15 && this.pass) return this.pass.nearby(x,z);
     const ix = Math.floor(x / CHUNK), iz = Math.floor(z / CHUNK);
     const out = [];
     for (let dx = -1; dx <= 1; dx++) {
@@ -2786,13 +2761,6 @@ function flat(x, y, z, size) {
   return new THREE.Matrix4().compose(
     _v.set(x, y, z), _q.setFromEuler(_e), _s.set(size, size, 1),
   );
-}
-
-/** A ground-plane rectangle, yawed. `flat()` only does squares. */
-function flatRect(x, y, z, yaw, len, wid) {
-  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -yaw, 0))
-    .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)));
-  return new THREE.Matrix4().compose(_v.set(x, y, z), q, _s.set(len, wid, 1));
 }
 
 function mat4(x, y, z, angle, sx, sy, sz) {

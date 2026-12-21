@@ -20,8 +20,9 @@
  * Kerb: granite speckle and weathering blots, and it receives shadow now.
  *
  * Cost: tarmac fragment +2 noise, a fract and a few exp; paint +2 noise; kerb
- * +2 noise. No textures, no draws, no triangles.
+ * +2 noise. Two small lookup textures for the entire bay.
  */
+import { roadNoise } from './roadNoise.js';
 import * as THREE from 'three';
 import {
   attribute, positionWorld, vec3, float, mix, smoothstep, abs, fract, floor, max,
@@ -38,13 +39,13 @@ export function roadWear() {
   const m = fract(a.div(lw)).sub(0.5).mul(lw);                // metres from this lane's centre
   const dT = abs(abs(m).sub(0.85));
   const w = positionWorld.xz;
-  const along = mx_noise_float(vec3(w.mul(0.09), 1.7));       // tracks come and go along the road
+  const along = roadNoise(w.mul(.09),1.7,400,288);       // tracks come and go along the road
   const px = fwidth(a);                                        // metres a pixel spans across the road
   const sharp = float(1).sub(smoothstep(0.12, 0.5, px));       // under a pixel: fade to the mean
   const track = exp(dT.mul(dT).div(0.11).negate()).mul(sharp).add(float(0.35).mul(float(1).sub(sharp)));
   const drip = exp(m.mul(m).div(0.08).negate()).mul(sharp);
   const kerb = smoothstep(half.sub(1.1), half.sub(0.15), a);  // the gutter strip: grit and dust
-  const resurf = mx_noise_float(vec3(w.mul(0.012), 4.2));      // a resurfaced stretch is darker, newer
+  const resurf = roadNoise(w.mul(.012),4.2,64,48);      // a resurfaced stretch is darker, newer
   const k = float(1)
     .sub(track.mul(float(0.16).add(along.mul(0.05))))
     .sub(drip.mul(0.07))

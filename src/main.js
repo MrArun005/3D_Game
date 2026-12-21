@@ -1,17 +1,22 @@
+import { passAt, hillside, buildPass, road as passRoad, bends, summit } from './world/highPass.js';
+import { frameGate } from './core/frameGate.js';
+import { installCityInstances } from './core/cityInstances.js';
+import { CityPack } from './world/cityPack.js';
 import './core/base.js';   // FIRST: teaches the loaders and fetch() the site's base path before any module asks for a file
 import { createHaze } from './core/haze.js';
 import * as THREE from 'three';
 import { additive } from './core/additive.js';
 import './style.css';
+import { wardrobe } from './ui/wardrobe.js';
 
-import { autoResolution, createRenderer, createScene, createLights, DAY_SUN, renderScale } from './core/renderer.js';
+import { createRenderer, createScene, createLights, DAY_SUN, renderScale } from './core/renderer.js';
 import { detectGpuInfo, resolveQualityMode } from './core/gpu.js';
 import { createSky } from './core/sky.js';
 import { createGrade } from './core/grade.js';
-import { resolveQuality, describeQuality, nextLower, limitTraffic, limitFarTraffic, DENSITY_STEPS, QUALITY_NAMES, STORAGE_KEY as QUALITY_KEY } from './core/quality.js';
+import { resolveQuality, describeQuality, QUALITY_NAMES, STORAGE_KEY as QUALITY_KEY } from './core/quality.js';
 import { setAnisotropy, setTexScale, wetTarmacLook } from './world/textures.js';
 import { createAssets } from './world/assets.js';
-import { loadVendorCars, loadHeroSkin, KENNEY_CARS, DEFAULT_BODY, tooHeavy, heroBrake } from './world/vendorCars.js';
+import { HOSTED, loadVendorCars, preloadBody, loadHeroSkin, KENNEY_CARS, DEFAULT_BODY, tooHeavy, heroBrake } from './world/vendorCars.js';
 import { loadTreeModels } from './world/treeModels.js';
 import { LightPool } from './game/lighting.js';
 import { Jobs, onPavementAtSpeed } from './game/jobs.js';
@@ -34,7 +39,7 @@ import { Airspace } from './world/airspace.js';
 import { Catalogue, dressCarMaterials, spawnEssential } from './world/catalogue.js';
 import { isTouchDevice } from './core/device.js';
 import { createTouch } from './game/touch.js';
-import { mergeDrive, keyboardSteer } from './game/input.js';
+import { mergeDrive, driveSteer } from './game/input.js';
 import { createSkill } from './game/skill.js';
 import { offline } from './core/offline.js';
 import { benchStats } from './game/bench.js';
@@ -131,7 +136,7 @@ const RACE_MODE = new URLSearchParams(location.search).get('mode') === 'race';
    ?fullmap > ?compact > localStorage hb.map > compact. Known here, before the
    district fetch below, because the District clips its gameplay graph as it
    parses. The race run has its own `only` streaming and always loads whole. */
-const MAP_MODE = pickMapMode(location.search, (() => { try { return localStorage.getItem(MAP_KEY); } catch { return null; } })());
+const MAP_MODE = pickMapMode((HOSTED || new URLSearchParams(location.search).has('pass')) && !location.search.includes('compact') ? '?fullmap' : location.search, (() => { try { return localStorage.getItem(MAP_KEY); } catch { return null; } })());
 const COMPACT = MAP_MODE === 'compact' && !RACE_MODE;
 /* Frame-phase marks are ?perf ONLY (2026-09-22). frameBody() called
    performance.mark() eight times a frame and nothing in src/ ever read them;
@@ -226,6 +231,11 @@ setBootProgress(25, 'Starting the renderer…');
 /* Start the district fetch + parse now: it needs no GPU, and waiting behind
    renderer.init() and the vendor car loads cost the boot its overlap (commit
    31510ca put it here; a merge lost it). */
+const cityPack = import.meta.env.PROD && !COMPACT && !RACE_MODE &&
+  typeof DecompressionStream !== 'undefined' && !new URLSearchParams(location.search).has('noregent')
+  ? new CityPack() : null;
+
+cityPack?.load();
 const districtReady = loadDistrict(undefined, { play: COMPACT ? COMPACT_POLY : null });
 /* The district callback below (Promise.all) touches traffic, jobs, garage and
    more, declared further down this module -- past the top-level await for the
@@ -292,6 +302,7 @@ window.__isLite = isLite;
    tier (isLite) still decides the FULL cascades and the light-pool count. */
 const quality = resolveQuality({ isLite, mobile: TOUCH });   // a phone gets the mobile preset (core/quality.js)
 const Q = quality.preset;
+cityPack?.prepare(9, 5, Q.streamRadius);
 window.__quality = quality;
 /* Easy by default (2026-09-23, game/difficulty.js): the owner asked for "easy
    game play, no complications". ?hard is the full game. A `let`: easy is also
@@ -332,37 +343,22 @@ const grade = createGrade(renderer, scene, camera, {
   // bloom (~12 passes) and SMAA (3) are pipeline topology: the preset decides them at boot, the flags still force them off
   bloom: Q.bloom && !new URLSearchParams(location.search).has('nobloom'),
   bloomScale: Q.bloomScale,
+  msaa: Q.msaa || new URLSearchParams(location.search).has('msaa'),
   aa: Q.aa && !new URLSearchParams(location.search).has('noaa'),
   blur: (new URLSearchParams(location.search).has('blur') || (!new URLSearchParams(location.search).has('noblur') && Q.blur)),   // high-speed radial blur: 7-tap full-screen pass; high preset only (was !isLite)
   post: !new URLSearchParams(location.search).has('nopost'),
 });
-/* The runtime ladder (renderer.js autoResolution). Density first: a hidden
-   car is a draw that never happens and the submit is 74-95% of frame CPU;
-   then the pixel ratio as before. traffic/farTraffic/hud are const-declared
-   further down; the callbacks only run from the frame loop, after all of it. */
-const resolution = autoResolution(renderer, grade, isLite, {
-  pixelBudget: Q.pixelBudget,
-  densitySteps: DENSITY_STEPS.length - 1,
-  onDensity: (step) => {
-    const f = DENSITY_STEPS[step] ?? DENSITY_STEPS.at(-1);
-    if (!RACE_MODE) { traffic._n0 ??= traffic.cars.length; limitTraffic(traffic, Math.round(traffic._n0 * f)); }
-    if (farTraffic) limitFarTraffic(farTraffic, (farTraffic._n0 ?? farTraffic.n) * f);
-    if (step === 1) { if (DIFF.quietHud) console.info('[drs] traffic thinned to hold frame rate'); else hud.flash('TRAFFIC THINNED TO HOLD FRAME RATE'); }   // just drive: a governor notice is not news mid-drive
-  },
-  onSustained: () => {
-    const lower = nextLower(quality.name);
-    if (!lower) return;
-    try { localStorage.setItem(QUALITY_KEY, lower); } catch { /* private mode */ }
-    if (!DIFF.quietHud) hud.flash(`QUALITY -> ${lower.toUpperCase()} ON NEXT START`);   // the step-down still saves; easy only keeps it off the screen (the console line below always prints)
-    console.info(`[drs] sustained >22 ms at MIN_SCALE with density spent: ${QUALITY_KEY}=${lower} for the next boot`);
-  },
-});
-
+const initialBody = (() => { const b = localStorage.getItem('hb.body'); return b && !tooHeavy(b) ? b : DEFAULT_BODY; })();
+// Start the selected body while procedural textures are being painted.
+preloadBody(initialBody).catch(() => {}); // loadHeroSkin handles failure on the shared promise
 const assets = createAssets();
+const kitReady = new URLSearchParams(location.search).has('nokit') ? null : loadKitBuildings(assets).catch((e) => console.warn('kit buildings:', e.message));
 setBootProgress(75, 'Loading car fleet…');
-await loadVendorCars(assets).catch((e) => console.warn('vendor cars:', e.message));
-// trees are on every street, so this is AWAITED: a late swap would leave half the city procedural
-await loadTreeModels(assets).catch((e) => console.warn('tree models:', e.message));
+// These populate separate geometry collections. Both must finish before city construction.
+await Promise.all([
+  loadVendorCars(assets).catch((e) => console.warn('vendor cars:', e.message)),
+  loadTreeModels(assets).catch((e) => console.warn('tree models:', e.message)),
+]);
 setBootProgress(90, 'Reading the city plan…');
 grade.resize(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio());
 /* Bloom needs no day/night switch: it reads the emissive MRT channel, and
@@ -845,6 +841,7 @@ function onBust() {
   hero.visible = true;
 }
 const onFoot = new OnFoot(scene);
+const closet = wardrobe(onFoot);
 window.onFoot = onFoot;   // the phone's range card reads where you stand
 const weapon = new Weapon(scene);
 /* The feel layer (game/shooting.js). aiming is the right mouse button held;
@@ -946,7 +943,7 @@ function refreshHeldGun() {
 }
 function placeHeldGun() {
   if (!heldGun) return;
-  if (!onFoot?.active) { heldGun.visible = false; return; }
+  if (closet.open || !onFoot?.active || onFoot.door || onFoot.vault || onFoot.swimming || onFoot.climb) { heldGun.visible = false; return; }
   /* onFoot.yaw is the BODY's facing (atan2 of its velocity, onfoot.js:109) and
      camYaw is where you are looking. Using camYaw put the weapon at world +X
      whenever you stood still, which is nowhere near the hand. */
@@ -983,7 +980,7 @@ const damageModel = new Damage(scene);
 const _triggerDir = new THREE.Vector3();
 const _triggerTargets = [];
 function pullTrigger() {
-  if (!started) return;
+  if (!started || onFoot.door || onFoot.vault || onFoot.swimming || onFoot.climb || closet.open) return;
   if (held === 'fists' && onFoot.active) {
     /* A swing: anyone within 1.7 m and 60 degrees of your facing takes 18. A
        pedestrian goes down, an officer staggers or drops, a car gets a dent
@@ -1358,6 +1355,7 @@ function driverDoor(hold = 0.9) {
 }
 
 function useVehicle() {
+  if (onFoot.door || onFoot.vault || onFoot.swimming || onFoot.climb) return;
   if (!started) { started = true; hud.dismiss(); }
   if (activeVehicle && activeVehicle !== carVehicle) {
     if (activeVehicle.type === 'helicopter' && activeVehicle.altitudeAboveGround > 3.5 && !activeVehicle.landed) {
@@ -1455,7 +1453,8 @@ function useVehicle() {
     // your own car: door, a beat, then you are in
     driverDoor(1.1);
     controlsLockedUntil = performance.now() + 900;
-    setTimeout(() => { onFoot.enter(); hero.visible = true; }, 600);
+    onFoot.doorMotion(car,true);
+    hero.visible = true;
   } else {
     if (Math.abs(car.fwdSpeed) > 4) return;          // not at speed
     // Check if parked right next to a dispatched helicopter or tank
@@ -1484,6 +1483,7 @@ function useVehicle() {
       hud.flash('NO SAFE PLACE TO EXIT');
       return;
     }
+    onFoot.doorMotion(car,false);
     hero.visible = true;
     car.throttle = 0; car.brake = 1; car.hand = 1;
   }
@@ -1501,7 +1501,7 @@ const catalogueReady = new Catalogue().load(renderer)
   })
   .catch((e) => { console.warn('catalogue unavailable:', e.message); return null; });
 
-Promise.all([districtReady, catalogueReady, moduleReady, new URLSearchParams(location.search).has('nokit') ? null : loadKitBuildings(assets).catch((e) => console.warn('kit buildings:', e.message))]).then(async ([district, catalogue]) => {
+Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async ([district, catalogue]) => {
   registerRaceTrackPhysics(district);
   useDistrict(district);                  // roadDepth() now answers from the file
   traffic.useGraph(district);
@@ -1544,7 +1544,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, new URLSearchParams(loc
     const worker = async () => {
       while (next < tier1Names.length) {
         const i = next++;
-        try { await catalogue.fetchAsset(tier1Names[i]); } catch { /* fetchAsset already warns and caches an empty */ }
+        try { await catalogue.fetchLevel(tier1Names[i], 1); } catch { /* fetchAsset already warns and caches an empty */ }
         done++;
         if (done % 4 === 0 || done === tier1Names.length) {
           setBootProgress(45 + Math.round((done / tier1Names.length) * 22), `Loading essentials… ${done}/${tier1Names.length}`);
@@ -1576,6 +1576,8 @@ Promise.all([districtReady, catalogueReady, moduleReady, new URLSearchParams(loc
   /* Compact city: build only the cells within 128 m of where a body may stand
      (the city and the raceway island, district.wall); photo mode lifts it. */
   world = new DistrictWorld(scene, assets, district, {
+    pack: cityPack,
+    cityInstances: renderer.backend.isWebGPUBackend && !new URLSearchParams(location.search).has('legacyinstances') && installCityInstances(),
     day: DAY, catalogue, lite: Q.streamRadius < 2, radius: Q.streamRadius, only: RACE_MODE ? isRacewayArea : null,
     keep: district.wall ? (x, z) => district.wall.probe(x, z).d < 128 : null,
     liftClip: () => !!photo?.on,
@@ -1602,10 +1604,10 @@ Promise.all([districtReady, catalogueReady, moduleReady, new URLSearchParams(loc
   const prepareLandmark = (obj) => {
     const unculled = [];
     obj.traverse((o) => { if (o.isMesh && o.frustumCulled) { unculled.push(o); o.frustumCulled = false; } });
-    return Promise.race([renderer.compileAsync(obj, camera, scene), new Promise((r) => setTimeout(r, 3000))])
+    return Promise.race([(grade.warmActor?.(renderer, obj) ?? renderer.compileAsync(obj, camera, scene)), new Promise((r) => setTimeout(r, 3000))])
       .finally(() => { for (const o of unculled) o.frustumCulled = true; });
   };
-  landmarks = RACE_MODE ? null : new Landmarks(scene, district, world, { prepare: prepareLandmark });   // Phase 6 skyline + gun shop, supermarket, street set (world/landmarks.js); none on the race run
+  landmarks = RACE_MODE || HOSTED ? null : new Landmarks(scene, district, world, { prepare: prepareLandmark });   // Phase 6 skyline + gun shop, supermarket, street set (world/landmarks.js); none on the race run
   /* Always, not `if (!DAY)`. The pool was built only for a ?night boot, so a
      normal session -- which boots at 16.85 and runs a full day in 24 real
      minutes -- reached midnight with no pool: 2 lights alive, parked at the
@@ -1638,6 +1640,11 @@ Promise.all([districtReady, catalogueReady, moduleReady, new URLSearchParams(loc
   water = buildWater(scene, district, DAY, { pave: assets.mat.walkDistrict?.map });   // city ground wears the pavement slab (water.js)
   if (!new URLSearchParams(location.search).has('nobirds') && Q.birds) birds = createBirds(scene, district, { count: Q.birds });   // one draw; the preset sizes the pool (core/quality.js), ?nobirds off
   buildSurrounds(scene, district.bounds, DAY);
+  if (!COMPACT && !RACE_MODE) {
+    district.passAt=passAt; district.passRoad=passRoad;
+    district.hillside=hillside;
+    world.pass=buildPass(scene,world.forest);
+  }
   if (!RACE_MODE) buildPlaces(scene, district, DAY);
   const params = new URLSearchParams(location.search);
   /* The beach is ON (2026-09-14). It was behind `?beach`, so Halstead Sands --
@@ -1655,7 +1662,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, new URLSearchParams(loc
      on it, so THE EMBANKMENT -- 1,281 m of arterial following the river, and
      the spine of the scenic route -- ran through open field beside a blue
      strip. `?noriver` turns it off. */
-  if (!params.has('noriver') && !RACE_MODE) buildRiverside(scene, district, DAY, catalogue);
+  if (!params.has('noriver') && !RACE_MODE) buildRiverside(scene, district, DAY, catalogue, world.forest);
   /* The crowd is ON again (2026-09-23). It went opt-in (`?crowd`) when it was
      six draws of jointed skittles plus 16 Kenney characters with a mixer each;
      it is now one sculpted, GPU-posed person mesh in TWO draws (world/figure.js:
@@ -1688,7 +1695,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, new URLSearchParams(loc
   traffic.hud = hud;
   roadblock = new Roadblock(scene, assets, district, world, traffic, hero);
   if (params.has('metro')) metro = new Metro(scene, district, assets);
-  garage.restore();
+  if (!hero.userData.skin || garage.fitted !== initialBody) garage.restore();
   story = new StoryManager(mission, traffic, hud, garage, audio, navigation);
   if (district.play) story.useArea(district.play, district.graph.nodes);   // outside targets move to junctions inside (world/playArea.js remapMission)
   dispatch = new DispatchService(scene, world, garage, traffic, debris, hud, audio, navigation);
@@ -1741,9 +1748,10 @@ Promise.all([districtReady, catalogueReady, moduleReady, new URLSearchParams(loc
   } else {
   // Put the car in Little Tokyo on the northbound lane of Tokyo Street (Road 168)
   // Perfectly aligned with the road heading north directly under the illuminated Grand Torii Arch
-  const spawnX = 2354.0;
-  const spawnZ = 1408.0;
-  const spawnYaw = -Math.PI / 2;
+  const passStart=params.has('pass') && world.pass ? passRoad[12] : null;
+  const spawnX = passStart?.x ?? 2354;
+  const spawnZ = passStart?.z ?? 1408;
+  const spawnYaw = passStart?.yaw ?? -Math.PI/2;
   resetCar(car);
   car.x = spawnX;
   car.z = spawnZ;
@@ -1758,6 +1766,15 @@ Promise.all([districtReady, catalogueReady, moduleReady, new URLSearchParams(loc
   }
   spawnSnap = true;
   chase.snap(car);
+  if (new URLSearchParams(location.search).has('wardrobe') && exitCarOnFoot()) {
+    started = true;
+    hud.dismiss();
+    closet.show();
+  } else if (new URLSearchParams(location.search).has('mapopen') && !hud.mapOpen) {
+    started = true;
+    hud.dismiss();
+    hud.toggleMap();
+  }
   }
   {
     /* Place the person on the pavement beside wherever the car ended up. This
@@ -1815,9 +1832,25 @@ scene.add(hero);
    `EXT_CALIPER`), so none of them is actually a blue car.
    A saved choice still wins: if you have ever picked a body in the garage,
    localStorage 'hb.body' holds it and this default never applies. */
-const initialBody = (() => { const b = localStorage.getItem('hb.body'); return b && !tooHeavy(b) ? b : DEFAULT_BODY; })();
 await loadHeroSkin(assets, hero, initialBody).catch((e) => console.warn('hero skin:', e.message));
 damageModel.attach(hero);
+// Soft contact under the chassis even when the preset disables sun shadows.
+// One transparent quad, with the falloff baked once at startup.
+{
+  const stamp = document.createElement('canvas');
+  stamp.width = 192; stamp.height = 96;
+  const ctx = stamp.getContext('2d');
+  ctx.filter = 'blur(8px)';
+  ctx.fillStyle = '#080912';
+  ctx.fillRect(21, 18, 150, 60);
+  const contact = new THREE.Mesh(new THREE.PlaneGeometry(6.1, 3.1),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(stamp), transparent: true,
+      opacity: 0.78, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+  contact.name = 'chassis contact';
+  contact.rotation.x = -Math.PI / 2;
+  contact.position.y = 0.032;
+  hero.add(contact);
+}
 car.profile = getVehicleProfile(initialBody);
 /* GTA handling by default (2026-09-23, vehicle/config.js HANDLING): a
    grip-limited lock, traction + stability control, brakes you can steer on,
@@ -2025,9 +2058,9 @@ const warpTo = (x, z, yaw = 0) => {
     if (best) { x = best.x; z = best.y; hud.flash('OUTSIDE THE COMPACT CITY · ?fullmap'); }
   }
   resetCar(car);
-  car.x = x;
-  car.z = z;
-  car.yaw = yaw;
+  car.x = car.prevX = x;
+  car.z = car.prevZ = z;
+  car.yaw = car.prevYaw = yaw;
   car.y = (world.district?.elevationAt?.(x, z) ?? groundHeightAt(x, z)) + 0.62;
   if (hero) {
     const gy = world.district?.elevationAt?.(x, z) ?? groundHeightAt(x, z);
@@ -2140,7 +2173,7 @@ const saveOffline = () => offline.save();
   });
 }
 const qualityLine = document.querySelector('#hud .quality');
-let qualityChosen = (() => { try { const s = localStorage.getItem(QUALITY_KEY); return QUALITY_NAMES.includes(s) ? s : 'auto'; } catch { return 'auto'; } })();
+let qualityChosen = quality.source === 'url' ? quality.name : (() => { try { const s = localStorage.getItem(QUALITY_KEY); return QUALITY_NAMES.includes(s) ? s : 'auto'; } catch { return 'auto'; } })();
 // ?quality= in the URL outranks the toggle (dev flag), so picking AUTO under it is not pending: it would reload forever
 const qualityPending = () => !TOUCH && (qualityChosen === 'auto' ? quality.source === 'saved' : qualityChosen !== quality.name);
 const drawQualityLine = () => {
@@ -2170,6 +2203,7 @@ for (const b of modeCards) b.addEventListener('click', (e) => {
   for (const o of modeCards) o.classList.toggle('active', o === b);
 });
 const MENU_MODES = {
+  climb: () => onInputAction('pass'),
   jobs: () => { cityLife(); jobs?.toggle(car); },
   story: () => { cityLife(); phone?.toggle(true); },   // the phone opens on HEISTS
   range: () => { cityLife(); if (!onFoot.active) useVehicle(); if (onFoot.active) modes.startRange(onFoot.x, onFoot.z, onFoot.camYaw); },
@@ -2186,15 +2220,38 @@ function cityLife() {
 }
 
 const start = () => {
-  if (!started && qualityPending()) { location.reload(); return; }
+  if (!started && qualityPending()) {
+    // Apply an explicit menu change once. The old URL override would keep
+    // winning over the new saved selection on every Enter.
+    const url = new URL(location.href);
+    url.searchParams.delete('quality');
+    location.replace(url.href);
+    return;
+  }
   if (!started) { started = true; hud.dismiss(); if (MENU_MODES[menuMode]) setTimeout(MENU_MODES[menuMode], 500); }
-  audio.resume();
+  unlockSound();
 };
 hud.overlay.addEventListener('click', start);
 if (TOUCH) hud.overlay.addEventListener('pointerdown', start);   // a tap fires click late or not at all when the finger moves
 canvas.addEventListener('click', start);
 if (boot) boot.addEventListener('click', start);
 addEventListener('keydown', start, { once: true });
+function unlockSound() {
+  if (audio.context()) return;
+  try {
+    audio.resume()?.catch(e => console.warn('Audio resume:',e.message));
+  } catch (e) { console.warn('Audio start:', e.message); }
+}
+// A browser may interrupt Web Audio on tab switches or output changes.
+// Retry in the trusted gesture even when a map or menu consumes the event.
+for (const event of ['keydown','pointerdown','touchend']) {
+  addEventListener(event, e => {
+    if (!e.repeat && !audio.muted) unlockSound();
+  }, {capture:true, passive:true});
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && started && !audio.muted) unlockSound();
+});
 
 // ---- cinematic capture ----
 let ROUTE = buildRoute([
@@ -2400,11 +2457,32 @@ const onInputAction = (action) => {
   }
   if (action === 'phone') phone?.toggle();
   if (action === 'intel') intelScanner?.toggle();
+  if ((action === 'sedan' || action === 'pass') && garage && activeVehicle===carVehicle && !onFoot.active) {
+    if(car.speed>1.5) { hud.flash('STOP THE CAR FIRST'); return; }
+    if (action === 'sedan') { garage.nextSedan(); return; }
+    if(!world.pass) {
+      const url=new URL(location.href);
+      url.searchParams.delete('compact');
+      url.searchParams.set('fullmap','1');url.searchParams.set('pass','1');
+      location.assign(url);return;
+    }
+    if(car.z<0) warpTo(2354,1408,-Math.PI/2);
+    else {
+      const p=passRoad[12];warpTo(p.x,p.z,p.yaw);
+      hud.flash('KESAR PASS · 4 LOOPS · '+(summit.d/1000).toFixed(1)+' KM');
+    }
+    return;
+  }
   if (action === 'garage') garage?.browse();
   if (action === 'buy') garage?.act();
   if (action === 'map') hud.toggleMap();
   if (action === 'radio') radio?.cycle();
-  if (action === 'reset') respawnCar();
+  if (action === 'reset') {
+    const h=world.pass && passAt(car.x,car.z);
+    if(h) {
+      const pt=passRoad[h.i]; warpTo(pt.x,pt.z,pt.yaw);
+    } else respawnCar();
+  }
   if (action === 'mile') startHalsteadMile();
   if (action === 'track') startCircuitRace();
   /* T: time of day, for everyone (2026-09-25, owner: "enable time to play
@@ -2450,6 +2528,10 @@ const onInputAction = (action) => {
     onInputAction(slots[(at + (action === 'nextgun' ? 1 : 6)) % 7]);
   }
   if (action === 'reload' && weapon.reload()) { hud.flash('RELOADING…'); audio.reload?.(weapon.spec.reload); }
+  if (action === 'wardrobe') {
+    if (!onFoot.active) hud.flash('F TO STEP OUT · K TO CUSTOMIZE · SHIFT + K FOR CAST');
+    else if (!photo.on && !hud.mapOpen) closet.show();
+  }
   if (action === 'avatar' && onFoot.character) {
     /* The build prunes /models/avatar (vite.config.js DIST_PRUNE: unlicensed
        dev fixtures), so in it the wardrobe personas would ask for a 404 --
@@ -2463,7 +2545,7 @@ const onInputAction = (action) => {
     hud.flash(`${persona.name} (${persona.role}) · ${persona.perk}`);
   }
   if (action === 'mute') {
-    muted = !muted; audio.mute(muted); hud.flash(muted ? 'MUTED' : 'SOUND ON');
+    muted = !muted; audio.mute(muted); if (!muted) unlockSound(); hud.flash(muted ? 'MUTED' : 'SOUND ON');
     try { localStorage.setItem('hb.muted', muted ? '1' : '0'); } catch { /* private mode */ }
   }
   if (action === 'offline') saveOffline();
@@ -2548,6 +2630,8 @@ addEventListener('mousemove', (e) => {
 addEventListener('orientationchange', () => setTimeout(() => dispatchEvent(new Event('resize')), 60));   // iOS reports the old size on the event itself
 window.visualViewport?.addEventListener('resize', () => dispatchEvent(new Event('resize')));
 addEventListener('resize', () => {
+  if (renderer.domElement.width===Math.floor(innerWidth*renderScale(innerWidth,innerHeight)) &&
+      renderer.domElement.height===Math.floor(innerHeight*renderScale(innerWidth,innerHeight)) && camera.aspect===innerWidth/innerHeight) return;
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setPixelRatio(renderScale(innerWidth, innerHeight, isLite, Q.pixelBudget));
@@ -2580,8 +2664,40 @@ const STEP = 1 / 120;
 let physicsAccumulator = 0;
 let frames = 0, elapsed = 0;
 
+let leaving = false, gpuNotice;
+const gate = frameGate(renderer.backend?.device, status => {
+  if (leaving) return;
+  gpuNotice?.remove();
+  if (!status) return;
+  gpuNotice = document.createElement('button');
+  gpuNotice.style.cssText = 'position:fixed;top:20%;left:50%;transform:translateX(-50%);z-index:2147483647;background:#152232;color:white;padding:18px;border:1px solid #87ccff;border-radius:12px;cursor:pointer';
+  gpuNotice.textContent = status === 'lost' ? 'Graphics device disconnected · Reload game' : 'Waiting for graphics · Click to reload';
+  gpuNotice.onclick = () => location.reload();
+  document.body.appendChild(gpuNotice);
+});
+addEventListener('pagehide', e => {
+  if (e.persisted) return; // preserve a page kept for back/forward navigation
+  leaving = true;
+  audio.close();
+  renderer.dispose();
+});
+
 function frame() {
+  if (leaving) return;
   requestAnimationFrame(frame);
+  if (document.hidden) {
+    lastTime = performance.now();
+    return;
+  }
+  // A skipped GPU submission is still driving time. Keep the timestamp
+  // of the last simulated frame so the next one catches up in fixed steps.
+  if (gate.blocked(performance.now())) return;
+  // The district callback waits for moduleDone() below. Drawing here before
+  // it runs builds the fallback grid and compiles its shaders behind the loader.
+  if (!districtRef && !districtFailed) {
+    lastTime = performance.now();
+    return;
+  }
   try { frameBody(); } catch (e) {
     if (!frame.failed) {
       frame.failed = true;
@@ -2604,7 +2720,7 @@ function frame() {
        used to mean no render at all: a black screen every frame while the
        counters kept counting. Draw the last good state anyway; the game is
        hurt, not gone. Six of today's bugs presented as 'the screen is black'. */
-    try { grade.render(renderer, performance.now() / 1000); } catch { /* the renderer itself is what broke */ }
+    try { grade.render(renderer, performance.now() / 1000); gate.submitted(); } catch { /* the renderer itself is what broke */ }
   }
 }
 
@@ -2614,7 +2730,7 @@ function frameBody() {
   const now = performance.now();
   const rawDt = (now - lastTime) / 1000;
   if (bench) benchTick(rawDt);
-  let dt = Math.min(rawDt, 0.05);
+  let dt = Math.min(rawDt, 8 * STEP);
   /* Hit-stop (2026-09-25): a big crash holds the world at a quarter speed
      for ~0.1 s, then eases back over 0.2 s -- the beat that makes an impact
      read as heavy instead of as a bump. Real time drives it, so it cannot
@@ -2643,6 +2759,7 @@ function frameBody() {
   const wall = districtRef?.wall ?? null;
 
   // ---- controls ----
+  let steeringKey = null;
   let c = null;   // this frame's input snapshot; null in film mode (the camera block below reads it)
   if (film) {
     film.pilot.update(car, dt);
@@ -2655,6 +2772,7 @@ function frameBody() {
     touch.setMode(onFoot.active ? 'foot' : 'drive');
     touch.setWeapon(held !== 'fists');
   }
+  if (closet.open) c = { throttle: 0, brake: 0, steer: 0, handbrake: false, hold: false };
   if (c.lookX || c.lookY) {   // right stick: the mouse-look path at a rate, slower with sights up
     idleT = 0;
     const k = dt / focusScale * (ads > 0.5 ? 0.45 : 1), dx = c.lookX * k, dy = c.lookY * k;
@@ -2691,7 +2809,9 @@ function frameBody() {
     }
     car.throttle = 0; car.brake = 1; car.steerTarget = 0; car.vx = 0; car.vz = 0;
   } else if (onFoot.active) {
-    onFoot.update(c, dt, camera, walkSolid, (x, z) => Math.max(world.district?.elevationAt?.(x, z) ?? 0, groundHeightAt(x, z)));
+    onFoot.update(c, dt, camera, walkSolid,
+      (x,z) => Math.max(world.district?.elevationAt?.(x,z) ?? 0,groundHeightAt(x,z)),
+      (x,z) => !!world.district?.inWater?.(x,z));
     if (wall && holdInside(onFoot, wall, 0.5, dt)) hud.roadClosed();
     car.throttle = 0; car.brake = 1; car.steerTarget = 0;
     // on foot too: stand still for twenty seconds and the camera circles you; any input, aiming or firing ends it
@@ -2722,28 +2842,8 @@ function frameBody() {
   car.throttle += (throttleIn - car.throttle) * Math.min(1, dt * lag);
   car.brake += (brakeIn - car.brake) * Math.min(1, dt * (c.analogue ? 20 : 15));
   car.hand += ((started ? c.handbrake : 0) - car.hand) * Math.min(1, dt * 18);
-  /* Keyboard steering is BINARY: input.js hands over steer = +-1 the instant
-     a key goes down, so nothing about a key press is progressive on its own.
-     (When the dynamics' lag was sped up 2.3x, one tap became full lock.)
-     input.js:keyboardSteer ramps it at a CONSTANT rate -- 6/s parked, 2.5/s
-     by 137 km/h, 8/s back to centre -- and lands on EXACTLY 0 when the key
-     comes up, which is what arms dynamics.js's 2x return (it tests
-     steerTarget === 0; the exponential ease this replaced never got there,
-     so the wheel kept turning after a tap). Default car (s-camaro-350 muscle,
-     maya's steerBoost 1.25), 60 fps over 1/120 physics:
-
-                   road wheel @66 km/h (rad)  0.1 s tap @120 km/h,  release @120
-                     @0.1s  @0.2s  @0.5s      after 1 s             to 10% lock
-       exponential   0.087  0.182  0.349      8.0 deg / 3.27 m      0.55 s
-       constant      0.064  0.187  0.386      1.8 deg / 0.88 m      0.28 s
-
-     A 0.35 s tap at 120 is a lane change (3.8 m); a 1 s hold still turns
-     12.4 deg at 0.98 g (was 13.0). A stick or touch strip is already
-     progressive and passes straight through -- c.steerAnalogue, not
-     c.analogue: with R2 held, `analogue` let A/D through unramped as
-     instant full lock. */
   if (c.steerAnalogue) car.steerTarget = c.steer;
-  else car.steerTarget = keyboardSteer(car.steerTarget, c.steer, Math.hypot(car.vx, car.vz), dt / focusScale);   // real time under Focus: your hands do not slow down with the world
+  else steeringKey = c.steer;
   }
   }
 
@@ -2759,7 +2859,7 @@ function frameBody() {
   // fixed-step physics keeps the tyre model stable; clamp accumulator to prevent death spirals on dt spikes
   mark('physics-start');
   const tPhys0 = performance.now();
-  if (rawDt > 0.05) physicsAccumulator = 0;   // Spike or tab-out: clear backlog to prevent death spiral
+  if (rawDt > 0.25) physicsAccumulator = 0;   // Spike or tab-out: clear backlog to prevent death spiral
   physicsAccumulator += dt;
   let guard = 0;
   if (!activeVehicle || activeVehicle === carVehicle) {
@@ -2773,6 +2873,9 @@ function frameBody() {
        does not exist. */
     let walled = false;
     while (physicsAccumulator >= STEP && guard++ < 8) {
+      if (steeringKey !== null) {
+        car.steerTarget = driveSteer(car.steerTarget,steeringKey,car.speed,STEP/focusScale);
+      }
       stepVehicle(car, STEP);
       /* Every step, not every frame: at 80 m/s a frame is 1.3 m. Inset 2.6 m:
          the hull's nose probe sits at +2.25 m (collision.js), so the bumper
@@ -2847,6 +2950,7 @@ function frameBody() {
     w.spin.rotation.z += car.wheelW[idx] * dt;
   }
 
+  hero.userData.driveRig?.update(car, dt, hero.position.y);
   hero.userData.tailMat.emissiveIntensity =
     0.5 + car.brake * 3.0 + (car.hand > 0.3 ? 1.2 : 0);
   // gear 0 is reverse (the HUD prints it as R)
@@ -3017,7 +3121,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
      crosshair over the bonnet and PISTOL 12 / 48 in the corner while you drive
      read as clutter in the 2026-09-23 recording. Aim or fire and both come up;
      they go 2.5 s after the last shot. On foot they stay, as before. */
-  const gunHud = onFoot.active || aiming || firing || !!c?.fire || !!c?.aim || sinceShot < 2.5;
+  const gunHud = !closet.open && (onFoot.active || aiming || firing || !!c?.fire || !!c?.aim || sinceShot < 2.5);
   crosshair.show(started && !flying && !photo.on && gunHud);
   if (!onFoot.active) crosshair.update(spreadToPixels(spreadFor(weapon.kind, weapon.heat) * 1.3, camera.fov ?? 60, innerHeight), weapon.reloading ? 1 - weapon.reloadT / weapon.spec.reload : -1, dt);
   if (onFoot.active) {
@@ -3218,10 +3322,18 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   const streamZ = photo?.on ? camera.position.z : currentVehicle.z;
   const streamVx = photo?.on ? 0 : (currentVehicle.vx || 0);
   const streamVz = photo?.on ? 0 : (currentVehicle.vz || 0);
+  closet.preview(camera);
   mark('stream-start');
   world.update(streamX, streamZ, streamVx, streamVz);
+  if (world.pass && car.z < -18) {
+    const hit=passAt(car.x,car.z);
+    const bend=hit && bends.findIndex(i=>hit.i>=i-18&&hit.i<=i+12);
+    const stage=hit && hit.i>=passRoad.length-18 ? 8 : bend;
+    if (Number.isInteger(stage) && stage>=0 && stage!==frame.bend) hud.flash(stage===8 ? 'KESAR · HILL STATION' : 'HAIRPIN '+(stage+1)+' / 8 · RIGHT');
+    frame.bend=stage;
+  }
   mark('stream-end');
-  resolution(dt);
+
   /* One render: the pipeline owns the frame (scene MRT pass, GTAO, bloom,
      tone map, grade — core/grade.js). renderer.info accumulates across a
      frame's internal passes and resets once per rAF by the renderer's own
@@ -3233,8 +3345,14 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   if (onFoot.active) audio.heartbeat?.(health, dt);   // under 25% you hear your own heart, quickening toward the end
   grade.setHurt?.(Math.max(hurtPulse, onFoot.active && health < 0.4 ? (0.4 - health) * 1.6 : 0));   // a hit flashes it; under 40% it stays
   grade.render(renderer, now / 1000);
+  gate.submitted();
   const renderMs = performance.now() - tRender0;
   mark('render-end');
+  if (districtRef && !frame.warmedActor && onFoot.character.ready && grade.warmActor) {
+    frame.warmedActor = true;
+    if (!onFoot.active) grade.warmActor(renderer,onFoot.character.root)
+      .catch(e => console.warn('Actor precompile:',e.message));
+  }
   mark('frame-end');
   // the first real frame is on screen: drop the boot overlay
   /* The loading screen comes down only once the first ring of chunks is
@@ -3257,12 +3375,13 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   }
   if (!warming && (world.primed ?? true) && (districtRef || districtFailed)) {
     warming = true;
-    /* Phones skip the warm-up (2026-09-24): it builds a tank and a helicopter
-       and compiles ~1,350 pipelines up front -- on an iPhone that is the heat
-       and a good share of the memory that got the tab killed. Pipelines
-       compile when first drawn instead: a hitch, not a crash. */
-    if (TOUCH) { setBootProgress(100, 'Ready!'); if (boot) { boot.remove(); boot = null; } }
-    else {
+    // The visible scene has already rendered. On lighter presets, skip the
+    // extra compile of hidden effects and vehicles. First use may hitch.
+    const precompile = Q.precompile || new URLSearchParams(location.search).has('precompile');
+    if (TOUCH || !precompile) {
+      setBootProgress(100, 'Ready!');
+      if (boot) { boot.remove(); boot = null; }
+    } else {
     setBootProgress(95, 'Warming shaders…');
     const dummyGroup = new THREE.Group();
     const testBox = new THREE.BoxGeometry(0.1, 0.1, 0.1);
@@ -3368,7 +3487,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
       if (boot) { boot.remove(); boot = null; }
       if (window._startBackgroundAssetStream) window._startBackgroundAssetStream();
     };
-    Promise.race([renderer.compileAsync(scene, camera), new Promise((r) => setTimeout(r, 1500))])
+    Promise.race([(grade.warmActor?.(renderer, scene) ?? renderer.compileAsync(scene, camera)), new Promise((r) => setTimeout(r, 1500))])
       .catch((e) => console.warn('warm-up:', e.message)).then(drop);
     }
   }
@@ -3401,6 +3520,10 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
         : null;
   navigation?.update(currentVehicle, missionTarget);
 
+  if (frame.showFootHud !== onFoot.active) {
+    frame.showFootHud = onFoot.active;
+    document.body.classList.toggle('on-foot', onFoot.active);
+  }
   hud.update(currentVehicle, traffic, mission, net, heli);
   if (bustFlash > 0) {
     bustFlash -= dt;
@@ -3408,6 +3531,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     if (bustFlash <= 0) hud.setDead(false);
   }
   audio.update(currentVehicle);
+  radio?.updatePass(!!(started && world.pass && car.z < -18 && !onFoot.active && currentVehicle === car));
   /* Where you are, as a mix. The beach, the promenade, the riverside and the
      harbour were all built this week and every one of them is silent; this is
      the bed under them. Cross-faded inside sfx.place(), never switched, or the

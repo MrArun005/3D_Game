@@ -1,3 +1,6 @@
+import { vaultPath, advanceVault } from './traversal.js';
+import { WATER_Y } from '../world/spans.js';
+import { STREET_START, readStyle } from './streetStyle.js';
 import * as THREE from 'three';
 import { personGeometry } from '../world/beach.js';
 import { Character, CHARACTERS } from '../game/character.js';
@@ -30,6 +33,8 @@ export class OnFoot {
     this.groundY = 0;
     this.isGrounded = true;
     this.jumpCooldown = 0;
+    this.motion = {};
+    this.resetMotion();
     this.active = false;
     this.bob = 0;
     this.camYaw = 0;
@@ -68,14 +73,10 @@ export class OnFoot {
 
     /* The blocks above stay as the fallback. If the rigged model loads they
        are hidden and never used again; if it fails you still have a body. */
-    /* Which of the characters you are. ?me= picks one; default is Valerie Cross (index 9).
-       K cycles in play. */
     const want = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('me') : null;
-    const defaultIdx = 2; // MAYA LIN (featured pretty street racer with native animations)
-    const charIdx = (want !== null && Number.isFinite(Number(want)))
-      ? (((Number(want) % CHARACTERS.length) + CHARACTERS.length) % CHARACTERS.length)
-      : defaultIdx;
-    this.character = new Character(scene, CHARACTERS[charIdx]);
+    const defaultIdx = STREET_START + readStyle().body;
+    const charIdx = want !== null && Number.isInteger(+want) && CHARACTERS[+want] ? +want : defaultIdx;
+    this.character = new Character(scene, CHARACTERS[charIdx], true);
     this.character.onReady = () => { this.group.visible = false; this.character.show(this.active); };
     /* A model that fails to load (a 404: the build prunes /models/avatar, and
        K used to cycle straight to one) hands you the block figure above.
@@ -112,6 +113,7 @@ export class OnFoot {
     // player in it rather than spawning them into water.
     if (!chosen && !fallback && canStandAt) return false;
     chosen ||= fallback || candidates[0];
+    this.resetMotion();
     this.x = chosen.x;
     this.z = chosen.z;
     this.groundY = elevationAt ? elevationAt(this.x, this.z) : (car.y !== undefined ? car.y - 0.62 : 0);
@@ -136,7 +138,20 @@ export class OnFoot {
     this.camPitch = Math.max(-0.6, Math.min(0.9, this.camPitch - dy * 0.0026));
   }
 
+  resetMotion() {
+    this.swimming = this.jumpHeld = false;
+    this.vault = this.door = this.climb = null;
+    this.land = this.stroke = this.jumpBuffer = 0;
+  }
+
+  // The collision position remains at the checked dismount point. Only the
+  // rig moves between the seat and that position during the door sequence.
+  doorMotion(car, entering) {
+    this.door = {x: car.x, z: car.z, yaw: car.yaw, entering, time:0};
+  }
+
   enter() {
+    this.resetMotion();
     this.active = false;
     this.vy = 0;
     this.group.visible = false;
@@ -150,9 +165,20 @@ export class OnFoot {
    * Space triggers jump.
    * Shift sprints.
    */
-  update(c, dt, camera, solid, elevationAt = null) {
+  update(c, dt, camera, solid, elevationAt = null, wet = null) {
     if (!this.active) return;
 
+    if (this.door) {
+      this.door.time += dt;
+      if (this.door.time >= .66) {
+        if (this.door.entering) { this.enter(); return; }
+        this.door = null;
+      }
+      c = {};
+    }
+    this.land = Math.max(0,this.land - dt*4.6);
+    this.jumpBuffer = c.handbrake && !this.jumpHeld ? .14 : Math.max(0,this.jumpBuffer-dt);
+    this.jumpHeld = !!c.handbrake;
     // Movement intent:
     // W/S drive forward/backward along camera look
     // A/D strafe left/right perpendicular to camera look
@@ -171,7 +197,7 @@ export class OnFoot {
       const invMag = 1 / inputMag;
       // sights up or crouched: slower feet, so aiming is a decision
       const gait = (1 - this.ads * (1 - this.adsSpeed)) * (this.crouch ? 0.55 : 1);
-      const speedTarget = (c.hold ? RUN : WALK) * Math.min(1, inputMag) * gait;
+      const speedTarget = (this.swimming ? (c.hold ? 2.6 : 1.45) : c.hold ? RUN : WALK) * Math.min(1, inputMag) * gait;
       wantX = (camFwdX * fwd + camRightX * strafe) * invMag * speedTarget;
       wantZ = (camFwdZ * fwd + camRightZ * strafe) * invMag * speedTarget;
     }
@@ -180,41 +206,77 @@ export class OnFoot {
     this.vx += (wantX - this.vx) * Math.min(1, dt * accelRate);
     this.vz += (wantZ - this.vz) * Math.min(1, dt * accelRate);
 
-    const nx = this.x + this.vx * dt;
-    const nz = this.z + this.vz * dt;
-    const [px, pz] = solid ? solid(nx, nz, RADIUS) : [nx, nz];
-    this.x = px; this.z = pz;
-
-    // Elevation & ground tracking
-    this.groundY = elevationAt ? elevationAt(this.x, this.z) : 0;
-    /* Fell through: more than 2.5 m under the ground the sampler reports
-       (a hill edge, a quay lip, an elevation seam) and gravity would only
-       take you further. Put you back on it. */
-    if (this.y < this.groundY - 2.5) { this.y = this.groundY; this.vy = 0; this.isGrounded = true; }
-
-    // Jump trigger
-    this.jumpCooldown = Math.max(0, this.jumpCooldown - dt);
-    if (c.handbrake && this.isGrounded && this.jumpCooldown <= 0) {
-      this.vy = JUMP_VELOCITY;
-      this.isGrounded = false;
-      this.jumpCooldown = 0.35;
+    let vault = 0;
+    if (this.jumpBuffer && this.isGrounded && !this.door && !this.vault) {
+      this.vault = vaultPath(this,wantX,wantZ,solid,elevationAt,wet);
+      if (this.vault) this.jumpBuffer = 0;
     }
-
-    // Vertical airborne dynamics & gravity
-    if (!this.isGrounded) {
-      this.vy -= GRAVITY * dt;
-      this.y += this.vy * dt;
-      if (this.y <= this.groundY) {
-        this.y = this.groundY;
-        this.vy = 0;
-        this.isGrounded = true;
-      }
+    if (this.vault) {
+      vault = advanceVault(this,dt);
+    } else if (this.climb) {
+      const v = this.climb, t = Math.min(1,(v.time+=dt)/.88);
+      const rise = t*t*(3-2*t);
+      this.x = v.x+(v.ex-v.x)*rise;
+      this.z = v.z+(v.ez-v.z)*rise;
+      this.y = v.y+(v.ey-v.y)*rise;
+      this.vx = this.vz = this.vy = 0;
+      vault = Math.sin(Math.PI*t);
+      if (t===1) { this.climb = null; this.isGrounded = true; this.land = .85; }
     } else {
-      if (this.y > this.groundY + 0.22) {
-        this.isGrounded = false;
-        this.vy = 0;
+      const nx = this.x + this.vx * dt;
+      const nz = this.z + this.vz * dt;
+      const [px, pz] = solid ? solid(nx, nz, RADIUS) : [nx, nz];
+      const water = !!wet?.(px,pz);
+      if (!water && this.swimming) {
+        // Plant the hands on the bank, raise the torso, then bring the feet up.
+        this.climb = {x:this.x,z:this.z,y:this.y,ex:px,ez:pz,ey:elevationAt?.(px,pz)??0,time:0};
       } else {
-        this.y += (this.groundY - this.y) * Math.min(1, dt * 24);
+        this.x = px; this.z = pz;
+      }
+      if (water || this.climb) {
+        this.swimming = !this.climb;
+        this.stroke += dt*(c.hold ? 5.7 : 3.6);
+        const surface = WATER_Y - .46 + .043*Math.sin(this.stroke*2);
+        this.vy = Math.max(-9, this.vy-18*dt);
+        this.y = Math.max(surface,this.y + this.vy*dt);
+        this.isGrounded = false;
+        this.jumpBuffer = 0;
+      } else {
+
+        // Elevation & ground tracking
+        this.groundY = elevationAt ? elevationAt(this.x, this.z) : 0;
+        /* Fell through: more than 2.5 m under the ground the sampler reports
+           (a hill edge, a quay lip, an elevation seam) and gravity would only
+           take you further. Put you back on it. */
+        if (this.y < this.groundY - 2.5) { this.y = this.groundY; this.vy = 0; this.isGrounded = true; }
+
+        // Jump trigger
+        this.jumpCooldown = Math.max(0, this.jumpCooldown - dt);
+        if (this.jumpBuffer > 0 && this.isGrounded && this.jumpCooldown <= 0) {
+          this.jumpBuffer = 0;
+          this.vy = JUMP_VELOCITY;
+          this.isGrounded = false;
+          this.jumpCooldown = 0.35;
+        }
+
+        // Vertical airborne dynamics & gravity
+        if (!this.isGrounded) {
+          this.vy -= GRAVITY * dt;
+          this.y += this.vy * dt;
+          if (this.y <= this.groundY) {
+            this.land = Math.min(1,Math.abs(this.vy)/7);
+            this.y = this.groundY;
+            this.vy = 0;
+            this.isGrounded = true;
+          }
+        } else {
+          if (this.y > this.groundY + 0.22) {
+            this.isGrounded = false;
+            this.vy = 0;
+          } else {
+            this.y += (this.groundY - this.y) * Math.min(1, dt * 24);
+          }
+        }
       }
     }
 
@@ -233,13 +295,14 @@ export class OnFoot {
       const camFX = Math.cos(this.camYaw), camFZ = -Math.sin(this.camYaw);
       const along = (this.vx * camFX + this.vz * camFZ) / speed;
       this.backing = along < -0.35 && this.ads < 0.05;
-      const targetYaw = this.backing ? this.camYaw : Math.atan2(-this.vz, this.vx);
+      const targetYaw = this.backing || this.ads > 0.05 ? this.camYaw : Math.atan2(-this.vz, this.vx);
       let diff = targetYaw - this.yaw;
       while (diff < -Math.PI) diff += Math.PI * 2;
       while (diff > Math.PI) diff -= Math.PI * 2;
       turnRate = diff;
       this.yaw += diff * Math.min(1, dt * 14);
     }
+    if (this.ads > 0.05 && speed <= 0.2) this.yaw = this.camYaw;
     this.bob += dt * speed * 2.1;
 
     // Locomotion bank roll: tilt torso smoothly into rapid direction cuts
@@ -253,11 +316,23 @@ export class OnFoot {
     this.pitchLean = (this.pitchLean || 0) + ((speed / RUN) * 0.12 - (this.pitchLean || 0)) * Math.min(1, dt * 8);
 
     if (this.character.ready) {
-      this.character.update(dt, this.x, this.y, this.z, this.yaw, this.backing ? -speed : speed, this.isGrounded, this.rollLean, this.pitchLean);
+      let x=this.x,z=this.z,yaw=this.yaw,seat=0;
+      if (this.door) {
+        const d=this.door, t=d.time/.66;
+        seat=d.entering?t:1-t;
+        seat=seat*seat*(3-2*seat);
+        x+=(d.x-x)*seat*.76;
+        z+=(d.z-z)*seat*.76;
+        yaw+=Math.atan2(Math.sin(d.yaw-yaw),Math.cos(d.yaw-yaw))*seat;
+      }
+      const swim = this.swimming && this.y < WATER_Y+.2;
+      Object.assign(this.motion,{seat,vault,swim,fast:c.hold,land:this.land,
+        aim:this.ads,pitch:this.camPitch,crouch:this.crouch && this.isGrounded});
+      this.character.update(dt,x,this.y,z,yaw,this.backing ? -speed : speed,this.isGrounded,this.rollLean,this.pitchLean,this.motion);
     } else {
       this.group.visible = true;   // no rigged body right now (still loading after a K swap, or failed): the block figure stands in, never nothing
       this.group.position.set(this.x, this.y + Math.abs(Math.sin(this.bob)) * 0.055, this.z);
-      this.group.rotation.y = -this.yaw + Math.PI / 2;
+      this.group.rotation.y = this.yaw + Math.PI / 2;
       this.group.rotation.z = this.rollLean;
     }
 
@@ -301,7 +376,7 @@ export class OnFoot {
  * the world is made of.
  */
 export function makeSolver(getBoxes, getBodies) {
-  return (x, z, r) => {
+  const solve = (x, z, r, skip = null) => {
     let px = x, pz = z;
     const boxes = getBoxes(px, pz) || [];
     for (const b of boxes) {
@@ -317,6 +392,7 @@ export function makeSolver(getBoxes, getBodies) {
       pz += (nlx * sa + nlz * ca) * pen;
     }
     for (const o of getBodies(px, pz) || []) {
+      if (o === skip) continue;
       const ofx = Math.cos(o.yaw), ofz = -Math.sin(o.yaw);
       for (const oo of o.offsets) {
         const ox = o.x + ofx * oo, oz = o.z + ofz * oo;
@@ -330,4 +406,6 @@ export function makeSolver(getBoxes, getBodies) {
     }
     return [px, pz];
   };
+  solve.obstacles = getBodies;
+  return solve;
 }

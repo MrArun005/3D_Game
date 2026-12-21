@@ -1,3 +1,4 @@
+import { gateLocalLights } from './localLights.js';
 import * as THREE from 'three';
 import { CSMShadowNode } from 'three/examples/jsm/csm/CSMShadowNode.js';
 
@@ -56,27 +57,12 @@ class GatedCSM extends CSMShadowNode {
 export const RENDER_BUDGET_PX = 1440 * 860;        // ~1.24 MP (Full mode)
 export const RENDER_BUDGET_PX_LITE = 1152 * 680;   // ~0.78 MP (Lite mode, 37% fill-rate savings for integrated GPUs)
 
-/* Escape hatches, in order of precedence:
-     ?res=N    draw at N device pixels per CSS pixel. `?res=1` is a 1:1 4K
-               frame on a 4K monitor; `?res=2` is 1:1 on a retina panel, which
-               is 8.3 MP of shading and roughly seven times the 60 fps budget.
-               Anything above the display's own ratio is wasted, so it clamps.
-     ?native   1:1 in CSS pixels (the old flag, kept).
-   Pair either with ?nodrs, or the adaptive scaler drags you straight back
-   down the moment the frame goes over 19.5 ms -- which at 4K it will. */
 export function renderScale(w, h, lite = false, budgetPx = null) {
   // budgetPx: the quality preset's pixel cap (core/quality.js); absent, the old LITE/FULL pair
   const budget = budgetPx ?? (lite ? RENDER_BUDGET_PX_LITE : RENDER_BUDGET_PX);
   if (typeof location === 'undefined') return Math.min(1, Math.sqrt(budget / Math.max(1, w * h)));
-  const q = new URLSearchParams(location.search);
-  if (q.has('4k')) {
-    // True 4K UHD rendering (3840x2160 internal buffer)
-    return Math.max(1, 3840 / Math.max(1, w));
-  }
-  const res = parseFloat(q.get('res'));
-  if (Number.isFinite(res) && res > 0) return Math.min(res, (globalThis.devicePixelRatio || 1) * 2);
-  if (q.has('native')) return 1;
-  return Math.min(1, Math.sqrt(budget / Math.max(1, w * h)));
+  // Keep the long edge at UHD through orientation and viewport changes.
+  return 3840 / Math.max(1,w,h);
 }
 
 export function createRenderer(canvas, lite = false) {
@@ -88,8 +74,11 @@ export function createRenderer(canvas, lite = false) {
      already takes, on demand, for A/B and for the headless screenshot harness
      (software WebGPU there is minutes per frame; ANGLE's GL path is not). */
   const forceWebGL = typeof location !== 'undefined' && new URLSearchParams(location.search).has('webgl');
+  // Post draws one screen-covering triangle. Depth and multisampling belong
+  // on the 3D scene target only. Keep them on the canvas for direct renders.
+  const direct = typeof location !== 'undefined' && new URLSearchParams(location.search).has('nopost');
   const renderer = new THREE.WebGPURenderer({
-    canvas, antialias: true, powerPreference: 'high-performance', forceWebGL,
+    canvas, antialias: direct, depth: direct, powerPreference: 'high-performance', forceWebGL,
   });
   /* Render-scale cap (2026-09-11). The 60 fps floor is defined at 1440x860 =
      1.24 MP (or 1152x680 = 0.78 MP in LITE mode on integrated GPUs).
@@ -125,7 +114,28 @@ export function createRenderer(canvas, lite = false) {
      the cascaded shadow map in docs/ROADMAP Tier 1.2 -- not a one-line enum. */
   renderer.shadowMap.type = THREE.PCFShadowMap;
   patchNestedRenderInBundle(renderer);
+  if (!new URLSearchParams(location.search).has("legacyLights")) gateLocalLights(renderer);
+  cullCityBundles(renderer);
   return renderer;
+}
+
+// Three r185 skips per-object frustum tests when replaying a bundle.
+// Test each static block once against the current pass. A street behind
+// the player can still render into the sun's shadow map independently.
+export function cullCityBundles(renderer) {
+  const project = renderer._projectObject;
+  if (typeof project !== 'function' || renderer.__cityCulling) return;
+  const frustum = new THREE.Frustum(), pv = new THREE.Matrix4();
+  renderer._projectObject = function (object, camera, order, list, clipping) {
+    const box = object.isBundleGroup && object.userData.chunkBounds;
+    if (box && !camera.isArrayCamera) {
+      pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      frustum.setFromProjectionMatrix(pv, camera.coordinateSystem, camera.reversedDepth);
+      if (!frustum.intersectsBox(box)) return;
+    }
+    return project.call(this, object, camera, order, list, clipping);
+  };
+  renderer.__cityCulling = true;
 }
 
 /**

@@ -1,3 +1,8 @@
+@font-face{
+  font-family:"Barlow Condensed";
+  src:url("/fonts/barlow-condensed-800-italic.woff2") format("woff2");
+  font-weight:800;font-style:italic;font-display:swap
+}
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:100%;height:100%;overflow:hidden;background:#05070c;
   font-family:ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif;color:#cfd6e0}
@@ -41,7 +46,7 @@ body.filming #wanted, body.filming #mission, body.filming #gameplay-prompt-bar, 
 #hud summary{cursor:pointer;font-size:11px;letter-spacing:.2em;color:#6e7a8c;list-style:none}
 #hud summary::-webkit-details-marker{display:none}
 #hud details[open] summary{color:#9fb0c6}
-#hud h1{font-size:clamp(30px,5.4vw,58px);font-weight:200;letter-spacing:.30em;
+#hud h1{font:italic 800 clamp(42px,7vw,84px)/.98 "Barlow Condensed",sans-serif;letter-spacing:.02em;
   text-transform:uppercase;color:#e8eef8;text-shadow:0 0 40px rgba(140,180,255,.28)}
 #hud p{margin-top:16px;font-size:14px;letter-spacing:.10em;color:#8b97a8}
 #hud .keys{margin-top:14px;font-size:12px;letter-spacing:.16em;color:#78859a;line-height:2.1}
@@ -51,7 +56,7 @@ kbd{border:1px solid #39414f;border-radius:4px;padding:3px 8px;font-family:inher
 #hud .go{margin:28px auto 0;display:inline-block;padding:14px 38px;border:1px solid #e6c489;border-radius:3px;
   color:#0c0f14;background:#e6c489;letter-spacing:.24em;font-size:13px;font-weight:700;cursor:pointer}
 #hud .go:hover{background:#f0d6a4}
-#hud .eyebrow{font-size:11px;letter-spacing:.42em;color:#39ffb0;margin-bottom:10px}
+#hud .eyebrow{font-size:12px;letter-spacing:.32em;color:#f1c580;margin-bottom:10px}
 #hud .modes{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:28px auto 0;max-width:1080px}
 #hud .mode{flex:1 1 190px;max-width:220px;text-align:left;padding:14px 16px;border-radius:4px;cursor:pointer;
   background:rgba(14,18,26,.72);border:1px solid #2a3140;color:#c9d4e3;font:inherit;letter-spacing:.02em;transition:border-color .15s,background .15s}
@@ -170,7 +175,15 @@ body.touch #hud .go .tap{display:inline}
 #touch.mode-drive.armed .tb.fire{display:flex}
 /* the minimap moves out from under the steering thumb: top-left, under MAP */
 body.touch #minimap{transform:scale(.5);transform-origin:top left;left:calc(10px + var(--sa-l));top:calc(60px + var(--sa-t));bottom:auto}
-body.touch #cluster{left:50%;transform:translateX(-50%);bottom:calc(10px + var(--sa-b))}
+/* Keep the chase camera and the lower pedal area unobstructed. */
+body.touch #cluster{left:auto;right:calc(12px + var(--sa-r));top:calc(63px + var(--sa-t));bottom:auto}
+body.touch #readout{display:flex;gap:10px;align-items:baseline;margin:0;padding:7px 11px;border:1px solid #ffffff38;border-radius:12px;background:#07111ccc}
+body.touch #vehicle-tag,body.touch #trip{display:none}
+body.touch #kph{font-size:22px}
+body.touch #kph small{font-size:10px;letter-spacing:.06em;margin-left:4px;color:#ffc45d}
+body.touch #gear{font-size:0;margin:0}
+body.touch #gear b{font-size:16px;letter-spacing:0;margin:0}
+#touch .t-drawer{max-height:calc(100dvh - 72px - var(--sa-t));overflow-y:auto}
 #touch .tb{display:flex;align-items:center;justify-content:center;text-align:center}
 /* portrait: the game is landscape */
 #rotate{display:none}
@@ -215,3 +228,29 @@ body.touch #skill{top:14px;transform:translateX(-50%) scale(.8)}
 #focus.on i{background:#7fd4ff;box-shadow:0 0 10px #7fd4ff}
 #focus span{position:absolute;left:218px;top:-3px;white-space:nowrap;font-size:9px;letter-spacing:.24em;color:#8fa0b5}
 body.filming #focus,body.idlecam #focus,body.touch #focus{opacity:0}
+
+#wardrobe {
+  position: fixed; inset: 0 auto 0 3vw; margin: auto 0; width: min(290px, 36vw);
+  max-height: 88vh; overflow: auto; box-sizing: border-box; padding: 22px;
+  border: 1px solid #ffffff32; border-radius: 16px; color: #edf1f6;
+  background: #0d131df5; box-shadow: 0 14px 48px #0006; font: 500 14px system-ui;
+}
+#wardrobe::backdrop { background: linear-gradient(90deg,#06091550,transparent 49%); }
+#wardrobe small { color: #ffce89; font: 700 10px system-ui; letter-spacing: .15em; }
+#wardrobe h2 { margin: 5px 0 20px; font: 750 30px system-ui; letter-spacing: -.035em; }
+#wardrobe label, #wardrobe footer { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:12px 0; }
+#wardrobe section { border-block:1px solid #ffffff20; }
+#wardrobe input, #wardrobe button, #wardrobe select { cursor:pointer; accent-color:#ffce89; }
+#wardrobe input[type=color] { width:72px; height:30px; border:0; border-radius:6px; background:#ffffff20; }
+#wardrobe select, #wardrobe button { color:inherit; background:#273343; border:none; border-radius:7px; padding:10px; font:600 13px system-ui; }
+#wardrobe button { flex:1; }
+#wardrobe button[data-save] { background:#ffce89; color:#141c24; }
+#wardrobe p { color:#afbdcd; text-align:center; font-size:12px; margin:0; }
+@media(max-width:700px) {
+  #wardrobe { inset:auto 2vw 1vh; width:96vw; max-height:38vh; padding:12px; }
+  #wardrobe section { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; }
+  #wardrobe h2, #wardrobe p { display:none; }
+  #wardrobe label { margin:5px 0; }
+}
+body:has(#wardrobe[open]) > :not(#wardrobe, #gl, #boot) { visibility: hidden !important; }
+body.on-foot #cluster { display: none !important; }

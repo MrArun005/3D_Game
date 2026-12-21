@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { M4, mergeGeos } from '../core/geometry.js';
+import { treeColour } from './foliage.js';
 import { InstanceBatch } from './catalogue.js';
 import { SHADOW_FAR_LAYER } from '../core/renderer.js';
 
@@ -47,7 +48,7 @@ const hash = (x, z) => {
  *                   lamps, benches) is skipped and you get the wall only --
  *                   these are authored assets or nothing, not boxes.
  */
-export function buildRiverside(scene, district, day = true, catalogue = null) {
+export function buildRiverside(scene, district, day = true, catalogue = null, forest = null) {
   const group = new THREE.Group();
   group.name = 'riverside';
   const river = district?.data?.water?.river ?? district?.water?.river;
@@ -147,7 +148,12 @@ export function buildRiverside(scene, district, day = true, catalogue = null) {
       // never put a tree or a lamp in a carriageway: the river passes under ten
       // bridges and their approaches come right down to the bank
       if (district.tarmacDepth(x, z) < 1.5) return false;
-      batch.add(name, M4(x, BANK_Y, z, 0, Math.atan2(f.dx, f.dz) + turn, 0, sc, sc, sc));
+      const matrix=M4(x, BANK_Y, z, 0, Math.atan2(f.dx, f.dz) + turn, 0, sc, sc, sc);
+      if (forest && name.startsWith('vegetation/tree_')) {
+        const sp=name.slice('vegetation/tree_'.length);
+        if (forest.add('river',sp,matrix,treeColour(sp,hash(x,z),hash(z,x)))) return true;
+      }
+      batch.add(name,matrix);
       return true;
     };
 
@@ -174,9 +180,9 @@ export function buildRiverside(scene, district, day = true, catalogue = null) {
         if (step % 13 === 6) put('props/park_bench', f, side, 3.2, Math.PI / 2);
       }
     }
-    batch.emit(props, { lod: 1 }).then(() => {
+    batch.emit(props, { cellSize: 512, lod: 1 }).then(() => {
       // culled like the beach props: not a bundle, and 194k tris of trees were casting from across the map
-      props.traverse((o) => { if (o.isMesh) { o.receiveShadow = true; o.geometry?.computeBoundingSphere?.(); } });
+      props.traverse((o) => { if (o.isMesh) { o.receiveShadow = true;  } });
     });
   }
 

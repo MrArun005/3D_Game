@@ -1,12 +1,6 @@
-/**
- * Radio: three generative stations, no assets, no licences.
- *
- * L cycles OFF -> 1 -> 2 -> 3. Each station is a tempo, a scale and a
- * palette of synthesized parts scheduled 0.25 s ahead on the game's own
- * AudioContext: a kick, a hat, a bass line and a lead walking a pentatonic
- * scale. It is a sketch of a station, not a track, but a city with a car
- * radio stops feeling like a screensaver.
- */
+// Six radio stations and a separate score for Kesar Pass. They share
+// the game audio context and master volume with the engine.
+import {startSummitMusic} from './summitMusic.js';
 const STATIONS = [
   { name: 'HALSTEAD LO-FI', bpm: 84, root: 220, scale: [0, 3, 5, 7, 10], swing: 0.12, lead: 'sine', bass: 'triangle' },
   { name: 'KINGSWAY FM',    bpm: 118, root: 261.6, scale: [0, 2, 4, 7, 9], swing: 0, lead: 'sawtooth', bass: 'square' },
@@ -55,7 +49,21 @@ export class Radio {
     this.audio = audio; this.hud = hud; this.station = -1; this.timer = null; this.next = 0; this.step = 0; this.leadNote = 2;
   }
 
+  updatePass(inCarOnPass) {
+    this.inPass = inCarOnPass;
+    const ctx = inCarOnPass && this.station < 0 && !this.passOff && this.audio.context?.();
+    if (ctx && !this.stopScore) this.stopScore = startSummitMusic(ctx,this.audio.bus());
+    if (!ctx && this.stopScore) { this.stopScore(); this.stopScore = null; }
+  }
+
   cycle() {
+    if (this.stopScore) {
+      this.stopScore(); this.stopScore = null;
+      this.passOff = true;
+      this.hud.flash('MOUNTAIN MUSIC OFF');
+      return;
+    }
+    if (this.inPass && this.station === STATIONS.length-1) this.passOff = false;
     const prev = this.station;
     this.station = (this.station + 2) % (STATIONS.length + 1) - 1;
     if (this.timer) { clearInterval(this.timer); this.timer = null; }
@@ -64,7 +72,7 @@ export class Radio {
       setTimeout(() => { try { old.disconnect(); } catch { /* already gone */ } }, 600);
       this.bus = null;
     }
-    if (this.station < 0) { this.hud.flash('RADIO OFF'); return; }
+    if (this.station < 0) { this.hud.flash(this.inPass ? 'ABOVE THE PINES' : 'RADIO OFF'); return; }
     const ctx = this.audio.context?.();
     if (!ctx) {
       // L as the very first key: the context is still booting (ctx.resume() is a promise), so wait for it and cycle again

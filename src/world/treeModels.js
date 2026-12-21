@@ -1,19 +1,6 @@
-/**
- * Arun's ten authored trees (public/models/vegetation/tree_*.glb) replacing the
- * procedural cylinders-and-icospheres in props.js:buildSpecies.
- *
- * Each GLB is exactly two primitives -- `bark` and `foliage`, the real library
- * material names -- which is precisely the { trunk, canopy } shape
- * districtWorld already instances, so nothing downstream changes: same two
- * InstancedMeshes per species per chunk, same materials, same per-instance
- * colour, no new draws.
- *
- * The foliage COLOUR is read off each model and handed back with it. The
- * instancing path tints every canopy from a table of six greens, which is right
- * for a plane tree and wrong for a cherry; carrying the model's own colour
- * through that same per-instance tint keeps sakura pink and the maple red
- * without adding a material or a draw.
- */
+// Offline branching meshes have separate wood and cutout foliage primitives.
+// Use the original kit for palms and as a fallback for missing assets.
+import { forestMaterials } from './forestMaterials.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -40,17 +27,21 @@ export async function loadTreeModels(assets) {
     loader.load(`${BASE}${stem}.glb`, (g) => res(g), undefined, () => res(null));
   });
   const done = [];
-  await Promise.all(Object.entries(TREE_FILES).map(async ([key, stem]) => {
-    const gltf = await one(stem);
+  const forest = await forestMaterials();
+  await Promise.all(Object.entries({...TREE_FILES,poplar:'tree_poplar'}).map(async ([key, stem]) => {
+    const kit = forest[key];
+    const detailed = kit && await one('forest/'+key);
+    const gltf = detailed || await one(stem);
     if (!gltf) return;
     const built = split(gltf);
     if (!built) return;
     const prev = assets.geo.species?.[key];
     if (!assets.geo.species) return;
+    if (detailed) Object.assign(built,kit);
     assets.geo.species[key] = { ...prev, ...built, authored: true };
     done.push(key);
   }));
-  if (done.length) console.info(`trees: ${done.length}/${Object.keys(TREE_FILES).length} authored (${done.sort().join(', ')})`);
+  if (done.length) console.info(`trees: ${done.length}/${Object.keys(TREE_FILES).length+1} authored (${done.sort().join(', ')})`);
   return done;
 }
 

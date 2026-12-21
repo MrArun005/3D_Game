@@ -1,3 +1,4 @@
+import { mergeInBackground } from './geometryQueue.js';
 import * as THREE from 'three';
 import { isTouchDevice } from '../core/device.js';
 const PHONE = (() => { try { return isTouchDevice(); } catch { return false; } })();
@@ -331,26 +332,29 @@ export class Catalogue {
    * glTF's own materials are discarded: the manifest says which library
    * materials the asset uses, and the primitive's material NAME is the key.
    */
+  async fetchLevel(name, level) {
+    const rec = this.assets.get(name);
+    if (!rec) return null;
+    const urls = [rec.def.url, ...(rec.def.lods || [])];
+    const index = Math.min(level, urls.length - 1);
+    const levels = rec.levels ??= [];
+    if (!levels[index]) {
+      rec.loading = (rec.loading || 0) + 1;
+      levels[index] = this.#loadOne(urls[index], rec)
+        .catch(error => {
+          console.warn('asset', name, error.message);
+          return index ? this.fetchLevel(name, 0) : [];
+        })
+        .finally(() => { rec.loading--; });
+    }
+    return levels[index];
+  }
+
   async fetchAsset(name) {
     const rec = this.assets.get(name);
     if (!rec) return null;
-    if (rec.lods) return rec.lods;
-    if (rec.loading) return rec.loading;
-
-    const urls = [rec.def.url, ...(rec.def.lods || [])];
-    rec.loading = Promise.all(urls.map((u) => this.#loadOne(u, rec)))
-      .then((lods) => {
-        rec.lods = lods;
-        rec.loading = null;
-        return lods;
-      })
-      .catch((e) => {
-        console.warn(`asset ${name} failed:`, e.message);
-        rec.lods = [[]];
-        rec.loading = null;
-        return rec.lods;
-      });
-    return rec.loading;
+    return rec.lods ??= await Promise.all(Array.from({ length: 1 + (rec.def.lods?.length ?? 0) },
+      (_, i) => this.fetchLevel(name, i)));
   }
 
   #loadOne(url, rec) {
@@ -533,6 +537,15 @@ function batchReady(part) {
   for (const attr of Object.keys(g.attributes)) {
     if (attr !== 'position' && attr !== 'normal' && attr !== 'uv') g.deleteAttribute(attr);
   }
+  // Worker messages carry tightly packed floats, including for interleaved GLBs.
+  for (const [name, attr] of Object.entries(g.attributes)) {
+    if (!attr.isInterleavedBufferAttribute && attr.array instanceof Float32Array) continue;
+    const packed = new THREE.Float32BufferAttribute(attr.count * attr.itemSize, attr.itemSize);
+    for (let i = 0; i < attr.count; i++) {
+      for (let j = 0; j < attr.itemSize; j++) packed.setComponent(i, j, attr.getComponent(i, j));
+    }
+    g.setAttribute(name, packed);
+  }
   if (!g.attributes.uv) {
     g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
   }
@@ -598,7 +611,7 @@ export class InstanceBatch {
    * group gets nothing added, anything already merged is disposed, and the
    * call resolves `null` so the caller skips its landing work.
    */
-  async emit(group, { shadow = true, lod = 0 } = {}) {
+  async emit(group, { shadow = true, lod = 0, cellSize = 0 } = {}) {
     const dead = () => !!group.userData?.dead;
     const jobs = [];
     /* Bucket by MATERIAL, not by asset.
@@ -610,16 +623,19 @@ export class InstanceBatch {
        of the asset count (69), so the kit can grow for free. */
     const byMaterial = new Map();
     for (const [name, list] of this.buckets) {
-      jobs.push(this.cat.fetchAsset(name).then((lods) => {
+      const load = this.cat.fetchLevel
+        ? this.cat.fetchLevel(name, lod)
+        : this.cat.fetchAsset(name).then(levels => levels?.[Math.min(lod, levels.length - 1)]);
+      jobs.push(load.then((parts) => {
         /* A name the manifest no longer knows must cost ONE prop, not the
            whole chunk. Re-running the ingest renamed two blockouts and every
            chunk's dressing threw on the first missing asset -- 21 warnings,
            draw count down by two thirds, and nothing on the pavements. */
-        if (!lods) {
+        if (!parts) {
           if (!MISSING.has(name)) { MISSING.add(name); console.warn(`catalogue: no asset named ${name}`); }
           return;
         }
-        const parts = lods[Math.min(lod, lods.length - 1)] || [];
+
         for (const p of parts) {
           let b = byMaterial.get(p.material);
           if (!b) byMaterial.set(p.material, (b = []));
@@ -666,70 +682,94 @@ export class InstanceBatch {
        any -- the yards and the port. (2026-09-08; before this the merge
        path dropped the colour and every container was grey.) */
     const merges = [];
+    // Long waterfront strips extend across the city. Split their static
+    // meshes so both the camera and shadow passes can reject distant cells.
+    const enqueue = (material, items) => {
+      if (!items.length) return;
+      if (!cellSize) { merges.push([material, items]); return; }
+      const cells = new Map();
+      for (const it of items) {
+        const m = it.matrix.elements;
+        const key = Math.floor(m[12] / cellSize) + ',' + Math.floor(m[14] / cellSize);
+        if (!cells.has(key)) cells.set(key, []);
+        cells.get(key).push(it);
+      }
+      for (const cell of cells.values()) merges.push([material, cell]);
+    };
     for (const [material, all] of byMaterial) {
       const plain = all.filter((it) => !it.color), tinted = all.filter((it) => it.color);
-      if (plain.length) merges.push([material, plain]);
-      if (tinted.length) merges.push([this.cat.tintedMaterial(material), tinted]);
+      enqueue(material, plain);
+      if (tinted.length) enqueue(this.cat.tintedMaterial(material), tinted);
     }
     for (const [material, items] of merges) {
       await nextTask();
       if (dead()) return null;   // released mid-merge: nothing built yet for this material
-      const geos = [];
-      const pending = [];               // break-tracking: ranges awaiting the mesh
-      let offset = 0;
-      /* Sliced: downtown one material can carry hundreds of placements, and
-         cloning + transforming all of them in one macrotask was a hitch the
-         2 ms build budget never saw. Yield every SLICE items (and after a
-         few ms), check the group is still alive, carry on. */
-      const SLICE = 48;
-      let tSlice = performance.now(), n = 0;
-      for (const it of items) {
-        if (++n % SLICE === 0 || performance.now() - tSlice > 2) {
-          const ms = performance.now() - tSlice;
-          if (ms > (this.cat.emitWorstMs || 0)) this.cat.emitWorstMs = ms;
-          await nextTask();
-          if (dead()) { for (const g of geos) g.dispose(); return null; }
-          tSlice = performance.now();
+      const pending = [];
+      let merged = await mergeInBackground(items, batchReady);
+      if (dead()) { merged?.dispose(); return null; }
+      if (merged) {
+        let start = 0;
+        for (const it of items) {
+          const count = it.geo.index?.count ?? it.geo.attributes.position.count;
+          if (this.trackNames?.has(it.name)) pending.push({ rec: this.#trackRec(it.name, it.matrix), start, count });
+          start += count;
         }
-        /* Non-indexed throughout: mergeGeometries refuses a mix of indexed and
-           non-indexed inputs, and the kit is authored both ways. These are
-           84-160 triangle props, so the duplication is cheap next to the
-           1400 draw calls it buys back. */
-        const g = it.geo.index ? it.geo.toNonIndexed() : it.geo.clone();
-        g.applyMatrix4(it.matrix);
-        for (const attr of Object.keys(g.attributes)) {
-          if (attr !== 'position' && attr !== 'normal' && attr !== 'uv') {
-            g.deleteAttribute(attr);
+      } else {
+        const geos = [];
+        let offset = 0;
+        /* Sliced: downtown one material can carry hundreds of placements, and
+           cloning + transforming all of them in one macrotask was a hitch the
+           2 ms build budget never saw. Yield every SLICE items (and after a
+           few ms), check the group is still alive, carry on. */
+        const SLICE = 48;
+        let tSlice = performance.now(), n = 0;
+        for (const it of items) {
+          if (++n % SLICE === 0 || performance.now() - tSlice > 2) {
+            const ms = performance.now() - tSlice;
+            if (ms > (this.cat.emitWorstMs || 0)) this.cat.emitWorstMs = ms;
+            await nextTask();
+            if (dead()) { for (const g of geos) g.dispose(); return null; }
+            tSlice = performance.now();
           }
+          /* Non-indexed throughout: mergeGeometries refuses a mix of indexed and
+             non-indexed inputs, and the kit is authored both ways. These are
+             84-160 triangle props, so the duplication is cheap next to the
+             1400 draw calls it buys back. */
+          const g = it.geo.index ? it.geo.toNonIndexed() : it.geo.clone();
+          g.applyMatrix4(it.matrix);
+          for (const attr of Object.keys(g.attributes)) {
+            if (attr !== 'position' && attr !== 'normal' && attr !== 'uv') {
+              g.deleteAttribute(attr);
+            }
+          }
+          if (!g.attributes.uv) {
+            // rule 4: every mesh gets UVs, even if this one has nothing to say
+            const n = g.attributes.position.count;
+            g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+          }
+          if (!g.attributes.normal) g.computeVertexNormals();
+          if (it.color) {
+            const n = g.attributes.position.count, col = new Float32Array(n * 3);
+            for (let i = 0; i < n; i++) { col[i * 3] = it.color.r; col[i * 3 + 1] = it.color.g; col[i * 3 + 2] = it.color.b; }
+            g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+          }
+          const count = g.attributes.position.count;
+          if (this.trackNames?.has(it.name)) {
+            pending.push({ rec: this.#trackRec(it.name, it.matrix), start: offset, count });
+          }
+          offset += count;
+          geos.push(g);
         }
-        if (!g.attributes.uv) {
-          // rule 4: every mesh gets UVs, even if this one has nothing to say
-          const n = g.attributes.position.count;
-          g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
-        }
-        if (!g.attributes.normal) g.computeVertexNormals();
-        if (it.color) {
-          const n = g.attributes.position.count, col = new Float32Array(n * 3);
-          for (let i = 0; i < n; i++) { col[i * 3] = it.color.r; col[i * 3 + 1] = it.color.g; col[i * 3 + 2] = it.color.b; }
-          g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-        }
-        const count = g.attributes.position.count;
-        if (this.trackNames?.has(it.name)) {
-          pending.push({ rec: this.#trackRec(it.name, it.matrix), start: offset, count });
-        }
-        offset += count;
-        geos.push(g);
+        if (!geos.length) continue;
+        merged = mergeGeometries(geos, false);
+        const mergeMs = performance.now() - tSlice;
+        if (mergeMs > (this.cat.emitWorstMs || 0)) this.cat.emitWorstMs = mergeMs;   // F3 'emit slice'
+        for (const g of geos) g.dispose();
       }
-      if (!geos.length) continue;
-      const tMerge = performance.now();
-      const merged = mergeGeometries(geos, false);
-      const mergeMs = performance.now() - tMerge + (performance.now() - tSlice);
-      if (mergeMs > (this.cat.emitWorstMs || 0)) this.cat.emitWorstMs = mergeMs;   // F3 'emit slice'
-      for (const g of geos) g.dispose();
       if (!merged) continue;
       if (dead()) { merged.dispose(); return null; }   // a merge is synchronous, but check again before it joins the group
       merged.userData.owned = true;     // built for this chunk, dies with it
-      merged.computeBoundingSphere();
+      if (!merged.boundingSphere) merged.computeBoundingSphere();
       const mesh = new THREE.Mesh(merged, material);
       mesh.castShadow = shadow;
       mesh.receiveShadow = true;
@@ -738,8 +778,9 @@ export class InstanceBatch {
       /* The chunk is a render bundle (districtWorld): meshes inside it are
          never culled per object, and a mesh landing after the recording
          has to trigger a new one. */
-      mesh.frustumCulled = false;
-      for (let p = group; p; p = p.parent) if (p.isBundleGroup) { p.needsUpdate = true; break; }
+      for (let p = group; p; p = p.parent) {
+        if (p.isBundleGroup) { mesh.frustumCulled = false; p.needsUpdate = true; break; }
+      }
       for (const p of pending) p.rec.ranges.push({ mesh, start: p.start, count: p.count });
     }
     return group;

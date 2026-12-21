@@ -1,4 +1,5 @@
-import { loadHeroSkin, DEFAULT_BODY, bodyNeedsDownload, tooHeavy } from '../world/vendorCars.js';
+import { sedans } from '../vehicle/sedans.js';
+import { HOSTED, loadHeroSkin, DEFAULT_BODY, bodyNeedsDownload, tooHeavy } from '../world/vendorCars.js';
 import { getVehicleProfile } from '../vehicle/config.js';
 import { COMPACT_CHOP } from '../world/playArea.js';
 
@@ -22,6 +23,7 @@ export function chopValue(file, outlaw = false) {
 }
 
 export const CATALOGUE = [
+  ...Object.entries(sedans).map(([file,s])=>({file,name:s.name,price:0})),
   // Premier High-Poly PBR Hero Sports Cars
   { file: 's-corvette-zr1',  name: 'CORVETTE C8 ZR1',   price: 0 },
   { file: 's-monza',         name: 'MONZA SP1',         price: 4500 },
@@ -43,7 +45,7 @@ export const CATALOGUE = [
   { file: 'k-suv-luxury', name: 'LUXURY SUV',    price: 2600 },
   { file: 'q-sports2',    name: 'SUPERCAR',      price: 3800 },
   { file: 'q-cop',        name: 'CRUISER',       price: 4000 },
-];
+].filter(c => !HOSTED || !c.file.startsWith('s-'));
 export const REPAIR = 150;   // the minimum (a scuffed wing); the real price is repairCost below
 /* Repair is priced by the damage on the car, plus a respray when you are hot:
    a scuffed wing is $100, a wreck at 100% is $700, and the police pay-off is
@@ -63,7 +65,7 @@ export class Garage {
        Parsed under a guard: a corrupt hb.garage threw inside the district init and the city never loaded. */
     let owned = ['q-sports', DEFAULT_BODY, 's-porsche-gt3r', 's-corvette-c6r'];
     try { const v = JSON.parse(localStorage.getItem('hb.garage') || 'null'); if (Array.isArray(v)) owned = v; } catch { /* corrupt or private mode */ }
-    this.owned = new Set(owned);
+    this.owned = new Set([...owned,...Object.keys(sedans)]);
     this.fitted = localStorage.getItem('hb.body') || DEFAULT_BODY;   // ONE default: vendorCars.DEFAULT_BODY
     if (!CATALOGUE.some((c) => c.file === this.fitted) || tooHeavy(this.fitted)) this.fitted = DEFAULT_BODY;
     this.cursor = CATALOGUE.findIndex((c) => c.file === this.fitted);
@@ -132,6 +134,15 @@ export class Garage {
   /** Fit the persisted body at start-up (the default is already on). */
   async restore() {
     if (this.fitted !== 'q-sports') await this.#fit(this.fitted);
+  }
+
+  async nextSedan() {
+    const ids=Object.keys(sedans);
+    const file=ids[(ids.indexOf(this.fitted)+1)%ids.length];
+    if(await this.#fit(file)) {
+      this.cursor=CATALOGUE.findIndex(c=>c.file===file);
+      this.hud.flash(sedans[file].name+' · READY');
+    }
   }
 
   browse() {
@@ -257,7 +268,7 @@ export class Garage {
     const colors = [0x991111, 0x113399, 0x111111, 0xd0c020, 0x157733, 0xee5500, 0x882288];
     const newColor = colors[Math.floor(Math.random() * colors.length)];
     if (this.hero?.userData?.hull?.material) {
-      this.hero.userData.hull.material.color.setHex(newColor);
+      (this.hero.userData.finish ?? this.hero.userData.hull.material).color.setHex(newColor);
     }
     this.hud.flash(cleared ? `RESPRAYED · HEAT GONE · -$${price}` : `RESPRAYED · -$${price}`);
     return true;

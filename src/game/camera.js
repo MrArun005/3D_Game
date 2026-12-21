@@ -414,12 +414,10 @@ export class ChaseCamera {
     );
     this.camera.lookAt(this.aim);
     if (rig.tilt) {
-      /* Body roll leans the view OUT of a turn; at speed a GTA camera banks INTO
-         it. lastAy is the lateral acceleration the tyres produced (dynamics.js),
-         same sign as roll, so this term opposes the roll term and grows with
-         speed: nothing at a crawl, ~3 deg at 1 g and 150 km/h (2026-09-11). */
-      const bank = Math.max(-0.06, Math.min(0.06, -(this.aySm / 9.81) * 0.05 * speedK * Math.sqrt(speedK)));   // smoothed signals: see yawRateSm above
-      this.camera.rotation.z += (car.renderRoll ?? car.roll ?? 0) * 0.35 - this.yawRateSm * 0.018 + bank;
+      // Keep the horizon steady through a fast change of direction.
+      const bank = -(this.aySm / 9.81) * .012 * speedK;
+      const tilt = (car.renderRoll ?? car.roll ?? 0) * .18 - this.yawRateSm * .006 + bank;
+      this.camera.rotation.z += Math.max(-.018, Math.min(.018, tilt));
     }
 
     const nosBoost = car.nosActive ? 11 : 0;

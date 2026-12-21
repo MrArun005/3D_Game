@@ -594,6 +594,10 @@ export class District {
    * all keep working without knowing the world changed underneath them.
    */
   roadDepth(x, z) {
+    if(z<=-18 && this.passAt) {
+      const hit=this.passAt(x,z);
+      if(hit)return hit.depth;
+    }
     if (!this.#nearest(x, z)) return 60;   // nowhere near a road: firmly off it
     return Math.sqrt(this._nd2) - this._ns.half;
   }
@@ -708,6 +712,7 @@ export class District {
    * the river by every geometric test, and drowning it there would be absurd.
    */
   inWater(x, z) {
+    if(z<=-18 && this.passAt?.(x,z))return false;
     const W = this.data.water;
     for (const br of this.data.bridges) {
       if (withinPolyline(br.points, x, z, br.width / 2 + 2.5)) return false;
@@ -744,6 +749,10 @@ export class District {
    * span you are and how far off its centre.
    */
   elevationAt(x, z, yHint) {
+    if (z<=-18 && this.passAt) {
+      const hit=this.passAt(x,z);
+      return hit && hit.depth<=2 ? hit.y : this.hillside(x,z);
+    }
     if (this.racewayElevationAt) {
       const rh = this.racewayElevationAt(x, z);
       if (rh !== null && rh !== undefined) return rh;

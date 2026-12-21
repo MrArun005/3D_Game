@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js';
-import { loadVendorCars, loadHeroSkin, bootBodyIds, bootStyles, bodyNeedsDownload, BODIES, KENNEY_CARS, DEFAULT_BODY } from '../src/world/vendorCars.js';
+import { loadVendorCars, preloadBody, loadHeroSkin, bootBodyIds, bootStyles, bodyNeedsDownload, BODIES, KENNEY_CARS, DEFAULT_BODY } from '../src/world/vendorCars.js';
 
 const urls = [], seen = new Set();   // this test's requests; every request in the file (the fetch caches keep a failed promise, so a body asks once)
 const fail = (url, onError) => { urls.push(url); seen.add(url); onError?.(new Error('offline (test)')); };
@@ -47,11 +47,13 @@ test('a default boot requests no /sketchfab/ file, only the traffic styles that 
   }
 });
 
-test('the hero skin fetches exactly its own body', async () => {
+test('the hero skin shares its single request with the preload', async () => {
   urls.length = 0;
   const hull = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.3, 1.9));
   new THREE.Group().add(hull);
   const hero = { userData: { hull } };
+  await assert.rejects(preloadBody(DEFAULT_BODY), /offline/);
+  assert.equal(urls.length, 1);
   const ok = await quietly(() => loadHeroSkin(stubAssets(), hero, DEFAULT_BODY));
   assert.equal(ok, false, 'the stub loader fails it');
   const sketch = urls.filter((u) => u.includes('/sketchfab/'));
@@ -126,4 +128,10 @@ test('?precache restores the old instant-garage boot', async () => {
   const fresh = bodies.filter((u) => !before.has(u));
   assert.ok(fresh.length >= 3, `the tests above asked for five of the eight; the rest wait for the flag (${fresh.length})`);
   for (const u of fresh) assert.ok(urls.includes(u), `${u} pre-cached`);
+});
+
+test('preloading an OBJ body never requests a GLB', async () => {
+  urls.length = 0;
+  await preloadBody('q-sports').catch(() => {});
+  assert.ok(urls.every(url => !url.endsWith('.glb')));
 });

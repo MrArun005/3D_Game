@@ -1,3 +1,5 @@
+import { sedanKit, sedans } from '../vehicle/sedans.js';
+import { rigCamaro } from '../vehicle/camaro.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -406,8 +408,18 @@ function buildKitFromObj(group, spec, { wheels: keepWheels = true } = {}) {
   return { paint, detail, lodBody: all };
 }
 
+// Share the parsed scene with fetchKit without cloning or fitting it twice.
+export async function preloadBody(id) {
+  if (Object.hasOwn(sedans,id)) return;
+  if (HOSTED && id?.startsWith('s-')) id = 'q-sports';
+  const def = BODIES[id] ?? BODIES['q-sports'];
+  if (def.src === 'q') await fetchObj(def.file);
+  else if (def.src !== 'l') await fetchGltf(def.file, def.src === 's' ? SBASE : BASE);
+}
+
 /** Any body id -> { paint, detail, detailMat, lodBody }, from either source. */
 export async function fetchKit(id, spec, assets, opts = {}) {
+  if (HOSTED && id?.startsWith('s-')) id = 'q-sports';
   const def = BODIES[id] ?? BODIES['q-sports'];
   if (def.src === 'l') {
     // built in code, shared per size; `london` carries what traffic needs beyond the car contract (spec, lamps, paints, LOD)
@@ -504,9 +516,22 @@ export async function fetchKit(id, spec, assets, opts = {}) {
        loft's seat and put the eye in the passenger seat with no wheel in view. */
     if (!eye) eye = new THREE.Vector3(ws.x * 0.03 - 0.40, ws.y * 0.74, -0.36);   // and 20 cm further back on the box path to match   // 0.06 put the 992's eye past its wheel and 0.74 of the height into its headliner; 0.03 / 0.70 frame both it and the C8
     const cockpit = { back: -eye.x, up: eye.y - 0.62, side: eye.z };   // camera.js: back is rearward-positive, up is over car.y (= ground + 0.62)
+    const driveRig = id === 's-camaro-350' && opts.hero ? rigCamaro(group) : null;
     mergeByMaterial(wrap, group);
+    let finish = null;
+    if (driveRig) {
+      const panel = wrap.children.find(m => m.material?.name === 'CarPaint');
+      if (panel) {
+        finish = panel.material = panel.material.clone();
+        finish.roughness = .24;
+        finish.metalness = .56;
+        finish.clearcoat = 1;
+        finish.clearcoatRoughness = .12;
+        finish.color.setHex(0x125bb4);
+      }
+    }
     decodeLampMasks(wrap, def.front);
-    return { group: wrap, paint: null, detail: null, detailMat: null, lodBody: null, cockpit };
+    return { group: wrap, driveRig, finish, paint: null, detail: null, detailMat: null, lodBody: null, cockpit };
   }
   if (def.src === 'q') {
     const group = await fetchObj(def.file);
@@ -539,7 +564,8 @@ export async function fetchKit(id, spec, assets, opts = {}) {
 /* A phone wears the light Quaternius coupe (2026-09-24): the Camaro is a
    7.5 MB textured GLB, and the iPhone tab was being killed for memory. */
 export const PHONE = (() => { try { return isTouchDevice(); } catch { return false; } })();
-export const DEFAULT_BODY = PHONE ? 'q-sports' : 's-camaro-350';
+export const HOSTED = import.meta.env?.VITE_HOSTED === '1';
+export const DEFAULT_BODY = HOSTED ? 'riva-6' : PHONE ? 'q-sports' : 's-camaro-350';
 /** A saved body a phone should not load (the heavy Sketchfab GLBs). */
 export const tooHeavy = (file) => PHONE && /^s-/.test(file || '');
 
@@ -559,25 +585,43 @@ export async function loadHeroSkin(assets, hero, file = DEFAULT_BODY) {
   hull.geometry.computeBoundingBox();
   const bb = hull.geometry.boundingBox;                 // shell space: nose at 0, tail at +L
   const L = bb.max.x - bb.min.x, W = bb.max.z - bb.min.z;
-  const kit = await fetchKit(file, { L, wMax: W / 2 }, assets, { wheels: false }).catch((e) => { console.warn('hero skin', file, e.message); return null; });
+  const kit = Object.hasOwn(sedans,file) ? sedanKit(file,u) : await fetchKit(file, { L, wMax: W / 2 }, assets, { wheels: false, hero: true }).catch((e) => { console.warn('hero skin', file, e.message); return null; });
   if (u.skinGen !== gen) return null;                   // a newer fit landed while this one loaded (or failed: it is no longer the one being fitted): null, not false -- the garage leaves the flash to the newer fit
   if (!kit) return false;
+  if (u.skin && u.sedan) {
+    u.skin.traverse(o=>{
+      if(!o.isMesh)return;
+      o.geometry.dispose();
+      if (![u.headMat,u.tailMat,u.reverseMat].includes(o.material)) {
+        o.material.map?.dispose();
+        o.material.dispose();
+      }
+    });
+  }
+  u.sedan = !!kit.standardWheels;
   if (u.skin) { u.skin.parent?.remove(u.skin); u.skin = null; }
 
+  u.driveRig?.root.removeFromParent();
+  u.driveRig = kit.driveRig ?? null;
+  u.finish = kit.finish ?? null;
   const shellG = hull.parent;
   if (kit.group) {
     // Whole textured body (Sketchfab): hide procedural loft shell & procedural wheels
     shellG.traverse((o) => { if (o.isMesh) o.visible = false; });
     u.cockpit = kit.cockpit ?? null;   // the eye for this body's own interior (camera.js cockpit rig)
     if (u.wheels) {
-      for (const w of u.wheels) if (w.steer) w.steer.visible = false;
+      for (const w of u.wheels) if (w.steer) w.steer.visible = !!kit.standardWheels;
     }
     const cxG = (bb.min.x + bb.max.x) / 2;
     // Tyre contact plane is at y=0, perfectly seated on the asphalt
     kit.group.position.set(shellG.position.x - cxG, 0, 0);
     shellG.parent.add(kit.group);
+    if (u.driveRig) {
+      u.driveRig.root.position.x = kit.group.position.x;
+      hero.add(u.driveRig.root);
+    }
     u.skin = kit.group;
-    u.hull = hull;                                         // dents land on the hidden loft: invisible, harmless
+    u.hull = kit.hull ?? hull;                                         // dents land on the hidden loft: invisible, harmless
     return true;
   }
 

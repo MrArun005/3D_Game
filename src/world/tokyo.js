@@ -714,6 +714,21 @@ export function buildTokyoBuilding(seed, hw, hd, h) {
     const ds = (rnd() < 0.5 ? -1 : 1) * (front.w / 2 - 1.3);
     parts.push(at(metal(0.06, 2.5, 1.25, 0x2a2d33), shopX + 0.03, 1.25, ds));
     parts.push(at(glass(1.0, 2.2, 0x3c4a5a, [0.95, 0.9, 0.8], 0.22, 0.95), shopX + 0.066, 1.15, ds, front.yaw));   // 6 mm proud of the frame: at +0.06 it lay ON the frame's face and fought it
+    const pull = ds + Math.sign(ds) * 0.38;
+    Q.box(shopX+.07, shopX+.12, .86, 1.39, pull-.018, pull+.018, 0xc3c7c8, S_PAINT, 'XYZz');
+    // Drinks cabinet inside the recess, opposite the door. Share the facade
+    // vertex stream and the existing illuminated stock shader.
+    if (front.w >= 7 && (konbiniFront || seed % 3 === 0)) {
+      const z = -ds, x = shopX + .74;
+      const enamel = [0xbc382b, 0x126d78, 0xe3e2d7][Math.abs(seed | 0) % 3];
+      Q.box(shopX+.1, x, .06, 1.96, z-.58, z+.58, enamel, S_PAINT, 'XYZz');
+      Q.box(x, x+.02, .91, 1.86, z-.52, z+.52, 0x162635, S_PAINT, 'XYZz');
+      parts.push(at(display(.96,.82,0xe1f1ff,[.75,.92,1],.8,.63),x+.027,1.39,z,front.yaw));
+      Q.box(x, x+.03, .24,.5,z-.39,z+.39,0x162333,S_PAINT,'XYZz');
+      Q.box(x, x+.035, .6,.84,z-.47,z-.14,0x26353a,S_PAINT,'XYZz');
+      Q.box(x+.036,x+.04,.74,.79,z-.43,z-.2,0x6bdbca,S_PAINT,'X',[.22,.85,.64]);
+      Q.box(x,x+.03,.68,.77,z+.05,z+.47,0xf4ebd4,S_PAINT,'X');
+    }
   }
 
   /* 4. THE STREET FACE'S SIGNS, zoned (2026-09-23). Four kinds used to go up

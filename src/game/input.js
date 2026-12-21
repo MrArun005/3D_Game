@@ -87,6 +87,17 @@ export function keyboardSteer(cur, key, speed, dt, k = KEY_STEER) {
   return Math.abs(d) <= step ? key : cur + Math.sign(d) * step;
 }
 
+// The rack already has inertia. Drop the old demand immediately on release
+// or reversal, and ramp only the new direction at the physics tick rate.
+export function driveSteer(cur,key,speed,dt) {
+  if (!key) return 0;
+  // Preserve small highway taps. Once a key is held, build the rest
+  // of the requested lock faster so a deliberate turn has less lag.
+  const demand = cur*key<0 ? 0 : cur;
+  const held = Math.min(1,Math.max(0,(Math.abs(demand)-.22)/.32));
+  return keyboardSteer(demand,key,speed,dt*(1+.85*held));
+}
+
 export function mergeDrive(kb, pad) {
   const padLive = pad.throttle > 0.02 || pad.brake > 0.02
     || Math.abs(pad.steer) > 0.02 || pad.handbrake > 0.1 || pad.hold;
@@ -208,6 +219,7 @@ export function padConnected() {
 
 export function createInput(onAction, { chatAllowed = () => true } = {}) {
   const keys = Object.create(null);
+  let jumpQueued = false;
   const blocked = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'];
   const prevDown = [];   // pad buttons last frame, by index
 
@@ -227,6 +239,7 @@ export function createInput(onAction, { chatAllowed = () => true } = {}) {
       return;
     }
 
+    if (e.code === 'Space' && !e.repeat) jumpQueued = true;
     keys[e.code] = true;
     if (blocked.includes(e.code)) e.preventDefault();
     if (e.repeat) return;
@@ -239,6 +252,8 @@ export function createInput(onAction, { chatAllowed = () => true } = {}) {
     if (e.code === 'KeyV') onAction(e.shiftKey ? 'film' : 'video');   // V: video angles while YOU drive; Shift+V: the autopilot film
     if (e.code === 'KeyM') onAction('phone'); // iFruit GTA phone
     if (e.code === 'KeyU') onAction('mute');
+    if (e.code === 'BracketRight') onAction('sedan');
+    if (e.code === 'BracketLeft') onAction('pass');
     if (e.code === 'KeyB') onAction('garage'); // browse bodies
     if (e.code === 'KeyL') onAction('radio');  // cycle radio stations
     if (e.code === 'KeyN') onAction('buy');    // buy / fit / repair
@@ -247,7 +262,7 @@ export function createInput(onAction, { chatAllowed = () => true } = {}) {
     if (e.code === 'KeyG') onAction('run');    // start / abandon a checkpoint run
     if (e.code === 'KeyJ') onAction('room');   // create / join a multiplayer room
     if (e.code === 'KeyE') onAction('fire');   // fire; left mouse does the same
-    if (e.code === 'KeyK') onAction('avatar'); // cycle which character you are
+    if (e.code === 'KeyK') onAction(e.shiftKey ? 'avatar' : 'wardrobe'); // cycle which character you are
     if (e.code === 'KeyP') onAction('photo');  // photo mode: free camera + the plan's acceptance presets
     if (e.code === 'KeyO') onAction('tour');   // automated feature tour and demo video recording
     if (e.code === 'KeyT') onAction(e.shiftKey ? 'track' : 'time');   // Shift+T: Halstead Raceway; T: next time of day (morning, midday, afternoon, sunset, night)
@@ -282,11 +297,12 @@ export function createInput(onAction, { chatAllowed = () => true } = {}) {
         throttle: keys.KeyW || keys.ArrowUp ? 1 : 0,
         brake: keys.KeyS || keys.ArrowDown ? 1 : 0,
         steer: (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0),
-        handbrake: keys.Space ? 1 : 0,
+        handbrake: keys.Space || (foot && jumpQueued) ? 1 : 0,
         hold: !!(keys.ShiftLeft || keys.ShiftRight),
         nos: !!(keys.ShiftLeft || keys.ShiftRight),
         lookBack: !!keys.KeyQ,
       };
+      jumpQueued = false;
       const pad = readPad(foot);
       const table = foot ? PAD_FOOT : PAD_CAR;
       for (let i = 0; i < PAD_BUTTONS; i++) {

@@ -1,3 +1,4 @@
+import { StreetCast } from './streetCast.js';
 import * as THREE from 'three';
 import { FigureFleet, FOOT_DROP } from '../world/figure.js';
 import { CYCLE, signalState } from '../world/signals.js';
@@ -45,6 +46,7 @@ export class Crowd {
     this.people = [];
     this.rand = mulberry(9137);
 
+    if (typeof window !== 'undefined' && count) this.cast = new StreetCast(scene);
     this.fleet = new FigureFleet(scene, count, { shadows: true, umbrellas: true });   // umbrellas open with the rain (world/umbrellas.js)
     for (let i = 0; i < count; i++) {
       this.fleet.colour(i, WEAR[i % WEAR.length], SKIN[(i * 3) % SKIN.length], TROUSERS[(i * 7) % TROUSERS.length]);
@@ -226,7 +228,7 @@ export class Crowd {
           p.yaw = Math.atan2(-dz, dx);
           if (dist < 0.3) { p.cross = null; p.crossed = true; p.hx = p.x; p.hz = p.z; p.yaw += Math.PI / 2 * (this.rand() < 0.5 ? 1 : -1); }
           p.phase += 1.4 * dt * 2.6;
-          if (gap > DESPAWN) { p.live = false; continue; }
+          if (gap > DESPAWN) { p.live = false; this.fleet.hide(i); continue; }
           this.fleet.write(i, p.x, FOOT_DROP * p.height + (this.district?.elevationAt?.(p.x, p.z) ?? 0), p.z, p.yaw, p.phase, 1, p.height);
           continue;
         }
@@ -240,7 +242,7 @@ export class Crowd {
         if (p.panic > 0 ? fromHome > 60 : (fromHome > 26 || this.district.roadDepth(nx, nz) < 0.5)) {
           p.yaw += Math.PI;
         } else { p.x = nx; p.z = nz; }
-        if (gap > DESPAWN) { p.live = false; continue; }
+        if (gap > DESPAWN) { p.live = false; this.fleet.hide(i); continue; }
       }
 
       // the stride advances with distance covered, so feet do not skate
@@ -254,6 +256,7 @@ export class Crowd {
     }
     this.fleet.focus = this.focus ?? car;   // the nearest people get the detailed mesh (world/figure.js); main points focus at the camera
     this.fleet.rain = this.rain || 0;
+    this.cast?.update(this.fleet, dt, this.people);
     this.fleet.flush();
   }
 }

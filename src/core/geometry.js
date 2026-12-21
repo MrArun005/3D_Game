@@ -123,8 +123,8 @@ function lerpStation(a, b, t) {
  * It is geometric rather than index-based, so the section resolution can change
  * without rewriting the glazing layout.
  */
-export function loft(stations, classify = () => 'body', smoothAngle = 48) {
-  const secs = stations.map(section);
+export function loft(stations, classify = () => 'body', smoothAngle = 48, profile = section) {
+  const secs = stations.map(profile);
   const N = secs[0].length;
   const S = stations.length;
   const cosLimit = Math.cos((smoothAngle * Math.PI) / 180);
@@ -256,7 +256,7 @@ export function loft(stations, classify = () => 'body', smoothAngle = 48) {
     ];
     for (let k = 0; k < N; k++) {
       const k2 = (k + 1) % N;
-      const tri = flip
+      const tri = !flip
         ? [centre, P[si][k], P[si][k2]]
         : [centre, P[si][k2], P[si][k]];
       emit('body', tri, [n, n, n], tri.map(capUv));

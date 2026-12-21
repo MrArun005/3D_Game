@@ -1,3 +1,5 @@
+import { Pose } from './pose.js';
+import { STYLES, STREET_START, dress, fitShades, readStyle } from './streetStyle.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { retargetClip } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -14,12 +16,8 @@ import { gaitBlend, bestPhaseOffset, stepWeight } from './gait.js';
  * skeletons and real clips, so idle, walk and run are animation rather than
  * arithmetic.
  *
- * Only the player gets one. A skinned mesh per pedestrian would cost far more
- * than the part-instanced crowd does, and nobody is looking that closely at
- * the ninety-six people on the pavement.
- *
- * Six models ship; five of them were never loaded by anything. They are the
- * pool the player picks from -- `?me=3` on the URL, or K in play.
+ * The player and nearby pedestrians use these rigs. The rest of the crowd
+ * uses shared instanced geometry. K opens the player wardrobe on foot.
  */
 
 /** Every shipped avatar, in a stable order so `?me=` means the same thing. */
@@ -36,6 +34,7 @@ export const CHARACTERS = [
   // the donor retarget below. ?me=8 / ?me=9.
   '/models/avatar/male.wardrobe.glb',
   '/models/avatar/female.wardrobe.glb',
+  ...STYLES.map(name => `/models/characters/street/${name}.glb`),
 ];
 
 export const NAMED_CHARACTERS = [
@@ -43,7 +42,7 @@ export const NAMED_CHARACTERS = [
   { id: 'valerie', name: 'VALERIE CROSS', role: 'SHADOW OPERATIVE', perk: 'Agile athletics & silent footwork', index: 9 },
   { id: 'leo', name: 'LEO VANCE', role: 'GETAWAY SPECIALIST', perk: 'Sharper steering response', index: 0 },
   { id: 'marcus', name: 'MARCUS STERLING', role: 'MASTERMIND', perk: 'Cool heat & +20% payouts', index: 3 },
-  { id: 'jax', name: 'JAX MILLER', role: 'ENFORCER', perk: 'Heavy ram force & NOS boost', index: 6 },
+  { id: 'jax', name: 'JAX MILLER', role: 'ENFORCER', perk: 'Heavy ram force & NOS boost', index: STREET_START + 2 },
 ];
 
 /* What the build does not ship: vite.config.js DIST_PRUNE removes
@@ -148,7 +147,9 @@ function thighPhase(walkClip, runClip, N = 48) {
 }
 
 export class Character {
-  constructor(scene, url = CHARACTERS[2]) {
+  constructor(scene, url = CHARACTERS[2], accessories = false) {
+    this.accessories = accessories;
+    this.pose = new Pose();
     this.root = new THREE.Group();
     this.root.visible = false;
     scene.add(this.root);
@@ -161,6 +162,7 @@ export class Character {
     this.blinkProgress = -1;
     this.blinkDuration = 0.15;
     this.index = Math.max(0, CHARACTERS.indexOf(url));
+    this.style = readStyle();
     this.#load(url);
   }
 
@@ -173,11 +175,13 @@ export class Character {
     const i = ((index % CHARACTERS.length) + CHARACTERS.length) % CHARACTERS.length;
     if (i === this.index && this.ready) return this.index;
     this.index = i;
+    this.pose = new Pose();
     const wasVisible = this.root.visible;
     for (const child of [...this.root.children]) {
       child.traverse((o) => {
         if (!o.isMesh && !o.isSkinnedMesh) return;
         o.geometry?.dispose();
+        o.skeleton?.dispose();
         for (const m of [].concat(o.material || [])) m?.dispose();
       });
       this.root.remove(child);
@@ -240,9 +244,15 @@ export class Character {
   }
 
   #load(url) {
+    const generation = this.generation = (this.generation ?? 0) + 1;
     try {
       new GLTFLoader().load(url, async (gltf) => {
         const model = gltf.scene;
+        if (generation !== this.generation) {
+          model.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.skeleton?.dispose(); } });
+          return;
+        }
+
         this.morphMeshes = [];
         model.traverse((o) => {
           if (!o.isMesh && !o.isSkinnedMesh) return;
@@ -281,6 +291,10 @@ export class Character {
 
         // normalise: these packs are authored at whatever scale suits them
         const box = new THREE.Box3().setFromObject(model);
+        if (this.index >= STREET_START) {
+          if (this.accessories) fitShades(model, box);
+          dress(model, this.style);
+        }
         const h = box.max.y - box.min.y || 1;
         const s = TARGET_HEIGHT / h;
         model.scale.setScalar(s);
@@ -320,6 +334,7 @@ export class Character {
         this.ready = true;
         if (this.onReady) this.onReady();
       }, undefined, (err) => {
+        if (generation !== this.generation) return;
         console.warn('character failed to load, keeping the box figure:', err?.message || err);
         if (this.onFail) this.onFail();
       });
@@ -341,7 +356,7 @@ export class Character {
     let next = this.actions[name];
     if (!next && name === 'runningJump') next = this.actions.jump;
     if (!next || this.state === name) return;
-    const once = name === 'hit' || name === 'jump' || name === 'runningJump';
+    const once = name === 'punch' || name === 'hit' || name === 'jump' || name === 'runningJump';
     next.clampWhenFinished = once;
     next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
     if (once || !(this.weights.get(next) > 0)) next.reset();   // a one-shot starts over; a clip already fading back in keeps its step
@@ -454,19 +469,22 @@ export class Character {
   /* A NEGATIVE speed means backing up: the caller keeps you facing the camera
      and we play the walk clip in reverse, which is what a backpedal is. Every
      decision below reads the magnitude. */
-  update(dt, x, y, z, yaw, speed, isGrounded = true, rollLean = 0, pitchLean = 0) {
+  update(dt, x, y, z, yaw, speed, isGrounded = true, rollLean = 0, pitchLean = 0, motion = null) {
     const backing = speed < 0;
     speed = Math.abs(speed);
     if (!this.ready) return;
     this._bones = this._bones && this._bonesRoot === this.root.children[0] ? this._bones : (this._bonesRoot = this.root.children[0], new Map());
+    this.pose.restore();
     this.root.position.set(x, y, z);
-    this.root.rotation.set(pitchLean * 0.5, -yaw + Math.PI / 2, rollLean, 'YXZ');
+    this.root.rotation.set(pitchLean * 0.5, yaw + Math.PI / 2, rollLean, 'YXZ');
     this.#updateFace(dt);
 
     let wRun = 0;
     const walk = this.actions.walk, run = this.actions.run;
     if (!(this.busyUntil > performance.now())) {
-      if (!isGrounded) {
+      if (motion?.swim || motion?.seat || motion?.vault) {
+        this.play('idle', .15);
+      } else if (!isGrounded) {
         if (speed > 3.8 && this.actions.runningJump) this.play('runningJump', 0.12);
         else if (this.actions.jump) this.play('jump', 0.12);
       } else if (speed > 0.35 && !backing && walk && run) {
@@ -498,6 +516,7 @@ export class Character {
     }
     this.#blend(dt, wRun);
     this.mixer.update(dt);
+    if (motion && this.state !== 'hit') this.pose.apply(this,dt,motion);
   }
 
   show(on) { this.root.visible = on; }

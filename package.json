@@ -4,10 +4,10 @@
   "license": "UNLICENSED",
   "version": "0.1.0",
   "type": "module",
-  "description": "A realistic night-drive through a procedural city, built on three.js",
+  "description": "Nightfall Drive: High Pass — drive through Halstead Bay and climb Kesar Pass in your browser.",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node tools/offline-list.mjs",
+    "build": "vite build && node tools/bake-city.mjs && node tools/offline-list.mjs",
     "preview": "vite preview --port 4173",
     "test": "node --test test/*.test.js",
     "ingest": "node tools/ingest.mjs",

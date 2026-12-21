@@ -356,8 +356,18 @@ export const VEHICLE_PROFILES = {
   },
 };
 
+const touring = {
+  'riva-6': {...VEHICLE_PROFILES.street,name:'RIVA · SIX',torqueMult:1.44,steerRateMult:1.26,gripMult:1.14,brakeMax:13400},
+  'kestrel-r': {...VEHICLE_PROFILES.supercar,name:'KESTREL · V8',torqueMult:1.57,steerRateMult:1.33,gripMult:1.21,brakeMax:14500},
+  'lumen-t': {...VEHICLE_PROFILES.street,name:'LUMEN · GT',mass:1420,sprungMass:1180,torqueMult:1.24,steerRateMult:1.16,gripMult:1.09},
+  'alpine-rs': {...VEHICLE_PROFILES.street,name:'RS · SIX',torqueMult:1.36,steerRateMult:1.27,gripMult:1.12,brakeMax:12800},
+  'alpine-s': {...VEHICLE_PROFILES.muscle,name:'S8 · V8',torqueMult:1.49,gripMult:1.09,brakeMax:13700},
+  'vela-gt': {...VEHICLE_PROFILES.street,name:'GT · TURBO',mass:1310,sprungMass:1070,inertia:1730,steerRateMult:1.1,final:3.85}
+};
+
 /** Get the matching vehicle performance profile for a body style */
 export function getVehicleProfile(bodyFile) {
+  if (Object.hasOwn(touring,bodyFile)) return touring[bodyFile];
   if (!bodyFile) return VEHICLE_PROFILES.street;
   if (['s-porsche-gt3r', 's-corvette-c6r', 's-f40-comp'].includes(bodyFile)) {
     return VEHICLE_PROFILES.gt3_race;
@@ -428,7 +438,7 @@ export const HANDLING = {
     hbKick: 5,        // rad/s^2 of yaw the handbrake adds toward the steer, x hand
     hbBeta: 0.3,      // rad (17 deg): the kick fades to nothing at this body slip
     hbRmax: 1.6,      // rad/s: and never above this yaw rate
-    hbCap: 0.6,       // rad (34 deg): with the lever held, slip past this is pulled back (42-53 deg at most while moving; from 40 km/h a ~95-110 deg U-turn to a stop)...
+    hbCap: 0.48,      // rad (28 deg): with the lever held, slip past this is pulled back (42-53 deg at most while moving; from 40 km/h a ~95-110 deg U-turn to a stop)...
     hbStraighten: 14, // ...at this rate (/s per rad of excess)
   },
 };

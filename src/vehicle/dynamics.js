@@ -59,7 +59,8 @@ export function resetCar(car) {
     prevX: ox, prevZ: oz, prevYaw: oyaw,
     prevPitch: 0, prevRoll: 0, prevHeave: 0,
     vx: 0, vz: 0, yawRate: 0,
-    rpm: V.idle, gear: 2, gearTimer: 0, steer: 0, pitch: 0, roll: 0, heave: 0,
+    rpm: V.idle, gear: 2, gearTimer: 0, steerTarget: 0, steer: 0, pitch: 0, roll: 0, heave: 0,
+    rollRate: 0, pitchRate: 0, vy: 0, wheelGround: null, airborne: false,
     speed: 0, fwdSpeed: 0, lastAx: 0, lastAy: 0,
     throttle: 0, brake: 0, hand: 0, slip: 0, offRoad: 0, kerb: 0,
     wantsForward: false, wantsReverse: false, impact: 0,
@@ -164,7 +165,9 @@ export function stepVehicle(car, dt) {
      The limit itself is steerLimit() above (gta caps it at the tyre's grip). */
   const limit = steerLimit(car, speed);
   const returning = (car.steerTarget === 0) || (Math.sign(car.steerTarget) !== Math.sign(car.steer));
-  const steerRate = (8.0 - 4.0 * speedNorm) * (returning ? 2.0 : 1.0) * steerRateMult;
+  // Ease the rack back independently of road speed. Slowing its return
+  // at highway speed used to keep adding lock after a lane correction.
+  const steerRate = (returning && A ? 18 : (8 - 4 * speedNorm) * (returning ? 2 : 1)) * steerRateMult;
   car.steer += (car.steerTarget * limit - car.steer) * Math.min(1, dt * steerRate);
 
   /* The body frame is ISO: x forward, y LEFT, yaw positive to the left (the
@@ -242,6 +245,7 @@ export function stepVehicle(car, dt) {
   if (comp[3] > 0) Fz[3] += aeroR;
 
   car.suspension = comp;
+  car.tyreLoads = Fz;
   car.wheelGround = wheelGround;
   car.airborne = Fz[0] + Fz[1] + Fz[2] + Fz[3] < mass * 2;
 
@@ -528,8 +532,21 @@ export function stepVehicle(car, dt) {
     Mpitch += Fz[i] * ax_;      // up at the front lifts the nose
     Mroll += Fz[i] * az_;       // springs resist whichever way it is leaning
   }
-  Mpitch += V.cgH * Fx;         // braking (Fx<0) pitches the nose down
-  Mroll += V.cgH * Fy;          // cornering leans the body out of the turn
+  // Assisted tyres generate extra lateral force. Apply it about the
+  // suspension roll centre instead of the contact patch. Otherwise the
+  // boosted grip can unload both inside tyres and feed a rollover.
+  const rollMoment = (A ? V.cgH - .28 : V.cgH) * Fy;
+  const pitchMoment = V.cgH * Fx;
+  let transfer = 1;
+  if (A) {
+    // Bound the combined pitch and roll load shift during trail braking.
+    // Reserve travel for the lightly loaded inside corner. Leave the road
+    // and spring moments untouched so a kerb or jump can still lift a wheel.
+    const shift = Math.abs(rollMoment) / V.track + Math.abs(pitchMoment) / (V.a + V.b);
+    transfer = Math.min(1, .325 * sprungMass * GRAV / Math.max(1, shift));
+  }
+  Mpitch += pitchMoment * transfer;
+  Mroll += rollMoment * transfer;
 
   // Aerodynamic downforce pushes the body downward, compressing springs and increasing tire contact
   car.vy += ((FspringUp - aeroDown) / sprungMass - 9.81) * dt;

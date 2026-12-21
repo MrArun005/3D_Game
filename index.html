@@ -9,10 +9,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#000000" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>&#128663;</text></svg>" />
-  <!-- Installable (2026-12-12): Chrome and Edge offer "Install Halstead Bay"; paths are relative so it installs from any folder -->
+  <!-- Installable (2026-12-12): Chrome and Edge offer "Install Nightfall Drive"; paths are relative so it installs from any folder -->
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-  <title>Halstead Bay</title>
+  <title>Nightfall Drive: High Pass</title>
   <style>
 /* photo mode (P) hides the HUD so a shot is just the frame */
 body.photo #minimap, body.photo #cluster, body.photo #readout, body.photo #dials, body.photo #stats,
@@ -78,7 +78,7 @@ body.photo #gameplay-prompt-bar, body.photo #wanted, body.photo #ammo, body.phot
   </div>
 
   <canvas id="gl"></canvas>
-  <div id="rotate">ROTATE YOUR PHONE<br /><span style="font-weight:300;font-size:12px;letter-spacing:.14em;color:#94a3b8">Halstead Bay plays in landscape</span></div>
+  <div id="rotate">ROTATE YOUR PHONE<br /><span style="font-weight:300;font-size:12px;letter-spacing:.14em;color:#94a3b8">Nightfall Drive plays in landscape</span></div>
 
   <div id="stats"></div>
   <canvas id="minimap" width="210" height="210"></canvas>
@@ -95,12 +95,13 @@ body.photo #gameplay-prompt-bar, body.photo #wanted, body.photo #ammo, body.phot
 
   <div id="hud">
     <div class="card">
-      <div class="eyebrow">HALSTEAD BAY</div>
+      <div class="eyebrow">HIGH PASS &nbsp; / &nbsp; HALSTEAD BAY</div>
       <h1>Nightfall Drive</h1>
-      <p>Open streets. A port city that does not sleep. Nobody waiting for you.</p>
+      <p>From Little Tokyo to Kesar Pass. Eight hairpins to the summit.</p>
       <div class="modes" role="group" aria-label="How do you want to start">
         <!-- Just drive (difficulty.js JUST DRIVE): no patrol calls, far sirens or street voices. Every other card brings the city life back (main.js cityLife). -->
         <button type="button" class="mode active" data-mode="free"><b>Just drive</b><span>The whole city, no one after you. Pick another card for jobs, heists and city life.</span></button>
+        <button type="button" class="mode" data-mode="climb"><b>Kesar Pass</b><span>Climb the mountain road to the hill station. Switch cars with ] or More on mobile.</span></button>
         <button type="button" class="mode" data-mode="jobs"><b>Street jobs</b><span>Courier runs, fares, getaways and street races. Cash, rating, heat.</span></button>
         <button type="button" class="mode" data-mode="story"><b>Heists</b><span>Three jobs from the phone, from the harbour jewel to the weapons raid.</span></button>
         <button type="button" class="mode" data-mode="range"><b>Shooting range</b><span>Six boards, sixty seconds. Learn the recoil before it matters.</span></button>
@@ -117,19 +118,20 @@ body.photo #gameplay-prompt-bar, body.photo #wanted, body.photo #ammo, body.phot
         <summary>ALL CONTROLS</summary>
         <div class="keys all">
           <kbd>Shift</kbd> hold gear &nbsp; <kbd>Y</kbd> focus (slow motion) &nbsp; <kbd>I</kbd> horn &nbsp; <kbd>R</kbd> respawn &nbsp; <kbd>L</kbd> radio &nbsp; <kbd>P</kbd> photo mode<br />
-          <kbd>G</kbd> take a job &nbsp; <kbd>M</kbd> phone (heists, range, hold-out, garage, heli, tank)<br />
+          <kbd>[</kbd> mountain pass / city &nbsp; <kbd>]</kbd> switch car &nbsp; <kbd>B</kbd> garage &nbsp; <kbd>N</kbd> fit / buy / repair &nbsp; <kbd>U</kbd> mute<br />
+          <kbd>G</kbd> checkpoint run &nbsp; <kbd>M</kbd> phone (heists, range, hold-out, garage, heli, tank)<br />
           On foot: <kbd>1</kbd>–<kbd>6</kbd> weapons &nbsp; <kbd>RMB</kbd> aim &nbsp; <kbd>E</kbd>/<kbd>LMB</kbd> fire &nbsp; <kbd>X</kbd> reload &nbsp; <kbd>C</kbd> crouch &nbsp; <kbd>Y</kbd> focus &nbsp; pad supported &nbsp; mouse look after clicking
         </div>
       </details>
       <div class="touchkeys">
-        Left joystick: up GAS, down BRAKE, sideways steer &nbsp;·&nbsp; pedals + DRIFT on the right &nbsp;·&nbsp; CAM, EXIT up top, HORN / LIGHTS under ☰<br />
+        Left joystick: up GAS, down BRAKE, sideways steer &nbsp;·&nbsp; pedals + DRIFT on the right &nbsp;·&nbsp; CAM, EXIT up top, CAR / PASS / RADIO under ☰<br />
         On foot: left thumb stick to walk, drag the right half to look, RUN / JUMP / USE / FIRE / AIM on the right<br />
         PHONE and MAP buttons replace M and Tab &nbsp;·&nbsp; landscape only
       </div>
       <!-- shown instead of the keys once a pad presses a button (main.js gamepadconnected); the layout is input.js's header table -->
       <div class="keys pad" hidden>
         <kbd>R2</kbd> <kbd>L2</kbd> throttle / brake &nbsp; <kbd>L</kbd> steer &nbsp; <kbd>R</kbd> look &nbsp; <kbd>✕</kbd> handbrake &nbsp; <kbd>L1</kbd> hold gear + NOS &nbsp; <kbd>R1</kbd> fire &nbsp; <kbd>△</kbd> get out / in &nbsp; <kbd>○</kbd> camera &nbsp; <kbd>□</kbd> lights<br />
-        <kbd>OPTIONS</kbd> take a job &nbsp; <kbd>↑</kbd> phone &nbsp; <kbd>↓</kbd> focus &nbsp; <kbd>TOUCHPAD</kbd> map &nbsp; <kbd>←</kbd> <kbd>→</kbd> radio &nbsp; <kbd>L3</kbd> horn &nbsp; <kbd>R3</kbd> look back &nbsp; <kbd>CREATE</kbd> respawn<br />
+        <kbd>OPTIONS</kbd> checkpoint run &nbsp; <kbd>↑</kbd> phone &nbsp; <kbd>↓</kbd> focus &nbsp; <kbd>TOUCHPAD</kbd> map &nbsp; <kbd>←</kbd> <kbd>→</kbd> radio &nbsp; <kbd>L3</kbd> horn &nbsp; <kbd>R3</kbd> look back &nbsp; <kbd>CREATE</kbd> respawn<br />
         On foot: <kbd>L2</kbd> aim &nbsp; <kbd>R2</kbd> fire &nbsp; <kbd>✕</kbd> sprint &nbsp; <kbd>□</kbd> jump &nbsp; <kbd>○</kbd> reload &nbsp; <kbd>←</kbd> <kbd>→</kbd> weapon &nbsp; <kbd>L3</kbd> crouch &nbsp; Menus: <kbd>D-pad</kbd> move &nbsp; <kbd>✕</kbd> select &nbsp; <kbd>○</kbd> back
       </div>
     </div>

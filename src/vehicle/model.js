@@ -43,21 +43,18 @@ export function buildRim(radius = 0.205) {
   barrel.rotateX(Math.PI / 2);
   parts.push(barrel);
 
-  const face = new THREE.CylinderGeometry(radius * 0.99, radius * 0.99, 0.022, 24);
-  face.rotateX(Math.PI / 2);
-  face.translate(0, 0, 0.086);
-  parts.push(face);
-
   const lip = new THREE.TorusGeometry(radius, 0.016, 6, 24);
   lip.translate(0, 0, 0.098);
   parts.push(lip);
 
   for (let i = 0; i < 5; i++) {
     const a = (i * Math.PI * 2) / 5;
-    const spoke = new THREE.BoxGeometry(radius * 0.72, 0.05, 0.028);
-    spoke.translate(radius * 0.43, 0, 0);
-    spoke.applyMatrix4(M4(0, 0, 0.098, 0, 0, a));
+    for (const delta of [-.12,.12]) {
+    const spoke = new THREE.BoxGeometry(radius * 0.82, 0.014, 0.024);
+    spoke.translate(radius * 0.57, 0, 0);
+    spoke.applyMatrix4(M4(0, 0, 0.1, 0, 0, a+delta));
     parts.push(spoke);
+    }
     const nut = new THREE.CylinderGeometry(0.017, 0.017, 0.026, 6);
     nut.rotateX(Math.PI / 2);
     nut.applyMatrix4(M4(Math.cos(a) * 0.062, Math.sin(a) * 0.062, 0.112));
@@ -153,7 +150,7 @@ export function buildMaterials() {
     shirt: new THREE.MeshStandardMaterial({ color: 0x2c3a4e, roughness: 0.8 }),
     rubber: new THREE.MeshStandardMaterial({ color: 0x101216, roughness: 0.95 }),
     alloy: new THREE.MeshStandardMaterial({
-      color: 0x9aa0a7, roughness: 0.30, metalness: 0.95, envMapIntensity: 1.6,
+      color: 0xb5c7d8, roughness: 0.30, metalness: 0.62, envMapIntensity: 1.6,
     }),
     disc: new THREE.MeshStandardMaterial({ color: 0x4b4e53, roughness: 0.5, metalness: 0.8 }),
     caliper: new THREE.MeshStandardMaterial({ color: 0x53565c, roughness: 0.55, metalness: 0.7 }),
@@ -404,7 +401,7 @@ export function buildCar(mats, paintHex) {
   // A flat blanking plate inboard of each wheel. A cylindrical liner wrapped
   // around the tyre always fights the arch cut and pokes through the wing; this
   // just stops you seeing straight through the car, which is all it is for.
-  const archLinerG = new THREE.BoxGeometry(WHEEL_R * 2.5, WHEEL_R * 2.1, 0.03);
+  const archLinerG = new THREE.BoxGeometry(WHEEL_R * 2.23, WHEEL_R * 1.5, 0.03);
 
   const wheels = [];
   for (const [wx, front] of [[AXLE_F, true], [AXLE_R, false]]) {
@@ -425,6 +422,7 @@ export function buildCar(mats, paintHex) {
       const tyre = new THREE.Mesh(tyreG, mats.rubber);
       tyre.castShadow = true;
       const rim = new THREE.Mesh(rimG, mats.alloy);
+      rim.position.z = -s * .028;
       rim.scale.z = -s;                 // dish faces outboard
       spin.add(tyre, rim, new THREE.Mesh(discG, mats.disc));
       steer.add(spin);

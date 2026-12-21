@@ -12,7 +12,7 @@
  *
  * BOOT-TIME knobs (WebGPU trap, CLAUDE.md: toggling castShadow / shadowMap /
  * post passes at runtime invalidates pipelines -> black frames or a ~2 s
- * stall): shadows, bloom, aa, blur, streamRadius, and the CONSTRUCTED counts.
+ * stall): shadows, bloom, aa (SMAA), msaa, precompile, blur, streamRadius, and the CONSTRUCTED counts.
  * RUNTIME-SAFE knobs: pixel ratio, traffic live count, farTraffic count.
  */
 
@@ -29,6 +29,8 @@ export const PRESETS = {
     shadows: 'off',
     shadowMap: 1024,           // unused while shadows are off
     bloom: true,
+    msaa: false,
+    precompile: false,
     aa: false,
     blur: false,
     pixelBudget: 1200 * 554,  // ~0.66 MP (was 0.35: the car read as a smear on a 3 MP iPhone panel); DRS walks it down if the frame runs over
@@ -44,6 +46,8 @@ export const PRESETS = {
     shadows: 'off',           // -48% triangles, -~300 draws (census)
     shadowMap: 1024,           // unused while shadows are off
     bloom: false,             // ~12 passes
+    msaa: false,
+    precompile: false,
     aa: false,                // SMAA, 3 passes
     blur: false,
     pixelBudget: 960 * 573,   // ~0.55 MP: 30% fewer pixels than LITE's 0.78 MP
@@ -69,6 +73,8 @@ export const PRESETS = {
     shadows: 'near',
     shadowMap: 1024,           // the M2 Air's auto pick: unchanged cost
     bloom: true,
+    msaa: false,
+    precompile: false,
     aa: false,
     blur: false,
     pixelBudget: 960 * 573,
@@ -84,6 +90,8 @@ export const PRESETS = {
     shadows: 'near',          // 1 cascade, 1024 map, 160 m: the near ring only (cascade 0 is 0-52 m today; 160 m keeps street shadows under the car and lamps)
     shadowMap: 2048,           // one near cascade 2x sharper: depth-only fill 1 -> 4 MP, 0 draws (2026-09-28)
     bloom: true,
+    msaa: true,
+    precompile: true,
     aa: false,
     blur: false,
     pixelBudget: 1152 * 680,  // 0.78 MP, LITE's budget (renderer.js RENDER_BUDGET_PX_LITE)
@@ -103,6 +111,8 @@ export const PRESETS = {
     shadows: 'full',          // whatever the GPU tier already runs: 2x1024/320 m LITE, 3x2048/520 m FULL
     shadowMap: null,           // the GPU tier's own rule (3x2048 FULL, 2x1024 LITE)
     bloom: true,
+    msaa: true,
+    precompile: true,
     aa: true,
     blur: true,
     pixelBudget: 1440 * 860,  // 1.24 MP, the 60 fps floor (renderer.js RENDER_BUDGET_PX)
