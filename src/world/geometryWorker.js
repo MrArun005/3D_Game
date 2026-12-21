@@ -20,7 +20,7 @@ self.onmessage = ({ data: { id, sources, placements, count, tinted } }) => {
         v.fromArray(src.position, i).applyMatrix4(model).toArray(position, offset);
         box.expandByPoint(v);
         v.fromArray(src.normal, i).applyNormalMatrix(normal).toArray(normals, offset);
-        if (color) color.set(tint, offset);
+        if (color) for (let k = 0; k < 3; k++) color[offset + k] = (src.paint ? src.paint[i + k] : 1) * (tint ? tint[k] : 1);
       }
     }
     const arrays = { position, normal: normals, uv };

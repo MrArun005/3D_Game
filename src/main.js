@@ -3457,6 +3457,12 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
       dwm.setMatrixAt(0, new THREE.Matrix4().makeTranslation(0, -50, 0));
       dummyGroup.add(dwm);
     }
+    /* Painted street furniture draws with vertexColors clones of the library
+       materials; warmed on a box WITH a colour attribute, or it compiles the
+       white-fallback variant no chunk uses. */
+    const paintBox = testBox.clone();
+    paintBox.setAttribute('color', new THREE.BufferAttribute(new Float32Array(paintBox.attributes.position.count * 3).fill(1), 3));
+    for (const m of world?.catalogue?.paintedMaterials?.() ?? []) dummyGroup.add(new THREE.Mesh(paintBox, m));
     // Little Tokyo's boards, the same way: an InstancedMesh carrying aCell. Also paints their atlas now, not in the first Tokyo chunk.
     dummyGroup.add(tokyoBoardMesh([{ m: new THREE.Matrix4().makeTranslation(0, -50, 0), cell: [0, 0, 0.25, 0.0625] }]));
     /* The machines that arrive mid-game (2026-09-23): a dispatched tank and a
@@ -3489,7 +3495,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
       for (const o of unculled) o.frustumCulled = true;
       for (const m of [warmHeli.disc, warmHeli.beacon, warmHeli.tailStrobe]) { m.geometry.dispose(); m.material.dispose(); }   // its own parts; the rest is the shared kit
       scene.remove(dummyGroup);
-      testBox.dispose();
+      testBox.dispose(); paintBox.dispose();
       tokyoWarm.geometry.dispose();
       if (boot) { boot.remove(); boot = null; }
       if (window._startBackgroundAssetStream) window._startBackgroundAssetStream();

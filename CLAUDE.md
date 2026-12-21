@@ -108,6 +108,31 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **Street kit rebuilt, and turned the right way out (2026-12-22).**
+  - **Every cylinder in the kit was inside out** (`tools/lib/mesh.mjs`
+    `cylinder`/`#fan`, half the chamfers, clockwise `profile()` sections):
+    lamp posts, bollards, bins and the fountain drew the inside of their far
+    wall. 2,458 of the kit's 14,339 LOD1 triangles; 0 now. Fixed in the
+    builder (`#face` winds to the normal), all generated assets re-ingested;
+    `test/kit-assets.test.js` checks the SHIPPED files.
+  - **18 props re-authored** (lamps, signal, sign, both benches, both bins,
+    bollard, hydrant, post box, meter, cabinet, A-board, planter, notice
+    board, cone, cycle stands), chosen by a census of the compact city.
+    Sheet: `assets/renders/kit-street-before-after.png`.
+  - **Paint**: `mesh.paint(hex)` + the tag `painted` -> COLOR_0 (paint x AO)
+    survives the merge (local, worker and debris). A material with any colour
+    in a chunk merges whole under its `tintedMaterial` clone, so containers no
+    longer cost their extra draw. `catalogue.paintedMaterials()` feeds the
+    boot warm-up.
+  - **Signals**: the live lens sat behind the housing for the traffic it
+    governs; it now runs through the head and shows on both faces.
+  - Cost, replaying dressChunk over the compact city: worst 3x3 ring 270k ->
+    377k LOD1 triangles (2.7% of the budget), no draws added.
+  - Not seen in the running game (reviewed offline, back faces culled).
+    Play-test: a post box, hydrant and bench in the Old Quarter by day; a
+    signal from the driver's seat; lamp heads at 21:30 (the glowing cap should
+    sit under the housing); knock a bin over -- it should stay green.
+
 - **Installable (2026-12-12; Arun: "how can users land it on their
   laptop").** `public/manifest.webmanifest` (relative `start_url`/`scope`/
   icon paths, so it installs from any folder) + `public/icons/` (cut from

@@ -38,7 +38,7 @@ export function mergeInBackground(items, template) {
       const g = template(it.part);
       if (!known.has(g.id)) {
         const { position, normal, uv } = g.attributes;
-        sources.push({ id: g.id, position: position.array, normal: normal.array, uv: uv.array });
+        sources.push({ id: g.id, position: position.array, normal: normal.array, uv: uv.array, paint: it.part.paint ?? null });
         known.add(g.id);
       }
       count += g.attributes.position.count;
@@ -46,7 +46,7 @@ export function mergeInBackground(items, template) {
     }
     const id = ++serial;
     const result = new Promise(resolve => jobs.set(id, resolve));
-    worker.postMessage({ id, sources, placements, count, tinted: !!items[0].color });
+    worker.postMessage({ id, sources, placements, count, tinted: !!items[0].coloured });
     return result;
   } catch (error) {
     disable(error);

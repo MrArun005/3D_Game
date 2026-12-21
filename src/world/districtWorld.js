@@ -1397,8 +1397,13 @@ export class DistrictWorld {
           sigBatch.add('props/traffic_signal',
             placeAsset(px, KERB_H + ly(px, pz), pz, Math.atan2(-dx, -dz)));
           for (let k = 0; k < 3; k++) {
-            lens.push(mat4(px + dx * 0.24, KERB_H + 3.82 - k * 0.32, pz + dz * 0.24,
-              -yaw, 1, 1, 1));
+            /* One lens stretched THROUGH the head (0.13 half-depth), so it
+               domes out of both faces. It used to sit 0.24 m past the mast:
+               behind the housing for the traffic it governs, which could only
+               read the far-side signal. Both faces are the same axis, so one
+               instance colours them correctly. */
+            lens.push(mat4(px, KERB_H + 3.82 - k * 0.32, pz,
+              -yaw, 2.2, 1, 1));
           }
           /* ONE gantry per junction, on ONE approach (2026-09-14).
              This used to run per approach, so a wide crossroads got a board on

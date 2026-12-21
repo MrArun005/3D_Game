@@ -22,6 +22,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { writeGlb, writeTags } from './lib/gltf.mjs';
 import { setDetail } from './lib/mesh.mjs';
 
+/* A painted asset's AO reaches the screen (catalogue.js keeps its COLOR_0), so
+   it is baked lighter: at full strength a corner goes to 18% and a flat LOD1
+   face smears that right across itself. */
+const aoFor = (tags) => (tags.includes('painted') ? { strength: 0.55, groundFade: 0.12 } : {});
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ASSETS = path.join(ROOT, 'tools/assets');
 const SRC = path.join(ROOT, 'assets/source');
@@ -59,7 +64,7 @@ async function main() {
     setDetail(0);
     const mesh = build();
     mesh.seat();
-    mesh.bakeAO();
+    mesh.bakeAO(aoFor(tags));
     const b = mesh.bounds();
     rows.push({
       category, name, tags, tris: mesh.tris,
@@ -75,7 +80,7 @@ async function main() {
       setDetail(level);
       const lod = build();
       lod.seat();
-      lod.bakeAO();
+      lod.bakeAO(aoFor(tags));
       await writeGlb(lod, { name: `${name}.lod${level}`, category, dir });
     }
     setDetail(0);

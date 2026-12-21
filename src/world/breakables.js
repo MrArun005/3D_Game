@@ -324,7 +324,8 @@ export class Debris {
     const inner = new THREE.Group();
     inner.position.y = -halfH / entry.scale;
     for (const p of parts) {
-      const m = new THREE.Mesh(p.geometry, p.material);   // SHARED — never dispose
+      // SHARED — never dispose. A painted asset keeps its paint as it flies.
+      const m = new THREE.Mesh(p.geometry, p.geometry.attributes.color ? this.catalogue.tintedMaterial(p.material) : p.material);
       m.castShadow = true;
       inner.add(m);
     }

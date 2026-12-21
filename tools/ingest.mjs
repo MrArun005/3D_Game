@@ -8,7 +8,7 @@
  *
  *   npm run ingest            build
  *   npm run ingest -- --check validate only, write nothing (use in CI)
- *   npm run ingest -- --only props/bus_shelter
+ *   npm run ingest -- --only props/bus_shelter,props/bench
  *
  * Everything here is free and open source: gltf-transform (MIT), meshoptimizer
  * (MIT). KTX2 compression shells out to the gltf-transform CLI if present and
@@ -30,7 +30,7 @@ const MANIFEST = path.join(OUT, 'manifest.json');
 
 const argv = process.argv.slice(2);
 const CHECK_ONLY = argv.includes('--check');
-const ONLY = argv.includes('--only') ? argv[argv.indexOf('--only') + 1] : null;
+const ONLY = argv.includes('--only') ? new Set(argv[argv.indexOf('--only') + 1].split(',')) : null;
 
 /* ---------------------------------------------------------------- budgets -- */
 /* Mirrors docs/BUDGETS.md. Changing a number here is a decision, not a fix.   */
@@ -224,7 +224,7 @@ async function main() {
     const category = rel.split(path.sep)[0];
     const name = path.basename(srcPath, '.glb');
     const key = `${category}/${name}`;
-    if (ONLY && key !== ONLY) continue;
+    if (ONLY && !ONLY.has(key)) continue;
 
     // tags come from a sidecar so authoring tools do not have to carry them
     const tagFile = path.join(path.dirname(srcPath), 'tags.json');

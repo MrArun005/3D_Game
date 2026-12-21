@@ -33,6 +33,20 @@ let DETAIL = 0;
 const DETAIL_CHAMFER = [1, 0, 0];
 const DETAIL_SEG = [1, 0.72, 0.42];
 export const setDetail = (n) => { DETAIL = n; };
+/** For a builder that adds small parts at LOD0 only. The city draws LOD1. */
+export const getDetail = () => DETAIL;
+
+/** sRGB hex -> linear rgb, for paint(). Vertex colour is a linear multiplier. */
+export const hex = (h) => [16, 8, 0].map((s) => {
+  const c = ((h >> s) & 255) / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+});
+
+/* plastic_signage is a 1 m tile of sign ARTWORK (red, yellow and blue panels,
+   lettering). A lens, a cone or a sign face sampling it by the metre gets a
+   random slice of that. Painted plastic samples this blank white patch instead
+   and takes its colour from paint(). [u0, v0, size], v up. */
+const BLANK = { plastic_signage: [0.93, 0.50, 0.05] };
 
 /* ---------------------------------------------------------------- matrix -- */
 
@@ -62,10 +76,51 @@ export class Mesh {
     this.groups = new Map();
     /** Coarse AABBs of everything added, used by the AO bake. */
     this.occluders = [];
+    this.colour = null;
+  }
+
+  /**
+   * Colour for everything added from here on; `null` stops painting. Written
+   * to COLOR_0 multiplied by the AO. The game keeps COLOR_0 only for assets
+   * tagged `painted` (catalogue.js), so tag the asset too.
+   */
+  paint(h) {
+    this.flush();
+    this.colour = h === null ? null : hex(h);
+    return this;
+  }
+
+  /** Give every vertex added since the last paint() its colour. */
+  flush() {
+    const c = this.colour ?? [1, 1, 1];
+    for (const [mat, g] of this.groups) {
+      const from = g.col.length / 3, to = g.pos.length / 3, blank = this.colour && BLANK[mat];
+      for (let i = from; i < to; i++) {
+        g.col.push(c[0], c[1], c[2]);
+        if (!blank) continue;
+        for (const k of [0, 1]) {   // still a real, varying UV, squeezed into the patch
+          g.uv[i * 2 + k] = blank[k] + (0.5 + Math.atan(g.uv[i * 2 + k]) / Math.PI) * blank[2];
+        }
+      }
+    }
+    return this;
+  }
+
+  /** One triangle, wound to agree with the normal it is lit by. Several
+   *  builders used to disagree, and a back-culled material then drew the
+   *  INSIDE of every cylinder in the kit. */
+  #face(g, a, b, c) {
+    const P = g.pos, N = g.nrm;
+    const u = [0, 1, 2].map((k) => P[b * 3 + k] - P[a * 3 + k]);
+    const v = [0, 1, 2].map((k) => P[c * 3 + k] - P[a * 3 + k]);
+    const d = (u[1] * v[2] - u[2] * v[1]) * (N[a * 3] + N[b * 3] + N[c * 3])
+      + (u[2] * v[0] - u[0] * v[2]) * (N[a * 3 + 1] + N[b * 3 + 1] + N[c * 3 + 1])
+      + (u[0] * v[1] - u[1] * v[0]) * (N[a * 3 + 2] + N[b * 3 + 2] + N[c * 3 + 2]);
+    if (d < 0) g.idx.push(a, c, b); else g.idx.push(a, b, c);
   }
 
   #group(mat) {
-    if (!this.groups.has(mat)) this.groups.set(mat, { pos: [], nrm: [], uv: [], ao: [], idx: [] });
+    if (!this.groups.has(mat)) this.groups.set(mat, { pos: [], nrm: [], uv: [], ao: [], col: [], idx: [] });
     return this.groups.get(mat);
   }
 
@@ -94,7 +149,8 @@ export class Mesh {
     const w = Math.hypot(ux, uy, uz) * TEXEL, h = Math.hypot(vx, vy, vz) * TEXEL;
     const q = uvs ?? [[0, 0], [w, 0], [w, h], [0, h]];
     for (const t of q) g.uv.push(t[0], t[1]);
-    g.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    this.#face(g, base, base + 1, base + 2);
+    this.#face(g, base, base + 2, base + 3);
     return this;
   }
 
@@ -112,7 +168,7 @@ export class Mesh {
       g.pos.push(p[0], p[1], p[2]); g.nrm.push(nx, ny, nz); g.ao.push(1);
       g.uv.push(p[0] * TEXEL, p[2] * TEXEL);
     }
-    g.idx.push(base, base + 1, base + 2);
+    this.#face(g, base, base + 1, base + 2);
     return this;
   }
 
@@ -121,14 +177,18 @@ export class Mesh {
    * `base` is true, in which case it is the centre of the bottom face — which
    * is how street furniture is naturally described.
    *
-   * `skip` drops whole faces (and their edges) for geometry nobody sees.
+   * `skip` drops whole faces (and their edges) for geometry nobody sees;
+   * `only` keeps just the ones named -- a label is one face, not a box.
    * `bevel: 0` gives the old sharp box, for the rare piece that wants it.
+   * `keepBevel` keeps the chamfer at LOD1, which is the level the city draws:
+   * 44 triangles instead of 12, for the one or two boxes that ARE the asset.
    */
-  box(mat, { size, pos = [0, 0, 0], rot = [0, 0, 0], base = false, skip = [], bevel } = {}) {
+  box(mat, { size, pos = [0, 0, 0], rot = [0, 0, 0], base = false, skip = [], only, bevel, keepBevel = false } = {}) {
+    if (only) skip = ['px', 'nx', 'py', 'ny', 'pz', 'nz'].filter((k) => !only.includes(k));
     const [w, h, d] = size;
     // never chamfer more than a third of the thinnest dimension, or a 40 mm
     // sign panel inverts itself
-    const c = Math.min((bevel ?? CHAMFER) * DETAIL_CHAMFER[DETAIL], Math.min(w, h, d) / 3);
+    const c = Math.min((bevel ?? CHAMFER) * (keepBevel && DETAIL === 1 ? 1 : DETAIL_CHAMFER[DETAIL]), Math.min(w, h, d) / 3);
     const m = (rot[0] || rot[1] || rot[2]) ? rotXYZ(rot[0], rot[1], rot[2]) : idm();
     const [px, py, pz] = pos;
     const oy = base ? h / 2 : 0;
@@ -232,7 +292,8 @@ export class Mesh {
         g.pos.push(p[0], p[1], p[2]); g.nrm.push(n[0], n[1], n[2]);
         g.uv.push(uv[0], uv[1]); g.ao.push(1);
       }
-      g.idx.push(base_, base_ + 1, base_ + 2, base_, base_ + 2, base_ + 3);
+      this.#face(g, base_, base_ + 1, base_ + 2);
+      this.#face(g, base_, base_ + 2, base_ + 3);
     }
     if (caps) { this.#fan(mat, hi, [px, y1, pz], false); this.#fan(mat, lo, [px, y0, pz], true); }
     return this;
@@ -249,7 +310,7 @@ export class Mesh {
         g.pos.push(p[0], p[1], p[2]); g.nrm.push(n[0], n[1], n[2]);
         g.uv.push(p[0] * TEXEL, p[2] * TEXEL); g.ao.push(1);
       }
-      g.idx.push(b, b + 1, b + 2);
+      this.#face(g, b, b + 1, b + 2);
     }
   }
 
@@ -262,6 +323,13 @@ export class Mesh {
    * `pts` are [z, y] pairs describing the section, counter-clockwise.
    */
   profile(mat, { pts, length, pos = [0, 0, 0], rot = 0, caps = true } = {}) {
+    /* The faces take their normals from the winding, so a section listed
+       clockwise lit (and showed) its inside. Put it right here once. */
+    const area = pts.reduce((s, p, i) => {
+      const q = pts[(i + 1) % pts.length];
+      return s + p[0] * q[1] - q[0] * p[1];
+    }, 0);
+    if (area < 0) pts = [...pts].reverse();
     const [px, py, pz] = pos;
     const x0 = px - length / 2, x1 = px + length / 2;
     const cr = Math.cos(rot), sr = Math.sin(rot);
@@ -410,6 +478,79 @@ export class Mesh {
     if (capStart) cap(rings[0], true);
     if (capEnd) cap(rings[rings.length - 1], false);
     return this;
+  }
+
+  /**
+   * Turned part: `pts` are [radius, y] from bottom to top, spun about Y (or
+   * about Z with `axis: 'z'`, for a disc, a dial or a lens that faces the
+   * road; y then runs toward +Z). Each band is flat-shaded against the next
+   * and smooth around the ring; `smooth` blends the bands too, for a dome.
+   */
+  lathe(mat, { pts, seg: segIn = 14, pos = [0, 0, 0], axis = 'y', smooth = false } = {}) {
+    const seg = Math.max(5, Math.round(segIn * DETAIL_SEG[DETAIL]));
+    const g = this.#group(mat);
+    const [px, py, pz] = pos;
+    const put = axis === 'z' ? (x, y, z) => [x, -z, y] : (x, y, z) => [x, y, z];
+    const at = (r, y, t) => { const p = put(Math.cos(t) * r, y, Math.sin(t) * r); return [px + p[0], py + p[1], pz + p[2]]; };
+    const bands = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const dr = pts[i + 1][0] - pts[i][0], dy = pts[i + 1][1] - pts[i][1], l = Math.hypot(dr, dy) || 1;
+      bands.push([dy / l, -dr / l, l]);       // outward (radial, axial) normal, and the band's length
+    }
+    const nAt = (i, end) => {
+      const b = bands[i], o = smooth ? bands[i + (end ? 1 : -1)] : null;
+      if (!o) return b;
+      const r = b[0] + o[0], y = b[1] + o[1], l = Math.hypot(r, y) || 1;
+      return [r / l, y / l];
+    };
+    const rMax = Math.max(...pts.map((p) => p[0]));
+    const ys = pts.map((p) => p[1]);
+    const c0 = put(-rMax, Math.min(...ys), -rMax), c1 = put(rMax, Math.max(...ys), rMax);
+    this.#occlude([c0, c1].map((c) => [px + c[0], py + c[1], pz + c[2]]));
+    let run = 0;
+    for (let i = 0; i < bands.length; i++) {
+      const [r0, y0] = pts[i], [r1, y1] = pts[i + 1], n0 = nAt(i, false), n1 = nAt(i, true);
+      for (let k = 0; k < seg; k++) {
+        const t0 = (k / seg) * Math.PI * 2, t1 = ((k + 1) / seg) * Math.PI * 2, base = g.pos.length / 3;
+        for (const [r, y, n, t, v] of [[r0, y0, n0, t0, run], [r0, y0, n0, t1, run], [r1, y1, n1, t1, run + bands[i][2]], [r1, y1, n1, t0, run + bands[i][2]]]) {
+          g.pos.push(...at(r, y, t));
+          g.nrm.push(...put(Math.cos(t) * n[0], n[1], Math.sin(t) * n[0]));
+          g.uv.push(t * rMax * TEXEL, v * TEXEL); g.ao.push(1);
+        }
+        if (r0 > 1e-6) this.#face(g, base, base + 1, base + 2);
+        if (r1 > 1e-6) this.#face(g, base, base + 2, base + 3);
+      }
+      run += bands[i][2];
+    }
+    return this;
+  }
+
+  /** Round bar bent along `path`: a lamp arm, a hoop, a cast scroll. */
+  tube(mat, { path, r, seg: segIn = 8, caps = true } = {}) {
+    const seg = Math.max(4, Math.round(segIn * DETAIL_SEG[DETAIL]));
+    const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    const unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); };
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    // the bars bend in a plane, so one side vector serves the whole run and nothing twists
+    let side = null;
+    for (let i = 1; i < path.length - 1 && !side; i++) {
+      const c = cross(sub(path[i], path[i - 1]), sub(path[i + 1], path[i]));
+      if (Math.hypot(...c) > 1e-6) side = unit(c);
+    }
+    if (!side) {
+      const d = unit(sub(path[1], path[0]));
+      side = unit(cross(d, Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]));
+    }
+    const rings = path.map((p, i) => {
+      const d = unit(sub(path[Math.min(i + 1, path.length - 1)], path[Math.max(i - 1, 0)]));
+      const up = unit(cross(d, side));   // side x up = d: the winding loftRings' end caps assume
+      const rad = Array.isArray(r) ? r[0] + (r[1] - r[0]) * (i / (path.length - 1)) : r;
+      return Array.from({ length: seg }, (_, k) => {
+        const t = (k / seg) * Math.PI * 2, n = [0, 1, 2].map((j) => side[j] * Math.cos(t) + up[j] * Math.sin(t));
+        return { p: [0, 1, 2].map((j) => p[j] + n[j] * rad), n };
+      });
+    });
+    return this.loftRings(mat, rings, { capStart: caps, capEnd: caps });
   }
 
   /** Repeat a builder along X. Railings, fences, colonnades. */

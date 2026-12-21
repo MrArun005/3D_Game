@@ -75,6 +75,20 @@ Three things happen automatically and you mostly should not fight them:
   preference to simplifying. Across the kit that is 31k triangles at LOD0 and
   9.5k at LOD2.
 
+## Paint
+
+`m.paint(0xff2a1c)` colours everything added after it (`paint(null)` stops).
+It ships in COLOR_0, multiplied by the AO, and costs no draw call: a post box
+can be red and a hydrant yellow on the one `metal_painted` material. **Tag the
+asset `painted`** or the game drops the colour (`world/catalogue.js`). Paint
+multiplies the material's own albedo, so it can only darken it. On
+`plastic_signage` it also moves the UVs onto the blank white patch of the
+texture -- unpainted, that material is a sheet of sign artwork.
+
+Author for **LOD1**: that is the level the city draws. `keepBevel: true` keeps
+one box's chamfer there, `getDetail()` tells a builder which level it is on.
+`lathe()` turns a section, `tube()` bends a bar.
+
 ## Mouldings
 
 `profile()` extrudes a 2D section along X. A cornice, kerb, sill, coping or

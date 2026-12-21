@@ -376,6 +376,11 @@ export class Catalogue {
            library's per-metre tiling reads at true size and a 3.6m bay gets
            3.6m of brick. Baked positions, so it is done once per asset. */
         if (!g.attributes.uv) boxProjectUv(g);
+        /* COLOR_0 is paint x baked AO (tools/lib/mesh.mjs paint()), and only
+           an asset tagged `painted` was authored for it to be seen. The rest
+           of the kit carries a full-strength AO bake nobody has looked at in
+           the game, so it is dropped here, as the merge always dropped it. */
+        if (!rec.def.tags?.includes('painted')) g.deleteAttribute('color');
         /* NOT marked `owned`. Catalogue geometry is shared by every chunk
            that instances the asset, and districtWorld's release sweep
            disposes anything flagged owned -- so flagging these would free
@@ -432,9 +437,10 @@ export class Catalogue {
 
   /** Total triangles an asset contributes at a given LOD. */
   /**
-   * A vertexColors clone of a library material, one per material, for the
-   * merge path's tinted placements (containers). The clone is what keeps a
-   * per-vertex tint off every other prop that shares the material.
+   * A vertexColors clone of a library material, one per material, for merges
+   * that carry colour: tinted placements (containers) and painted assets. The
+   * clone is what keeps vertex colour off everything else that shares the
+   * material.
    */
   tintedMaterial(material) {
     this._tinted ??= new Map();
@@ -446,6 +452,15 @@ export class Catalogue {
       this._tinted.set(material, m);
     }
     return m;
+  }
+
+  /** The clones painted assets will draw with, for the boot shader warm-up. */
+  paintedMaterials() {
+    const names = new Set();
+    for (const { def } of this.assets.values()) {
+      if (def.tags?.includes('painted')) for (const n of def.materials || []) names.add(n);
+    }
+    return [...names].filter((n) => this.materials.has(n)).map((n) => this.tintedMaterial(this.materials.get(n)));
   }
 
   trisOf(name, lod = 0) {
@@ -525,6 +540,13 @@ function boxProjectUv(g) {
 
 const MISSING = new Set();
 
+/** A geometry's vertex colour as a tight rgb array (glTF ships it as vec4). */
+function paintOf(g) {
+  const c = g.attributes.color, out = new Float32Array(c.count * 3);
+  for (let i = 0; i < c.count; i++) { out[i * 3] = c.getX(i); out[i * 3 + 1] = c.getY(i); out[i * 3 + 2] = c.getZ(i); }
+  return out;
+}
+
 /**
  * A kit part in the one layout every BatchedMesh geometry must share:
  * non-indexed, position/normal/uv only. Cached on the part, since the same
@@ -534,6 +556,8 @@ function batchReady(part) {
   if (part.batchGeo) return part.batchGeo;
   const src = part.geometry;
   const g = src.index ? src.toNonIndexed() : src.clone();
+  // painted assets: rgb per vertex beside the geometry, for the merges (geometryWorker.js)
+  part.paint = g.attributes.color ? paintOf(g) : null;
   for (const attr of Object.keys(g.attributes)) {
     if (attr !== 'position' && attr !== 'normal' && attr !== 'uv') g.deleteAttribute(attr);
   }
@@ -675,12 +699,10 @@ export class InstanceBatch {
        a hitch the chunk-build budget never even saw because it lives on the
        promise side of the fence. */
     const nextTask = () => new Promise((r) => setTimeout(r, 0));
-    /* Tinted placements (containers) merge apart from the plain ones: they
-       carry a per-vertex colour under a vertexColors clone of the material,
-       and mergeGeometries refuses to mix a geometry that has a colour
-       attribute with one that has not. One extra draw per chunk that has
-       any -- the yards and the port. (2026-09-08; before this the merge
-       path dropped the colour and every container was grey.) */
+    /* A material with any colour in it -- a tinted placement (containers) or a
+       painted asset -- merges whole, under its vertexColors clone, and the
+       uncoloured placements get white. One draw either way: splitting them
+       cost an extra draw per material per chunk. */
     const merges = [];
     // Long waterfront strips extend across the city. Split their static
     // meshes so both the camera and shadow passes can reject distant cells.
@@ -697,9 +719,9 @@ export class InstanceBatch {
       for (const cell of cells.values()) merges.push([material, cell]);
     };
     for (const [material, all] of byMaterial) {
-      const plain = all.filter((it) => !it.color), tinted = all.filter((it) => it.color);
-      enqueue(material, plain);
-      if (tinted.length) enqueue(this.cat.tintedMaterial(material), tinted);
+      const coloured = all.some((it) => it.color || it.geo.attributes.color);
+      if (coloured) for (const it of all) it.coloured = true;
+      enqueue(coloured ? this.cat.tintedMaterial(material) : material, all);
     }
     for (const [material, items] of merges) {
       await nextTask();
@@ -737,6 +759,7 @@ export class InstanceBatch {
              1400 draw calls it buys back. */
           const g = it.geo.index ? it.geo.toNonIndexed() : it.geo.clone();
           g.applyMatrix4(it.matrix);
+          const paint = it.coloured && g.attributes.color ? paintOf(g) : null;
           for (const attr of Object.keys(g.attributes)) {
             if (attr !== 'position' && attr !== 'normal' && attr !== 'uv') {
               g.deleteAttribute(attr);
@@ -748,9 +771,9 @@ export class InstanceBatch {
             g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
           }
           if (!g.attributes.normal) g.computeVertexNormals();
-          if (it.color) {
-            const n = g.attributes.position.count, col = new Float32Array(n * 3);
-            for (let i = 0; i < n; i++) { col[i * 3] = it.color.r; col[i * 3 + 1] = it.color.g; col[i * 3 + 2] = it.color.b; }
+          if (it.coloured) {
+            const n = g.attributes.position.count, col = paint ?? new Float32Array(n * 3).fill(1);
+            if (it.color) for (let i = 0; i < n; i++) { col[i * 3] *= it.color.r; col[i * 3 + 1] *= it.color.g; col[i * 3 + 2] *= it.color.b; }
             g.setAttribute('color', new THREE.BufferAttribute(col, 3));
           }
           const count = g.attributes.position.count;

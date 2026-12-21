@@ -36,6 +36,7 @@ const METAL = new Set(['metal_painted', 'metal_galv', 'metal_rust', 'alloy_polis
 export async function writeGlb(mesh, { name, category, dir }) {
   const doc = new Document();
   const buffer = doc.createBuffer();
+  mesh.flush();
   const gmesh = doc.createMesh(`${category}_${name}`);
 
   for (const [matName, g] of mesh.groups) {
@@ -53,11 +54,11 @@ export async function writeGlb(mesh, { name, category, dir }) {
         .setType('VEC3').setArray(new Float32Array(g.nrm)).setBuffer(buffer))
       .setAttribute('TEXCOORD_0', doc.createAccessor()
         .setType('VEC2').setArray(new Float32Array(g.uv)).setBuffer(buffer))
-      // COLOR_0 carries the baked AO. glTF multiplies it into base colour, so
-      // it needs no material setup and survives straight into the game.
+      // COLOR_0 carries the baked AO times the paint. glTF multiplies it into
+      // base colour; the game keeps it for assets tagged `painted`.
       .setAttribute('COLOR_0', doc.createAccessor()
         .setType('VEC4').setArray(new Float32Array(
-          g.ao.flatMap((a) => [a, a, a, 1]))).setBuffer(buffer))
+          g.ao.flatMap((a, i) => [a * g.col[i * 3], a * g.col[i * 3 + 1], a * g.col[i * 3 + 2], 1]))).setBuffer(buffer))
       .setIndices(doc.createAccessor()
         .setType('SCALAR').setArray(new Uint32Array(g.idx)).setBuffer(buffer))
       .setMaterial(material);
