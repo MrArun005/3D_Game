@@ -333,6 +333,14 @@ export function createGrade(renderer, scene, camera, {
     msaa, ao: withAO, ssr: withSSR, bloom: withBloom,
   });
 
+  // Bloom reads only positive HDR colour. A packed RGB target saves
+  // 31.6 MiB per UHD frame on devices that can render to this format.
+  if (withBloom && renderer.backend?.device?.features.has('rg11b10ufloat-renderable')) {
+    const texture = scenePass.getTexture('emissive');
+    texture.format = THREE.RGBFormat;
+    texture.type = THREE.UnsignedInt101111Type;
+  }
+
   /* --- GTAO --------------------------------------------------------------
      Radius in world units. The city is authored in metres and the detail that
      wants occluding is prop-sized — a kerb, a reveal, a bin against a wall —

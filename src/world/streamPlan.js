@@ -28,3 +28,28 @@ export function retainAxis(cell, position, ahead, radius, size) {
   const distance = Math.max(cell * size - position, position - (cell + 1) * size);
   return distance <= radius * size + 40 || Math.abs(cell - ahead) <= radius;
 }
+
+// A live WebGPU bundle may reference buffers from a retired neighbour.
+// Invalidate one surviving recording per tick. Keep each batch's buffers
+// until every dependent bundle has been invalidated, including hidden ones.
+export class BlockRetirement {
+  batches = [];
+  enqueue(chunks, resources) {
+    if (!resources.length) return;
+    const bundles = Array.from(chunks.values()).filter(g => g.isBundleGroup);
+    this.batches.push({bundles, resources});
+  }
+  tick(budgetMs = 0.7) {
+    if (!this.batches.length) return;
+    const deadline = performance.now() + budgetMs;
+    const {bundles, resources} = this.batches[0];
+    while (bundles.length) {
+      const g = bundles.pop();
+      if (g.userData.dead) continue;
+      g.needsUpdate = true;
+      return;
+    }
+    while (resources.length && performance.now() < deadline) resources.pop().dispose();
+    if (!resources.length) this.batches.shift();
+  }
+}

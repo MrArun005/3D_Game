@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { leadCell, streamPlan, retainAxis } from '../src/world/streamPlan.js';
+import { BlockRetirement, leadCell, streamPlan, retainAxis } from '../src/world/streamPlan.js';
 
 test('a stopped driver builds the core only, with no duplicate cells', () => {
   for (const radius of [1, 2]) {
@@ -27,4 +27,21 @@ test('keep the previous street through a U-turn, then release it', () => {
   assert.ok(!retainAxis(-1, 300, 1, 1, 256));
   assert.ok(retainAxis(-1, 300, 0, 1, 256));
   assert.ok(!retainAxis(-1, 3000, 11, 1, 256));
+});
+
+test('retire blocks across ticks without releasing buffers held by a live bundle', () => {
+  const jobs = new BlockRetirement(), calls = [];
+  const bundle = id => ({isBundleGroup:true, userData:{}, set needsUpdate(v) { if (v) calls.push(id); }});
+  const old = bundle('old'), hidden = bundle('hidden');
+  hidden.visible = false;
+  jobs.enqueue([bundle('street'), old, hidden], [{dispose:()=>calls.push('free')}]);
+  old.userData.dead = true;
+  jobs.tick();
+  assert.deepEqual(calls, ['hidden']);
+  jobs.enqueue([], [{dispose:()=>calls.push('next')}]);
+  jobs.tick();
+  assert.deepEqual(calls, ['hidden','street']);
+  jobs.tick(100);
+  jobs.tick(100);
+  assert.deepEqual(calls, ['hidden','street','free','next']);
 });

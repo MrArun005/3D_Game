@@ -42,3 +42,45 @@ test('front hubs steer, wheels spin with physics and calipers stay fixed',()=>{
     assert.equal(w.steer.children[1].material.name,'misc');
   }
 });
+
+test('a busy GPU wakes exactly one missed tick without creating its own frame loop', async () => {
+  const jobs = [];
+  let wakes = 0;
+  const gate = frameGate({queue: {
+    onSubmittedWorkDone: () => new Promise(resolve => jobs.push(resolve))
+  }}, assert.fail, () => { wakes++; });
+  gate.submitted();
+  jobs.shift()();
+  await Promise.resolve();
+  assert.equal(wakes, 0);
+  gate.submitted();
+  gate.submitted();
+  for (let i = 0; i < 4; i++) assert.equal(gate.blocked(performance.now()), true);
+  jobs.shift()();
+  await Promise.resolve();
+  assert.equal(wakes, 1);
+  assert.equal(gate.blocked(performance.now()), false);
+  jobs.shift()();
+  await Promise.resolve();
+  assert.equal(wakes, 1);
+});
+
+test('a fresh queue fence recovers missing callbacks and ignores late ones', async () => {
+  const jobs = [];
+  const gate = frameGate({queue: {
+    onSubmittedWorkDone: () => new Promise(resolve => jobs.push(resolve))
+  }}, assert.fail);
+  gate.submitted();
+  gate.submitted();
+  for (let i = 0; i < 5; i++) assert.equal(gate.blocked(performance.now()+500), true);
+  assert.equal(jobs.length, 3);
+  jobs[2]();
+  await Promise.resolve();
+  assert.equal(gate.blocked(performance.now()), false);
+  gate.submitted();
+  gate.submitted();
+  jobs[0]();
+  jobs[1]();
+  await Promise.resolve();
+  assert.equal(gate.blocked(performance.now()), true);
+});

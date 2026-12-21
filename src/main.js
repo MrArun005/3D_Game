@@ -2674,7 +2674,7 @@ const gate = frameGate(renderer.backend?.device, status => {
   gpuNotice.textContent = status === 'lost' ? 'Graphics device disconnected · Reload game' : 'Waiting for graphics · Click to reload';
   gpuNotice.onclick = () => location.reload();
   document.body.appendChild(gpuNotice);
-});
+}, renderTick);
 addEventListener('pagehide', e => {
   if (e.persisted) return; // preserve a page kept for back/forward navigation
   leaving = true;
@@ -2685,6 +2685,13 @@ addEventListener('pagehide', e => {
 function frame() {
   if (leaving) return;
   requestAnimationFrame(frame);
+  renderTick();
+}
+
+// A GPU completion can service a missed tick without waiting another
+// refresh interval. Only frame() owns the animation-frame subscription.
+function renderTick() {
+  if (leaving) return;
   if (document.hidden) {
     lastTime = performance.now();
     return;

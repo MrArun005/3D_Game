@@ -1,5 +1,5 @@
 import { useCityAttributes } from '../core/cityInstances.js';
-import { leadCell, streamPlan, retainAxis } from './streamPlan.js';
+import { BlockRetirement, leadCell, streamPlan, retainAxis } from './streamPlan.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { step as tslStep, abs as tslAbs, float as tslFloat, normalLocal } from 'three/tsl';
@@ -139,6 +139,7 @@ export class DistrictWorld {
     this.assets = assets;
     this.district = district;
     this.pack = opts.pack;
+    this.retirement = new BlockRetirement();
     this.retired = [];
     this.cityInstances = opts.cityInstances;
     this.forest = new Forest(scene,assets.geo.species,this.cityInstances);
@@ -589,8 +590,7 @@ export class DistrictWorld {
   update(x, z, vx = 0, vz = 0) {
     // Scatter GPU releases across frames instead of destroying hundreds
     // of buffers together when three adjacent cells retire on a border.
-    const deadline = performance.now()+.7;
-    while(this.retired.length && performance.now()<deadline) this.retired.pop().dispose();
+    this.retirement.tick();
     const ix = Math.floor(x / CHUNK), iz = Math.floor(z / CHUNK);
     /* Compact city: photo mode lifts the clip (every preset still renders),
        and dropping it again releases whatever it built outside -- below. A
@@ -805,7 +805,10 @@ export class DistrictWorld {
       if(this.pass.detail.visible)this.pass.trail(x,z);
     }
     this.forest.update(this.camera ? _frustum : null, ix+','+iz);
-    if (released) this.#rerecordAll();
+    if (released) {
+      this.retirement.enqueue(this.chunks, this.retired);
+      this.retired = [];
+    }
   }
 
   #releaseChunk(k, group) {
@@ -2647,23 +2650,6 @@ export class DistrictWorld {
    * nothing, which is how #cullFar hides the far stand-ins too. Returns the
    * paint so the hero can take it.
    */
-  /**
-   * Re-record every live chunk's render bundle.
-   *
-   * Measured 2026-09-02 on a 600m out-and-back at the spawn: bundles on,
-   * 392 WebGPU "buffer used in submit while destroyed" errors; bundles off,
-   * 3; bundles on but re-recorded every frame, 1. So a released chunk's
-   * teardown destroys a GPU buffer that some LIVE chunk's recording still
-   * points at (a buffer the renderer shares between render objects), and
-   * the stale recording submits it. Re-recording once per streaming event
-   * -- 24 bundles, a few milliseconds, only when a chunk leaves -- is the
-   * cheap, complete answer; chasing the exact shared buffer through three's
-   * backend is not.
-   */
-  #rerecordAll() {
-    for (const g of this.chunks.values()) g.needsUpdate = true;
-  }
-
   /**
    * What the chunk bundles replay in the main pass. renderer.info counts only
    * the draws the CPU issues; a replayed render bundle is invisible to it, so
