@@ -215,8 +215,8 @@ I run this every time, so you don't have to:
 
 ### Are the assets being used? Yes — audited, not assumed.
 
-**110 of 112 manifest assets are placed by something.** Only two are dead:
-`props/roadblock_jersey` and `props/tactical_crate`.
+**110 of 112 manifest assets are placed by something** (2026-09 audit). The two dead ones: `props/roadblock_jersey`
+has since been placed (`playArea.js`), `props/tactical_crate` was removed.
 
 - The four neon towers ARE placed — `tokyoTowers.js` scatters them, merged into
   the chunk mesh for zero draws.

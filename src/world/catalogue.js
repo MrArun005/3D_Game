@@ -70,8 +70,8 @@ export function usedMaterials(manifest, extra = [...CAR_DRESS, ...ALWAYS]) {
  * Is an asset worth fetching behind the boot screen (main.js tier-1 warm)?
  * The street kit you see from the spawn: Tokyo and pencil buildings, the tree
  * species, lamps, signals, barriers, signs, benches, bins. Anything tagged
- * `character` is not: characters/hero (7.33 MB with its LODs) matched the old
- * /hero/ and nothing places it. Pure; tested.
+ * `character` is not: characters/hero matched the old /hero/, nothing placed
+ * it, and it is gone (2026-12-22). Pure; tested.
  */
 const SPAWN_KIT = /tokyo|pencil|sakura|ginkgo|lamp|signal|barrier|sign|bench|bin|tree/i;
 export function spawnEssential(name, def = null) {

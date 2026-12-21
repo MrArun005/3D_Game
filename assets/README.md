@@ -22,8 +22,7 @@ assets/
 └── source/                 # Authoring source greybox and prop kits
     └── props/
         ├── helipad/        # Elevated helicopter landing pad (LOD0, LOD1, LOD2)
-        ├── roadblock_jersey/ # Heavy concrete Jersey barrier (LOD0, LOD1, LOD2)
-        └── tactical_crate/ # Tactical police/military supply drop crate (LOD0, LOD1, LOD2)
+        └── roadblock_jersey/ # Heavy concrete Jersey barrier (LOD0, LOD1, LOD2)
 ```
 
 ## 3D Ingame Assets Ingested
@@ -31,5 +30,4 @@ assets/
 The newly created 3D props are fully integrated into the game engine pipeline:
 - **`public/models/props/helipad.glb`** — 372 tris (LOD0), 224 tris (LOD1), 176 tris (LOD2)
 - **`public/models/props/roadblock_jersey.glb`** — 244 tris (LOD0), 80 tris (LOD1), 80 tris (LOD2)
-- **`public/models/props/tactical_crate.glb`** — 264 tris (LOD0), 72 tris (LOD1), 72 tris (LOD2)
 - Registered and indexed in **`public/models/manifest.json`**.

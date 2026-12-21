@@ -1,8 +1,7 @@
 /* What the catalogue costs a boot (2026-09-23). Two things were fetched for
    nothing: four library materials no asset names (hair, cloth_trouser,
-   shoe_leather, face_skin -- 12 PNGs, 4.86 MB), and characters/hero, which
-   the tier-1 warm pulled in through /hero/ (7.33 MB with its two LODs) and
-   nothing places. Both rules read the manifest, so they hold across a
+   shoe_leather, face_skin -- 12 PNGs, 4.86 MB), and characters/hero (7.33 MB,
+   placed by nothing; removed 2026-12-22). Both rules read the manifest, so they hold across a
    re-ingest; these tests read the shipped files. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -32,14 +31,14 @@ test('the car dressing only asks for materials usedMaterials keeps', () => {
   for (const n of asked) assert.ok(used.has(n), `dressCarMaterials reads ${n}`);
 });
 
-test('spawnEssential: the street kit warms, characters/hero does not; nothing else changed from the old regex', () => {
+test('spawnEssential: the street kit warms, a character does not; nothing changed from the old regex', () => {
   const old = (k) => /hero|tokyo|pencil|sakura|ginkgo|lamp|signal|barrier|sign|bench|bin|tree|corvette/i.test(k);
-  assert.equal(spawnEssential('characters/hero', manifest.assets['characters/hero']), false);
+  assert.equal(spawnEssential('characters/lamp_man', { tags: ['character'] }), false);
   for (const k of ['vegetation/tree_sakura', 'props/lamp_local', 'props/traffic_signal', 'props/bench', 'props/bin', 'buildings/tokyo_neon_tower']) {
     assert.equal(spawnEssential(k, manifest.assets[k]), true, k);
   }
   const changed = Object.keys(manifest.assets).filter((k) => old(k) !== spawnEssential(k, manifest.assets[k]));
-  assert.deepEqual(changed, ['characters/hero']);
+  assert.deepEqual(changed, []);
 });
 
 test('Catalogue.load builds only the used materials (87 textures, not 99); ?allmats builds all 33', async () => {

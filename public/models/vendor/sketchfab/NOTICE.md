@@ -19,6 +19,5 @@ Five of the six Chevrolets are CC-BY-NC-SA-4.0: attribution, NON-COMMERCIAL, sha
 - props/gun-shop.glb: gun_shop_-_schneiders_gun_shop — author Pinos (https://sketchfab.com/PauloWardson) — licence SKETCHFAB Standard (https://sketchfab.com/licenses)
 - props/supermarket.glb: super_market_for_free — author dasy444 (https://sketchfab.com/dasy444) — licence SKETCHFAB Standard (https://sketchfab.com/licenses)
 - props/street-set.glb: city-street_2_free_for_game — author dasy444 (https://sketchfab.com/dasy444) — licence SKETCHFAB Standard (https://sketchfab.com/licenses)
-- props/gun.glb: gun — author Dries Deryckere (https://sketchfab.com/deryckeredries) — licence CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 
-"SKETCHFAB" is the Sketchfab Standard licence: usable inside this game, including commercially, but the files themselves may not be redistributed as assets. gun.glb is CC-BY-4.0 (credit Dries Deryckere).
+"SKETCHFAB" is the Sketchfab Standard licence: usable inside this game, including commercially, but the files themselves may not be redistributed as assets.

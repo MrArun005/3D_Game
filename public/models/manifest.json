@@ -2,42 +2,6 @@
   "version": 1,
   "generated": "2026-12-21T23:37:52.037Z",
   "assets": {
-    "characters/hero": {
-      "url": "/models/characters/hero.glb",
-      "lods": [
-        "/models/characters/hero.lod1.glb",
-        "/models/characters/hero.lod2.glb"
-      ],
-      "lodDistances": [
-        0,
-        40,
-        110
-      ],
-      "bounds": {
-        "min": [
-          -0.45,
-          0,
-          -0.25
-        ],
-        "max": [
-          0.45,
-          1.78,
-          0.25
-        ]
-      },
-      "tris": {
-        "lod0": 6000,
-        "lod1": 3329,
-        "lod2": 3329
-      },
-      "materials": [
-        "cloth_shirt"
-      ],
-      "tags": [
-        "character",
-        "hero"
-      ]
-    },
     "buildings/tokyo_neon_tower": {
       "url": "/models/buildings/tokyo_neon_tower.glb",
       "bounds": {
@@ -4540,47 +4504,6 @@
         "street"
       ]
     },
-    "props/tactical_crate": {
-      "url": "/models/props/tactical_crate.glb",
-      "lods": [
-        "/models/props/tactical_crate.lod1.glb",
-        "/models/props/tactical_crate.lod2.glb"
-      ],
-      "lodDistances": [
-        0,
-        40,
-        110
-      ],
-      "bounds": {
-        "min": [
-          -0.59,
-          0,
-          -0.41
-        ],
-        "max": [
-          0.59,
-          0.75,
-          0.44
-        ]
-      },
-      "tris": {
-        "lod0": 264,
-        "lod1": 72,
-        "lod2": 72
-      },
-      "materials": [
-        "metal_painted",
-        "alloy_polished",
-        "metal_galv",
-        "plastic_signage"
-      ],
-      "tags": [
-        "clutter",
-        "industrial",
-        "police",
-        "loot"
-      ]
-    },
     "facade/ground_retail": {
       "url": "/models/facade/ground_retail.glb",
       "lods": [
@@ -4887,35 +4810,6 @@
         "street"
       ]
     },
-    "props/cantilevered_blade_sign": {
-      "url": "/models/props/cantilevered_blade_sign.glb",
-      "bounds": {
-        "min": [
-          0,
-          -1.5,
-          -0.16
-        ],
-        "max": [
-          1.22,
-          1.5,
-          0.16
-        ]
-      },
-      "tris": {
-        "lod0": 176
-      },
-      "materials": [
-        "metal_galv",
-        "plastic_signage"
-      ],
-      "tags": [
-        "prop",
-        "sign",
-        "blade",
-        "hanging",
-        "signage"
-      ]
-    },
     "props/moored_motor_yacht": {
       "url": "/models/props/moored_motor_yacht.glb",
       "bounds": {
@@ -5064,62 +4958,6 @@
         "riviera",
         "apartment",
         "mansard"
-      ]
-    },
-    "props/hotel_entry_canopy": {
-      "url": "/models/props/hotel_entry_canopy.glb",
-      "bounds": {
-        "min": [
-          -1.62,
-          0,
-          -1.12
-        ],
-        "max": [
-          1.62,
-          3.42,
-          1.1
-        ]
-      },
-      "tris": {
-        "lod0": 216
-      },
-      "materials": [
-        "fabric_awning",
-        "metal_galv"
-      ],
-      "tags": [
-        "prop",
-        "canopy",
-        "awning",
-        "hotel"
-      ]
-    },
-    "vegetation/mature_date_palm": {
-      "url": "/models/vegetation/mature_date_palm.glb",
-      "bounds": {
-        "min": [
-          -2.115,
-          0,
-          -2.058
-        ],
-        "max": [
-          1.789,
-          10.908,
-          1.936
-        ]
-      },
-      "tris": {
-        "lod0": 478
-      },
-      "materials": [
-        "bark",
-        "foliage"
-      ],
-      "tags": [
-        "vegetation",
-        "palm",
-        "tree",
-        "seafront"
       ]
     }
   }

@@ -3,8 +3,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /**
- * Whole buildings from Kenney's City Kits (CC0): suburban houses, commercial
- * blocks and skyscrapers, industrial sheds. Where the district calls for
+ * Whole buildings from Kenney's City Kits (CC0): suburban houses, industrial
+ * sheds. Where the district calls for
  * them, a footprint gets one of these -- scaled per axis onto the footprint,
  * height kept in proportion -- instead of the box massing, and the facade
  * modules, signs and roof clutter stay off it (it has its own). One merged
@@ -16,32 +16,20 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 const BASE = '/models/vendor/kenney/';
 const KITS = {
   suburban:   { files: 'abcdefghijklmnopqrstu'.split('').map((c) => `building-type-${c}`) },
-  commercial: {
-    files: [
-      ...'abcdefghijklmn'.split('').map((c) => `building-${c}`),
-      ...'abcdefghijklmn'.split('').map((c) => `low-detail-building-${c}`),
-      'low-detail-building-wide-a',
-      'low-detail-building-wide-b',
-    ],
-    tall: [...'abcde'].map((c) => `building-skyscraper-${c}`),
-  },
   industrial: { files: [...'abcdefghijklmnopqrst'].map((c) => `building-${c}`) },
 };
 /** Which kit a district builds with, and how many of its footprints (0..1). */
 export const KIT_DISTRICT = {
   NORTHLINE: ['suburban', 0.20], 'GREENFELL PARK': ['suburban', 0.25], 'MARROW HILL': ['suburban', 0.15],
   STEELGATE: ['industrial', 0.25], 'HARBOUR POINT': ['industrial', 0.45],   // docks: the sheds are the skyline
-  'OLD QUARTER': ['commercial', 0.0], 'VELLERY ROW': ['commercial', 0.0], ASHMOOR: ['commercial', 0.0],
-  KINGSWAY: ['commercial', 0.0], 'THE FLATS': ['commercial', 0.0], 'LITTLE TOKYO': ['commercial', 0.0],
+  // the downtown districts have no row: box massing, art buildings and Tokyo
 };
 
 /**
- * The kits some district actually builds with (a share above 0). Every
- * commercial share is 0.0 -- the downtown districts are box massing, art
- * buildings and Tokyo -- so the commercial kit's 35 GLBs (3.7 MB, 35 parses
- * and merges at boot) were loaded for nothing. Raise a share and that kit
- * loads again with no other change. The one commercial file a landmark uses
- * (building-skyscraper-d) is fetched by landmarks.js on its own. Pure; tested.
+ * The kits some district actually builds with (a share above 0).
+ * The commercial kit was removed on 2026-12-22: no district placed it. Its
+ * building-skyscraper-d stays, a landmark landmarks.js fetches on its own.
+ * Pure; tested.
  */
 export function kitsInUse(table = KIT_DISTRICT) {
   return [...new Set(Object.values(table).filter(([, share]) => share > 0).map(([kit]) => kit))];

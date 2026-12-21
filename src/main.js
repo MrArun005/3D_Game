@@ -1532,11 +1532,9 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
     const allNames = [...catalogue.assets.keys()];
     /* catalogue.js spawnEssential: `hero` and `corvette` are gone from the old
        regex -- no manifest key holds 'corvette', and 'hero' matched only
-       characters/hero (hero.glb + two byte-identical LODs, 7.33 MB), which no
-       dressing table places. Character-tagged assets never warm. */
+       characters/hero, which nothing placed (removed 2026-12-22). Character-tagged assets never warm. */
     const isSpawnEssential = (k) => spawnEssential(k, catalogue.assets.get(k)?.def);
     const tier1Names = allNames.filter(isSpawnEssential);
-    const tier2Names = allNames.filter(k => !isSpawnEssential(k));
 
     const t0 = performance.now();
     let done = 0, next = 0;

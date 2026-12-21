@@ -108,6 +108,19 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **Unused files removed (2026-12-22; Arun: "remove things which we dont
+  use").** Nothing here was reachable from `src/`: `_to_delete/`,
+  `assets/source/unused-vendor/`, `avatar-pipeline.zip` (every file in it is in
+  the tree), 35 debug JPEGs at the root, `src/game/save.js`, `characters/hero`
+  (7 MB), Kenney's commercial kit bar `building-skyscraper-d`, Kenney
+  characters, fences/paths/chimneys/solar and four unused cars, `props/gun.glb`,
+  nine GLBs the manifest never listed, and four assets nothing placed
+  (`tactical_crate`, `cantilevered_blade_sign`, `hotel_entry_canopy`,
+  `mature_date_palm`). Manifest 141 -> 136. All of it is in git at 74abf50.
+  KEPT, unwired but finished: `game/versus.js`, `game/wager.js`,
+  `world/port.js`. `assets/source/characters/hero` stays (genchar output): a
+  FULL `npm run ingest` would ship it again.
+
 - **Street kit rebuilt, and turned the right way out (2026-12-22).**
   - **Every cylinder in the kit was inside out** (`tools/lib/mesh.mjs`
     `cylinder`/`#fan`, half the chamfers, clockwise `profile()` sections):
