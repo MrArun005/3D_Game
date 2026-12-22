@@ -132,20 +132,29 @@ export function targetProfile(onFoot, crouch) {
  *
  * `role` comes from assignRoles() and `dest` from rushPlan(); an officer only
  * rushes when the squad has given him the mover's slot AND there is real cover
- * to rush to. Everything below role/dest is the original machine, unchanged.
+ * to rush to.
+ *
+ * `fires` is shouldFire() for this officer. False: he has come to arrest you,
+ * so he walks up until he has you, and never settles behind a door he will not
+ * shoot from. True: a line on you is a burst first, then he closes in
+ * (`fired`: he has shot since he last moved up). Left out: the old machine.
+ * `resisting`: you are shooting, so nobody reaches for the cuffs.
  */
 export function nextState(s) {
   const { state, hp, gap, playerSpeed, quietFor, canSee, burstLeft, t, role, dest, reloadLeft = 0 } = s;
   if (hp <= 0) return 'down';
-  if (gap < 6.5 && playerSpeed < 1.2 && canSee) return 'arrest';
+  if (gap < 6.5 && playerSpeed < 1.2 && canSee && !s.resisting) return 'arrest';
   if (state === 'rush') return !s.arrived && t < (s.rushTime ?? RUSH_MAX_S) ? 'rush' : 'cover';   // a rush finishes; it is not interrupted by seeing you
   if (reloadLeft > 0) return 'reload';                      // gun empty: nothing else happens until it is fed
   if (state === 'reload') return 'cover';
   if (state === 'peek') return burstLeft > 0 && canSee ? 'peek' : 'cover';
+  if (s.fires === false && (state === 'advance' || state === 'cover') && !(state === 'cover' && role && role !== 'suppress' && dest)) return gap > CHALLENGE_GAP ? 'advance' : 'cover';
   if (state === 'advance') return t >= 1 ? 'cover' : 'advance';
   if (state === 'cover') {
     if ((role === 'rush' || role === 'flank') && dest) return 'rush';
-    if (quietFor > 4 && gap > 12) return 'advance';
+    if (s.fires && canSee && !s.fired) return t > 0.6 ? 'peek' : 'cover';      // they fire on sight at this level, however quiet you are
+    if (s.fires && !canSee && t > 1.5 && gap > CHALLENGE_GAP) return 'advance';   // no line: he goes and looks
+    if (quietFor > 4 && gap > (s.fires ? CHALLENGE_GAP : 12)) return 'advance';
     if (s.playerOnFoot && gap > 25 && canSee && t > 1.2) return 'advance';   // you are running: they come after you
     return canSee && t > 0.6 ? 'peek' : 'cover';
   }
@@ -162,6 +171,8 @@ export function nextState(s) {
  * ------------------------------------------------------------------ */
 
 export const WALK_SPEED = 1.6;      // closing on a stopped target, cuffs out
+export const JOG_SPEED = 3.6;       // coming to arrest you from further off: faster than your walk (3.2), slower than your run (6)
+export const CHALLENGE_GAP = 4;     // how near an officer who is not shooting comes; inside 6.5 m he can cuff you
 export const RUSH_SPEED = 4.4;      // a run between two pieces of cover
 export const SPRINT_SPEED = 5.4;    // the flanker, who has the furthest to go
 export const RUSH_MIN_S = 2, RUSH_MAX_S = 4;   // a rush is SHORT: you get 2-4 seconds of him in the open
@@ -282,9 +293,9 @@ export function moveTarget(o, { px, pz } = {}) {
   const ox = o.coverX ?? o.x, oz = o.coverZ ?? o.z;           // his position, not his cruiser's -- see rushPlan
   if (o.state === 'advance' || o.state === 'arrest') {
     const dx = px - ox, dz = pz - oz, gap = Math.hypot(dx, dz) || 1;
-    const stop = o.state === 'arrest' ? 1.2 : 7;              // he stops at arm's length to cuff you, a cover's length to shoot
+    const stop = o.state === 'arrest' ? 1.2 : o.stop ?? 7;    // he stops at arm's length to cuff you, a cover's length to shoot
     const d = Math.max(0, gap - stop);
-    return { x: ox + (dx / gap) * d, z: oz + (dz / gap) * d, speed: WALK_SPEED * (o.state === 'arrest' ? 1 : 1.6) };
+    return { x: ox + (dx / gap) * d, z: oz + (dz / gap) * d, speed: o.state === 'arrest' ? WALK_SPEED : o.stop && gap > 9 ? JOG_SPEED : WALK_SPEED * 1.6 };
   }
   return { x: ox, z: oz, speed: 0 };
 }
@@ -397,6 +408,103 @@ export function evasionDecay({ hot, eyesOn, coldFor, nearest, wanted, cool = 0 }
   if (nearest === Infinity || nearest > 200) return 0;           // they have not arrived; nothing to hide from yet
   if (wanted >= 4) return coldFor > HIDDEN_AFTER_S * 2 ? 0.25 : 0;   // four stars: the air has to lose you too, and it takes twice as long
   return coldFor > HIDDEN_AFTER_S ? 0.35 : 0;
+}
+
+/**
+ * When the ten seconds of hiding begin (2026-12-22). They used to begin at the
+ * crime, with any cruiser within 200 m counted as the police having arrived: a
+ * patrol car driving away from a robbed shop emptied the meter before anybody
+ * had looked for you. Now somebody who is ANSWERING has to reach the place
+ * they last had you, or RESPONSE_S has to pass with nobody getting there (a
+ * courtyard, a roof): then they give up as they always did.
+ *
+ *   wanted     below one star nobody is sent, so there is nobody to wait for
+ *   hot        somebody has you this frame
+ *   coldFor    seconds since anyone had
+ *   x, z       where they last had you; a new place (a second robbery across
+ *              town) is a new call
+ *   at         metres from there to the nearest unit answering; Infinity: none
+ *              on the road at all (the island), and after NOBODY_S none will be
+ *   inside     you are in a shop: true once an officer is in it too, false
+ *              until then, null when you are not in one
+ * update() returns the seconds you have been hiding FROM somebody.
+ */
+export const RESPONSE_S = 60, NOBODY_S = 8, SCENE_R = 25;
+export class Response {
+  constructor() { this.reset(); }
+  reset() { this.there = false; this.t = this.none = 0; this.cold0 = 0; this.x = this.z = undefined; }
+  update(dt, { wanted, hot, coldFor, x = 0, z = 0, at = Infinity, inside = null }) {
+    if (wanted <= 0) { this.reset(); return 0; }
+    if (this.x === undefined || (!hot && Math.hypot(x - this.x, z - this.z) > 120)) { this.there = false; this.t = this.none = 0; this.x = x; this.z = z; }
+    if (hot) { this.x = x; this.z = z; this.cold0 = 0; this.there = true; return 0; }
+    this.t += dt; this.none = at === Infinity ? this.none + dt : 0;
+    if (!this.there) {
+      if (wanted < 1) { this.there = true; this.cold0 = 0; }
+      else { this.cold0 = coldFor; this.there = this.t > RESPONSE_S || this.none > NOBODY_S || (inside ?? at < SCENE_R); }
+    }
+    return this.there ? Math.max(0, coldFor - this.cold0) : 0;
+  }
+}
+
+/**
+ * The way round the buildings for officers on foot, who had no walls anywhere
+ * (they came at you through whole blocks). One flood from the place they are
+ * making for over a square of SIDE x SIDE cells, shared by the squad; an
+ * officer follows it downhill until nothing stands between him and the goal.
+ * `boxes` are world.nearbyBuildings' (centre, half sizes, angle).
+ */
+const CELL_M = 1.5, SIDE = 96, FAR = 65535, BODY = 0.45;
+const HX = [1, -1, 0, 0, 1, 1, -1, -1], HZ = [0, 0, 1, -1, 1, -1, 1, -1];
+const inBox = (b, x, z, pad) => { const c = Math.cos(b.angle || 0), s = Math.sin(b.angle || 0), dx = x - b.x, dz = z - b.z; return Math.abs(dx * c + dz * s) < b.hw + pad && Math.abs(dz * c - dx * s) < b.hd + pad; };
+export const walled = (boxes, x, z, pad = BODY) => boxes.some((b) => inBox(b, x, z, pad));
+/** Nothing of `boxes` within a body's width of the line from one point to the other. */
+export function clearWalk(boxes, ax, az, bx, bz, pad = BODY) {
+  for (const b of boxes) {
+    const c = Math.cos(b.angle || 0), s = Math.sin(b.angle || 0), hw = b.hw + pad, hd = b.hd + pad;
+    const u0 = (ax - b.x) * c + (az - b.z) * s, v0 = (az - b.z) * c - (ax - b.x) * s, du = (bx - ax) * c + (bz - az) * s, dv = (bz - az) * c - (bx - ax) * s;
+    let lo = 0, hi = 1;
+    for (const [p, d, h] of [[u0, du, hw], [v0, dv, hd]]) {
+      if (Math.abs(d) < 1e-9) { if (Math.abs(p) >= h) { lo = 2; break; } continue; }
+      const a = (-h - p) / d, e = (h - p) / d; lo = Math.max(lo, Math.min(a, e)); hi = Math.min(hi, Math.max(a, e));
+    }
+    if (lo < hi) return false;
+  }
+  return true;
+}
+export class WalkField {
+  constructor() { this.cost = new Uint16Array(SIDE * SIDE); this.wall = new Uint8Array(SIDE * SIDE); this.queue = new Int32Array(SIDE * SIDE); }
+  build(boxes, gx, gz) {
+    const { cost, wall, queue } = this, x0 = this.x0 = gx - SIDE * CELL_M / 2, z0 = this.z0 = gz - SIDE * CELL_M / 2; this.gx = gx; this.gz = gz;
+    cost.fill(FAR); wall.fill(0);
+    for (const b of boxes) {
+      const r = Math.hypot(b.hw, b.hd) + BODY, lo = (v, o) => Math.max(0, Math.floor((v - r - o) / CELL_M)), hi = (v, o) => Math.min(SIDE - 1, Math.floor((v + r - o) / CELL_M));
+      for (let j = lo(b.z, z0), J = hi(b.z, z0); j <= J; j++) for (let i = lo(b.x, x0), I = hi(b.x, x0); i <= I; i++) if (!wall[j * SIDE + i] && inBox(b, x0 + (i + 0.5) * CELL_M, z0 + (j + 0.5) * CELL_M, BODY)) wall[j * SIDE + i] = 1;
+    }
+    const mid = SIDE / 2; let head = 0, tail = 0, seed = -1;                  // the goal's own cell, or the nearest one that is not wall
+    for (let r = 0, best = Infinity; r < 12 && seed < 0; r++) for (let j = mid - r; j <= mid + r; j++) for (let i = mid - r; i <= mid + r; i++) if (!wall[j * SIDE + i]) { const d = (i + 0.5 - mid) ** 2 + (j + 0.5 - mid) ** 2; if (d < best) { best = d; seed = j * SIDE + i; } }
+    if (seed < 0) return this;
+    cost[seed] = 0; queue[tail++] = seed;
+    while (head < tail) { const k = queue[head++], i = k % SIDE, j = (k - i) / SIDE; for (let n = 0; n < 4; n++) { const a = i + HX[n], b = j + HZ[n], q = b * SIDE + a; if (a >= 0 && b >= 0 && a < SIDE && b < SIDE && !wall[q] && cost[q] === FAR) { cost[q] = cost[k] + 1; queue[tail++] = q; } } }
+    return this;
+  }
+  /** The point to walk at next from (x, z), about four metres on; null when there is no way, or none known. */
+  next(x, z, boxes) {
+    let i = Math.floor((x - this.x0) / CELL_M), j = Math.floor((z - this.z0) / CELL_M), out = null;
+    if (i < 0 || j < 0 || i >= SIDE || j >= SIDE) return null;
+    for (let step = 0; step < 4; step++) {
+      let best = this.cost[j * SIDE + i], bi = -1, bj = 0;
+      for (let n = 0; n < 8; n++) {
+        const a = i + HX[n], b = j + HZ[n]; if (a < 0 || b < 0 || a >= SIDE || b >= SIDE) continue;
+        if (n > 3 && (this.wall[j * SIDE + a] || this.wall[b * SIDE + i])) continue;                        // not across a corner
+        if (this.cost[b * SIDE + a] < best) { best = this.cost[b * SIDE + a]; bi = a; bj = b; }
+      }
+      if (bi < 0) break;
+      const p = { x: this.x0 + (bi + 0.5) * CELL_M, z: this.z0 + (bj + 0.5) * CELL_M };
+      if (out && !clearWalk(boxes, x, z, p.x, p.z)) break;
+      out = p; i = bi; j = bj;
+    }
+    return out;
+  }
 }
 
 /** Search-ring radius in metres around your last seen spot: it grows as they lose confidence. */

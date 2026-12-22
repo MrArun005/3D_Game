@@ -360,6 +360,8 @@ export class StoreEntry {
     if (n < 2 && yours && Math.hypot(x - ox, z - oz) < 3 && performance.now() - this.told > 30000) { this.told = performance.now(); this.flash('POLICE ARE COMING IN'); }
     return { x, z, speed: 3.4 };
   }
+  /** You are in a shop: is he in it too? null when you are not in one. */
+  with(px, pz, ox, oz) { const s = this.stores.at(px, pz); return s ? this.stores.at(ox, oz) === s : null; }
   /** His spot after the step: { x, z, y }, or null outside. */
   floor(x, z) {
     const s = this.stores.at(x, z);

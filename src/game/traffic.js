@@ -10,7 +10,7 @@ import { buildOfficer, poseOfficer, PoseBlender, lookAt, officerMaterial, dressO
 import { officerPool } from '../world/officerSkinned.js';
 import { buildWeaponMesh, ARSENAL } from './weapons.js';
 import { weaponForWanted, aimJitter, burstFor, hasLineOfSight, shotLands, targetProfile, nextState, MAX_DEPLOYED, pickRooftops, coverSide, evasionDecay, searchRadius, crimeWitnessed, shouldFire, patrolCallDue,
-  assignRoles, rushPlan, moveTarget, stepToward, fireControl, bystanderInLine, RUSH_COOL_S } from './policeAi.js';
+  assignRoles, rushPlan, moveTarget, stepToward, fireControl, bystanderInLine, RUSH_COOL_S, Response, CHALLENGE_GAP, WalkField, clearWalk, walled } from './policeAi.js';
 import { roofsNear } from '../world/districtWorld.js';
 import { glow } from '../core/additive.js';
 import { setLondonNight, fleetStyle } from '../world/londonVehicles.js';
@@ -143,6 +143,8 @@ export class Traffic {
     this.cool = 0;                    // seconds of clean driving
     this.bustT = 0;                   // how long they have had you surrounded
     this.police = [];
+    this.response = new Response();   // has anybody got to where they last had you yet (policeAi.js)
+    this._ways = [];                  // the last few ways round the buildings, by where they lead (#wayTo)
     /* London buses are a quota, not a weight (londonVehicles.fleetStyle: slot
        4 of every 11 -- 2 buses in an 18-car pool); every other slot is the
        weighted pick. A forced style skips one roll of the style dice. */
@@ -326,6 +328,7 @@ export class Traffic {
       c.mode = 'road';
       c.deployed = false;
       c.deployT = 0; c.holdT = 0;
+      c.dest = null; c.state = 'cover';
       if (c.officer) c.officer.visible = false;
       c.sk = officerPool(this.scene).release(c.sk);   // standDown fires on every arrest and on a repair below 3 stars: without this the rig is left standing in the road and the pool leaks a slot
     }
@@ -723,7 +726,7 @@ export class Traffic {
     // choose a way out: never double back unless the junction is a dead end
     const cand = (this.adj.get(far) ?? []).filter((id) => id !== car.edge);
     const heading = Math.atan2(stopAt[1] - line[0][1], stopAt[0] - line[0][0]);
-    const next = cand.length ? this.#pickExit(cand, far, heading, car.hunt ? this.player : null) : car.edge;
+    const next = cand.length ? this.#pickExit(cand, far, heading, car.hunt ? this.quarryAt ?? this.player : null) : car.edge;
 
     const ne = this.E[next];
     car.lane = Math.min(car.lane, Math.max(1, ne.lanes || 1) - 1);
@@ -821,7 +824,7 @@ export class Traffic {
     car.node = e.a;
     car.lane = this.rand() < 0.65 ? 0 : 1;
     const road = (CLASS_SPEED[e.class] ?? 11) * (0.85 + this.rand() * 0.3);
-    car.cruise = car.hunt ? (car.pursuitCruise ?? road) : road;   // a hunting cruiser keeps its own pace; the zero-star patrol drives at road speed like everyone else
+    car.cruise = car.hunt ? (car.pursuitCruise ?? road) * (this.difficulty?.pursuit ?? 1) : road;   // a hunting cruiser keeps its own pace; the zero-star patrol drives at road speed like everyone else
     car.baseCruise = undefined; car.fleeT = 0; car.vhp = undefined; car.stoppedBy = undefined;   // a new incarnation: a new base for the flee boost, a whole engine
     car.path = []; car.gates = []; car.pathLen = 0; car.s = 0;
     const line = this.#shift(this.#oriented(e, e.a), this.#laneOffset(e, car.lane));
@@ -1050,6 +1053,7 @@ export class Traffic {
     if (!m || m.down) return false;
     m.hp = (m.hp ?? 60) - damage;
     if (m.hp <= 0) {
+      this.onOfficerDown?.(m.group.position.x, m.group.position.z);
       // he falls where he stood and lies on the roof for a while; #rooftops plays the fall and clears him
       m.down = 0.001; m.gun && (m.gun.visible = false);
       this.blood?.stamp(m.group.position.x, m.group.position.y + 0.01, m.group.position.z, 0, 1, 0, 1.1);
@@ -1086,7 +1090,7 @@ export class Traffic {
     c.hp -= damage;
     c.quietFor = 0;
     c.hitT = 0.35;                                     // stagger: torso snaps away from the round, then eases back
-    if (c.hp <= 0) { c.state = 'down'; c.down = 0.001; this.chatter?.radioPool?.('down'); this.#dropWeapon(c); this.blood?.stamp(c.officer.position.x, c.officer.position.y + 0.01, c.officer.position.z, 0, 1, 0, 1 + this.rand() * 0.6); return true; }
+    if (c.hp <= 0) { c.state = 'down'; c.down = 0.001; this.chatter?.radioPool?.('down'); this.#dropWeapon(c); this.blood?.stamp(c.officer.position.x, c.officer.position.y + 0.01, c.officer.position.z, 0, 1, 0, 1 + this.rand() * 0.6); this.onOfficerDown?.(c.officer.position.x, c.officer.position.z); return true; }   // whoever did it and with what: a bullet, a fist, a grenade or a bonnet (storyMissions.js counts these)
     return false;
   }
 
@@ -1278,9 +1282,13 @@ export class Traffic {
         }
       }
     }
+    /* ...and neither counts until somebody ANSWERING has been where they last
+       had you, or you are well away from there yourself (policeAi.Response). */
+    const hiding = this.response.update(dt, { wanted: this.wanted, hot: this.hot || !!this.eyesOn, coldFor: this.coldFor, x: this.seenX, z: this.seenZ, at: this._atScene, inside: this._inShop });
     if (this.wanted > 0) {
-      this.cool = ((this._nearest ?? Infinity) > 240 && !this.eyesOn) ? this.cool + dt : 0;
-      let rate = evasionDecay({ hot: this.hot, eyesOn: this.eyesOn, coldFor: this.coldFor, nearest: this._nearest ?? Infinity, wanted: this.wanted, cool: this.cool });
+      const away = this.response.there || Math.hypot(player.x - (this.seenX ?? player.x), player.z - (this.seenZ ?? player.z)) > 200;
+      this.cool = (away && (this._nearest ?? Infinity) > 240 && !this.eyesOn) ? this.cool + dt : 0;
+      let rate = evasionDecay({ hot: this.hot, eyesOn: this.eyesOn, coldFor: hiding, nearest: this.response.there ? 0 : Infinity, wanted: this.wanted, cool: this.cool });
       // Civic Priority (reputation >= 750): heat drops half again as fast. Listed as a perk since the phone shipped; consumed here since 2026-09-08.
       if (rate > 0 && typeof window !== 'undefined' && (window._reputation?.score ?? 0) >= 750) rate *= 1.5;
       if (this.trail) rate = 0;                  // they know which train you are on (railPolice.js RideTrail)
@@ -1292,6 +1300,7 @@ export class Traffic {
       }
     } else this.coldFor = 0;
     if (this.wanted < 4) this._swatShown = false;
+    if (this.wanted <= 0) this._told = false;
 
     // Hoist police-active check out of per-car loop
     /* Which cruisers have their lights on -- hunting you, or a patrol on a
@@ -1438,15 +1447,19 @@ export class Traffic {
    */
   #updateWanted(player, dt, t) {
     // heat bleeds off once you stop hitting things and get clear
-    let nearest = Infinity;
+    /* From one star, only the units that were sent: a patrol going the other
+       way is not an answer. `_atScene`: how near one of them, or his officer,
+       is to where they last had you; `_inShop`: see policeAi.Response. */
+    let nearest = Infinity, scene = Infinity;
+    const sent = this.wanted >= 1, sx0 = this.seenX ?? player.x, sz0 = this.seenZ ?? player.z;
+    let shop = sent && player.onFoot ? this.entry?.shop?.(player.x, player.z, 1e9, 1e9) ?? null : null;
     for (let i = 0; i < this.police.length; i++) {
       const c = this.police[i];
-      if (c.live) {
-        const d = Math.hypot(c.x - player.x, c.z - player.z);
-        if (d < nearest) nearest = d;
-      }
+      if (!c.live || (sent && (!c.hunt || c.leaving))) continue;
+      nearest = Math.min(nearest, Math.hypot(c.x - player.x, c.z - player.z)); scene = Math.min(scene, Math.hypot(c.x - sx0, c.z - sz0));
+      if (c.deployed && !c.down) { scene = Math.min(scene, Math.hypot(c.coverX - sx0, c.coverZ - sz0)); if (shop === false) shop = this.entry.shop(player.x, player.z, c.coverX, c.coverZ); }
     }
-    this._nearest = nearest;
+    this._nearest = nearest; this._atScene = scene; this._inShop = shop;
 
     /* The arrest is the fleet's, not the first car's.
        Running the clock per-cop meant whoever arrived first ended it before
@@ -1467,10 +1480,12 @@ export class Traffic {
       if (!c.live || !c.deployed) continue;
       out.push(c);
       const o = c.officer.position;
-      if (!near && (apart ? this.entry.together(c) && !c.down && Math.hypot(o.x - player.x, o.z - player.z) < 4.5 && Math.abs(o.y - (player.y ?? 0)) < 2 : Math.hypot(c.x - player.x, c.z - player.z) < 13)) near = true;
+      if (!near && (apart ? this.entry.together(c) && !c.down && Math.hypot(o.x - player.x, o.z - player.z) < 4.5 && Math.abs(o.y - (player.y ?? 0)) < 2
+        // on foot it is the officer who has you, not the car he left 22 m away; at the wheel it is the cars boxing you in
+        : player.onFoot ? c.state === 'arrest' && Math.hypot(o.x - player.x, o.z - player.z) < 4.5 : Math.hypot(c.x - player.x, c.z - player.z) < 13)) near = true;
     }
     const enough = apart || out.length >= Math.min(2, this.#wantedCars());
-    this.bustT = (enough && near && !this.blind) ? this.bustT + dt : Math.max(0, this.bustT - dt);
+    this.bustT = (near && !this.blind) && (enough || player.onFoot) ? this.bustT + (enough ? dt : dt * 0.5) : Math.max(0, this.bustT - dt);
     if (this.bustT > (apart ? 4 : 5.5) && this.onBust) { this.bustT = 0; this.onBust(); return; }
 
     const want = this.#wantedCars();
@@ -1524,13 +1539,15 @@ export class Traffic {
 
       const dx = player.x - c.x, dz = player.z - c.z;
       const gap = Math.hypot(dx, dz);
+      // how far the man himself is once he is out: his car stands where he left it, 20 m off, and it was the CAR that never got near enough to arrest you
+      const reach = c.deployed ? Math.hypot(player.x - c.coverX, player.z - c.coverZ) : gap;
 
       /* No stars: this is a PATROL. Lights off, no pursuit steering
          (#pickExit routes toward the player only for a hunter), officers in
          the car, and it re-spawns nearby once you have left it behind. It is
          what makes crimeWitnessed bite -- a cruiser 80 m away saw that. */
       c.hunt = this.wanted >= 1 && !c.leaving;   // a leaving car is off duty
-      if (c.hunt !== c._wasHunt && c.vhp !== 0) { c._wasHunt = c.hunt; c.cruise = c.hunt ? (c.pursuitCruise ?? c.cruise) : (c.baseCruise ?? (CLASS_SPEED[this.E?.[c.edge]?.class] ?? 11)); }   // the stars flipped mid-life: patrol pace <-> pursuit pace
+      if (c.hunt !== c._wasHunt && c.vhp !== 0) { c._wasHunt = c.hunt; c.cruise = c.hunt ? (c.pursuitCruise ?? c.cruise) * (this.difficulty?.pursuit ?? 1) : (c.baseCruise ?? (CLASS_SPEED[this.E?.[c.edge]?.class] ?? 11)); }   // the stars flipped mid-life: patrol pace <-> pursuit pace
       if (c.hunt && c.chase) { const f = c.chase; if (f.baseCruise) { f.cruise = f.baseCruise; f.fleeT = 0; } c.chase = null; }   // you outrank the fugitive
       if (!c.hunt) {
         /* Street life: every so often the patrol 'takes a call' -- lights on,
@@ -1593,8 +1610,9 @@ export class Traffic {
          than pathfind properly, notice a cop that has stopped closing and
          re-deploy it. Swap in A* over `edges` if pursuit routing ever needs
          to be more than plausible. */
+      const lead = Math.hypot(this.quarryAt.x - c.x, this.quarryAt.z - c.z);   // to where they think you are
       if (c.mode === 'road') {
-        if (gap < (c.best ?? Infinity) - 4) { c.best = gap; c.stale = 0; }
+        if (lead < (c.best ?? Infinity) - 4) { c.best = lead; c.stale = 0; }
         else c.stale += dt;
         if (c.stale > 11) { c.live = false; c.mesh.visible = false; c.best = Infinity; c.stale = 0; continue; }
       }
@@ -1602,7 +1620,7 @@ export class Traffic {
       // a cruiser at speed scatters the pavement it passes: pedestrians within 10 m break into a run
       if (c.speed > 8) { c.panicT = (c.panicT ?? 0) - dt; if (c.panicT <= 0) { c.panicT = 0.5; this.crowd?.panic?.(c.x, c.z, 10); } }
       // a cruiser with a line on you inside 70 m has eyes on you as much as an officer on foot does
-      c.seesYou = !c.deployed && gap < 70 && !(apart && this.entry.blocks(c.x, 1.2, c.z, player.x, player.y ?? 0, player.z)) && hasLineOfSight(c.x, 1.2, c.z, player.x, (player.y ?? 0) + 1.0, player.z, this._bldg, [], null);
+      c.seesYou = !c.deployed && gap < 70 * (this.difficulty?.sight ?? 1) && !(apart && this.entry.blocks(c.x, 1.2, c.z, player.x, player.y ?? 0, player.z)) && hasLineOfSight(c.x, 1.2, c.z, player.x, (player.y ?? 0) + 1.0, player.z, this._bldg, [], null);
       if (c.seesYou) this.hot = true;
       /* From three stars the passenger leans out and fires on the move: a
          pistol from a swerving car, so the jitter is wide (1.6x). GTA's cops
@@ -1612,8 +1630,8 @@ export class Traffic {
         c.driveByT = (c.driveByT ?? 1.5) - dt;
         if (c.driveByT <= 0) { c.driveByT = 1.4 + this.rand() * 1.2; this.fireAt(c.x, 1.3, c.z, player, 'pistol', Math.floor(this.wanted), 1.6); }
       }
-      if (c.mode === 'road' && gap < 70) c.mode = 'free';
-      if (c.mode === 'free' && gap > 150) { c.lost += dt; } else { c.lost = 0; }
+      if (c.mode === 'road' && Math.min(gap, lead) < 70) c.mode = 'free';
+      if (c.mode === 'free' && Math.min(gap, lead) > 150) { c.lost += dt; } else { c.lost = 0; }
       if (c.lost > 3) { c.live = false; c.mesh.visible = false; c.mode = 'road'; c.lost = 0; this.chatter?.radioPool?.('lost'); continue; }
 
       /* --- out of the car ---
@@ -1628,12 +1646,12 @@ export class Traffic {
       /* Officers get out when you have stopped close by -- or whenever you are
          ON FOOT within 40 m. Before, a player who left the car and kept moving
          never met an officer: they circled in their cruisers forever. */
-      const footContact = !!player.onFoot && gap < 40 && c.mode === 'free';
+      const footContact = !!player.onFoot && c.mode === 'free' && (c.deployed ? Math.min(gap, reach) : gap) < 40;
       const disabled = c.cruise === 0 && gap < 60;   // shot up: the car is done, so they come out whatever you are doing
       if ((c.mode === 'free' && stopped && close) || footContact || disabled) c.deployT += dt * (footContact ? 1.6 : 1);
       else c.deployT = Math.max(0, c.deployT - dt * 0.8);
       if (!c.deployed && c.deployT > 1.0 && this._deployed < MAX_DEPLOYED) {
-        c.deployed = true; this._deployed++; c.fireT = 0.5; c.state = 'cover'; c.stateT = 0; c.hp = 100; c.down = 0; c.deck = null; c.quietFor = 999;   // fresh out of the car: nobody has shot at him, so a one-star officer holds fire (policeAi.shouldFire)
+        c.deployed = true; this._deployed++; c.fireT = 0.5; c.state = 'cover'; c.stateT = 0; c.hp = 100; c.down = 0; c.deck = null; c.dest = null; c.fired = false; c.quietFor = 999;   // fresh out of the car: nobody has shot at him, so a one-star officer holds fire (policeAi.shouldFire)
         // the response draws heavier guns as the stars climb; the mesh swaps geometry, not material
         c.gunKind = weaponForWanted(Math.floor(this.wanted), c.slot);
         const swat = Math.floor(this.wanted) >= 4;   // four stars: the tactical unit steps out (geometry swap, same material)
@@ -1647,13 +1665,13 @@ export class Traffic {
         c.flash.position.x = ARSENAL[c.gunKind].muzzle;
         c.sk = officerPool(this.scene, { max: 4 }).acquire(c.slot + 1, swat);   // null past the cap: he stays a primitive officer
         c.sk?.takeOver(c.joints, c.gun);
-        { const cs = coverSide(c.x, c.z, c.yaw, player.x, player.z); c.coverX = cs.x; c.coverZ = cs.z; }   // the door away from you, car between
+        { const cs = this.#outside(coverSide(c.x, c.z, c.yaw, player.x, player.z)); c.coverX = cs.x; c.coverZ = cs.z; c.officer.position.set(cs.x, groundHeightAt(cs.x, cs.z), cs.z); }   // the door away from you, car between
         if (swat) {
           this.chatter?.radioPool?.('swat');
           if (!this._swatShown) { this._swatShown = true; this.hud?.flash?.('TACTICAL UNIT ON SCENE'); }   // once per four-star spell (reset below four)
         } else this.chatter?.radioPool?.(Math.floor(this.wanted) >= 3 ? 'deployHot' : 'deploy');
       }
-      if (c.deployed && (gap > (player.onFoot ? 65 : 30) || c.deployT <= 0)) {   // on foot they stay out and follow further
+      if (c.deployed && ((player.onFoot ? Math.min(gap, reach) > 65 : gap > 30) || c.deployT <= 0)) {   // on foot they stay out and follow further
         c.deployed = false;
         c.officer.visible = false;
         c.holdT = 0;
@@ -1680,14 +1698,15 @@ export class Traffic {
           continue;
         }
         const ty = (player.y ?? 0) + targetProfile(!!player.onFoot, !!player.crouch).y;
+        const foot = !!player.onFoot;
         const gunY = c.officer.position.y + (c.state === 'cover' || c.state === 'peek' ? 0.9 : 1.3);
         const bldg = this._bldg;
         // parked cars are cover too: their collision solids join the moving traffic in the line-of-sight test
         const parked = this.world?.nearbyParked ? this.world.nearbyParked(player.x, player.z) : null;
         if (parked !== this._losParkedSrc) { this._losParkedSrc = parked; this._losBlockers = [...this.cars, ...((parked || []).filter((s) => s.tag === 'parked').map((s) => ({ x: s.x, z: s.z, r: (s.radius ?? 1) + 0.3, y: 0.8 })))]; }
         const blockers = this._losBlockers || this.cars;
-        const mate = apart && this.entry.together(c), dgap = apart ? (mate ? Math.hypot(c.coverX - player.x, c.coverZ - player.z) : Math.max(gap, 30)) : gap;
-        const canSee = mate ? true : apart && this.entry.blocks(c.coverX, gunY, c.coverZ, player.x, player.y ?? 0, player.z) ? false : c.state === 'cover' ? hasLineOfSight(c.coverX, gunY, c.coverZ, player.x, ty, player.z, bldg, blockers, null) : hasLineOfSight(c.officer.position.x, gunY, c.officer.position.z, player.x, ty, player.z, bldg, blockers, null);
+        const mate = apart && this.entry.together(c), dgap = apart ? (mate ? reach : Math.max(reach, 30)) : player.onFoot ? reach : gap;
+        const canSee = mate ? true : foot && this.difficulty?.sight && reach > 70 * this.difficulty.sight ? false : apart && this.entry.blocks(c.coverX, gunY, c.coverZ, player.x, player.y ?? 0, player.z) ? false : c.state === 'cover' ? hasLineOfSight(c.coverX, gunY, c.coverZ, player.x, ty, player.z, bldg, blockers, null) : hasLineOfSight(c.officer.position.x, gunY, c.officer.position.z, player.x, ty, player.z, bldg, blockers, null);
         if (canSee) this.hot = true;
         /* Four stars: a tactical officer who has had no line on you for four
            seconds, with you 10-28 m away and behind something, lobs a grenade
@@ -1708,21 +1727,24 @@ export class Traffic {
           const plan = rushPlan(c, { px: player.x, pz: player.z, covers: this._covers || [] });   // reads c.coverX/coverZ: no per-frame copy of the officer
           if (plan) { c.dest = plan; c.rushTime = plan.time; }
         }
-        const next = nextState({ state: c.state, hp: c.hp, gap: dgap, playerSpeed: player.speed ?? 0, quietFor: c.quietFor, canSee, burstLeft: c.burstLeft, t: c.stateT, playerOnFoot: !!player.onFoot,
+        /* On foot and quiet: he comes right up to you. Below the level they
+           fire on sight from (difficulty.js) he does nothing but that; above
+           it he shoots, then closes. In a car it is the stand-off it was. */
+        const fires = shouldFire(Math.floor(this.wanted), c.quietFor, fireFromFor(this.difficulty, this.modes?.active));
+        c.stop = foot && c.quietFor > 4 ? CHALLENGE_GAP : undefined;
+        const lost = foot && !mate && this.coldFor > 3 && this.seenX !== undefined;      // he goes by where they last had you, and looks round there
+        if (foot && !fires && canSee && reach < 20 && !this._told) { this._told = true; this.hud?.flash?.('POLICE · STAND STILL AND THEY ARREST YOU'); }
+        const next = nextState({ state: c.state, hp: c.hp, gap: lost && !canSee ? Math.max(6.6, Math.hypot(this.quarryAt.x - c.coverX, this.quarryAt.z - c.coverZ)) : dgap, playerSpeed: player.speed ?? 0, quietFor: c.quietFor, canSee, fires: foot ? fires : undefined, fired: c.fired, resisting: c.quietFor < 3, burstLeft: c.burstLeft, t: c.stateT, playerOnFoot: !!player.onFoot,
           role: c.role, dest: c.dest, reloadLeft: c.reloadLeft, arrived: c.arrived, rushTime: c.rushTime });
         if (next !== c.state) {
+          if (next === 'peek') c.fired = true; else if (next === 'advance') c.fired = false;
           if (next === 'peek') {
             const b = burstFor(c.gunKind); c.burstLeft = b.shots; c.fireT = 0.12;
             c.bursts = (c.bursts ?? 0) + 1;
             if (c.bursts % 4 === 0) { c.reloading = ARSENAL[c.gunKind].reload; this.chatter?.radioPool?.('reload'); }
           }
-          if (next === 'advance') {
-            // the next cover is up to 8 m closer; he WALKS there over the advance second (below), he does not appear there
-            const ang = Math.atan2(player.z - c.coverZ, player.x - c.coverX); const step = Math.min(8, Math.max(0, dgap - 7));
-            c.fromX = c.coverX; c.fromZ = c.coverZ; c.toX = c.coverX + Math.cos(ang) * step; c.toZ = c.coverZ + Math.sin(ang) * step;
-          }
           if (next === 'down') { c.down = 0.001; this.chatter?.radioPool?.('down'); this.#dropWeapon(c); this.blood?.stamp(c.officer.position.x, c.officer.position.y + 0.01, c.officer.position.z, 0, 1, 0, 1 + this.rand() * 0.6); }
-          else if (next === 'advance') this.chatter?.radioPool?.('advance');
+          else if (next === 'advance' && c.stateT > 1.5) this.chatter?.radioPool?.('advance');
           else if (next === 'arrest') this.chatter?.radioPool?.('arrest');
           else if (next === 'peek' && c.state === 'cover' && c.stateT > 3) this.chatter?.radioPool?.('pinned');
           if (next === 'rush') { c.arrived = false; this.chatter?.radioPool?.('advance'); }
@@ -1736,8 +1758,15 @@ export class Traffic {
         c.rushCool = Math.max(0, (c.rushCool ?? 0) - dt);   // WITHOUT this every officer rushes exactly once and then stands still for the rest of the fight: assignRoles gates movers on rushCool <= 0
         {
           const door = this.entry && player.onFoot ? this.entry.step(c.coverX, c.coverZ, player.x, player.z, this._onDoor++, c) : null;      // a store's wall between you: he comes by the door (robbery.js StoreEntry)
-          const m = door ?? moveTarget(c, { px: player.x, pz: player.z });   // reads c.coverX/coverZ, not the cruiser's c.x/c.z
+          let px = player.x, pz = player.z; const walls = this.#footWalls();
+          if (lost) { const a = i * 2.1, r = door ? 0 : Math.min(14, (this.coldFor - 3) * 1.5); px = this.quarryAt.x + Math.cos(a) * r; pz = this.quarryAt.z + Math.sin(a) * r; }   // a ring that widens, one side each
+          let m = door ?? moveTarget(c, { px, pz });   // reads c.coverX/coverZ, not the cruiser's c.x/c.z
+          if (m.speed > 0 && !apart && !c.deck) m = this.#wayTo(c, m, door ? m : { x: px, z: pz });
           const st = stepToward(c.coverX, c.coverZ, m.x, m.z, m.speed, dt);
+          if (!apart && !c.deck && !this.entry?.floor(st.x, st.z, c) && !this.entry?.floor(c.coverX, c.coverZ, c) && walled(walls, st.x, st.z, 0.3) && !walled(walls, c.coverX, c.coverZ, 0.3)) {   // never into a wall: along it, or not at all
+            if (!walled(walls, st.x, c.coverZ, 0.3)) st.z = c.coverZ; else if (!walled(walls, c.coverX, st.z, 0.3)) st.x = c.coverX; else { st.x = c.coverX; st.z = c.coverZ; }
+            st.moved = Math.hypot(st.x - c.coverX, st.z - c.coverZ);
+          }
           const fl = (c.floor = this.entry?.floor(st.x, st.z, c) ?? null);
           c.coverX = fl?.x ?? st.x; c.coverZ = fl?.z ?? st.z; c.arrived = door ? false : st.arrived;
           c.moveSpeed = dt > 0 ? st.moved / dt : 0;
@@ -1819,7 +1848,7 @@ export class Traffic {
            you, and they sweep a ring around it that widens as the trail goes
            cold (the same searchRadius the minimap draws). They only find you
            again by SEEING you -- a cruiser's line of sight sets `hot`. */
-        const cold = this.coldFor > 3 && this.seenX !== undefined;
+        const cold = !this.hot && this.coldFor > 3 && this.seenX !== undefined;
         let hx = player.x, hz = player.z;
         if (cold) {
           const ring = searchRadius(this.coldFor) * 0.6, a = t * 0.25 + slot * 2.1;
@@ -1874,6 +1903,40 @@ export class Traffic {
       // road mode: the civilian machinery, minus any respect for signals
       this.#driveRoad(c, player, dt);
     }
+  }
+
+  /** Where they are heading: you, or where they last had you once the trail is over 3 s cold. */
+  get quarryAt() {
+    const q = this._quarry ??= { x: 0, z: 0 }, cold = this.coldFor > 3 && this.seenX !== undefined && this.wanted >= 1;
+    q.x = cold ? this.seenX : this.player.x; q.z = cold ? this.seenZ : this.player.z; return q;
+  }
+
+  /** A spot to get out at: `p`, or the nearest place that is not inside a building (a cruiser takes no notice of walls). */
+  #outside(p) {
+    const w = this.#footWalls(); if (!walled(w, p.x, p.z)) return p;
+    for (let r = 2; r <= 16; r += 2) for (let i = 0; i < 12; i++) { const x = p.x + Math.cos(i * Math.PI / 6) * r, z = p.z + Math.sin(i * Math.PI / 6) * r; if (!walled(w, x, z)) return { x, z }; }
+    return p;
+  }
+
+  /** What an officer on foot walks round: this frame's buildings without parapets overhead, the railway's (railPolice.js) and shop furniture. */
+  #footWalls() {
+    const all = this._bldg, w = this._walls ??= [];
+    if (this._wallsOf !== all) { this._wallsOf = all; w.length = 0; for (const b of all) if (b.baseY === undefined && !b.rail && !(b.store && b.height < 3)) w.push(b); }
+    return w;
+  }
+
+  /** `m` as it is when he can walk there in a line; else the next few metres of the way round the buildings to `goal`. */
+  #wayTo(c, m, goal) {
+    const walls = this.#footWalls(), x = c.coverX, z = c.coverZ;
+    if (walled(walls, x, z, 0.2) || clearWalk(walls, x, z, m.x, m.z)) { c.way = null; return m; }        // a cruiser can stop inside a block: he walks out of it
+    if (c.way && c.wayT > this.time && Math.hypot(c.way.x - x, c.way.z - z) > 0.4) return { x: c.way.x, z: c.way.z, speed: m.speed };
+    let f = this._ways.find((q) => Math.hypot(q.gx - goal.x, q.gz - goal.z) < 3 && this.time - q.at < 4 && q.at <= this.time);
+    if (!f) {
+      f = this._ways.length < 4 ? new WalkField() : this._ways.reduce((a, b) => (a.at < b.at ? a : b)); if (!this._ways.includes(f)) this._ways.push(f);
+      f.build(walls, goal.x, goal.z); f.at = this.time;
+    }
+    c.way = f.next(x, z, walls); c.wayT = this.time + 1;
+    return c.way ? { x: c.way.x, z: c.way.z, speed: m.speed } : m;
   }
 
   /** Distance-keeping: 8m minimum gap, 1.2s headway, overtaking lane changes (Phase 4). */
