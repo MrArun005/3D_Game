@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { loadTextureAsync } from '../core/pbrTexture.js';
 import { attribute, texture, vec3, vec4, smoothstep, mix, uv } from 'three/tsl';
+import { ultraTexture } from './ultraTextures.js';
 
 const atlas = {
   oak: ['plane','autumn_oak','magnolia'],
@@ -14,7 +15,7 @@ export async function forestMaterials() {
   const [bark,normal,...maps] = await Promise.all([
     '/textures/bark_albedo.png','/textures/bark_normal.png',
     ...Object.keys(atlas).map(k=>'/models/vegetation/forest/'+k+'_color.png')
-  ].map(url=>loadTextureAsync(url).catch(()=>null)));
+  ].map(url=>ultraTexture(url,false,8)??loadTextureAsync(url).catch(()=>null)));
   for (const t of [bark,normal]) if (t) t.wrapS=t.wrapT=THREE.RepeatWrapping;
   const wood=new THREE.MeshStandardNodeMaterial({roughness:.92, normalMap:normal, normalScale:new THREE.Vector2(.62,.62)});
   wood.name='forest_bark';

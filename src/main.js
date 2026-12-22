@@ -13,7 +13,10 @@ import { createRenderer, createScene, createLights, DAY_SUN, renderScale } from 
 import { detectGpuInfo, resolveQualityMode } from './core/gpu.js';
 import { createSky } from './core/sky.js';
 import { createGrade } from './core/grade.js';
-import { resolveQuality, describeQuality, QUALITY_NAMES, STORAGE_KEY as QUALITY_KEY } from './core/quality.js';
+import { resolveQuality, describeQuality, qualityLabel, SlowWatch, QUALITY_NAMES, STORAGE_KEY as QUALITY_KEY } from './core/quality.js';
+import { enableUltra, ultraReady } from './world/ultraTextures.js';
+import { warmArtMaterials } from './world/artBuildings.js';
+import { ultraOffer } from './ui/ultraOffer.js';
 import { setAnisotropy, setTexScale, wetTarmacLook } from './world/textures.js';
 import { createAssets } from './world/assets.js';
 import { HOSTED, loadVendorCars, preloadBody, loadHeroSkin, KENNEY_CARS, DEFAULT_BODY, tooHeavy, heroBrake } from './world/vendorCars.js';
@@ -335,6 +338,8 @@ const Q = quality.preset;
 const kit = await kitLoad;
 const pixels = kit?.createPixels(quality.name, isHandheld()) ?? null;   // a handheld draws what its panel can show (phone/pixels.js); null: renderScale, as ever
 const drawScale = (w = innerWidth, h = innerHeight) => pixels?.scale(w, h) ?? renderScale(w, h, isLite, Q.pixelBudget);
+const ULTRA = quality.name === 'ultra';
+if (ULTRA && !enableUltra(renderer)) console.warn('ultra: this GPU has no compressed textures or no 4096 maps; ordinary textures');
 cityPack?.prepare(9, 5, Q.streamRadius);
 window.__quality = quality;
 /* Easy by default (2026-09-23, game/difficulty.js): the owner asked for "easy
@@ -366,7 +371,7 @@ window.scene = scene;
    same viewpoint: far 8000 top-quarter mean RGB (43,51,56) -- black -- against
    (53,65,69) with 14000. Depth precision is bought at the NEAR plane, not here. */
 const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.5, 14000);
-const { sun, hemi } = createLights(scene, DAY, { lite: isLite, shadows: Q.shadows, shadowMap: Q.shadowMap, webgl: !!renderer.backend?.isWebGLBackend });   // boot-time: castShadow never changes after the first frame (WebGPU pipeline trap)
+const { sun, hemi } = createLights(scene, DAY, { lite: isLite && !ULTRA, shadows: Q.shadows, shadowMap: Q.shadowMap, webgl: !!renderer.backend?.isWebGLBackend });   // boot-time: castShadow never changes after the first frame (WebGPU pipeline trap)
 const { dome, stars, sunSprite, sunRaySprite, setEnvNight } = createSky(scene, renderer, DAY);
 
 setBootProgress(60, 'Initializing TSL post-processing pipeline…');
@@ -1747,6 +1752,11 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
     }
   }
 
+  /* ULTRA 4K: hold the loading screen until its maps are in (they cannot be
+     swapped under a running game); a late one falls back to the ordinary PNG. */
+  if (ULTRA) warmArtMaterials();
+  if (ULTRA) await ultraReady((done, all) => setBootProgress(69, `Loading 4K textures (about 150 MB the first time)… ${done}/${all}`));
+
   setBootProgress(70, 'Building the streets…');
   /* `lite` in DistrictWorld means exactly "radius 1 + propRadius 1" (districtWorld.js:189-192, its only
      three reads) and it overrides `radius`, so the preset's streamRadius drives it: 1 -> the 3x3 ring LITE
@@ -2442,7 +2452,7 @@ let qualityChosen = quality.source === 'url' ? quality.name : (() => { try { con
 const qualityPending = () => !TOUCH && (qualityChosen === 'auto' ? quality.source === 'saved' : qualityChosen !== quality.name);
 const drawQualityLine = () => {
   if (!qualityLine) return;
-  qualityLine.querySelector('b').textContent = qualityChosen.toUpperCase() + (qualityChosen === 'auto' ? ` (${quality.name})` : '');
+  qualityLine.querySelector('b').textContent = qualityLabel(qualityChosen) + (qualityChosen === 'auto' ? ` (${quality.name})` : '');
   qualityLine.querySelector('small').textContent = qualityPending() ? 'applies when you start (reloads)' : 'click to change';
 };
 qualityLine?.addEventListener('click', (e) => { e.stopPropagation(); nextQuality(); });
@@ -2457,6 +2467,11 @@ function reloadQuality() {   // the old URL override would keep winning over the
   location.replace(url.href);
 }
 drawQualityLine();
+/* ULTRA 4K on a machine that cannot hold it: say so once and offer High. */
+const slowWatch = ULTRA ? new SlowWatch() : null;
+function offerHigh() {
+  ultraOffer({ fps: slowWatch.rate, onHigh: () => { try { localStorage.setItem(QUALITY_KEY, 'high'); } catch { /* private mode */ } reloadQuality(); } });
+}
 // the ALL CONTROLS expander on the title card must not count as the first click (075e743 had this; the markup and it were lost in a merge)
 for (const ev of ['click', 'pointerdown']) hud.overlay.querySelector('details')?.addEventListener(ev, (e) => e.stopPropagation());
 
@@ -2941,7 +2956,7 @@ const menu = createMenu(settings, {
   changed: (name) => { if (name === 'volume') audio.volume(settings.volume); },
   live: () => !!net,
   phone: kit,
-  quality: { label: () => qualityChosen.toUpperCase() + (qualityChosen === 'auto' ? ` (${quality.name})` : ''), next: nextQuality,
+  quality: { label: () => qualityLabel(qualityChosen) + (qualityChosen === 'auto' ? ` (${quality.name})` : ''), next: nextQuality,
     pending: () => (qualityChosen === 'auto' ? quality.source === 'saved' || quality.source === 'url' : qualityChosen !== quality.name), apply: reloadQuality },
 });
 const letGo = () => { input.release(); touch?.release(); firing = clicked = aiming = false; photo.keys = {}; };
@@ -3155,6 +3170,7 @@ function frameBody() {
   const rawDt = (now - lastTime) / 1000;
   if (bench) benchTick(rawDt);
   if (pixels && started && !titleOn && pixels.frame(rawDt * 1000)) dispatchEvent(new Event('resize'));   // frames are late: one rung fewer pixels
+  if (slowWatch?.frame(rawDt)) offerHigh();
   let dt = Math.min(rawDt, 8 * STEP);
   /* Hit-stop (2026-09-25): a big crash holds the world at a quarter speed
      for ~0.1 s, then eases back over 0.2 s -- the beat that makes an impact

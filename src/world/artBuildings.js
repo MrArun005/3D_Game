@@ -44,6 +44,7 @@ import * as officeMidrise from './buildings/officeMidrise.js';
 import * as loft from './buildings/loft.js';
 import * as brickRow from './buildings/brickRow.js';
 import { tokyoMaterial } from './tokyo.js';
+import { ultraTexture, ultraOn } from './ultraTextures.js';
 
 export const STYLES = { warehouse, glassTower, officeMidrise, loft, brickRow };
 
@@ -145,12 +146,14 @@ export const buildArt = (style, seed, hw, hd, h, opts) => STYLES[style].build(se
    are in metres (artKit boxM/quadM), so repeat = 1/tile. */
 const LIBRARY = { brick: ['brick_red', 2], concrete: ['concrete_precast', 2.4], plaster: ['plaster_worn', 2], metal: ['metal_painted', 1], timber: ['timber_bare', 1] };
 const MATS = new Map();
+/** Ultra: ask for the walls' maps now, while the loading screen waits, not when the first chunk builds. */
+export const warmArtMaterials = () => Object.keys(LIBRARY).forEach(artMaterial);
 function tex(path, srgb, tile) {
-  const t = loadTexture(path);   // same recipe as assets.js loadPBR
+  const t = ultraTexture(path, srgb, 16) ?? loadTexture(path);   // same recipe as assets.js loadPBR
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(1 / tile, 1 / tile);
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-  t.anisotropy = 8;
+  if (!ultraOn()) t.anisotropy = 8;
   return t;
 }
 export function artMaterial(key) {

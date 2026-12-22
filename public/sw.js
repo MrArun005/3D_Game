@@ -35,6 +35,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
+  if (url.pathname.startsWith(ROOT + 'textures/ultra/')) return;   // ~150 MB of the ultra preset: the browser's own cache keeps it, never this one
   if (req.headers.has('range')) return;            // partial (audio) requests go straight to the network
   if (req.mode === 'navigate') {
     e.respondWith((async () => {

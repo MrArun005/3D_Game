@@ -74,7 +74,7 @@ export class CommandEngine {
         chat.post('SYSTEM', '· /weather <clear|rain> — Set road precipitation');
         chat.post('SYSTEM', `· /car <${CAR_LIST}> — Spawn vehicle`);
         chat.post('SYSTEM', '· /grade <preset|list|cycle> — Cinematic color grade');
-        chat.post('SYSTEM', '· /quality <low|medium|high|auto> — Quality preset (reloads); lite|full force the GPU tier');
+        chat.post('SYSTEM', '· /quality <low|medium|high|ultra|auto> — Quality preset (reloads); lite|full force the GPU tier');
         chat.post('SYSTEM', '· /perf — Live frame time & GPU performance stats');
         chat.post('SYSTEM', '· /cash <amount> — (Gated behind ?debug)');
         break;
@@ -266,7 +266,7 @@ export class CommandEngine {
       case 'quality': {
         const mode = (args[0] || '').toLowerCase();
         // low|medium|high: core/quality.js presets; lite|full: the GPU tier override gpu.js reads from the same key. Both are boot-time, so both reload.
-        if (mode === 'low' || mode === 'medium' || mode === 'high' || mode === 'lite' || mode === 'full') {
+        if (mode === 'low' || mode === 'medium' || mode === 'high' || mode === 'ultra' || mode === 'lite' || mode === 'full') {
           chat.post('SYSTEM', `Setting quality to ${mode.toUpperCase()}... (reloading engine)`);
           this.ctx.setQuality?.(mode);
         } else if (mode === 'auto' || mode === 'default' || mode === 'reset') {
@@ -277,7 +277,7 @@ export class CommandEngine {
           const gpu = this.ctx.gpuInfo?.gpuDesc || 'unknown';
           const q = this.ctx.quality;
           chat.post('SYSTEM', `Current quality: ${current} tier${q ? `, preset ${q.name.toUpperCase()} (${q.source})` : ''} (GPU: ${gpu})`);
-          chat.post('SYSTEM', 'Usage: /quality low | medium | high | auto  (lite | full force the tier)');
+          chat.post('SYSTEM', 'Usage: /quality low | medium | high | ultra | auto  (lite | full force the tier)');
         }
         break;
       }

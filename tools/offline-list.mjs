@@ -5,7 +5,7 @@
 import { readdirSync, statSync, writeFileSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 const DIST = 'dist';
-const SKIP = [/^models\/vendor\/sketchfab\//, /^models\/avatar\//, /\.md$/i, /\.map$/, /^offline\.json$/, /^_headers$/, /^sw\.js$/];
+const SKIP = [/^models\/vendor\/sketchfab\//, /^models\/avatar\//, /\.md$/i, /\.map$/, /^offline\.json$/, /^_headers$/, /^sw\.js$/, /^textures\/ultra\//];
 const files = [];
 let bytes = 0;
 (function walk(dir) {

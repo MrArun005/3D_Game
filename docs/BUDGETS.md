@@ -61,6 +61,51 @@ Blender assets still go through the simplifier, which is correct for them.
 - Roughness, metalness and AO pack into one RGB texture (ORM) where possible —
   three channels, one sampler, one upload.
 
+### Ultra (the `ultra` preset only; 2026-12-22)
+
+These do not change any number above. The normal game never loads one of these
+files; `test/ultra.test.js` holds the limits.
+
+| Metric | Ultra limit | Now |
+| --- | --- | --- |
+| Max dimension | 4096 (road, pavement, main walls, car paint relief), 2048 otherwise | same |
+| Extra download, all sets | 155 MB | 150.6 MB |
+| One file | 25 MB (Cloudflare Pages refuses more) | 20.1 MB |
+| Texture memory, library sets | 1.5 GB | 457 MB each file once; ~694 MB in the running game, which holds some sets twice (1.31 GB with every other texture) |
+| Offline copy, normal boot | 0 bytes | 0 bytes |
+
+| Surface | Was | Now (colour / normal / ORM) | Texels per metre | Download MB | GPU MB (once) |
+|---|---|---|---|---|---|
+| asphalt | 512 | 4096 / 4096 / 2048 | 56 -> 890 | 23.2 | 50.3 |
+| pavement_slab | 512 | 4096 / 4096 / 2048 | 213 -> 1707 | 20.6 | 50.3 |
+| brick_red | 512 | 4096 / 4096 / 2048 | 256 -> 2048 | 23.7 | 50.3 |
+| concrete_precast | 512 | 4096 / 4096 / 2048 | 213 -> 1707 | 19.4 | 50.3 |
+| plaster_worn | 512 | 4096 / 4096 / 2048 | 256 -> 2048 | 22.6 | 50.3 |
+| car_paint | 512 | 1024 / 4096 / 2048 | 512 -> 4096 | 6.6 | 29.4 |
+| stone_dressed | 512 | 2048 / 2048 / 1024 | 768 -> 3070 | 5.7 | 12.6 |
+| concrete_cast | 512 | 2048 / 2048 / 1024 | 427 -> 1707 | 4.9 | 12.6 |
+| kerb_stone | 512 | 2048 / 2048 / 1024 | 213 -> 853 | 1.7 | 12.6 |
+| metal_painted | 512 | 2048 / 2048 / 1024 | 512 -> 2048 | 2.9 | 12.6 |
+| metal_galv | 512 | 2048 / 2048 / 1024 | 512 -> 2048 | 1.2 | 12.6 |
+| metal_rust | 512 | 2048 / 2048 / 1024 | 512 -> 2048 | 1.0 | 12.6 |
+| timber_bare | 512 | 2048 / 2048 / 1024 | 512 -> 2048 | 3.2 | 12.6 |
+| timber_painted | 512 | 2048 / 2048 / 1024 | 512 -> 2048 | 0.8 | 12.6 |
+| brick_painted | 512 | 2048 / 2048 / 1024 | 512 -> 2048 | 1.6 | 12.6 |
+| fabric_awning | 512 | 2048 / 2048 / 1024 | 512 -> 2048 | 1.2 | 12.6 |
+| plastic_signage | 512 | 2048 / 2048 / 1024 | 512 -> 2048 | 0.5 | 12.6 |
+| tyre_rubber | 512 | 2048 / 2048 / 1024 | 1280 -> 5120 | 1.3 | 12.6 |
+| bark | 512 | 2048 / 2048 / 1024 | 512 -> 2048 | 6.3 | 12.6 |
+| grass | 512 | 2048 / 2048 / 1024 | 512 -> 2048 | 2.1 | 12.6 |
+| **all** | | | | **150.6** | **457.2** |
+
+GPU MB is the worst case, 8 bits a texel (BC7 or ASTC 4x4) with every mip. On a
+card that takes ETC2 the colour and ORM maps need half of that. `node
+tools/ultra-ktx2.mjs` prints the table again.
+
+What it costs in frames has not been measured: there is no GPU where it was
+made. It adds texture memory and, on an integrated GPU, a third shadow cascade
+and 2048 shadow maps; no draw calls, no triangles.
+
 ## Streaming budgets
 
 | Metric | Budget |

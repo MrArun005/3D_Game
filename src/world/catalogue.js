@@ -9,6 +9,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { anisotropyOf } from './textures.js';
 import { fetchCached } from '../core/assetCache.js';
+import { ultraTexture, ultraPaint } from './ultraTextures.js';
 
 /**
  * The asset catalogue.
@@ -252,6 +253,8 @@ export class Catalogue {
       t0.needsUpdate = true;
     };
     const tex = (url, srgb) => {
+      const u = ultraTexture(url, srgb, aniso);   // ultra preset only (world/ultraTextures.js); main.js waits for those
+      if (u) return u;
       if (!ktx2 || !/\.png$/.test(url)) return png(url, srgb);
       const t0 = new THREE.Texture();
       t0.wrapS = t0.wrapT = THREE.RepeatWrapping;
@@ -840,6 +843,7 @@ export function dressCarMaterials(cat, mats) {
   for (const [target, name] of pairs) {
     const src = cat.materials.get(name);
     if (!target || !src) continue;
+    if (name === 'car_paint') ultraPaint(src.normalMap);
     if (src.normalMap) {
       target.normalMap = src.normalMap;
       target.normalScale = src.normalScale?.clone?.() ?? target.normalScale;
