@@ -108,6 +108,20 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **The opening (2026-12-22; "make more aesthetics at the start").** Still no
+  menu, as you decided on 2026-09-24: the first key, tap or button drives. Over
+  the live city sit the name and one line, while `game/titleShots.js` (pure,
+  tested) moves the camera through four slow shots round your car.
+  `main.js titleCamera` applies them, holds the clock at TITLE_HOUR, puts your
+  own hour back (that is the one saved in `hb.clock`) and cuts to the chase
+  camera behind `#veil`. HUD hidden until then (one `:has` rule in style.css).
+  The loading screen sets its title in the same corner and dissolves
+  (`dropBoot`). The old mode-card markup is gone; `MENU_MODES` in main.js is
+  unused by it. `#hud.gone` still means "no opening" for the recording tools.
+- **Headlamp beams were back to front (2026-12-22).** `vfx.js beamCone`: narrow
+  at the lamp, wide and faded out by 12 m, thinned at its outline by view angle.
+  The lamp halo and the road pool fade to zero inside their textures. Seen in
+  the game on Low (WebGL); the WebGPU backend has not been.
 - **Stores you can rob, a real player body, police who face you (2026-12-22;
   Arun: "go inside buildings stores to get money from the cashier table").**
   `world/stores.js`: five shops on free frontage (BAY MART 2289,1583; KOBAYASHI
@@ -116,12 +130,24 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   stays on them -> F takes it -> alarm (2.4 stars). The money is banked only at
   zero stars, away from the store; busted or dead loses it. F also empties the
   till by hand and smashes the jeweller's cases. Restocks after 5 minutes.
-  Title card "Stick-up" starts you at a door. `?nostores` is the switch.
+  `?nostores` is the switch. There is no title menu (see the opening, below):
+  the way in is the phone (M), THE CREW I, or walking through a shop door.
   - **Hands at the till**: `robbery.js tillWork(u)` is the one timeline (drawer
     open, five handfuls across, drawer shut, zip run) and `handsAt` the two hand
     targets; body, drawer, notes, bag and money all read it, for the clerk
     (side -1) and for you (+1). Move or aim to break off: you keep what is in
     the bag. The camera goes round to see your hands (`onFoot.watch`).
+  - **Tempers** (`TEMPERS`, seeded per restock): meek; sly (presses the alarm
+    while bagging unless you stand within WATCH_R); brave (draws when your gun
+    has been off them DARE_S; aim back within DRAW_S and they give up).
+  - **Hold-up camera** (`onFoot.holding`): closer and further right while you
+    aim at a clerk, so their hands at the till are in view.
+  - **Police use the door**: `StoreEntry` (robbery.js) is `traffic.entry`. Two
+    come in, the rest cover it; `indoorsAt` keeps them out of the furniture.
+    Officers still have no wall collision anywhere else.
+  - **The crew story**: `crew_1..4` in storyMissions.js, played in order
+    (`after`, saved in `hb.story`), steps with `rob`/`take`/`heat`.
+  - Sounds: `tillCue` -> `audio.till(cue)`, synthesised. Never listened to here.
   - `world/robberyProps.js` (till, notes, holdall, counter) and
     `world/storeDressing.js` (walls, ceiling, fixtures, neon; `STANDS` is their
     collision) share one 1024x2048 canvas atlas and one mesh per store. Walls

@@ -35,7 +35,7 @@ import { Metro } from './world/metro.js';
 import { Landmarks } from './world/landmarks.js';
 import { Showroom } from './world/showroom.js';
 import { Stores, toWorld as storeSpot } from './world/stores.js';
-import { Robbery, doorstep } from './game/robbery.js';
+import { Robbery, doorstep, StoreEntry } from './game/robbery.js';
 import { TokyoRail } from './world/tokyoRail.js';
 import { RailPeople } from './world/railPeople.js';
 import { railHoles } from './world/railPlan.js';
@@ -113,7 +113,8 @@ import { FarTraffic } from './world/farTraffic.js';
 import { HeadlightStreaks, setStreakNight } from './world/streaks.js';
 let streaks = null;   // anamorphic headlight streak pool, built on the first frame that needs it
 import { glow } from './core/additive.js';
-import { absorb } from './game/policeAi.js';
+import { titleShot, TITLE_HOUR } from './game/titleShots.js';
+import { absorb, hasLineOfSight } from './game/policeAi.js';
 import { SkidMarks } from './world/skidmarks.js';
 import { Damage } from './game/damage.js';
 import { signalState } from './world/signals.js';
@@ -174,6 +175,7 @@ const bootPercent = document.getElementById('bootpercent');
    EVERY boot and tore the loading screen away while the city was still
    building. The point is to catch a boot that has STOPPED, so the timer resets
    on every reported phase and only fires after 12 s of no progress at all. */
+function dropBoot() { if (!boot) return; const b = boot; boot = null; b.classList.add('out'); setTimeout(() => b.remove(), 900); }   // the art dissolves into the title shot
 let bootStall = null;
 const armBootStall = () => {
   clearTimeout(bootStall);
@@ -841,6 +843,7 @@ function updateStores(dt) {
   if (grabT <= 0) grabAt = null;
   else if (grabAt) { const k = Math.min(1, dt * 7); onFoot.x += (grabAt.x - onFoot.x) * k; onFoot.z += (grabAt.z - onFoot.z) * k; }       // a step up to the till
   onFoot.watch = grabAt?.view ?? null;
+  onFoot.holding = !!(robbery?.inside && aiming && ['handsup', 'bagging'].includes(robbery.store?.hold.state));
   onFoot.character?.human?.carry(robbery.loot > 0 && grabT <= 0 ? stores.bagGeo : null, stores.own.prop);
   const line = rail?.at ? rail.prompt(onFoot) : robbery.prompt() ?? rail?.prompt(onFoot) ?? null;
   if (line !== robbery.line && !jobs?.job && !modes?.active) { robbery.line = line; hud.setJob(line ?? ''); }
@@ -947,6 +950,30 @@ let rainHeard = null;     // last rain amount handed to the audio
 let rainForce = null;     // ?debug __rain(): force the weather on or off
 let tokyoAmbT = 0, tokyoNodes = null, chimeT = 0;   // district-ambience poll cadence; the district's junctions; crossing-chime cadence
 let clockRestored = false;
+/* The title card's camera (game/titleShots.js): on while the card is up, over a
+   dusk of its own. Your clock is put back, and the chase camera cut in, behind
+   the same black the shots fade through. */
+const veil = document.createElement('div'); veil.id = 'veil'; document.body.appendChild(veil);
+let titleT = 0, titleOn = false, titleClock = null;
+if (/[?&]debug\b/.test(location.search)) window.__title = (t) => { titleT = t; };
+const titleUp = () => !started && !document.getElementById('hud').classList.contains('gone');
+function titleCamera(dt, target) {
+  if (!titleUp()) {
+    if (!titleOn) return;
+    titleOn = false;
+    if (titleClock !== null) { clock.hour = titleClock; titleClock = null; }
+    chase.snap(target);
+    veil.style.transition = 'none'; veil.style.opacity = 1; void veil.offsetWidth; veil.style.transition = 'opacity .9s ease-out'; veil.style.opacity = 0;
+    return;
+  }
+  titleOn = true;
+  if (titleClock === null && clockRestored && !/[?&](time|hour|night|dusk)\b/.test(location.search)) { titleClock = clock.hour; clock.hour = TITLE_HOUR; }
+  titleT += Math.min(dt, 0.05);
+  const s = titleShot(titleT, target, hero.position.y);
+  camera.position.set(s.x, s.y, s.z); camera.lookAt(s.ax, s.ay, s.az);
+  if (camera.fov !== s.fov) { camera.fov = s.fov; camera.updateProjectionMatrix(); }
+  veil.style.opacity = s.black.toFixed(3);
+}
 let idleT = 0, idleCam = false, idleCamShown = false;   // seconds since any input; the parked-car orbit camera; whether the HUD is currently faded for it
 let lastDistrict = null, distT = 0, wantedWas = 0;   // wantedWas: the first star's dispatch call  // for the area toast and the dispatch call-out on a district change (polled twice a second)
 let vigilante = null;     // { f: fugitive car, t: seconds left } while a patrol chase near you is yours to finish
@@ -955,7 +982,7 @@ let armour = 0;           // body armour 0..1, bought at Ammu-Nation, soaks 60% 
 /* The arsenal survives a reload of the page like cash and the garage do. */
 try { const d = JSON.parse(localStorage.getItem('hb.arsenal') || 'null'); if (d) { weapon.restore(d); grenades.count = d.grenades ?? grenades.count; armour = d.armour ?? 0; } } catch { /* private mode */ }
 let arsenalSaveT = 0;
-addEventListener('pagehide', () => { saveArsenal(); try { localStorage.setItem('hb.clock', clock.hour.toFixed(3)); } catch { /* private mode */ } });
+addEventListener('pagehide', () => { saveArsenal(); try { localStorage.setItem('hb.clock', (titleClock ?? clock.hour).toFixed(3)); } catch { /* private mode */ } });
 let lastArsenalJson = '';
 function saveArsenal() { try { const j = JSON.stringify({ ...weapon.serialize(), grenades: grenades.count, armour }); if (j !== lastArsenalJson) { lastArsenalJson = j; localStorage.setItem('hb.arsenal', j); } } catch { /* private mode */ } }
 const _rayHit = new THREE.Vector3();
@@ -1666,8 +1693,16 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
       flash: (t) => hud.flash(t), wanted: () => traffic.wanted, cash: (n, why) => garage?.addCash(n, why),
       reach: (yaw, s) => { onFoot.character?.human?.reach(yaw, s); grabT = s; },
       stand: (x, z, yaw, s, view) => { grabAt = { x, z, view }; grabT = s; onFoot.character?.human?.reach(yaw, s); },
+      take: (block, n) => story?.onTake(block, n),
+      letGo: () => { grabT = 0; grabAt = null; const h = onFoot.character?.human; if (h) h.busy = 0; },
+      shot: (x, y, z) => {                                 // the clerk's pistol: worse with distance, worse if you keep moving or stay low
+        const px = onFoot.x, pz = onFoot.z, py = onFoot.y || 0, gap = Math.hypot(px - x, pz - z);
+        const sees = hasLineOfSight(x, y, z, px, py + (onFoot.crouch ? 0.8 : 1.3), pz, world.nearbyBuildings?.(px, pz) ?? []);
+        const p = (0.62 - gap * 0.04) * (Math.hypot(onFoot.vx, onFoot.vz) > 2 ? 0.55 : 1) * (onFoot.crouch ? 0.7 : 1);
+        onShot(gap, sees && Math.random() < p, 16, { x, z }, 'pistol');
+      },
       work: (w) => { const h = onFoot.character?.human; if (h) h.job = w; },
-      sound: (n) => audio[n]?.(), shatter: (x, y, z) => debris.shatter(x, y, z),
+      sound: (n, ...a) => audio[n]?.(...a), shatter: (x, y, z) => debris.shatter(x, y, z),
       alarm: (x, z) => { traffic.wanted = Math.max(traffic.wanted, 2.4); traffic.cool = traffic.coldFor = 0; traffic.seenX = x; traffic.seenZ = z; crowd?.panic(x, z, 22); chatter?.radio?.('Two-eleven in progress. Store robbery, suspect armed.'); },
     });
     window._robbery = robbery; hud.stores = stores.list;
@@ -1787,7 +1822,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
   roadblock = new Roadblock(scene, assets, district, world, traffic, hero);
   if (params.has('metro')) metro = new Metro(scene, district, assets);
   if (!hero.userData.skin || garage.fitted !== initialBody) garage.restore();
-  story = new StoryManager(mission, traffic, hud, garage, audio, navigation);
+  story = new StoryManager(mission, traffic, hud, garage, audio, navigation); story.robbery = robbery;
   if (district.play) story.useArea(district.play, district.graph.nodes);   // outside targets move to junctions inside (world/playArea.js remapMission)
   dispatch = new DispatchService(scene, world, garage, traffic, debris, hud, audio, navigation);
   window._dispatch = dispatch;
@@ -1966,15 +2001,16 @@ const headlightDecalTex = (() => {
   ctx.clearRect(0, 0, 512, 512);
 
   const drawLobe = (cx, cy, rx, ry) => {
-    const grad = ctx.createRadialGradient(cx, cy, 15, cx, cy, ry);
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(rx / ry, 1);     // the fade is squeezed WITH the lobe: it ran on past the sides and was cut there
+    const grad = ctx.createRadialGradient(0, 0, 15, 0, 0, ry);
     grad.addColorStop(0, 'rgba(245, 252, 255, 0.92)');
-    grad.addColorStop(0.28, 'rgba(220, 240, 255, 0.60)');
-    grad.addColorStop(0.62, 'rgba(170, 210, 255, 0.22)');
+    grad.addColorStop(0.28, 'rgba(220, 240, 255, 0.45)');
+    grad.addColorStop(0.62, 'rgba(190, 220, 255, 0.09)');
     grad.addColorStop(1, 'rgba(140, 190, 255, 0)');
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.arc(0, 0, ry, 0, Math.PI * 2);
+    ctx.fill(); ctx.restore();
   };
 
   // Left and right beam footprints thrown forward
@@ -1982,13 +2018,13 @@ const headlightDecalTex = (() => {
   drawLobe(297, 256, 75, 190);
 
   // Central intense hotspot merge
-  const centerGrad = ctx.createRadialGradient(256, 270, 10, 256, 270, 120);
+  const centerGrad = ctx.createRadialGradient(256, 270, 10, 256, 270, 85);
   centerGrad.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
   centerGrad.addColorStop(0.45, 'rgba(225, 245, 255, 0.40)');
   centerGrad.addColorStop(1, 'rgba(180, 220, 255, 0)');
   ctx.fillStyle = centerGrad;
   ctx.beginPath();
-  ctx.ellipse(256, 270, 85, 140, 0, 0, Math.PI * 2);
+  ctx.arc(256, 270, 85, 0, Math.PI * 2);
   ctx.fill();
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -2003,9 +2039,12 @@ const lensGlowTex = (() => {
   const ctx = canvas.getContext('2d');
   const grad = ctx.createRadialGradient(64, 64, 2, 64, 64, 60);
   grad.addColorStop(0, 'rgba(255, 255, 255, 1.0)');
-  grad.addColorStop(0.22, 'rgba(225, 242, 255, 0.85)');
-  grad.addColorStop(0.55, 'rgba(160, 210, 255, 0.32)');
-  grad.addColorStop(1, 'rgba(120, 180, 255, 0)');
+  // steep, then a long faint skirt: the texture is added as linear light, where the old even ramp showed its rim as a disc
+  grad.addColorStop(0.1, 'rgba(235, 246, 255, 0.55)');
+  grad.addColorStop(0.25, 'rgba(210, 232, 255, 0.17)');
+  grad.addColorStop(0.5, 'rgba(190, 220, 255, 0.035)');
+  grad.addColorStop(0.75, 'rgba(190, 220, 255, 0.008)');
+  grad.addColorStop(1, 'rgba(190, 220, 255, 0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 128, 128);
   const tex = new THREE.CanvasTexture(canvas);
@@ -2106,6 +2145,7 @@ chat = new Chat();
 hud.useChat(chat);
 chatter = new ChatterEngine(audio, chat);
 modes = new Modes(scene, hud, traffic);
+
 traffic.modes = modes;   // a hold-out (title card or phone) fires from two stars even on easy (difficulty.js fireFromFor)
 if (new URLSearchParams(location.search).has('range')) setTimeout(() => { if (onFoot.active) modes.startRange(onFoot.x, onFoot.z, onFoot.camYaw); else hud.flash('?range: press F to get out, then Range from the phone'); }, 8000);
 window.__modes = modes;   // phone cards call startRange / startHoldout
@@ -2270,7 +2310,7 @@ const qualityPending = () => !TOUCH && (qualityChosen === 'auto' ? quality.sourc
 const drawQualityLine = () => {
   if (!qualityLine) return;
   qualityLine.querySelector('b').textContent = qualityChosen.toUpperCase() + (qualityChosen === 'auto' ? ` (${quality.name})` : '');
-  qualityLine.querySelector('small').textContent = qualityPending() ? 'applies on ENTER (reloads)' : 'click to change';
+  qualityLine.querySelector('small').textContent = qualityPending() ? 'applies when you start (reloads)' : 'click to change';
 };
 qualityLine?.addEventListener('click', (e) => {
   e.stopPropagation();
@@ -2812,7 +2852,7 @@ function renderTick() {
       console.error('frame error (game continues):', e);
       // a stuck loading screen used to be the only symptom: say what broke, then let the game in
       if (bootMsg) bootMsg.textContent = 'frame error: ' + String(e && e.message || e).slice(0, 120);
-      setTimeout(() => { if (boot) { boot.remove(); boot = null; } }, 2500);
+      setTimeout(() => { dropBoot(); }, 2500);
       try { hud?.flash?.('FRAME ERROR · ' + String(e && e.message || e).slice(0, 60)); } catch { /* the HUD may be what broke */ }
       /* ...and it STAYS on screen (2026-09-24): a phone has no console, and a
          throw before the physics step leaves every button working while the
@@ -3111,6 +3151,7 @@ function frameBody() {
     ? { x: onFoot.x, y: onFoot.y, z: onFoot.z, vx: onFoot.vx, vz: onFoot.vz,
         speed: Math.hypot(onFoot.vx, onFoot.vz), onFoot: true, crouch, firedAt: lastFiredAt }
     : currentVehicle;
+  traffic.entry ??= stores && new StoreEntry(stores, (t) => hud.flash(t));
   traffic.world = world; traffic.chatter = chatter; traffic.decals = decals; traffic.tracers = tracers; traffic.flashLight = weapon.light; traffic.puffs = puffs; traffic.blood = bloodDecals; traffic.brass = (x, y, z, dx, dz) => weapon.eject?.(x, y, z, dx, dz);
 traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from wherever you are
   const px = onFoot.active ? onFoot.x : car.x, pz = onFoot.active ? onFoot.z : car.z, d = Math.hypot(x - px, z - pz);
@@ -3195,7 +3236,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     }
   }
   if (punchCool > 0) punchCool -= dt;
-  arsenalSaveT += dt; if (arsenalSaveT > 5) { arsenalSaveT = 0; saveArsenal(); try { localStorage.setItem('hb.clock', clock.hour.toFixed(3)); } catch { /* private mode */ } }
+  arsenalSaveT += dt; if (arsenalSaveT > 5) { arsenalSaveT = 0; saveArsenal(); try { localStorage.setItem('hb.clock', (titleClock ?? clock.hour).toFixed(3)); } catch { /* private mode */ } }
   /* The time of day persists (GTA does not reset to noon when you come back).
      Restored once, on the first frame, unless the URL pins a time (?night,
      ?dusk) -- those are for looking at something in particular. */
@@ -3337,7 +3378,8 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
         camera.position.set(targetVehicle.x + Math.cos(a) * r, gy + 1.9 + Math.sin(a * 0.5) * 0.5, targetVehicle.z + Math.sin(a) * r);
         camera.lookAt(targetVehicle.x, gy + 0.9, targetVehicle.z);
       }
-    }
+      titleCamera(dt, targetVehicle);
+    } else if (titleOn) titleCamera(dt, currentVehicle);
   }
   // the HUD fades out with an idle orbit (car or foot) and back in with the first input: one injected rule, a body class
   if (idleCam !== idleCamShown) {
@@ -3508,7 +3550,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     const precompile = Q.precompile || new URLSearchParams(location.search).has('precompile');
     if (TOUCH || !precompile) {
       setBootProgress(100, 'Ready!');
-      if (boot) { boot.remove(); boot = null; }
+      dropBoot();
     } else {
     setBootProgress(95, 'Warming shaders…');
     const dummyGroup = new THREE.Group();
@@ -3618,7 +3660,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
       scene.remove(dummyGroup);
       testBox.dispose(); paintBox.dispose();
       tokyoWarm.geometry.dispose();
-      if (boot) { boot.remove(); boot = null; }
+      dropBoot();
       if (window._startBackgroundAssetStream) window._startBackgroundAssetStream();
     };
     Promise.race([(grade.warmActor?.(renderer, scene) ?? renderer.compileAsync(scene, camera)), new Promise((r) => setTimeout(r, 1500))])
@@ -3835,5 +3877,8 @@ if (new URLSearchParams(location.search).has('film')) {
   addEventListener('load', () => { started = true; hud.dismiss(); startFilm(); });
 }
 
-hud.dismiss();   // no title card (2026-09-24, Arun): the game is the first screen; the first input starts it
+/* No menu (2026-09-24, Arun): the game is the first screen. The opening shot and
+   the name sit over it (2026-12-22) and the first key, tap or button takes them
+   away; that same key already drives. */
+addEventListener('keydown', (e) => { if (titleUp() && !['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) start(); });
 moduleDone();   // everything above is declared: the district callback may run (see moduleReady)

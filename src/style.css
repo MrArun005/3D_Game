@@ -35,37 +35,32 @@ body.filming #wanted, body.filming #mission, body.filming #gameplay-prompt-bar, 
 #stats{position:fixed;left:24px;top:18px;z-index:20;font-size:10.5px;letter-spacing:.16em;
   color:#5c6676;font-variant-numeric:tabular-nums;display:none}
 
-/* The first screen is the game, not a landing page: the city renders and the
-   idle camera orbits behind a light gradient; the card sits low and gets out
-   of the way on the first click. The full key list folds into <details>. */
-#hud{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;
-  background:linear-gradient(to bottom,rgba(5,7,12,0) 45%,rgba(5,7,12,.82) 100%);transition:opacity .6s}
+/* The first screen is the game, not a landing page: game/titleShots.js moves
+   the camera round your car, the text keeps to the left, and nothing else is
+   drawn over it. The loading screen sets its title in the same corner. */
+#veil{position:fixed;inset:0;z-index:25;background:#04060b;opacity:0;pointer-events:none}
+#hud{position:fixed;inset:0;z-index:30;transition:opacity .5s;
+  background:linear-gradient(90deg,rgba(5,6,13,.86) 0%,rgba(5,6,13,.6) 28%,rgba(5,6,13,0) 58%),linear-gradient(0deg,rgba(5,6,13,.7) 0%,rgba(5,6,13,0) 26%)}
 #hud.gone{opacity:0;pointer-events:none}
-#hud .card{width:100%;padding:0 32px 6vh;text-align:center}
-#hud details{margin-top:14px}
-#hud summary{cursor:pointer;font-size:11px;letter-spacing:.2em;color:#6e7a8c;list-style:none}
-#hud summary::-webkit-details-marker{display:none}
-#hud details[open] summary{color:#9fb0c6}
-#hud h1{font:italic 800 clamp(42px,7vw,84px)/.98 "Barlow Condensed",sans-serif;letter-spacing:.02em;
-  text-transform:uppercase;color:#e8eef8;text-shadow:0 0 40px rgba(140,180,255,.28)}
-#hud p{margin-top:16px;font-size:14px;letter-spacing:.10em;color:#8b97a8}
-#hud .keys{margin-top:14px;font-size:12px;letter-spacing:.16em;color:#78859a;line-height:2.1}
-#hud .keys.all{font-size:11px;line-height:2;max-width:1100px;margin:10px auto 0}
+body:has(#hud:not(.gone)) > :not(#gl,#hud,#boot,#rotate,#veil){opacity:0 !important;pointer-events:none !important}
+#hud .card{position:absolute;inset:0;padding:clamp(18px,5vh,56px) max(4.5vw,24px,env(safe-area-inset-left)) clamp(14px,3.4vh,34px);
+  display:flex;flex-direction:column;justify-content:space-between;gap:12px;overflow:auto}
+#hud .lead{width:min(430px,100%);margin:auto 0}
+#hud .eyebrow{font-size:12px;font-weight:600;letter-spacing:.34em;color:#ffb27a;margin-bottom:12px}
+#hud h1{font:italic 800 clamp(48px,min(8vw,15vh),116px)/.84 "Barlow Condensed",sans-serif;letter-spacing:.005em;
+  text-transform:uppercase;color:#fff;text-shadow:0 4px 40px rgba(0,0,0,.5)}
+#hud .go{margin-top:clamp(16px,4vh,38px);display:inline-block;color:#fff;font-size:clamp(14px,1.3vw,18px);font-weight:600;letter-spacing:.06em;cursor:pointer}
+#hud .go::after{content:"";display:block;height:3px;margin-top:10px;background:linear-gradient(90deg,#ff5f9e,#ffb27a);transform-origin:0 50%;animation:invite 2.6s ease-in-out infinite}
+@keyframes invite{0%,100%{transform:scaleX(.35)}50%{transform:none}}
+#hud .go .t,body.touch #hud .go .k{display:none}
+body.touch #hud .go .t{display:inline}
+#hud .foot{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 30px}
+#hud .quality{font-size:11px;letter-spacing:.08em;color:#a9b3c4;cursor:pointer;user-select:none}
+#hud .quality b{color:#ffb27a;font-weight:600} #hud .quality small{font-size:11px;margin-left:6px;opacity:.75} #hud .quality:hover{color:#fff}
+#hud .keys{font-size:11px;letter-spacing:.08em;color:#a9b3c4;line-height:2}
 kbd{border:1px solid #39414f;border-radius:4px;padding:3px 8px;font-family:inherit;
-  font-size:11px;color:#b3bfd0;background:rgba(255,255,255,.035)}
-#hud .go{margin:28px auto 0;display:inline-block;padding:14px 38px;border:1px solid #e6c489;border-radius:3px;
-  color:#0c0f14;background:#e6c489;letter-spacing:.24em;font-size:13px;font-weight:700;cursor:pointer}
-#hud .go:hover{background:#f0d6a4}
-#hud .eyebrow{font-size:12px;letter-spacing:.32em;color:#f1c580;margin-bottom:10px}
-#hud .modes{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:28px auto 0;max-width:1080px}
-#hud .mode{flex:1 1 190px;max-width:220px;text-align:left;padding:14px 16px;border-radius:4px;cursor:pointer;
-  background:rgba(14,18,26,.72);border:1px solid #2a3140;color:#c9d4e3;font:inherit;letter-spacing:.02em;transition:border-color .15s,background .15s}
-#hud .mode b{display:block;font-size:14px;font-weight:600;color:#fff;margin-bottom:6px}
-#hud .mode span{display:block;font-size:12px;line-height:1.5;color:#8b97a8}
-#hud .mode:hover{border-color:#5a6478}
-#hud .mode.active{border-color:#e6c489;background:rgba(74,60,30,.55)}
-#hud .mode:focus-visible{outline:2px solid #39ffb0;outline-offset:2px}
-#hud .keys{margin-top:22px;font-size:11px;letter-spacing:.14em;color:#5f6c80;line-height:2}
+  font-size:11px;color:#dbe2ee;background:rgba(10,12,20,.45)}
+@media (prefers-reduced-motion:reduce){#hud .go::after{animation:none}}
 
 /* Cinematic HUD (hud.setCinematic / Backslash). Follows the idlecam fade in
    main.js, but this one is a deliberate mode, so it is a stylesheet rule and

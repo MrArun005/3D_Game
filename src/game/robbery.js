@@ -1,5 +1,5 @@
 import { mulberry32 } from '../core/rng.js';
-import { TILL, CLERK, SHOPPERS, CASES, HD, REG, BAG, TOP_Y, bagX, toWorld, toLocal } from '../world/stores.js';
+import { TILL, CLERK, SHOPPERS, CASES, HW, HD, furniture, REG, BAG, TOP_Y, bagX, toWorld, toLocal } from '../world/stores.js';
 
 /**
  * Robbing a store (2026-12-22). Walk in, put a gun on the clerk: hands up,
@@ -10,9 +10,17 @@ import { TILL, CLERK, SHOPPERS, CASES, HD, REG, BAG, TOP_Y, bagX, toWorld, toLoc
  *   calm -> handsup -> bagging -> ready -> done
  *             \___ gun off them 2.5 s ___/  -> alarm
  *
+ * Clerks differ. A meek one does as told. A sly one presses the button under
+ * the counter while they bag, unless you stand close enough to see their hands.
+ * A brave one goes for a gun the moment yours is off them: put it back on them
+ * while they draw and they give up; after that it is a gunfight.
+ *
  * Holdup is the rules alone (tested in node). Robbery puts them in the world.
  */
 export const HANDS_S = 1.1, BAG_S = 9, NERVE_S = 2.5, GRAB_S = 7, SMASH_S = 1.0, REOPEN_S = 300, ALARM_AFTER = 5;
+export const WATCH_R = 3.2, DARE_S = 0.9, DRAW_S = 0.95, SHOT_S = 1.05;
+/** Under the first: meek. Under the second: sly. The rest: brave. */
+export const TEMPERS = { market: [0.55, 0.85], liquor: [0.35, 0.65], jewel: [0.35, 0.8] };
 const TAKE = { market: [420, 940], liquor: [650, 1400], jewel: [900, 1800] };
 
 const ease = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
@@ -37,6 +45,15 @@ export function tillWork(u) {
   w.drawer = 0; w.zipping = true; w.hand = ease((u - 0.83) / 0.04); w.zip = ease((u - 0.87) / 0.1);
   return w;
 }
+/** The sound this moment makes, given the moment before it; null for none. */
+export function tillCue(a, b) {
+  if (!a) return null;
+  if (a.drawer <= 0.05 && b.drawer > 0.05 && !b.fill) return 'open';
+  if (!a.notes && b.notes) return 'notes';
+  if (b.fill > a.fill) return 'drop';
+  if (a.drawer > 0.05 && b.drawer <= 0.05 && b.fill === 1) return 'shut';
+  return a.zip < 0.02 && b.zip >= 0.02 ? 'zip' : null;
+}
 /** Where the two hands are for it, in the store's frame. `side` -1: behind the counter, +1: in front of it. */
 export function handsAt(w, side) {
   const d = [REG.x + side * (0.12 + 0.2 * w.drawer), TOP_Y + 0.13 - 0.06 * w.dip, REG.z];
@@ -54,6 +71,7 @@ export class Holdup {
     const [a, b] = TAKE[this.kind];
     this.till = Math.round((a + this.rand() * (b - a)) / 10) * 10;
     this.cases = this.kind === 'jewel' ? CASES.map(() => Math.round((450 + this.rand() * 700) / 10) * 10) : [];
+    const [meek, sly] = TEMPERS[this.kind], r = this.rand(); this.temper = r < meek ? 'meek' : r < sly ? 'sly' : 'brave'; this.dare = 0;
     this.state = 'calm'; this.t = 0; this.bag = 0; this.nerve = 0; this.alarm = false; this.alarmIn = Infinity; this.dead = false; this.since = 0; this.grab = null;
   }
   get touched() { return this.state !== 'calm' || this.alarm || this.dead; }
@@ -91,6 +109,18 @@ export class Holdup {
   tick(dt, { threat = false, inside = true, lx = 0, lz = 0 } = {}) {
     const out = {};
     if (this.touched) this.since += dt;
+    // a brave clerk needs one moment without a gun in their face: yours lowered, or your hands in their till
+    const chance = this.temper === 'brave' && !this.dead && inside && !threat && (['handsup', 'bagging', 'ready'].includes(this.state) || (this.state === 'fled' && this.grab?.what === 'till'));
+    this.dare = chance ? this.dare + dt : 0;
+    if (this.dare > DARE_S) { const n = this.stop(); if (n) out.cash = n; this.state = 'armed'; this.t = 0; this.dare = 0; this.shots = 0; this.#raise(); out.say = 'draws'; }
+    if (this.state === 'armed') {
+      this.t += dt;
+      if (!inside) { this.state = 'fled'; this.till += this.bag; this.bag = 0; }
+      else if (this.t < DRAW_S) { if (threat) { this.state = 'handsup'; this.t = 0; this.nerve = 0; this.temper = 'meek'; this.till += this.bag; this.bag = 0; out.say = 'drops'; } }
+      else if (this.t > DRAW_S + this.shots * SHOT_S) { this.shots++; out.shot = true; }
+      if (!this.alarm && this.alarmIn < Infinity && (this.alarmIn -= dt) <= 0) { this.alarm = true; out.alarm = true; }
+      return out;
+    }
     if (this.state === 'calm' && threat) { this.state = 'handsup'; this.t = 0; this.nerve = 0; out.say = 'hands'; }
     else if (this.state === 'handsup' || this.state === 'bagging') {
       this.nerve = threat ? 0 : this.nerve + dt;
@@ -101,6 +131,7 @@ export class Holdup {
         else if (this.state === 'bagging') {
           const n = Math.min(this.till, Math.max(0, Math.round(this.full * tillWork(this.t / BAG_S).fill) - this.bag));     // each handful counts as it drops
           this.bag += n; this.till -= n;
+          if (this.temper === 'sly' && !this.alarm && this.t > BAG_S * 0.35 && Math.hypot(CLERK.x - lx, CLERK.z - lz) > WATCH_R) { this.alarmIn = 0; this.temper = 'meek'; out.say = 'button'; }
           if (this.t >= BAG_S) { this.state = 'ready'; this.alarmIn = 12; out.say = 'ready'; }
         }
       }
@@ -130,6 +161,7 @@ export function gunOn(x, z, yaw, tx, tz, range = 10, cone = 0.24) {
 const SHUT = { drawer: 0, notes: false, fill: 1, zip: 1 };
 const SAY = {
   hands: "CLERK: DON'T SHOOT! PLEASE!", bagging: 'KEEP THE GUN ON THEM', ready: 'CLERK: TAKE IT AND GO!', nerve: 'THE CLERK HIT THE ALARM',
+  button: 'THE CLERK PRESSED THE BUTTON · STAND CLOSER NEXT TIME', draws: 'THE CLERK HAS A GUN!', drops: 'CLERK: OKAY! OKAY! I DROPPED IT!',
 };
 
 export class Robbery {
@@ -155,7 +187,9 @@ export class Robbery {
     if (n) this.#pocket(n);
     return true;
   }
-  #pocket(n) { this.loot += n; this.io.sound('cash'); this.io.flash(`+$${n.toLocaleString('en-US')} IN THE BAG`); }
+  /** Stock a store again for a job (storyMissions.js); not while you are in the middle of it. */
+  restock(block) { const s = this.stores.list.find((q) => q.block === block); if (s && s.hold.touched && !(this.inside && this.store === s)) s.hold.restock(); }
+  #pocket(n) { this.loot += n; this.io.take?.(this.store?.block, n); this.io.sound('cash'); this.io.flash(`+$${n.toLocaleString('en-US')} IN THE BAG`); }
 
   /** The lens for it: over the counter from the clerk's end, on the till, the bag and your face. */
   #view(s) {
@@ -182,6 +216,8 @@ export class Robbery {
     if (typeof what === 'number') return 'F · SMASH THE CASE';
     if (what === 'till') return h.dead || h.state === 'fled' ? 'F · EMPTY THE TILL' : 'AIM AT THE CLERK, OR F · GRAB FROM THE TILL';
     if (h.state === 'handsup') return 'HANDS UP · KEEP THE GUN ON THEM';
+    if (h.state === 'armed') return h.t < DRAW_S ? 'AIM AT THEM · NOW' : 'THE CLERK IS SHOOTING · TAKE COVER';
+    if (h.state === 'bagging' && Math.hypot(CLERK.x - this.lx, CLERK.z - this.lz) > WATCH_R) return `WATCH THEIR HANDS · GET CLOSER · $${h.bag.toLocaleString('en-US')}`;
     if (h.state === 'bagging') return `KEEP THE GUN ON THEM · $${h.bag.toLocaleString('en-US')}`;
     if (h.state === 'ready') return 'THE BAG IS ON THE COUNTER';
     if (h.state === 'calm') return `${s.name} · AIM AT THE CLERK TO ROB IT`;
@@ -202,19 +238,23 @@ export class Robbery {
     this.lx = lx; this.lz = lz; this.inside = me.onFoot && this.stores.at(me.x, me.z) === s;
     const clerk = this.people.find((p) => p.role === 'clerk') ?? { ...CLERK, x: toWorld(s, CLERK.x, CLERK.z)[0], z: toWorld(s, CLERK.x, CLERK.z)[1] };
     const threat = this.inside && me.armed && !h.dead && (me.aiming || me.fired) && (gunOn(me.x, me.z, me.yaw, clerk.x, clerk.z) || me.fired);
-    this.#events(s, h.tick(dt, { threat, inside: this.inside, lx, lz }));
+    const e = h.tick(dt, { threat, inside: this.inside, lx, lz });
+    this.#events(s, e);
+    if (e.say === 'draws') this.io.letGo?.();             // whatever your hands were doing, they are not now
+    if (e.shot) { this.io.shot?.(clerk.x, s.y + 1.42, clerk.z); clerk.body?.kick?.(); }
     /* Whoever is at the till: the hands, the drawer, the notes and the bag all
        read the same moment of the same work. */
     const yours = h.grab?.what === 'till', u = yours ? h.grab.t / h.grab.need : h.state === 'bagging' ? h.t / BAG_S : null;
     s.work = null;
     if (u !== null) {
-      const w = tillWork(u), side = yours ? 1 : -1, at = handsAt(w, side);
+      const w = tillWork(u), side = yours ? 1 : -1, at = handsAt(w, side), cue = tillCue(s.was, w);
+      s.was = w; if (cue) this.io.sound('till', cue);
       s.bagX = bagX(side); s.bag.visible = true; this.stores.pose(s, w, side, at.cash);
       const out = (p) => { const [x, z] = toWorld(s, p[0], p[2]); return [x, s.y + p[1], z]; };
       s.work = { cash: out(at.cash), hold: out(at.hold) };
       if (yours) this.io.work?.(s.work);
     } else {
-      s.bag.visible = h.bag > 0;
+      s.was = null; s.bag.visible = h.bag > 0;
       if (h.bag > 0) { s.bagX += (bagX(1) + 0.06 - s.bagX) * Math.min(1, dt * 4); this.stores.pose(s, SHUT, 1); } else this.stores.pose(s, null, 0);   // pushed across to you
     }
     for (const p of this.people) this.#act(dt, p, s, me);
@@ -222,7 +262,7 @@ export class Robbery {
 
   #events(s, e) {
     if (e.say) this.io.flash(SAY[e.say]);
-    if (e.smashed !== undefined) { const c = CASES[e.smashed], [x, z] = toWorld(s, c.x, c.z); this.io.shatter(x, s.y + 0.9, z); }
+    if (e.smashed !== undefined) { const c = CASES[e.smashed], [x, z] = toWorld(s, c.x, c.z); this.io.shatter(x, s.y + 0.9, z); this.io.sound('alarm'); }
     if (e.cash) this.#pocket(e.cash);
     if (e.alarm) { this.io.alarm(s.x, s.z); this.io.flash('SILENT ALARM · POLICE ON THE WAY'); }
   }
@@ -246,6 +286,7 @@ export class Robbery {
     if (p.down) pose = 'fall';
     else if (p.role === 'clerk') {
       if (h.dead) { if (!h.touched) p.down = false; pose = 'idle'; }
+      else if (h.state === 'armed') pose = 'gun';
       else if (h.state === 'handsup' || h.state === 'ready') pose = 'up';
       else if (h.state === 'bagging') pose = 'bag';
       else if (h.state === 'fled' || h.state === 'done') pose = 'cower';
@@ -258,3 +299,51 @@ export class Robbery {
 }
 /** Where a player starting the stick-up mode stands: outside the door, looking in. */
 export function doorstep(s) { const [x, z] = toWorld(s, 0, HD + 3.2); return { x, z, yaw: s.yaw(Math.PI / 2) }; }
+
+/* ------------------------------------------------------------------ police and the door */
+const within = (lx, lz) => Math.abs(lx) < HW - 0.15 && Math.abs(lz) < HD - 0.05;
+/**
+ * Where an officer walks when a store's wall is between him and you, in the
+ * store's frame; null when nothing is in the way. `holds`: he stays outside and
+ * covers the door. Round the corner, to the door, through it.
+ */
+export function doorStep(ox, oz, px, pz, holds = false, side = 1) {
+  const oin = within(ox, oz), pin = within(px, pz);
+  if (oin === pin) return null;
+  if (oin) return Math.abs(ox) < 0.75 && oz > HD - 1.9 ? [0, HD + 1.7] : [0, HD - 1.4];
+  const s = ox < 0 ? -1 : 1;
+  if (oz < HD + 0.7 && Math.abs(ox) > 0.75) return Math.abs(ox) < HW + 1 ? [s * (HW + 1.6), oz] : [s * (HW + 1.6), HD + 1.7];
+  if (oz < HD - 0.05) return [s * (HW + 1.6), oz];                    // straight behind the building
+  if (holds) return [side * 2.3, HD + 2.1];
+  return Math.abs(ox) < 0.7 ? [0, HD - 1.7] : [0, HD + 1.6];
+}
+/** A body in the store, kept out of its furniture and its walls. */
+export function indoorsAt(kind, lx, lz, r = 0.34) {
+  for (const f of furniture(kind)) {
+    const dx = lx - f.x, dz = lz - f.z, ex = f.hw + r - Math.abs(dx), ez = f.hd + r - Math.abs(dz);
+    if (ex > 0 && ez > 0) { if (ex < ez) lx += dx < 0 ? -ex : ex; else lz += dz < 0 ? -ez : ez; }
+  }
+  const x = Math.max(-HW + 0.5, Math.min(HW - 0.5, lx));
+  return [x, Math.max(-HD + 0.5, Math.abs(x) < 0.9 ? lz : Math.min(HD - 0.5, lz))];
+}
+/** What traffic.js asks of the stores: a way to you, and a floor to stand on. */
+export class StoreEntry {
+  constructor(stores, flash) { this.stores = stores; this.flash = flash; this.told = -Infinity; }
+  /** `n`: which of the officers on foot this is. The first two come in. */
+  step(ox, oz, px, pz, n) {
+    const yours = this.stores.at(px, pz), s = yours ?? this.stores.at(ox, oz);
+    if (!s) return null;
+    const p = doorStep(...toLocal(s, ox, oz), ...toLocal(s, px, pz), n > 1, n % 2 ? 1 : -1);
+    if (!p) return null;
+    const [x, z] = toWorld(s, ...p);
+    if (n < 2 && yours && Math.hypot(x - ox, z - oz) < 3 && performance.now() - this.told > 30000) { this.told = performance.now(); this.flash('POLICE ARE COMING IN'); }
+    return { x, z, speed: 3.4 };
+  }
+  /** His spot after the step: { x, z, y }, or null outside. */
+  floor(x, z) {
+    const s = this.stores.at(x, z);
+    if (!s) return null;
+    const [wx, wz] = toWorld(s, ...indoorsAt(s.kind, ...toLocal(s, x, z)));
+    return { x: wx, z: wz, y: s.y };
+  }
+}

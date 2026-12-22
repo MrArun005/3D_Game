@@ -1224,7 +1224,7 @@ export class Traffic {
        per-shooter scans at four stars were eleven allocations a frame. */
     this.player = player;   // the roadblock's rifles aim at whoever this is, on foot or in the car
     this._bldg = this.world?.nearbyBuildings ? this.world.nearbyBuildings(player.x, player.z) : [];
-    this._deployed = 0; for (const q of this.police) if (q.deployed) this._deployed++;
+    this._onDoor = 0; this._deployed = 0; for (const q of this.police) if (q.deployed) this._deployed++;
     for (const v of this.cars) if (v.fleeT > 0) { v.fleeT -= dt; if (v.fleeT <= 0 && v.baseCruise) v.cruise = v.baseCruise; }
     this.#tickDrops(dt);
     if (this._flashT > 0) { this._flashT -= dt; if (this._flashT <= 0) this.flashLight.intensity = 0; }
@@ -1730,9 +1730,11 @@ export class Traffic {
            ~1.6 walking, 4.4+ running. */
         c.rushCool = Math.max(0, (c.rushCool ?? 0) - dt);   // WITHOUT this every officer rushes exactly once and then stands still for the rest of the fight: assignRoles gates movers on rushCool <= 0
         {
-          const m = moveTarget(c, { px: player.x, pz: player.z });   // reads c.coverX/coverZ, not the cruiser's c.x/c.z
+          const door = this.entry && player.onFoot ? this.entry.step(c.coverX, c.coverZ, player.x, player.z, this._onDoor++) : null;      // a store's wall between you: he comes by the door (robbery.js StoreEntry)
+          const m = door ?? moveTarget(c, { px: player.x, pz: player.z });   // reads c.coverX/coverZ, not the cruiser's c.x/c.z
           const st = stepToward(c.coverX, c.coverZ, m.x, m.z, m.speed, dt);
-          c.coverX = st.x; c.coverZ = st.z; c.arrived = st.arrived;
+          const fl = (c.floor = this.entry?.floor(st.x, st.z) ?? null);
+          c.coverX = fl?.x ?? st.x; c.coverZ = fl?.z ?? st.z; c.arrived = door ? false : st.arrived;
           c.moveSpeed = dt > 0 ? st.moved / dt : 0;
         }
         const sx = c.coverX, sz = c.coverZ;
@@ -1741,7 +1743,7 @@ export class Traffic {
         const fx = cold ? this.seenX : player.x, fz = cold ? this.seenZ : player.z;
         const face = Math.atan2(-(fz - sz), fx - sx);
         // stand ON the road, not at sea level -- officers deploy on bridges too
-        c.officer.position.set(sx, groundHeightAt(sx, sz), sz);
+        c.officer.position.set(sx, c.floor?.y ?? groundHeightAt(sx, sz), sz);
         c.officer.rotation.y = face;             // was -face + 90 deg: he looked at you from one bearing only, and away from every other
         c.officer.visible = true;
         c.speed = 0;

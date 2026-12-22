@@ -1,3 +1,4 @@
+import { materialOpacity, normalView, positionViewDirection } from 'three/tsl';
 import * as THREE from 'three';
 import { additive } from '../core/additive.js';
 import { toTex } from '../world/textures.js';
@@ -203,12 +204,11 @@ export class VehicleVFX {
     if (!shell) return;
 
     // Translucent angled light cones projecting forward (-X in shell frame)
-    const coneGeo = new THREE.CylinderGeometry(0.08, 0.85, 12.0, 16, 1, true);
-    coneGeo.rotateZ(Math.PI / 2);
-    coneGeo.translate(-6.0, 0, 0);
+    const coneGeo = beamCone();
 
-    const coneMat = additive(new THREE.MeshBasicMaterial({
+    const coneMat = additive(new THREE.MeshBasicNodeMaterial({
       color: 0xfff2cc,
+      vertexColors: true,
       transparent: true,
       opacity: 0.14,
       blending: THREE.AdditiveBlending,
@@ -216,6 +216,7 @@ export class VehicleVFX {
       side: THREE.DoubleSide,
     }));
 
+    coneMat.opacityNode = materialOpacity.mul(normalView.dot(positionViewDirection).abs().pow(2));     // thin where you look along the skin: light has no outline
     this.headlightMats.push(coneMat);
 
     for (const z of [-0.62, 0.62]) {
@@ -436,4 +437,16 @@ export class VehicleVFX {
       }
     }
   }
+}
+
+/** One headlamp's shaft of light along -X: narrow at the lamp (x = 0), wide and
+    gone by 12 m. Additive, so a black vertex adds nothing. It was built the
+    other way round, tip on the road and an 85 cm disc at the bumper (2026-12-22). */
+export function beamCone(length = 12) {
+  const g = new THREE.CylinderGeometry(0.85, 0.08, length, 20, 8, true);
+  g.rotateZ(Math.PI / 2); g.translate(-length / 2, 0, 0);
+  const p = g.attributes.position, c = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) c.fill(Math.max(0, 1 + p.getX(i) / length) ** 2, i * 3, i * 3 + 3);
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  return g;
 }

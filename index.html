@@ -18,13 +18,6 @@
 body.photo #minimap, body.photo #cluster, body.photo #readout, body.photo #dials, body.photo #stats,
 body.photo #mission, body.photo #place, body.photo #gta-chat, body.photo #phone-btn,
 body.photo #gameplay-prompt-bar, body.photo #wanted, body.photo #ammo, body.photo #arsenal, body.photo #health, body.photo #flight-banner, body.photo #area-toast, body.photo #touch { display: none !important; }
-/* title-card quality toggle (style.css is another agent's file today) */
-#hud .offline{margin:8px auto 0;font-size:11px;letter-spacing:.24em;color:#78859a;cursor:pointer;user-select:none}
-#hud .offline b{color:#3fe8ff;font-weight:600}
-#hud .quality{margin:14px auto 0;font-size:11px;letter-spacing:.24em;color:#78859a;cursor:pointer;user-select:none}
-#hud .quality b{color:#e6c489;font-weight:600}
-#hud .quality small{display:block;margin-top:4px;font-size:10px;letter-spacing:.14em;color:#5f6c80}
-#hud .quality:hover b{color:#f0d6a4}
 /* the pad's focus ring on a clickable (src/ui/padnav.js) */
 .padfocus{outline:2px solid #39ffb0 !important;outline-offset:3px}
   </style>
@@ -37,19 +30,24 @@ body.photo #gameplay-prompt-bar, body.photo #wanted, body.photo #ammo, body.phot
   <!-- Boot overlay with 0%-100% progress bar -->
   <div id="boot">
     <style>
-      #boot{position:fixed;inset:0;z-index:99;background:#05070c url(/boot/splash.jpg) center/cover no-repeat;color:#dbe6f5;
+      #boot{position:fixed;inset:0;z-index:99;background:#05070c;color:#dbe6f5;
         font:13px/1.5 system-ui,-apple-system,sans-serif;overflow:hidden}
-      @media (max-width:900px){#boot{background-image:url(/boot/splash-phone.jpg)}}
-      #boot::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,6,12,.92) 0%,rgba(4,6,12,.62) 42%,rgba(4,6,12,.08) 75%),
+      /* the art drifts while it loads (transform only, so it keeps moving while the main thread compiles) */
+      #boot .art{position:absolute;inset:0;background:url(/boot/splash.jpg) center/cover no-repeat;animation:bdrift 40s ease-in-out infinite alternate}
+      @media (max-width:900px){#boot .art{background-image:url(/boot/splash-phone.jpg)}}
+      @keyframes bdrift{from{transform:scale(1.02)}to{transform:scale(1.12) translate(-1.5%,-1%)}}
+      @media (prefers-reduced-motion:reduce){#boot .art{animation:none}}
+      #boot.out{opacity:0;pointer-events:none;transition:opacity .8s ease}
+      #boot::before{content:"";z-index:1;position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,6,12,.92) 0%,rgba(4,6,12,.62) 42%,rgba(4,6,12,.08) 75%),
         linear-gradient(0deg,rgba(4,6,12,.85) 0%,rgba(4,6,12,0) 45%)}
-      #boot .bp{position:absolute;left:max(24px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:min(440px,calc(100vw - 48px))}
-      #boot h1{font-size:clamp(26px,4.2vw,44px);font-weight:200;letter-spacing:.34em;color:#fff;margin:0 0 4px;text-shadow:0 0 28px rgba(255,60,180,.35)}
-      #boot .sub{font-size:10px;letter-spacing:.42em;color:#ff5fc8;margin-bottom:18px}
+      #boot .bp{position:absolute;z-index:2;left:max(24px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:min(440px,calc(100vw - 48px))}
+      #boot h1{font:italic 800 clamp(46px,8vw,104px)/.86 "Barlow Condensed",sans-serif;letter-spacing:.005em;text-transform:uppercase;color:#fff;margin:0 0 22px;text-shadow:0 4px 40px rgba(0,0,0,.5)}
+      #boot .sub{font-size:12px;font-weight:600;letter-spacing:.34em;color:#ffb27a;margin-bottom:12px}
       #boot .now{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px}
       #bootmsg{font-size:14px;letter-spacing:.06em;color:#fff}
-      #bootpercent{font:600 20px ui-monospace,Menlo,monospace;color:#3fe8ff}
+      #bootpercent{font:600 20px ui-monospace,Menlo,monospace;color:#ffb27a}
       #boot .bar{height:4px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden}
-      #bootprogress{width:0;height:100%;background:linear-gradient(90deg,#ff3fb4,#3fe8ff);box-shadow:0 0 12px #3fe8ff;transition:width .25s ease-out}
+      #bootprogress{width:0;height:100%;background:linear-gradient(90deg,#ff5f9e,#ffb27a);transition:width .25s ease-out}
       #boot .meta{display:flex;justify-content:space-between;margin-top:8px;font:11px ui-monospace,Menlo,monospace;color:#8fa0b8}
       #bootsteps{list-style:none;margin:12px 0 0;padding:0;font:11px/1.9 ui-monospace,Menlo,monospace;color:#7d8ba0;max-height:7.6em;overflow:hidden}
       #bootsteps li{display:flex;justify-content:space-between;gap:10px}
@@ -63,11 +61,12 @@ body.photo #gameplay-prompt-bar, body.photo #wanted, body.photo #ammo, body.phot
       #bootoffline:disabled,#bootinstall:disabled{cursor:default;border-color:rgba(57,255,176,.45)}
       #bootoffline b,#bootinstall b{color:#3fe8ff}
       #bootoffline span,#bootinstall span{display:block;margin-top:2px;font-weight:400;font-size:10px;letter-spacing:.08em;color:#8fa0b8}
-      @media (max-height:430px){#bootsteps{max-height:3.8em}#boot .sub{margin-bottom:10px}}
+      @media (max-height:430px){#bootsteps{max-height:3.8em}#boot h1{font-size:40px;margin-bottom:10px}}
     </style>
+    <div class="art"></div>
     <div class="bp">
-      <h1>HALSTEAD&nbsp;BAY</h1>
-      <div class="sub">OPEN CITY</div>
+      <div class="sub">HALSTEAD BAY</div>
+      <h1>Nightfall<br />Drive</h1>
       <div class="now"><span id="bootmsg">Waking the GPU…</span><span id="bootpercent">0%</span></div>
       <div class="bar"><div id="bootprogress"></div></div>
       <div class="meta"><span id="bootbytes">0.0 MB downloaded</span><span id="boottime">0.0 s</span></div>
@@ -95,35 +94,18 @@ body.photo #gameplay-prompt-bar, body.photo #wanted, body.photo #ammo, body.phot
 
   <div id="hud">
     <div class="card">
-      <div class="eyebrow">HIGH PASS &nbsp; / &nbsp; HALSTEAD BAY</div>
-      <h1>Nightfall Drive</h1>
-      <p>From Little Tokyo to Kesar Pass. Eight hairpins to the summit.</p>
-      <div class="modes" role="group" aria-label="How do you want to start">
-        <!-- Just drive (difficulty.js JUST DRIVE): no patrol calls, far sirens or street voices. Every other card brings the city life back (main.js cityLife). -->
-        <button type="button" class="mode active" data-mode="free"><b>Just drive</b><span>The whole city, no one after you. Pick another card for jobs, heists and city life.</span></button>
-        <button type="button" class="mode" data-mode="climb"><b>Kesar Pass</b><span>Climb the mountain road to the hill station. Switch cars with ] or More on mobile.</span></button>
-        <button type="button" class="mode" data-mode="jobs"><b>Street jobs</b><span>Courier runs, fares, getaways and street races. Cash, rating, heat.</span></button>
-        <button type="button" class="mode" data-mode="story"><b>Heists</b><span>Three jobs from the phone, from the harbour jewel to the weapons raid.</span></button>
-        <button type="button" class="mode" data-mode="stickup"><b>Stick-up</b><span>Walk into a store, put the gun on the clerk, take the till and lose the police.</span></button>
-        <button type="button" class="mode" data-mode="range"><b>Shooting range</b><span>Six boards, sixty seconds. Learn the recoil before it matters.</span></button>
-        <button type="button" class="mode" data-mode="holdout"><b>Hold-out</b><span>Pick your ground and the city comes to you. 180 seconds.</span></button>
+      <div class="lead">
+        <div class="eyebrow">HALSTEAD BAY</div>
+        <h1>Nightfall<br />Drive</h1>
+        <!-- No menu (Arun, 2026-09-24): the first key drives. Jobs, heists and modes are on the phone (M). -->
+        <div class="go" data-pad-default><span class="k">Press any key to drive</span><span class="t">Tap to drive</span></div>
       </div>
-      <div class="go" data-pad-default>ENTER THE CITY</div>
-      <!-- core/quality.js presets; main.js cycles Auto -> Low -> Medium -> High on click and reloads on ENTER when the choice differs from what booted -->
+      <div class="foot">
+      <!-- core/quality.js presets; main.js cycles Auto -> Low -> Medium -> High on click and reloads on start when the choice differs from what booted -->
       <div class="quality" role="button" tabindex="0" title="Quality preset: Low / Medium / High / Auto">QUALITY · <b>AUTO</b> <small>click to change</small></div>
-      <!-- One line to drive on; everything else folds into ALL CONTROLS (the 2026-09-11 brief's <details>, lost in a later merge). main.js hides this first .keys and the <details> when a pad presses a button; style.css hides both on touch. -->
       <div class="keys">
-        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive &nbsp; <kbd>Space</kbd> handbrake &nbsp; <kbd>F</kbd> out / in &nbsp; <kbd>C</kbd> camera &nbsp; <kbd>H</kbd> lights &nbsp; <kbd>Tab</kbd> map &nbsp; <kbd>M</kbd> phone
+        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive &nbsp; <kbd>Space</kbd> handbrake &nbsp; <kbd>F</kbd> out / in &nbsp; <kbd>C</kbd> camera &nbsp; <kbd>H</kbd> lights &nbsp; <kbd>Tab</kbd> map &nbsp; <kbd>M</kbd> phone: jobs, heists
       </div>
-      <details>
-        <summary>ALL CONTROLS</summary>
-        <div class="keys all">
-          <kbd>Shift</kbd> hold gear &nbsp; <kbd>Y</kbd> focus (slow motion) &nbsp; <kbd>I</kbd> horn &nbsp; <kbd>R</kbd> respawn &nbsp; <kbd>L</kbd> radio &nbsp; <kbd>P</kbd> photo mode<br />
-          <kbd>[</kbd> mountain pass / city &nbsp; <kbd>]</kbd> switch car &nbsp; <kbd>B</kbd> garage &nbsp; <kbd>N</kbd> fit / buy / repair &nbsp; <kbd>U</kbd> mute<br />
-          <kbd>G</kbd> checkpoint run &nbsp; <kbd>M</kbd> phone (heists, range, hold-out, garage, heli, tank)<br />
-          On foot: <kbd>1</kbd>–<kbd>6</kbd> weapons &nbsp; <kbd>RMB</kbd> aim &nbsp; <kbd>E</kbd>/<kbd>LMB</kbd> fire &nbsp; <kbd>X</kbd> reload &nbsp; <kbd>C</kbd> crouch &nbsp; <kbd>Y</kbd> focus &nbsp; pad supported &nbsp; mouse look after clicking
-        </div>
-      </details>
       <div class="touchkeys">
         Left joystick: up GAS, down BRAKE, sideways steer &nbsp;·&nbsp; pedals + DRIFT on the right &nbsp;·&nbsp; CAM, EXIT up top, CAR / PASS / RADIO under ☰<br />
         On foot: left thumb stick to walk, drag the right half to look, RUN / JUMP / USE / FIRE / AIM on the right<br />
@@ -134,6 +116,7 @@ body.photo #gameplay-prompt-bar, body.photo #wanted, body.photo #ammo, body.phot
         <kbd>R2</kbd> <kbd>L2</kbd> throttle / brake &nbsp; <kbd>L</kbd> steer &nbsp; <kbd>R</kbd> look &nbsp; <kbd>✕</kbd> handbrake &nbsp; <kbd>L1</kbd> hold gear + NOS &nbsp; <kbd>R1</kbd> fire &nbsp; <kbd>△</kbd> get out / in &nbsp; <kbd>○</kbd> camera &nbsp; <kbd>□</kbd> lights<br />
         <kbd>OPTIONS</kbd> checkpoint run &nbsp; <kbd>↑</kbd> phone &nbsp; <kbd>↓</kbd> focus &nbsp; <kbd>TOUCHPAD</kbd> map &nbsp; <kbd>←</kbd> <kbd>→</kbd> radio &nbsp; <kbd>L3</kbd> horn &nbsp; <kbd>R3</kbd> look back &nbsp; <kbd>CREATE</kbd> respawn<br />
         On foot: <kbd>L2</kbd> aim &nbsp; <kbd>R2</kbd> fire &nbsp; <kbd>✕</kbd> sprint &nbsp; <kbd>□</kbd> jump &nbsp; <kbd>○</kbd> reload &nbsp; <kbd>←</kbd> <kbd>→</kbd> weapon &nbsp; <kbd>L3</kbd> crouch &nbsp; Menus: <kbd>D-pad</kbd> move &nbsp; <kbd>✕</kbd> select &nbsp; <kbd>○</kbd> back
+      </div>
       </div>
     </div>
   </div>
