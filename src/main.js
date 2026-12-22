@@ -851,7 +851,7 @@ function updateStores(dt) {
   onFoot.watch = grabAt?.view ?? null;
   onFoot.holding = !!(robbery?.inside && aiming && ['handsup', 'bagging'].includes(robbery.store?.hold.state));
   onFoot.character?.human?.carry(robbery.loot > 0 && grabT <= 0 ? stores.bagGeo : null, stores.own.prop);
-  const line = rail?.at ? rail.prompt(onFoot) : robbery.prompt() ?? rail?.prompt(onFoot) ?? null, aim = story?.objective() ?? null, all = robbery.inside && line ? line : line && aim && !/^(TAKE \$|NEXT TRAIN)/.test(line) && !aim.includes(line) ? `${aim}\n${line}` : aim ?? line;
+  const line = rail?.at ? rail.prompt(onFoot) : robbery.prompt() ?? rail?.prompt(onFoot) ?? null, aim = story?.objective() ?? null, all = robbery.inside && line ? line : line && aim && !/^(TAKE \$|NEXT TRAIN|WALK TO AN OPEN)/.test(line) && !aim.includes(line) ? `${aim}\n${line}` : aim ?? line;
   if (all !== robbery.line && !jobs?.job && !modes?.active) { robbery.line = all; hud.setJob(all ?? ''); }
 }
 
