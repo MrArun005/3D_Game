@@ -148,6 +148,8 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
     COMPACT_POLY: `district.railEnd` is its own island of the play area (an
     array of polygons in `makePlayArea`), and main.js keeps city chunks built
     within 140 m of the line. Move a leg in PIERS only with the test open.
+    The metro is dead level through both halls (it used to climb from its
+    first metre, and Little Tokyo's doors opened a metre above the platform).
   - **Plan** `railPlan.js` (stations, edges, holes in the pavement), **places**
     `railPlaces.js` (floor, walls, platform edges), **runtime** `tokyoRail.js`:
     `rail.at` is null (street) | 'el' | 'sands' | 'hall0' | 'hall1' | 'car' and

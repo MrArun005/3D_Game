@@ -58,6 +58,11 @@ test('the seafront keeps off the station, the forecourt and the path to the sand
   const D = Object.create(d); new TokyoRail({ add() {} }, D, {}); const f = route.sands;
   for (const [u, v, no] of [[20, 0, true], [40, -10, true], [30, 40, true], [-50, 20, true], [70, 30, false], [-50, 40, false]]) assert.equal(D.railKeepOut(...P.out(f, u, v), 0.5), no, `${u}, ${v}`);
 });
+test('every door that opens is level with its platform, from the first to the last', () => {
+  const floors = { el: P.EL.y, sands: P.SANDS.floor, hall0: P.HALL.y, hall1: P.HALL.y }; let doors = 0;
+  for (const t of RR.services(route)) t.table.stops.forEach((s, i) => { const at = t.calls[i]; if (!at) return; for (const x of P.doorsOf(t.cars)) { doors++; near(t.path.y(s + x) + P.CAR.floor, floors[at], 0.12); } });
+  assert.ok(doors > 80, `${doors}`);
+});
 test('the trains never jump, and open their doors only when standing at a platform', () => {
   for (const t of RR.services(route)) {
     let was = t.table.at(0); const seen = new Set();
