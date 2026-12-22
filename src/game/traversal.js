@@ -18,7 +18,7 @@ export function vaultPath(actor,dx,dz,solid,elevation,wet) {
       const px=x+dx*distance*i/14, pz=z+dz*distance*i/14;
       const [sx,sz]=solid(px,pz,.42,i===14?null:car);
       if(Math.hypot(sx-px,sz-pz)>.04 || wet?.(px,pz)) return null;
-      end={x:px,z:pz,y:elevation?.(px,pz)??y};
+      end={x:px,z:pz,y:elevation?.(px,pz,y)??y};
       if(Math.abs(end.y-y)>.25) return null;
     }
     return {x,z,y,end,time:0,duration:.92};

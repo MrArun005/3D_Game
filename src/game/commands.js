@@ -8,9 +8,9 @@
 
 export const LANDMARKS = {
   downtown: { x: 2350, z: 1350, yaw: 0, name: 'Downtown Kingsway' },
-  harbour:  { x: 1850, z: 2150, yaw: Math.PI / 2, name: 'Harbour Point' },
+  harbour:  { x: 1879.5, z: 2106.9, yaw: -0.121, name: 'Harbour Point' },
   bridge:   { x: 2600, z: 800, yaw: -Math.PI / 4, name: 'Halstead Suspension Bridge' },
-  airport:  { x: 1200, z: 1100, yaw: 0, name: 'Airport District' },
+  airport:  { x: 1181.7, z: 1120.6, yaw: 1.744, name: 'Airport District' },
   north:    { x: 2350, z: 450, yaw: Math.PI, name: 'North Bay Overlook' },
   marrow:   { x: 499, z: 1391, yaw: 0, name: 'Marrow Hill' },              // the suburb: gable roofs (photo preset marrow-hill)
   steelgate: { x: 3662, z: 1221, yaw: 0, name: 'Steelgate Chop Shop' },

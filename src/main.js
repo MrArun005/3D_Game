@@ -1244,7 +1244,7 @@ const walkSolid = makeSolver(
 function exitCarOnFoot(vehicle = car) {
   return onFoot.exit(
     vehicle,
-    (x, z) => Math.max(world.district?.elevationAt?.(x, z) ?? 0, groundHeightAt(x, z)),
+    (x, z, y) => Math.max(world.district?.elevationAt?.(x, z, y) ?? 0, groundHeightAt(x, z, y)),
     walkSolid,
     (x, z) => !world.district?.inWater?.(x, z),
   );
@@ -2962,7 +2962,7 @@ function frameBody() {
     onFoot.indoors = below ? rail.indoors : stores?.at(onFoot.x, onFoot.z) ?? null; onFoot.armed = held === 'gun'; onFoot.raise = performance.now() - lastFiredAt < 1100;
     if (grabAt && (c.throttle || c.brake || c.steer || aiming)) { robbery.cancel(); grabT = 0; grabAt = null; const h = onFoot.character?.human; if (h) h.busy = 0; }     // you can always break off
     onFoot.update(grabT > 0 ? {} : c, dt, camera, below ? (x, z, r) => rail.solid(x, z, r) : walkSolid,
-      (x,z) => rail?.floor(x, z) ?? Math.max(world.district?.elevationAt?.(x,z) ?? 0,groundHeightAt(x,z)),
+      (x,z,y) => rail?.floor(x, z) ?? Math.max(world.district?.elevationAt?.(x,z,y) ?? 0,groundHeightAt(x,z,y)),   // y: under the expressway you stay under it
       (x,z) => !below && !!world.district?.inWater?.(x,z),
       (x, y, z, dx, dy, dz, r) => {
         if (below) return rail.clear(x, y, z, dx, dy, dz, r);
