@@ -5,7 +5,7 @@ import { WHEELBASE } from './config.js';
 import { doorLining, rigWheels } from './carRig.js';
 import { drawn } from './bodySpecs.js';
 import { shapeOf } from './bodyShapes.js';
-import { sweep, cutting, meshOf, run } from './skin.js';
+import { sweeping, cutting, meshOf, run } from './skin.js';
 import { liveryTexture } from './livery.js';
 
 /* The cars drawn as one skin (skin.js, bodyShapes.js), built twice over:
@@ -143,7 +143,9 @@ const kept = new Map();
 export function* skinInto(id, spec, level, add) {
   // the taxi is the saloon with a sign on: the street has both, so the cut is kept for whoever comes second
   const twin = level && (id === 'h-saloon' || id === 'h-taxi') ? level : 0, had = twin && kept.get(twin);
-  const s = had ? had.s : shapeOf(id, spec, level), out = had ? had.out : yield* cutting(sweep(s.sweep, level), s.cuts, level);
+  const s = had ? had.s : shapeOf(id, spec, level);
+  yield;
+  const out = had ? had.out : yield* cutting(yield* sweeping(s.sweep, level), s.cuts, level);
   if (had) kept.delete(twin); else if (twin) kept.set(twin, { s, out });
   if (s.livery) { const real = add; add = (b, g, t) => real(b, b === 'livery' ? letter(g, s.livery) : g, t); }
   for (const [key, pieces] of out) {
@@ -183,7 +185,7 @@ function* building(id, u) {
   const parts = { '': new Map(), doorL: new Map(), doorR: new Map() };
   const add = (b, g, tag = '') => { const by = parts[tag], m = M[b]; (by.get(m) ?? by.set(m, []).get(m)).push(flat(g)); };
   const s = yield* skinInto(id, spec, 0, add);
-  fittings(id, spec, s, 0, add); roofGear(spec, 0, add);
+  yield; fittings(id, spec, s, 0, add); roofGear(spec, 0, add);
   yield;
   // a door turns on its leading edge
   const hx = s.b.door[0][0], hy = s.b.door.at(-1)[1], sec = s.sweep.section(hx), hz = sec[4][0] - 0.03, doors = {}; void hy;

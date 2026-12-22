@@ -44,7 +44,9 @@ const LEVEL = [{ k: 4, step: 0.115, end: 4, cap: 6 }, { k: 2, step: 0.23, end: 2
  *   { r, bow, pow, lean(y), reach }, bulge?(x, y, z) -> outward metres, xs }
  * @returns triangles: { p: [[x, y, z, nx, ny, nz, u, v] x 3] } of the +z half
  */
-export function sweep(s, level) {
+export const sweep = (s, level) => run(sweeping(s, level));
+/** The same with places to stop, see `cutting`. */
+export function* sweeping(s, level) {
   const q = LEVEL[level], { L, nose, tail } = s;
   // one half section: [z, y, dz, dy] at a fixed list of parameters
   const samples = [];
@@ -115,16 +117,16 @@ export function sweep(s, level) {
     return out;
   };
   for (const [P, N, u] of face(0, false)) row(P, N, u);
-  for (const t of ts) row(...station(t), t);
+  for (const [i, t] of ts.entries()) { row(...station(t), t); if (i % 8 === 7) yield; }
   for (const [P, N, u] of face(end, true)) row(P, N, u);
   const mid = ring(L * 0.45), vs = [0]; for (let j = 1; j < mid.length; j++) vs.push(vs[j - 1] + Math.hypot(mid[j][0] - mid[j - 1][0], mid[j][1] - mid[j - 1][1]));
   const tris = [], vert = (i, j) => [...rows[i][j], uvs[i], vs[j]];
-  for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < rows[0].length - 1; j++) {
+  for (let i = 0; i < rows.length - 1; i++) { if (i % 16 === 15) yield; for (let j = 0; j < rows[0].length - 1; j++) {
     const a = vert(i, j), b = vert(i + 1, j), c = vert(i + 1, j + 1), d = vert(i, j + 1);
     // split along the shorter diagonal
     const ac = dist(a, c), bd = dist(b, d);
     for (const t of ac <= bd ? [[a, b, c], [a, c, d]] : [[a, b, d], [b, c, d]]) if (area(t) > 1e-8) tris.push({ p: t, tag: '', to: j === 0 ? 'under' : 'paint' });
-  }
+  } }
   return tris;
 }
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
