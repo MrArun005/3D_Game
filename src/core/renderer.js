@@ -16,6 +16,13 @@ export const DUSK = typeof location !== 'undefined' && new URLSearchParams(locat
 if (DUSK) DAY_SUN.set(-190, 52, 120);
 /** Layer bit the far shadow cascade renders. Building shells enable it; nothing else does. */
 export const SHADOW_FAR_LAYER = 3;
+/* Seen by the near shadow map and by nothing else: a mesh on this layer alone
+   casts without costing the picture anything (trees behind you, the simpler
+   bodies that stand in for people and trains in the shadow pass). The main
+   camera keeps layer 0. Three copies the main camera's mask into a shadow
+   camera only while that camera has no layer of its own, so this one bit also
+   makes layer 0 explicit (ShadowNode.updateShadow). */
+export const SHADOW_ONLY_LAYER = 4;
 
 /**
  * CSMShadowNode with two additions it does not offer as options:
@@ -334,6 +341,7 @@ function createDayLights(scene, lite = false, shadows = 'full', webgl = false, s
   sun.shadow.camera.far = near ? 300 : lite ? 600 : 900;
   sun.shadow.bias = -0.0003;      // CSM multiplies bias by (cascade + 1)
   sun.shadow.normalBias = 0.03;
+  sun.shadow.camera.layers.enable(SHADOW_ONLY_LAYER);   // GatedCSM clones this camera; cascades past the first then set their own layer
 
   const csmCascades = near ? 1 : lite ? 2 : 3;
   const csmFar = near ? 160 : lite ? 320 : 520;
@@ -417,6 +425,7 @@ export function createLights(scene, day = false, liteOrOpts = false) {
   sun.shadow.camera.bottom = -40;
   sun.shadow.bias = -0.002;
   sun.shadow.normalBias = 0.05;
+  sun.shadow.camera.layers.enable(SHADOW_ONLY_LAYER);
   scene.add(sun, sun.target);
 
   const fill = new THREE.DirectionalLight(0x5d78ad, 0.30);

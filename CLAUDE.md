@@ -181,6 +181,43 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   Arrest or death goes back to the shop if the takings were lost, otherwise to
   the station; a reload does the same (`hb.first.step`); a missed train is the
   next train. `?nofirst` is the switch. Tests: test/firstTrain.test.js.
+- **A third fewer triangles, same picture (2026-12-22).** Spawn 4.18M -> 2.42M,
+  Little Tokyo platform 5.42M (both trains in) -> 3.08M, riding 3.15M -> 1.50M;
+  counted headless at Medium on WebGL. WebGPU merges the street kit per chunk
+  and was NOT counted. What had been spending them, and the rule each left:
+  - **Never draw what is behind you to get its shadow.** `SHADOW_ONLY_LAYER`
+    (renderer.js, layer 4) is seen by the sun's near shadow camera only. Trees
+    (`forest.js`), people (`humans.js`) and train cars (`tokyoRail.js`) cast
+    from meshes on it, one level of detail below what is drawn.
+  - **Trees thin with distance**: `TREE_STEPS` 45 / 110 m, half the sprays,
+    then a quarter, each grown so that the crown stays as full.
+  - **People are culled by `core/viewCone.js`** just before the render
+    (`fleet.eye`, `fleet.draw()`); the beach crowd also stops at 450 m. It was
+    530k triangles, drawn from 1.5 km away on the full map.
+  - **The Himalaya range** was 262k from anywhere: `thinRelief` (khumbu.js)
+    within 0.002 of its distance, in four strips; the full mesh from z < 620.
+  - The balustrade by the sea: square balusters past 60 m, in 96 m stretches.
+  - Left alone: parked cars' trim (~330k at the spawn), the Tokyo fronts.
+  Pinned by `test/viewBudget.test.js`.
+- **Country beside the railway (2026-12-22; `world/railLand.js`).** From the
+  viaduct's end to the Sands: meadow 250 m out on both sides (`landPiece`,
+  250 m a piece, one mesh, ~26k triangles in all), strip fields, and at
+  `SIGHTS` / `MILLS` a farm, a solar field, allotments, a football ground, a
+  camp site, a tractor and four turning wind turbines. ~470 trees and shrubs
+  join the city's Forest under the key 'railside' with a reach of 440 m
+  (`forest.add(..., reach)`), so they thin like the rest; they cast no shadow,
+  a dark disc on the grass stands for it. `landPlan` is pure and
+  `test/railLand.test.js` keeps everything off roads, water, track and each
+  other: move a sight only with it open. Nobody can walk there. The hotels on
+  the front have backs now (`beach.js hotelBack`: windows, balconies, bins).
+- **The helicopter's searchlight is a light, not a disc (2026-12-22).**
+  `world/searchlight.js`: a hot middle in a dim skirt that reaches zero inside
+  its quad, long away from the lamp, plus a shaft that fades before it lands;
+  strong after dark, a pale patch by day (`heli.night`, set in main.js with
+  the other night values). The SpotLight used to be aimed in world axes under
+  a turned parent, so it pointed beside you: now `worldToLocal`. Nothing of it
+  shows past 200 m (`reach`). The pool is flat on `elevationAt`: it does not
+  climb walls (the spot does) and lies over nothing but ground.
 - **Sit on the train (2026-12-22).** Aboard, F near an empty seat sits you down
   (`me.sit`, kept on the seat by `tokyoRail.js #hold`; posture 'sit' in
   `hero.js`); F, a step, a jump or the sights get you up. Trains only: the
@@ -195,6 +232,8 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
     COMPACT_POLY: `district.railEnd` is its own island of the play area (an
     array of polygons in `makePlayArea`), and main.js keeps city chunks built
     within 140 m of the line. Move a leg in PIERS only with the test open.
+    The metro is dead level through both halls (it used to climb from its
+    first metre, and Little Tokyo's doors opened a metre above the platform).
   - **Plan** `railPlan.js` (stations, edges, holes in the pavement), **places**
     `railPlaces.js` (floor, walls, platform edges), **runtime** `tokyoRail.js`:
     `rail.at` is null (street) | 'el' | 'sands' | 'hall0' | 'hall1' | 'car' and
@@ -212,12 +251,10 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   - **Cost**: what lies on a viaduct (sleepers, clips) is not drawn when the
     lens is below it (`hooks.eye`), and `rail.sealed` leaves the city's chunks
     out of the picture in the halls and the tunnel (main.js round
-    `grade.render`). Counted at
-    Medium, whole picture / without the railway: spawn with a train in 486
-    draws 4.23M / 458, 3.81M; on the platform 451, 4.15M / 423, 3.60M; riding
-    238, 2.74M / 221, 2.46M; metro hall 257, 2.33M / 241, 2.16M. Draws are
-    inside 1400; the first two are OVER the 4.0M triangles, and the city alone
-    leaves the railway only 0.2-0.4M there. fps NOT measured: no GPU here.
+    `grade.render`). Counted
+    at Medium after the cuts of the entry above (WebGL backend, whole
+    picture): spawn with a train in 455 draws / 2.42M triangles, platform with
+    both trains 486 / 3.16M, riding 271 / 1.83M with the country of railLand.js. fps NOT measured: no GPU here.
   - `?norail` is the switch; `test/tokyoRail.test.js` pins clearances, the
     timetable, a walk and ride through all of it, and triangle ceilings.
 
@@ -299,7 +336,14 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
     texture (calculated). fps and the WebGPU backend NOT measured (no GPU).
   - People keep out of buildings now (`crowd.solids` = `world.nearbyBuildings`,
     `inWall`): in Little Tokyo the pavement line often ran through a shopfront.
-  - Weak: static faces, Andre's shoulder shows a speck of skin, no fingers.
+  - Weak: static faces, no fingers, collars and hair go ragged past the near LOD.
+  - **Skin and clothes that came through each other (2026-12-22, `pack.mjs`).**
+    Andre's shoulder lay 4 mm OUTSIDE the tee once the arms came down (in the
+    T-pose it did not, so test posed bodies); Kenji's trousers ran on up inside
+    the jacket and showed as black patches when walking; the build had left
+    pinholes in Amara's back. `tuck` moves what is under a garment 6 mm
+    beneath it and drops what is wholly covered, `close` fills pinholes. All
+    twelve checked by eye: `preview.mjs <out> shoulders-`.
 - **Block slabs were drawn one kerb (15 cm) too high (2026-12-22)**: a double
   lift in `districtWorld roundedSlab`; it buried the garage floor and shoes.
 

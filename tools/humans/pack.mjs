@@ -9,7 +9,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { meshopt, prune } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 
-const work = process.argv[2], OUT = new URL('../../public/models/humans/', import.meta.url).pathname;
+const work = process.argv[2], OUT = process.argv[3] ? process.argv[3] + '/' : new URL('../../public/models/humans/', import.meta.url).pathname;
 const man = JSON.parse(readFileSync(`${work}/people.json`)), bin = readFileSync(`${work}/people.bin`);
 const buf = bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length);
 await MeshoptEncoder.ready; await MeshoptSimplifier.ready;
@@ -43,9 +43,9 @@ function pool(parts) {
 
 /* cards need their triangles more than a leotard does */
 const EXTRA = {
-  amara: { hair: [1900, 480, 150], cloth: [1650, 0, 0] },
+  amara: { hair: [1900, 480, 150], cloth: [1650, 0, 0], hidden: 0 },     // a cropped top: you see up under its hem
   omar: { ease: [0, 0, 0], easeLow: [.003, .005, .009] },     // dungarees go over the shirt
-  kenji: { ease: [0, .003, .007] },                           // a suit: jacket and trousers are one region
+  kenji: { ease: [0, .003, .007], jacket: true },                           // a suit: jacket and trousers are one region
   andre: { hidden: .4 },                                      // broad shoulders under a thin tee
 };
 let who = '';
@@ -128,6 +128,68 @@ function markShared(g) {
   for (const v of seen.values()) if (v.some(i => g.part[i] !== g.part[v[0]])) for (const i of v) g.shared[i] = 1;
 }
 
+/**
+ * What lies under a garment and too close to it. The AO test above cannot see
+ * it: where a body pokes through a tight shirt it is out in the light, and that
+ * is exactly where it shows (Andre's right shoulder, 2026-12-22). A vertex is
+ * covered when a triangle of the garment is within `reach` of it, facing the
+ * same way. Covered ones are tucked in to lie CLEAR beneath the garment, and a
+ * triangle covered at all three corners, with no hem, cuff or collar within
+ * HEM, is dropped: whatever the pose there is a whole shirt above it.
+ * Changes g.pos; -> { index: what is left of `index`, poke: vertices that were outside, dropped }.
+ */
+const REACH = .014, HEM = .014, CLEAR = .006;
+function tuck(g, index, over, reach = REACH) {
+  const cell = .03, cellOf = (p, x = 0, y = 0, z = 0) => `${Math.floor(p[0] / cell) + x},${Math.floor(p[1] / cell) + y},${Math.floor(p[2] / cell) + z}`;
+  const put = (m, p, v) => { const k = cellOf(p); (m.get(k) ?? m.set(k, []).get(k)).push(v); };
+  const near = (m, p) => { const o = []; for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) { const v = m.get(cellOf(p, x, y, z)); if (v) o.push(...v); } return o; };
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const name = (p) => p.map(x => x.toFixed(5)).join();
+  const faces = new Map(), rims = new Map();
+  for (const c of over) {
+    const P = (i) => [c.pos[i * 3], c.pos[i * 3 + 1], c.pos[i * 3 + 2]], edges = new Map();
+    for (let i = 0; i < c.index.length; i += 3) {
+      const [A, B, C] = [P(c.index[i]), P(c.index[i + 1]), P(c.index[i + 2])], u = sub(B, A), v = sub(C, A), m = cross(u, v), L = Math.hypot(...m); if (L < 1e-12) continue;
+      const f = { A, u, v, n: m.map(x => x / L) }, at = new Set();
+      for (let a = 0; a <= 6; a++) for (let b = 0; b <= 6 - a; b++) { const q = A.map((x, k) => x + u[k] * a / 6 + v[k] * b / 6), k = cellOf(q); if (!at.has(k)) { at.add(k); put(faces, q, f); } }
+      for (const [a, b] of [[A, B], [B, C], [C, A]]) { const k = [name(a), name(b)].sort().join('|'); edges.set(k, edges.has(k) ? null : [a, b]); }
+    }
+    for (const e of edges.values()) if (e) for (let a = 0; a <= 4; a++) { const q = e[0].map((x, k) => x + (e[1][k] - x) * a / 4); put(rims, q, q); }
+  }
+  // one answer per position, so vertices split at a seam stay together
+  const spots = new Map(); for (const i of new Set(index)) { const k = name([g.pos[i * 3], g.pos[i * 3 + 1], g.pos[i * 3 + 2]]); (spots.get(k) ?? spots.set(k, []).get(k)).push(i); }
+  const covered = new Uint8Array(g.n); let poke = 0;
+  for (const own of spots.values()) {
+    const p = [0, 1, 2].map(k => g.pos[own[0] * 3 + k]), n = [0, 1, 2].map(k => own.reduce((s, i) => s + g.nrm[i * 3 + k], 0) / own.length); let best = null, d = reach;
+    for (const f of near(faces, p)) {
+      if (dot(f.n, n) < .5) continue;                       // a lining faces the other way
+      const w = sub(p, f.A), h = dot(w, f.n); if (Math.abs(h) >= d) continue;
+      const uu = dot(f.u, f.u), vv = dot(f.v, f.v), uv = dot(f.u, f.v), wu = dot(w, f.u), wv = dot(w, f.v), D = uu * vv - uv * uv, a = (vv * wu - uv * wv) / D, b = (uu * wv - uv * wu) / D;
+      if (a < -.02 || b < -.02 || a + b > 1.02) continue;
+      d = Math.abs(h); best = { h, n: f.n };
+    }
+    if (!best) continue;
+    if (best.h > -.0005) poke++;
+    if (best.h > -CLEAR) for (const i of own) for (let k = 0; k < 3; k++) g.pos[i * 3 + k] -= best.n[k] * (best.h + CLEAR);
+    if (!near(rims, p).some(q => Math.hypot(...sub(q, p)) < HEM)) for (const i of own) covered[i] = 1;
+  }
+  const keep = []; for (let i = 0; i < index.length; i += 3) if (!(covered[index[i]] && covered[index[i + 1]] && covered[index[i + 2]])) keep.push(index[i], index[i + 1], index[i + 2]);
+  return { index: new Uint32Array(keep), poke, dropped: (index.length - keep.length) / 3 };
+}
+
+/** Close pinholes: rings of up to `most` open edges (the build cut hidden skin triangle by triangle and left a few in Amara's back). */
+function close(g, index, most = 8) {
+  const at = (i) => [0, 1, 2].map(k => g.pos[i * 3 + k].toFixed(5)).join(), edges = new Map(), next = new Map(), add = [];
+  for (let i = 0; i < index.length; i += 3) for (let k = 0; k < 3; k++) { const a = index[i + k], b = index[i + (k + 1) % 3]; edges.set(at(a) + '|' + at(b), [a, b]); }
+  for (const [k, [a, b]] of edges) { const [p, q] = k.split('|'); if (p !== q && !edges.has(q + '|' + p)) next.set(q, [a, p, next.has(q)]); }   // the rim, walked backwards
+  const done = new Set();
+  for (const start of next.keys()) {
+    const ring = []; let k = start; while (next.has(k) && !done.has(k) && !next.get(k)[2] && ring.length <= most) { done.add(k); ring.push(next.get(k)[0]); k = next.get(k)[1]; }
+    if (k === start && ring.length > 2 && ring.length <= most) for (let i = 1; i + 1 < ring.length; i++) add.push(ring[0], ring[i], ring[i + 1]);
+  }
+  return { index: new Uint32Array([...index, ...add]), added: add.length / 3 };
+}
+
 const doc = new Document(), b = doc.createBuffer(), scene = doc.createScene('humans');
 const meta = { version: 1, joints: man.joints.slice(0, 22), fingers: man.joints.slice(22), bones: man.bones, parents: man.parents, regions: man.regions, people: [] };
 for (const p of man.people) {
@@ -135,6 +197,14 @@ for (const p of man.people) {
   const buzz = !p.parts.some(q => q.kind === 'hair');
   const groups = [p.parts.filter(q => BODY.includes(q.kind)), ...p.parts.filter(q => !BODY.includes(q.kind)).map(q => [q])].map((g) => pool(Object.assign(g, { hair: !buzz })));
   markShared(groups[0]);
+  const [body, cloths] = [groups[0], groups.filter(g => g.kind[0] === 'cloth')], skin = tuck(body, body.index, cloths);
+  if (skin.poke) body.index = skin.index;
+  const holes = close(body, body.index); body.index = holes.index; if (holes.added) console.log(p.name.padEnd(8), holes.added, 'triangles close pinholes in the skin');
+  console.log(p.name.padEnd(8), skin.poke, 'skin vertices were outside the cloth,', skin.poke ? skin.dropped : 0, 'covered triangles dropped');
+  if (EXTRA[who]?.jacket) for (const g of cloths) {          // trousers run on up inside the jacket
+    const [jacket, trousers, ...rest] = split(g, g.index).sort((a, c) => areaOf(g, c) - areaOf(g, a)), t = tuck(g, trousers, [{ pos: g.pos.slice(), index: jacket }], .03);
+    g.index = new Uint32Array([jacket, t.index, ...rest].flatMap(a => [...a])); console.log(p.name.padEnd(8), t.dropped, 'triangles of trousers inside the jacket dropped');
+  }
   const area = { cloth: 0, skin: 0 };
   for (const g of groups) {
     g.seen = seen(g, g.index);

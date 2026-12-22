@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { KERB_H } from './metrics.js';
+import { SHADOW_ONLY_LAYER } from '../core/renderer.js';
 import * as P from './railPlan.js';
 import { railRoute, services, trench, ACROSS, PIERS, BANK, GROUND } from './railRoute.js';
+import { landPlan, landPiece, rotorShape, nacelleShape, LAND, REACH, MILLS, MILLS_RANGE } from './railLand.js';
 import { railPlaces, hold, holdAboard } from './railPlaces.js';
 import { buildCar } from './railCars.js';
 import { carMaterial, paneMaterial, dropLook } from './railLook.js';
@@ -35,7 +37,7 @@ export { KERB_H };
 export class TokyoRail {
   /** hooks: flash(text), blackout(fn), prepare(group), sound(name, ...args) */
   constructor(scene, district, world, hooks = {}) {
-    this.scene = scene; this.hooks = hooks; this.at = null; this.busy = false; this.car = 0; this.own = []; this.jobs = []; this.items = []; this.tick = 0; this.time = 0;
+    this.scene = scene; this.world = world; this.district = district; this.hooks = hooks; this.at = null; this.busy = false; this.car = 0; this.own = []; this.jobs = []; this.items = []; this.tick = 0; this.time = 0;
     this.stations = P.railStations(district).map((s) => ({ ...s, x: s.way.x, z: s.way.z })); this.route = this.stations.length ? railRoute(district) : null; this.frame = this.route?.frame ?? null;
     if (!this.frame) return;
     const R = this.route; this.places = railPlaces(R); this.trains = services(R); this.by = Object.fromEntries(this.trains.map((t) => [t.id, t])); this.trench = trench(R.metro);
@@ -85,6 +87,14 @@ export class TokyoRail {
       return parts;
     }); };
     for (let s = 0; s < R.line.length; s += CHUNK) chunk(R.line, s, Math.min(R.line.length, s + CHUNK), (a, b, o) => lineChunk(R, a, b, o), false);
+    /* the country on both sides of the level stretch (railLand.js); its trees are the city's */
+    for (let s = BANK - 92; s < R.line.length; s += LAND) { const p = R.line.at(Math.min(R.line.length, s + LAND / 2)), o = [p.x, p.z]; this.#piece(p.x, p.z, 250, false, () => {
+      const plan = (this.land ??= landPlan(R, this.district)), c = landPiece(R, plan, s, s + LAND, o), forest = this.world?.forest; if (!c.tris) return [];
+      if (forest) for (const t of plan.trees) if (t.s >= s && t.s < s + LAND) { const m = new THREE.Matrix4().makeRotationY(t.turn).scale(new THREE.Vector3(t.k, t.k, t.k)).setPosition(t.x, t.low ? -2.3 * t.k : -0.1, t.z); forest.add('railside', t.sp, m, t.leaf, REACH); }
+      return [{ mesh: this.#mesh(c.geometry(), day, 'rail_land', root, { matrix: M4.clone().makeTranslation(p.x, 0, p.z) }), range: 900 }];
+    }); }
+    { const blades = rotorShape().geometry(), pod = nacelleShape().geometry(); this.mills = [];
+      for (const [s, o] of MILLS) { const p = R.line.at(s, o); this.#piece(p.x, p.z, 20, false, () => { const at = M4.clone().makeRotationY(0.6).setPosition(p.x, 46, p.z), hub = new THREE.Vector3(1.9, 0, 0).applyMatrix4(at), pd = this.#mesh(pod, day, 'mill_pod', root, { matrix: at }), r = this.#mesh(blades, day, 'mill_rotor', root); r.matrixAutoUpdate = true; r.position.copy(hub); r.rotation.set(s, 0.6, 0, 'YXZ'); this.mills.push(r); return [{ mesh: pd, range: MILLS_RANGE }, { mesh: r, range: MILLS_RANGE }]; }); } }
     for (let s = 0; s < this.trench.a; s += CHUNK) chunk(R.metro, s, Math.min(this.trench.a, s + CHUNK), (a, b, o) => ({ struct: tunnelChunk(R, a, b, o, { stub: a === 0 ? 0.5 : null }) }), true);
     for (let s = this.trench.a; s < R.metro.length; s += CHUNK) chunk(R.metro, s, Math.min(R.metro.length, s + CHUNK), (a, b, o) => metroChunk(R, a, b, o), false);
     { const p = R.line.at(10); this.#piece(p.x, p.z, 12, false, () => [{ mesh: this.#mesh(westBox(R.line, [p.x, p.z]).geometry(), day, 'rail_west', root, { cast: true, matrix: M4.clone().makeTranslation(p.x, 0, p.z) }), range: FAR }]); }
@@ -101,7 +111,9 @@ export class TokyoRail {
     for (const fam of ['commuter', 'metro']) for (const head of [true, false]) { const L = [true, 'mid', false].map((l) => { const b = buildCar(fam, head, l); this.own.push(b.body); if (b.pane) this.own.push(b.pane); return b; }); this.shapes[fam + head] = L; }
     for (const t of this.trains) t.meshes = t.formation.map((c) => {
       const L = this.shapes[t.family + c.end], u = { doors: new THREE.Vector2(), lamps: 0, under: 0 }, g = new THREE.Group(); g.rotation.order = 'YXZ'; g.name = `rail_${t.id}`; g.visible = false; root.add(g);
-      const body = new THREE.Mesh(L[2].body, this.carMat), pane = new THREE.Mesh(L[0].pane, this.paneMat); body.userData = pane.userData = u; body.receiveShadow = body.castShadow = true; g.add(body, pane); return { g, body, pane, u, L, lod: 2, turn: c.turn };
+      const body = new THREE.Mesh(L[2].body, this.carMat), pane = new THREE.Mesh(L[0].pane, this.paneMat); body.userData = pane.userData = u; body.receiveShadow = true;
+      const cast = new THREE.Mesh(L[2].body, this.carMat); cast.userData = u; cast.castShadow = true; cast.layers.set(SHADOW_ONLY_LAYER); cast.name = 'rail_cast';      // what it casts, a level below what you see
+      g.add(body, pane, cast); return { g, body, pane, cast, u, L, lod: 2, turn: c.turn };
     });
     /* the roof that keeps the street's sun off whoever is below */
     const lid = (this.lid = new THREE.Mesh(new THREE.BoxGeometry(110, 0.4, 26), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }))); lid.castShadow = true; lid.visible = false; root.add(lid); this.own.push(lid.geometry, lid.material);
@@ -258,6 +270,7 @@ export class TokyoRail {
     this.time += dt; const was = this.ride && this.at === 'car' ? { ...this.ride.poses[this.car] } : null;
     if (this.at && !me?.active) { this.at = null; this.lights.delete('railHeld'); }              // wasted, busted or sent somewhere else
     for (const t of this.trains) { t.was = t.now; t.clock = (t.clock + dt) % t.table.T; t.now = t.table.at(t.clock); this.#pose(t); }
+    for (const r of this.mills ?? []) if (r.visible) r.rotation.x += dt * 1.15;
     const pl = this.place;
     if (this.at === 'car') {
       const t = this.ride;
@@ -319,12 +332,13 @@ export class TokyoRail {
     for (const t of this.trains) t.meshes.forEach((m, i) => {
       const q = t.poses[i], below = q.y < -4.4, d = Math.hypot(q.x - x, q.z - z), vis = d < 1300 && !(t.id !== 'metro' && q.at < 9.4) && (below ? seeUnder || mouth < 150 : seeDay); m.g.visible = vis; if (!vis) return;
       m.g.position.set(q.x, q.y, q.z); m.g.rotation.set(0, -q.angle + (m.turn < 0 ? Math.PI : 0), Math.atan(q.g) * m.turn);
-      const dd = d - 9, lod = dd < FINE * (eye < q.y - 1 ? 0.3 : 1) * (m.lod === 0 ? 1.15 : 1) ? 0 : dd < MID * (m.lod <= 1 ? 1.08 : 1) * (eye < q.y - 1 ? 0.3 : 1) ? 1 : 2; if (lod !== m.lod) { m.lod = lod; m.body.geometry = m.L[lod].body; if (m.L[lod].pane) m.pane.geometry = m.L[lod].pane; } m.pane.visible = lod < 2; m.body.castShadow = lod < 2;
+      const dd = d - 9, lod = dd < FINE * (eye < q.y - 1 ? 0.3 : 1) * (m.lod === 0 ? 1.15 : 1) ? 0 : dd < MID * (m.lod <= 1 ? 1.08 : 1) * (eye < q.y - 1 ? 0.3 : 1) ? 1 : 2; if (lod !== m.lod) { m.lod = lod; m.body.geometry = m.L[lod].body; if (m.L[lod].pane) m.pane.geometry = m.L[lod].pane; } m.pane.visible = lod < 2; m.cast.visible = lod < 2; const by = m.L[dd < MID / 2 ? 1 : 2].body; if (m.cast.geometry !== by) m.cast.geometry = by;
       m.u.doors.set(m.turn > 0 ? t.now.doors : 0, m.turn > 0 ? 0 : t.now.doors); m.u.lamps = t.formation[i].end ? m.turn * (t.now.dir || 1) : 0; m.u.under = clamp((-2.4 - q.y) / 2.4, 0, 1);
     });
   }
 
   dispose() {
+    this.world?.forest?.cells.delete('railside');
     this.people?.dispose(); this.root?.removeFromParent(); for (const m of this.inst ?? []) m.dispose(); for (const g of this.own) g.dispose();
     for (const m of [this.day, this.glass, this.hallMat, this.tunMat, this.carMat, this.paneMat]) m?.dispose(); dropLook(); dropSite(); this.lights?.delete('rail'); this.lights?.delete('railHeld');
   }

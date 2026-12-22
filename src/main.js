@@ -1818,7 +1818,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
     else {
       const bodies = new StreetPeople(scene, crowd.people.length, { shadows: true, officers: 12 + (rail ? 40 : 0) });   // eight police, three in a store, you; and the railway's (world/railPeople.js)
       bodies.load(renderer).then(() => bodies.warm(prepareLandmark)).then(() => { 
-          crowd.wear(bodies);
+          crowd.wear(bodies); bodies.fleet.eye = camera;            // drawn where the lens ends up: bodies.fleet.draw() before the render
           const cast = new HumanOfficers(scene, bodies), shop = storeBodies(cast);
           useHumanOfficers(cast);
           if (rail?.frame) rail.people = new RailPeople(rail, cast);
@@ -3392,7 +3392,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   focusHud.update(focus.state, focusAllowed(), FOCUS.minStart);
   grade.setFocus?.(focus.state.k);
   heroBrake.value += (((car.brake || 0) > 0.1 ? 1 : 0) - heroBrake.value) * Math.min(1, dt * 20);   // vendorCars.decodeLampMasks: the brake lens
-  if (beach) { if (districtRef?.railEnd) { const q = onFoot.active ? onFoot : car, [ex, ez] = districtRef.railEnd[0]; beach.group.visible = Math.hypot(q.x - ex, q.z - ez) < 1000 && !rail?.hidden; } if (beach.group.visible) beach.update(dt); }
+  if (beach) { if (districtRef?.railEnd) { const q = onFoot.active ? onFoot : car, [ex, ez] = districtRef.railEnd[0]; beach.group.visible = Math.hypot(q.x - ex, q.z - ez) < 1000 && !rail?.hidden; } if (beach.group.visible) beach.update(dt, camera); }
   if (water) water.update(dt);
   if (birds) birds.update(dt, onFoot.active ? onFoot.x : car.x, onFoot.active ? onFoot.z : car.z, onFoot.active ? (onFoot.speed || 0) : Math.abs(car.speed || 0));
 
@@ -3486,7 +3486,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     }
   }
   // Little Tokyo's windows, neon and kanban come up with the night (tokyo.js emissive attribute)
-  { const hr = clock.hour; const nk = hr >= 20.5 || hr < 5.2 ? 1 : hr >= 18 ? (hr - 18) / 2.5 : hr < 7.2 ? (7.2 - hr) / 2 : 0; setTokyoNight(nk); setGlareNight(nk); setStreakNight(nk); setWindowNight(nk); setSignNight(nk); farTraffic?.update(dt, currentVehicle.x, currentVehicle.z, (world.radius + 0.5) * 256, nk); }
+  { const hr = clock.hour; const nk = hr >= 20.5 || hr < 5.2 ? 1 : hr >= 18 ? (hr - 18) / 2.5 : hr < 7.2 ? (7.2 - hr) / 2 : 0; setTokyoNight(nk); setGlareNight(nk); setStreakNight(nk); setWindowNight(nk); setSignNight(nk); if (heli) heli.night = nk; farTraffic?.update(dt, currentVehicle.x, currentVehicle.z, (world.radius + 0.5) * 256, nk); }
   if (weather) {
     // rain only at night (the clock's thresholds), in spells on the normal cycle, all night with ?night
     const nightNow = clock.hour >= 20.5 || clock.hour < 5.2;
@@ -3558,6 +3558,8 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
      sit this one picture out, and are as they were straight after it. */
   const above = rail?.sealed && world.chunks ? [...world.chunks.values(), world.far].filter((g) => g?.visible) : null;
   if (above) for (const g of above) g.visible = false;
+  camera.updateMatrixWorld();
+  crowd?.bodies?.fleet.draw();                 // who is in the picture, now that everybody has moved and the lens has settled
   grade.render(renderer, now / 1000);
   if (above) for (const g of above) g.visible = true;
   gate.submitted();

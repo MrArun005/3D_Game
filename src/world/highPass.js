@@ -251,5 +251,7 @@ export function buildPass(scene,forest){
       }
   }
   const nearby=(x,z)=>cells.get(Math.floor(x/32)*1024+Math.floor(z/32))??[];
-  return {detail,nearby,road,bends,summit,trail};
+  /** Near the pass the whole relief; from the city the thinned one. */
+  const near=(on)=>{detail.visible=on;const r=root.userData.range;if(r){r.near.visible=on;r.far.visible=!on}};
+  return {detail,near,nearby,road,bends,summit,trail};
 }

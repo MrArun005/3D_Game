@@ -27,6 +27,7 @@ hair, skins, brows, lashes and eyes. Licences: `public/models/humans/LICENSE.txt
 - `build.py`: morph, dress, bake AO, paint the atlas, undo the sculpt pose into
   the T-pose. `LOGOS` patches out the source's own logos and a shoe brand;
   `shoes05` is not used because it looks like a real brand.
-- `pack.mjs`: past the near LOD it first deletes triangles no light reaches.
+- `pack.mjs`: first `close` fills pinholes in the skin and `tuck` moves skin (and trousers under a jacket)
+  beneath the garment over it. Check with `preview.mjs OUT shoulders-`. Then, past the near LOD it deletes triangles no light reaches.
   Without that, linings and skin cut through the cloth as soon as it is coarse.
 - `demo-clips.mjs`: hand-made poses for the sheets and tests, not game motion.

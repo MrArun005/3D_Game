@@ -131,3 +131,29 @@ test('humans: budgets', () => {
   const bytes = sizes.reduce((a, b) => a + b);
   assert.ok(bytes < 6e6, `download ${(bytes / 1e6).toFixed(2)} MB`);
 });
+
+test('humans: no skin comes through the shoulders of a shirt', () => {
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  for (const m of near) for (const [act, t] of [['idle', 0], ['walk', .3], ['run', .2]]) {      // the arms come down: at rest in the T-pose Andre's shoulder was covered
+    const at = skin(m, act, t), look = doc.getRoot().listNodes().find(n => n.getName() === `${m.name}_l0`).getMesh().listPrimitives()[0].getAttribute('_LOOK'), region = (i) => look.getElement(i, [])[0], P = (i) => [...at.subarray(i * 3, i * 3 + 3)];
+    const cloth = [], bare = [], edges = new Map(), rim = [];
+    for (let i = 0; i < m.index.length; i += 3) {
+      const [a, b, c] = m.index.subarray(i, i + 3), r = region(a), A = P(a), u = sub(P(b), A), v = sub(P(c), A), n = cross(u, v), L = Math.hypot(...n); if (L < 1e-10) continue;
+      const f = { A, u, v, n: n.map(x => x / L), at: A.map((x, k) => x + (u[k] + v[k]) / 3) }; f.r = Math.max(...[A, P(b), P(c)].map(q => Math.hypot(...sub(q, f.at))));
+      if (r === meta.regions.top) { cloth.push(f); for (const [p, q] of [[a, b], [b, c], [c, a]]) { const k = [P(p), P(q)].map(x => x.map(y => y.toFixed(4)).join()).sort().join('|'); edges.set(k, edges.has(k) ? null : [P(p), P(q)]); } } else if (r === meta.regions.skin && f.n[1] > .5 && f.n[2] * A[2] > -.03 && Math.abs(m.pos[a * 3 + 2]) < .3) bare.push(f);      // facing up and out: in the armpit, arm and side cross unseen
+    }
+    for (const e of edges.values()) if (e) for (let t = 0; t <= 1; t += .125) rim.push(e[0].map((x, k) => x + (e[1][k] - x) * t));      // hems, cuffs, collars: skin may come out there
+    let worst = 0; const spread = [[1 / 3, 1 / 3], [.6, .2], [.2, .6], [.2, .2], [.05, .05], [.9, .05], [.05, .9]];
+    for (const s of bare) for (const [i, j] of spread) {
+      const q = s.A.map((x, k) => x + s.u[k] * i + s.v[k] * j); let best = .01, h = -1;
+      for (const f of cloth) {
+        if (Math.abs(q[1] - f.at[1]) > f.r + .01 || dot(s.n, f.n) < .3) continue;
+        const w = sub(q, f.A), d = dot(w, f.n); if (Math.abs(d) >= best) continue;
+        const uu = dot(f.u, f.u), vv = dot(f.v, f.v), uv = dot(f.u, f.v), wu = dot(w, f.u), wv = dot(w, f.v), D = uu * vv - uv * uv, a = (vv * wu - uv * wv) / D, b = (uu * wv - uv * wu) / D;
+        if (a >= 0 && b >= 0 && a + b <= 1) { best = Math.abs(d); h = d; }
+      }
+      if (h > worst && !rim.some(p => Math.hypot(...sub(p, q)) < .025)) worst = h;
+    }
+    assert.ok(worst < .001, `${m.name}, ${act}: skin ${(worst * 1000).toFixed(1)} mm outside the shirt`);
+  }
+});

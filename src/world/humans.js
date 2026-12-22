@@ -7,6 +7,8 @@ import {
   varying, dFdx, dFdy, cameraViewMatrix, positionView, positionWorld, normalWorld,
 } from 'three/tsl';
 import { mulberry32 } from '../core/rng.js';
+import { ViewCone } from '../core/viewCone.js';
+import { SHADOW_ONLY_LAYER } from '../core/renderer.js';
 import { NB, NJ, prepareClip, restPositions, samplePose, writePalette } from './humanSkeleton.js';
 
 /**
@@ -26,7 +28,10 @@ import { NB, NJ, prepareClip, restPositions, samplePose, writePalette } from './
  * Mid and far are vertex-pulled: twelve different meshes cannot share an index
  * buffer, so their triangles live in a second float texture and the draw is
  * just "N corners x M people", each instance reading its own variant's corners.
- * Skinning is in positionNode, so the shadow pass walks too.
+ * Skinning is in positionNode, so the shadow pass walks too. Shadows are cast by
+ * two meshes of their own (SHADOW_ONLY_LAYER), one level below what is drawn:
+ * mid bodies for the near people, far ones for the mid. With `eye` set to the
+ * camera, only the people it can see are drawn; the rest still cast.
  *
  * Textures, not storage buffers, because the WebGL2 backend has no storage
  * buffers in the vertex stage; textureLoad of RGBA32F works on both.
@@ -167,7 +172,8 @@ export class HumanFleet {
     this.live = new Uint8Array(capacity);         // 0 free, 1 hidden, 2 posed
     this.variant = new Uint8Array(capacity); this.lod = new Int8Array(capacity).fill(2);
     this.pose = Array.from({ length: capacity }, () => ({ a: null, ta: 0, b: null, tb: 0, mix: 0, curl: .15, look: 0, nod: 0, hook: null }));
-    this._d = new Float64Array(capacity); this._ids = [];
+    this._d = new Float64Array(capacity); this._ids = []; this._cone = new ViewCone(0.08);
+    this.eye = null;                              // a camera: flush() then only notes the focus and draw() does the work, just before the picture
     this._q = new Float32Array(NJ * 4); this._h = new Float32Array(3);
     this.joints = new Float32Array(NJ * 3);
     this.stats = { near: 0, mid: 0, far: 0, draws: 0, triangles: 0 };
@@ -221,7 +227,7 @@ export class HumanFleet {
       g.setAttribute('position', new THREE.BufferAttribute(p.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(p.nrm, 3)); g.setAttribute('uv', new THREE.BufferAttribute(p.uv, 2));
       g.setAttribute('aBones', new THREE.BufferAttribute(new Float32Array(p.joints), 4));
       g.setAttribute('aWeights', new THREE.BufferAttribute(p.weights, 4, true)); g.setAttribute('aLook', new THREE.BufferAttribute(p.look, 4, true));
-      return add(g, nearMat, `humans-near-${meta.people[v].name}`, !!shadows, this.opts.nearCap);
+      return add(g, nearMat, `humans-near-${meta.people[v].name}`, false, this.opts.nearCap);
     });
 
     // mid, far: pulled corners, one mesh for everybody
@@ -237,12 +243,18 @@ export class HumanFleet {
       for (let i = 0; i < c.corners; i++) id[i * 3] = i;                       // x = which corner; nothing here is a position
       g.setAttribute('position', new THREE.BufferAttribute(id, 3));
       g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity);
-      return { ...add(g, mat, name, cast, this.capacity), tex, mat };
+      const L = { ...add(g, mat, name, false, this.capacity), tex, mat };
+      if (cast) {
+        const s = new THREE.BufferGeometry(); s.setAttribute('position', g.attributes.position); s.boundingSphere = g.boundingSphere;
+        L.cast = add(s, mat, name + '-cast', true, this.capacity); L.cast.mesh.layers.set(SHADOW_ONLY_LAYER);
+      }
+      return L;
     };
     this.mid = pulled(lods[1], 3, true, 'humans-mid', !!shadows);
-    this.far = pulled(lods[2], 2, false, 'humans-far', !!(shadows && farShadows));
-    this.nearMat = nearMat;
-    this.meshes = [...this.near.map(n => n.mesh), this.mid.mesh, this.far.mesh];
+    this.far = pulled(lods[2], 2, false, 'humans-far', !!shadows);
+    this.nearMat = nearMat; this.farCasts = !!farShadows;
+    this.drawn = [...this.near, this.mid, this.far]; this.casts = [this.mid.cast, this.far.cast].filter(Boolean);
+    this.meshes = [...this.drawn, ...this.casts].map(n => n.mesh);
     this.ready = true;
   }
 
@@ -324,36 +336,46 @@ export class HumanFleet {
   }
 
   /** Once a frame, after the setPose calls. `focus` {x, y?, z}: the camera. */
-  flush(focus) {
+  flush(focus) { this._focus = focus; if (!this.eye) this.draw(); }
+
+  /** Who is drawn at which level, and their bones. By itself only when `eye` is set: call it when the camera has settled. */
+  draw() {
     if (!this.ready) return;
-    const { nearCap, nearR, midR } = this.opts, D = this.data, ids = this._ids; ids.length = 0;
-    const fx = focus?.x ?? 0, fy = focus?.y, fz = focus?.z ?? 0;
+    const { nearCap, nearR, midR } = this.opts, D = this.data, ids = this._ids, focus = this.eye?.position ?? this._focus; ids.length = 0;
+    const fx = focus?.x ?? 0, fy = focus?.y, fz = focus?.z ?? 0, cone = this.eye ? this._cone.from(this.eye) : this._cone;
     for (let i = 0; i < this.capacity; i++) {
       if (this.live[i] !== 2) continue;
       const o = (i * TEX_W + ROOT) * 4, dy = fy === undefined ? 0 : fy - D[o + 1] - 1;
       this._d[i] = Math.sqrt((D[o] - fx) ** 2 + (D[o + 2] - fz) ** 2 + dy * dy); ids.push(i);
     }
-    ids.sort((a, b) => this._d[a] - this._d[b]);
-    for (const n of this.near) n.n = 0;
-    this.mid.n = this.far.n = 0; let near = 0;
+    ids.sort(this._nearest ??= (a, b) => this._d[a] - this._d[b]);
+    for (const L of this.drawn) L.n = 0;
+    for (const L of this.casts) L.n = 0;
+    let near = 0, posed = 0;
     for (const i of ids) {
-      this.#skin(i, D);
+      const o = (i * TEX_W + ROOT) * 4, seen = cone.sees(D[o], D[o + 1] + .95, D[o + 2], 1.5);
       // a little hysteresis, so nobody flickers between two meshes on the line
       const d = this._d[i], was = this.lod[i];
       const l = d < nearR * (was === 0 ? 1.08 : 1) && near < nearCap ? 0 : d < midR * (was <= 1 ? 1.06 : 1) ? 1 : 2;
+      const by = l === 0 ? this.mid.cast : l === 1 || this.farCasts ? this.far.cast : null;
       this.lod[i] = l;
+      if (!seen && !by) continue;
+      this.#skin(i, D); posed++;
+      if (by) by.rows[by.n++] = i;
+      if (!seen) continue;
       const L = l === 0 ? this.near[this.variant[i]] : l === 1 ? this.mid : this.far;
       if (l === 0) near++;
       L.rows[L.n++] = i;
     }
     const S = this.stats; S.near = near; S.mid = this.mid.n; S.far = this.far.n; S.draws = S.triangles = 0;
-    [...this.near, this.mid, this.far].forEach((L, k) => {
+    for (const list of [this.drawn, this.casts]) for (const L of list) {
       L.mesh.count = L.n; L.mesh.visible = L.n > 0;
-      if (!L.n) return;
-      L.attr.needsUpdate = true; S.draws++;
-      S.triangles += L.n * (L.mesh.geometry.index?.count ?? L.mesh.geometry.attributes.position.count) / 3;
-    });
-    if (ids.length) this.people.needsUpdate = true;
+      if (!L.n) continue;
+      L.attr.needsUpdate = true;
+      if (list === this.casts) continue;
+      S.draws++; S.triangles += L.n * (L.mesh.geometry.index?.count ?? L.mesh.geometry.attributes.position.count) / 3;
+    }
+    if (posed) this.people.needsUpdate = true;
   }
 
   dispose() {

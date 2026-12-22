@@ -818,10 +818,10 @@ export class DistrictWorld {
       }
     }
     if (this.pass) {
-      this.pass.detail.visible = z < 620;
+      this.pass.near(z < 620);
       if(this.pass.detail.visible)this.pass.trail(x,z);
     }
-    this.forest.update(this.camera ? _frustum : null, ix+','+iz);
+    this.forest.update(this.camera ? _frustum : null, ix+','+iz, this.camera ? this.camera.position : null);
     if (released) {
       this.retirement.enqueue(this.chunks, this.retired);
       this.retired = [];
