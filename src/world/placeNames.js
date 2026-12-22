@@ -12,6 +12,7 @@ const inPoly = (x, z, ring) => { let on = false; for (let i = 0, j = ring.length
 const BESIDE = 260;                                 // metres from the track that still count as beside it (railLand.js: the meadow is 250 m)
 export function placeAt(district, rail, x, z) {
   if (rail?.place?.name) return rail.place.name;
+  { const b = district.base; if (b) { const dx = x - b.x, dz = z - b.z, c = Math.cos(b.angle), s = Math.sin(b.angle); if (Math.abs(dx * c + dz * s) < b.hw && Math.abs(-dx * s + dz * c) < b.hd) return b.name; } }      // the army base (militaryBase.js)
   if (district.railEnd && inPoly(x, z, district.railEnd)) return 'HALSTEAD SANDS';
   const name = district.districtAt?.(x, z) ?? null;
   if (name || !rail?.route) return name;

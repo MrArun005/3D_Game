@@ -217,13 +217,14 @@ export class RoadRage {
   /** Out of the seat: hips along the seat to the sill as the legs swing out, then up, bent under the roof. */
   *getOut(s) {
     const v = s.v, q = TEMPERS[s.temper].quick, seat = seatOf(v.spec), up = Math.max(0, seat.y - 0.56);
-    v.speed = 0; s.mark('door'); this.door?.(v.x, v.z, false);
-    s.door = new TrafficDoor(v, this.dark); yield* this.swing(s, 1, 0.55 / q);
+    v.speed = 0; s.mark('door');
     const at = onCar(v, seat.x, seat.z), p = this.crowd.stepOut(at.x, at.z, v.yaw, this.you, s.temper === 'fighter' ? (who) => who.name !== 'ruth' && who.name !== 'walter' && (who.sex === 'f') === s.fit < 0.23 : null);      // men own up to this over three times as often as women (AAA 2016), and nobody's grandparents square up
     if (!p) return false;
     s.take(p); v.occupant.visible = false; v.empty = true; p.hx = at.x; p.hz = at.z;
-    const len = s.act('stand_up', { fade: 0.01, rate: 0, out: 0.35 }); p.pin = true; s.mark('legs');
+    const len = s.act('stand_up', { fade: 0.01, rate: 0, out: 0.35 }); p.pin = true;
     const put = (u, z, turn) => { const w = onCar(v, u, z); p.x = w.x; p.z = w.z; p.yaw = v.yaw + turn * Math.PI / 2; };
+    put(seat.x, seat.z, 0); p.lift = up;                                                    // a person in the seat before the door shows them
+    this.door?.(v.x, v.z, false); s.door = new TrafficDoor(v, this.dark); yield* this.swing(s, 1, 0.55 / q); s.mark('legs');
     for (let t = 0, T = 0.7 / q; t < T;) { const k = smooth(t / T); put(seat.x, seat.z + (seat.sillZ - seat.z) * k, k); p.lift = up; p.lean = 0.45 * Math.sin(k * Math.PI * 0.75); p.headNod = -0.35 * k; t += yield; }
     const m = s.motion, rate = 1.7 * q; if (m) m.actRate = rate; s.mark('up');
     const T = len === 0.6 ? 0.6 : m.act.seconds / rate;
@@ -245,9 +246,10 @@ export class RoadRage {
     const T = s.act('sit_down', { fade: 0.15, rate: 2.2, hold: true });
     for (let t = 0; t < T;) { const k = smooth(t / T); p.x = from.x + (to.x - from.x) * k; p.z = from.z + (to.z - from.z) * k; p.lift = up * k; p.lean = 0.35 * Math.sin(k * Math.PI); t += yield; }
     for (let t = 0; t < 0.6;) { const k = smooth(t / 0.6), yaw = v.yaw + (1 - k) * Math.PI / 2, hip = onCar(v, seat.x, seat.sillZ + (seat.z - seat.sillZ) * k); p.yaw = yaw; p.x = hip.x + 0.37 * Math.cos(yaw); p.z = hip.z - 0.37 * Math.sin(yaw); p.lean = 0.4 * Math.sin(k * Math.PI); t += yield; }
+    yield* this.swing(s, 0, 0.4);
     m?.release(); m?.reset(0);
     s.release(p, s.i); p.live = false; this.crowd.gone?.(s.i); s.p = null; v.occupant.visible = true; v.empty = false;
-    yield* this.swing(s, 0, 0.4); s.door?.shut(); s.door = null; s.mark('in');
+    s.door?.shut(); s.door = null; s.mark('in');
     yield* this.wait(s, 0.9);
   }
 

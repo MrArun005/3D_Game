@@ -250,6 +250,20 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
     aside for you (`#makeRoom`, `freeSpot`) and goes round people (`#steer`);
     in and out on different sides of the stairs. `away` people have no body
     until the way in is clear.
+- **Fort Halstead, the army base (2026-12-22; `world/militaryBase.js`).** 132 x
+  100 m on the empty Harbour Point lot (block 498), gate on the street towards
+  the city: `/tp base`, `?nobase` leaves it out. All modelled in code. For
+  other systems: `basePlan(district).spots`, `base.inside(x, z)`; the name of
+  the place comes from `district.base`. No police logic.
+  - **`baseSolids()` and `baseParts()` are held together by the test**: move a
+    thing in one and it fails until the other follows.
+  - **Nothing is modelled at boot.** Inside 660 m it is built in ~600 steps at
+    `BUILD_MS` a frame, drawn inside 500 m, one mesh joining a frame. Lite on
+    the mobile and low presets (320 m). The spawn is 727 m off, outside both.
+    A new part goes behind a `yield` in `partSteps`.
+  - 14 draws is its ceiling and it has 14: new parts join a material it has.
+  - The wind turbine that had the lot's middle stands 74 m west (`shift`,
+    landmarks.js).
 - **The inspector: every placement against the plan (2026-12-22).**
   `node tools/inspect.mjs [section] [--full] [--hosted] [--all]` boots the
   city in node (`tools/inspect-world.mjs`; ~25 s, ~0.5 GB, whole bay ~45 s),

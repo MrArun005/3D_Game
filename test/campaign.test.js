@@ -44,6 +44,12 @@ test('the base jobs go to the base when there is one, and to its missing spots s
   assert.ok(at(campaign({ base: { gate: base.gate } })).includes(NO_BASE.hangar)); assert.ok(at(plain).every((t) => t.x < 3000));
   const s = new StoryManager(null, { wanted: 0 }, { flash() {} }, { addCash() {} }); s.useCampaign(campaign({ base })); s.useArea(makePlayArea([COMPACT_POLY]), d.graph.nodes); s.done.add('camp_4'); s.startMission('camp_5', GO); assert.equal(s.active.steps[0].target, base.gate, 'the compact map moved the base');
 });
+test('the real base has every spot the jobs ask for: inside the wall, on level dry ground, clear of its own buildings, each ring apart from the last', async () => {
+  const { basePlan, baseSolids, SPOTS } = await import('../src/world/militaryBase.js'), P = basePlan(d), area = makePlayArea([COMPACT_POLY, RACEWAY_POLY, sandsPoly(railRoute(d))]);
+  const list = campaign({ base: P.spots, rail }), hit = (o, t) => { const c = Math.cos(o.angle ?? 0), k = Math.sin(o.angle ?? 0), x = t.x - o.x, z = t.z - o.z; return Math.abs(x * c - z * k) < o.hw + 0.3 && Math.abs(x * k + z * c) < o.hd + 0.3; };
+  for (const k of Object.keys(NO_BASE)) { const t = P.spots[k]; assert.ok(t, `no ${k}`); assert.ok(area.contains(t.x, t.z), k); assert.ok(!d.inWater(t.x, t.z), k); assert.ok(!inBuilding(d, t.x, t.z), k); for (const o of baseSolids()) if (!(o.baseY > 2)) assert.ok(!hit(o, { x: SPOTS[k][0], z: SPOTS[k][1] }), `${k} is inside a wall`); }
+  for (const m of list) m.steps.forEach((s, i) => { const p = m.steps[i - 1]; if (p && Object.values(P.spots).includes(s.target) && s.target !== p.target) assert.ok(Math.hypot(s.target.x - p.target.x, s.target.z - p.target.z) > 8, `${m.id}:${i}`); });
+});
 
 /* The whole of it, with a player who does what each step asks and nothing else. */
 const make = (list = jobs, fresh = true) => {

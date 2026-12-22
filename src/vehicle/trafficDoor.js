@@ -71,6 +71,18 @@ function lining(door) {
   return g;
 }
 
+/** How far out the skin is on the -Z side at (x, y): the cabin has to stay inside the car as it is drawn, not as its spec says. 0 = no skin there. */
+export function skinAt(geo, x, y) {
+  const p = geo.attributes.position, ix = geo.index, n = ix ? ix.count : p.count; let far = 0;
+  for (let t = 0; t < n; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => (ix ? ix.getX(t + k) : t + k)), ax = p.getX(a), ay = p.getY(a), bx = p.getX(b) - ax, by = p.getY(b) - ay, cx = p.getX(c) - ax, cy = p.getY(c) - ay, d = bx * cy - cx * by;
+    if (Math.abs(d) < 1e-9) continue;
+    const u = ((x - ax) * cy - cx * (y - ay)) / d, v = (bx * (y - ay) - (x - ax) * by) / d;
+    if (u >= 0 && v >= 0 && u + v <= 1) far = Math.max(far, -(p.getZ(a) + u * (p.getZ(b) - p.getZ(a)) + v * (p.getZ(c) - p.getZ(a))));
+  }
+  return far;
+}
+
 const cuts = new WeakMap();                       // kit.body -> the cut, shared by every car of that style
 export function cutKit(kit, spec) {
   let c = cuts.get(kit.body);
@@ -80,9 +92,12 @@ export function cutKit(kit, spec) {
   const inner = lining(paint.door);
   for (const g of [paint.door, trim.door, inner]) { g.translate(-hinge[0], 0, -hinge[2]); if (g.attributes.position.count) g.computeBoundingSphere(); }
   const mid = (b.x0 + b.x1) / 2, len = b.x1 - b.x0 + 0.24, fl = b.y0;
+  /* a wall across the cabin at x: as high as the skin goes there, and 4 cm inside it all the way up */
+  const wall = (x) => { let top = fl + 0.1, half = w * 0.85; for (let y = fl + 0.03; y <= belt; y += 0.05) { const z = skinAt(kit.body, x, y); if (z < w * 0.5) continue; half = Math.min(half, z - 0.04); top = y; } return [0.05, top - fl, half * 2, x, (top + fl) / 2, 0]; };
+  const front = wall(b.x1 + 0.1), back = wall(b.x0 - 0.1), half = Math.min(front[2], back[2]) / 2;
   c = { box: b, seat: s, hinge, paint, trim, inner,
-    cabin: boxes([[len, 0.05, w * 1.8, mid, fl, 0], [len, belt - fl, 0.05, mid, (belt + fl) / 2, w * 0.86], [0.05, belt - fl, w * 1.8, b.x1 + 0.1, (belt + fl) / 2, 0],
-      ...[-1, 1].flatMap((k) => [[0.5, 0.2, 0.5, s.x + 0.08, s.y - 0.2, k * w * 0.42], [0.14, 0.66, 0.48, s.x - 0.24, s.y + 0.16, k * w * 0.42]]), [0.05, belt - fl, w * 1.7, b.x0 - 0.1, (belt + fl) / 2, 0]]) };
+    cabin: boxes([[len, 0.05, half * 2, mid, fl, 0], [len, belt - fl, 0.05, mid, (belt + fl) / 2, half - 0.03], front, back,
+      ...[-1, 1].flatMap((k) => [[0.5, 0.2, 0.5, s.x + 0.08, s.y - 0.2, k * w * 0.42], [0.14, 0.66, 0.48, s.x - 0.24, s.y + 0.16, k * w * 0.42]])]) };
   cuts.set(kit.body, c);
   return c;
 }
