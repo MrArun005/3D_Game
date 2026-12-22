@@ -1,3 +1,4 @@
+import { streetBuilding, streetMaterials, paced } from '../vehicle/bodies.js';   // not import(): see noEntryLoop in vite.config.js
 import { builtKit, isBuilt } from '../vehicle/sedans.js';
 import { rigWheels, rigDoors } from '../vehicle/carRig.js';
 import * as THREE from 'three';
@@ -678,7 +679,6 @@ export const bootBodyIds = () => [...new Set(bootStyles().map(([, id]) => id))].
 /** A body of vehicle/bodies.js in the contract of the fleet. One at a time, in slices: the loading bar keeps moving. */
 let queue = Promise.resolve();
 const drawnKit = (id, assets) => (queue = queue.catch(() => {}).then(async () => {
-  const { streetBuilding, streetMaterials, paced } = await import('../vehicle/bodies.js');
   const mats = streetMaterials({ attribute }), k = await paced(streetBuilding(id), 24), dress = drawn[id].dress;
   const finish = { metalness: 0.45, roughness: 0.3, env: 1 };
   assets.mat.parkedFar ??= Object.assign(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.42, envMapIntensity: 0.6 }), { name: 'street_car_far' });
