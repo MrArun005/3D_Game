@@ -108,6 +108,23 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **Controls, cameras and the pause menu (2026-12-22).** Tests:
+  test/controls.test.js, cabin.test.js, menu.test.js.
+  - Look: a positive camPitch / lookPitch looks DOWN, so `look` ADDS dy, and a
+    kick (`onFoot.kick`) takes away. Mouse, thumb and stick all go through
+    main.js `look()`, which applies game/settings.js (invert, sensitivity).
+    Never call photo/onFoot/chase `.look` from anywhere else.
+  - Horizontal look in the CAR cameras is still reversed (mouse right turns the
+    view left). Left alone: the tank turret aims off lookYaw and tests pin it.
+  - Cockpit: `vehicle/cabin.js`. `seatView(hero, inside, car)` is the ONLY place
+    that shows or hides the driver, the glass and the cabin; do not toggle
+    `driver.visible` by hand. Sedans pass their measures (`fit`), fleet bodies
+    are measured off their own top edge. In the seat the near plane is 0.12 m.
+  - Menu: `ui/menu.js`; `escapeTo()` is the whole order of what Escape closes.
+    Paused = renderTick returns early, `performance.now()` is held
+    (core/stopClock.js), the AudioContext suspended. A setTimeout is NOT held,
+    so the menu refuses to open during the busted and wasted scenes. In a room
+    (`net`) nothing stops. Quality only cycles the presets of core/quality.js.
 - **Railway polish (2026-12-22).** Tests: test/railPolish.test.js.
   - **Rain**: `railPlaces.js railRoofs` lists every roof, `tokyoRail.js roofs()`
     those near the lens and the cars; `weather.js shelter` sends drops under
