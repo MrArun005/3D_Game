@@ -158,15 +158,15 @@ export function buildBeach(scene, district, day = true, catalogue = null) {
       [a[0] + nx * o, y, a[1] + nz * o], [b[0] + nx * o, y, b[1] + nz * o],
     ]);
     for (let r = 0; r < 2; r++) {
-      const [p0, p1] = P[r], [q0, q1] = P[r + 1];
+      const [p0, p1] = P[r], [q0, q1] = P[r + 1], flip = [];
       // wind each triangle so its face normal points UP -- see the material note
       for (const [A, B, C] of [[p0, p1, q1], [p0, q1, q0]]) {
         const ny = (B[2] - A[2]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[2] - A[2]);   // y of (B-A) x (C-A)
-        if (ny > 0) pos.push(...A, ...B, ...C); else pos.push(...A, ...C, ...B);
+        flip.push(ny <= 0); if (ny > 0) pos.push(...A, ...B, ...C); else pos.push(...A, ...C, ...B);
       }
       const v0 = r === 0 ? 0 : DRY / 9, v1 = r === 0 ? DRY / 9 : (DRY + WET) / 9;
       const u = L / 9;
-      uv.push(0, v0, u, v0, u, v1, 0, v0, u, v1, 0, v1);
+      [[0, v0, u, v0, u, v1], [0, v0, u, v1, 0, v1]].forEach((t, k) => uv.push(t[0], t[1], ...(flip[k] ? [t[4], t[5], t[2], t[3]] : t.slice(2))));      // the same order as the corners
       for (let k = 0; k < 6; k++) nor.push(0, 1, 0);
     }
     // the surf band gets its own strip, from the waterline a little way up

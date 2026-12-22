@@ -196,7 +196,7 @@ function build(kind) {
   // the counter, the till and what is behind them
   const cx = TILL.x;
   P.room.push(box(0.72, 0.92, 4.4, cx, 0.46, 0.6, WOOD), box(0.84, 0.05, 4.5, cx, 0.96, 0.6, kind === 'jewel' ? 0x3a3f49 : 0x596068), box(0.75, 0.12, 4.42, cx, 0.06, 0.6, 0x22252a));
-  for (let z = -1.5; z < 2.8; z += 0.72) P.room.push(box(0.02, 0.6, 0.62, cx + 0.365, 0.5, z, kind === 'jewel' ? 0x5b4a34 : L.trim));
+  for (let z = -1.233; z < 2.8; z += 0.733) P.room.push(box(0.02, 0.6, 0.62, cx + 0.365, 0.5, z, kind === 'jewel' ? 0x5b4a34 : L.trim));
   P.light.push(box(0.03, 0.05, 4.6, -HW + 0.24, 2.72, 0.6));
   const y0 = TOP_Y;
   const slab = (w, d, x, y, z) => P.room.push(box(w, 0.03, d, x, y, z, kind === 'liquor' ? 0x70492c : 0xd9dcde));

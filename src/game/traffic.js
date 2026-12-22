@@ -29,7 +29,9 @@ let _poolGeo = null;   // the cruisers' light pool disc
    cruiser: two pipelines to compile up front instead of one per cruiser on
    the first frame it lights up mid-chase. */
 const _poolMat = {};
-const poolMat = (hex) => (_poolMat[hex] ??= glow(new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.20, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 }), 0.7));
+/* Bright in the middle, nothing at the rim: a flat disc had a hard edge on the road. */
+function poolDisc() { const g = new THREE.CircleGeometry(3.4, 24).rotateX(-Math.PI / 2), c = new Float32Array(g.attributes.position.count * 3); c.fill(1, 0, 3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; }
+const poolMat = (hex) => (_poolMat[hex] ??= glow(new THREE.MeshBasicMaterial({ color: hex, vertexColors: true, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 }), 0.7));
 
 /** The shared muzzle-flash sphere on a gun, placed at that weapon's muzzle. roadblock.js uses it too. */
 export function muzzleFlashMesh(kind = 'rifle') {
@@ -275,7 +277,7 @@ export class Traffic {
        takes the lit lens's colour each frame. At night the red/blue wash on the
        tarmac is most of what says 'police' from a distance; it is also what
        you see of a cruiser behind you. One quad per cruiser, six at most. */
-    const pool = new THREE.Mesh(_poolGeo ??= new THREE.CircleGeometry(3.4, 20).rotateX(-Math.PI / 2), poolMat(0xff2a1c));
+    const pool = new THREE.Mesh(_poolGeo ??= poolDisc(), poolMat(0xff2a1c));
     pool.position.set(0, 0.04, 0); pool.visible = false; pool.renderOrder = 3;
     c.mesh.add(pool); c.pool = pool;
 
@@ -639,7 +641,7 @@ export class Traffic {
     k = Math.max(0, Math.min(1, +k || 0));
     setLondonNight(k);   // bus blinds, saloon lights, TAXI signs: one uniform in the London material
     if (Math.abs(k - this.night) < 0.005 && (k > 0.02) === this.lamps[0]?.visible) return;
-    this.night = k;
+    this.night = k; for (const h in _poolMat) _poolMat[h].opacity = 0.05 + 0.27 * k;      // the sun drowns a lamp's pool
     this.lampMat.emissiveIntensity = 2.6 * k;
     const on = k > 0.02;
     for (const l of this.lamps) l.visible = on;

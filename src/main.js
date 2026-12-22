@@ -3435,7 +3435,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
       exhaustT = 0.22;
       const fx = Math.cos(car.yaw), fz = -Math.sin(car.yaw), sx = Math.sin(car.yaw), sz = Math.cos(car.yaw);
       const ex = car.x - fx * 2.2 + sx * 0.55, ez = car.z - fz * 2.2 + sz * 0.55;
-      puffs.puff(ex, hero.position.y + 0.3, ez, { r: 0.10, g: 0.10, b: 0.11, life: 0.7 + (1 - sp / 12) * 0.5, vy: 0.35, vx: -fx * 0.8, vz: -fz * 0.8 });
+      puffs.puff(ex, hero.position.y + 0.3, ez, { r: 0.03, g: 0.03, b: 0.034, life: 0.7 + (1 - sp / 12) * 0.5, vy: 0.35, vx: -fx * 0.8, vz: -fz * 0.8 });
     }
   }
   // tyre smoke: a sliding rear axle puts up pale puffs behind each wheel (car.slip is the dynamics' slip measure)
@@ -3825,11 +3825,13 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     const pointsGeo = new THREE.BufferGeometry(); pointsGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, -50, 0, 1, -50, 0]), 3));
     pointsGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(6), 3));
     const instanced = new Set([weapon?.casings?.material, decals.mesh.material, bloodDecals.mesh.material]);
+    const paintBox = testBox.clone();
+    paintBox.setAttribute('color', new THREE.BufferAttribute(new Float32Array(paintBox.attributes.position.count * 3).fill(1), 3));
     for (const mat of compileMats) {
       if (mat.isPointsMaterial) dummyGroup.add(new THREE.Points(pointsGeo, mat));
       else if (mat.isLineBasicMaterial) dummyGroup.add(new THREE.LineSegments(pointsGeo, mat));
       else if (instanced.has(mat)) { const im = new THREE.InstancedMesh(testBox, mat, 1); im.setMatrixAt(0, new THREE.Matrix4().makeTranslation(0, -50, 0)); dummyGroup.add(im); }
-      else dummyGroup.add(new THREE.Mesh(testBox, mat));
+      else dummyGroup.add(new THREE.Mesh(mat.vertexColors ? paintBox : testBox, mat));
     }
     {
       const dg = wearDecalGeometry();
@@ -3842,8 +3844,6 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     /* Painted street furniture draws with vertexColors clones of the library
        materials; warmed on a box WITH a colour attribute, or it compiles the
        white-fallback variant no chunk uses. */
-    const paintBox = testBox.clone();
-    paintBox.setAttribute('color', new THREE.BufferAttribute(new Float32Array(paintBox.attributes.position.count * 3).fill(1), 3));
     for (const m of world?.catalogue?.paintedMaterials?.() ?? []) dummyGroup.add(new THREE.Mesh(paintBox, m));
     // Little Tokyo's boards, the same way: an InstancedMesh carrying aCell. Also paints their atlas now, not in the first Tokyo chunk.
     dummyGroup.add(tokyoBoardMesh([{ m: new THREE.Matrix4().makeTranslation(0, -50, 0), cell: [0, 0, 0.25, 0.0625] }]));
