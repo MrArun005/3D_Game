@@ -130,7 +130,7 @@ export class Jobs {
     this.job = { kind: 'race', pay, limit, tier, a: pts[0], b, pickedUp: true, t: 0 };
     this.mission.route(pts, 'STREET RACE · BEAT THE CLOCK');
     if (this.navigation) { this.navigation.setWaypoint(pts[0].x, pts[0].y); this.navigation.lastTarget = null; }
-    this.hud.flash(`RACE · ${pay} · PAR ${Math.round(limit)}s`);
+    this.hud.flash(`RACE · $${pay} · PAR ${Math.round(limit)}s`);
     this.#show();
   }
 
@@ -139,8 +139,9 @@ export class Jobs {
     j.t += dt;
     const spd = Math.abs(car.fwdSpeed ?? car.speed ?? 0);
 
-    // Guidance prompt on approach to pickup
-    if (!j.pickedUp && this.mission.index === 0 && j.a) {
+    // Guidance prompt on approach to pickup: only a fare and a package wait for a stop
+    const stops = j.kind === 'fare' || j.kind === 'courier';
+    if (stops && !j.pickedUp && this.mission.index === 0 && j.a) {
       const distA = Math.hypot(car.x - j.a.x, car.z - (j.a.y ?? j.a.z));
       if (distA < 16 && spd > 5.5) {
         this.hud.flash(j.kind === 'fare' ? '🛑 COME TO A STOP TO BOARD FARE' : '🛑 COME TO A STOP TO LOAD PACKAGE');
@@ -151,7 +152,7 @@ export class Jobs {
     if (!j.pickedUp && this.mission.index === 1) {
       j.pickedUp = true;
       if (this.audio?.cash) this.audio.cash();
-      this.hud.flash(j.kind === 'fare' ? 'PASSENGER ABOARD · DELIVER TO DESTINATION' : 'PACKAGE ABOARD · DELIVER TO DESTINATION');
+      this.hud.flash(j.kind === 'fare' ? 'PASSENGER ABOARD · DELIVER TO DESTINATION' : j.kind === 'getaway' ? 'KEEP GOING · THE DROP IS NEXT' : 'PACKAGE ABOARD · DELIVER TO DESTINATION');
       if (this.navigation && j.b) {
         this.navigation.setWaypoint(j.b.x, j.b.z !== undefined ? j.b.z : j.b.y);
         this.navigation.lastTarget = null;
@@ -165,10 +166,10 @@ export class Jobs {
       if (distB < 35) {
         if (j.kind === 'getaway' && stars > 0) {
           if (this.mission?.setMarkerColor) this.mission.setMarkerColor(0xff3b30);
-          this.hud.flash(`🚨 SAFE DROP LOCKED (${stars}★ HEAT)! EVADE COPS OR CALL PAY 'N' SPRAY [PHONE M]`);
+          this.hud.flash(`🚨 SAFE DROP LOCKED (${stars}★ HEAT)! EVADE COPS OR CALL THE SPRAY SHOP [PHONE M]`);
         } else {
           if (this.mission?.setMarkerColor) this.mission.setMarkerColor(0x2ecc71);
-          if (distB < 14 && spd > 5.5) {
+          if (stops && distB < 14 && spd > 5.5) {
             this.hud.flash('🛑 COME TO A STOP INSIDE ZONE TO FINISH CONTRACT');
           }
         }
@@ -184,7 +185,7 @@ export class Jobs {
     const stars = this.traffic.wanted | 0;
     let pay = j.pay;
     if (j.kind === 'getaway' && stars > 0) {
-      this.hud.flash(`🚨 STILL HOT (${stars}★)! EVADE COPS OR CALL PAY 'N' SPRAY [PHONE M]`);
+      this.hud.flash(`🚨 STILL HOT (${stars}★)! EVADE COPS OR CALL THE SPRAY SHOP [PHONE M]`);
       if (this.mission?.setMarkerColor) this.mission.setMarkerColor(0xff3b30);
       this.mission.route([j.b], 'LOSE THE HEAT');
       return;
@@ -227,7 +228,8 @@ export class Jobs {
     const j = this.job;
     if (!j) { this.hud.setJob(null); return; }
     const clock = j.limit < Infinity ? ` · ${Math.max(0, Math.round(j.limit - j.t))}s` : '';
-    this.hud.setJob(`${j.kind.toUpperCase()} · $${j.pay}${clock}`);
+    const leg = j.kind === 'race' ? '' : !j.pickedUp && j.kind !== 'getaway' ? ' · PICK UP' : ' · DROP OFF';   // which of the two rings is lit
+    this.hud.setJob(`${j.kind.toUpperCase()} · $${j.pay}${clock}${leg}`);
   }
 }
 

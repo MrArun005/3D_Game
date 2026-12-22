@@ -2,7 +2,8 @@ import { remapMission } from '../world/playArea.js';
 
 /* The crew's story (2026-12-22): four jobs in the stores you can really rob
    (world/stores.js, by block number). `after` keeps a job locked until the one
-   before is done. A step with `rob` ends when `take` dollars have been taken
+   before is done. A step with `enter` ends when
+   you are inside that store; one with `rob` ends when `take` dollars have been taken
    from that store; `heat` is the least the police send when a step begins. */
 /* At the kerb, not at the doors: both stand well inside their blocks (24 and
    40 m from the nearest tarmac), and a getaway ends in the car. The alley's is
@@ -12,7 +13,7 @@ export const STORY_MISSIONS = [
   {
     id: 'crew_1', type: 'heist', title: 'THE CREW I: FIRST TILL', subtitle: 'Mika wants to see if you have the nerve. One corner store, one till.', payout: 1500, heat: 0,
     steps: [
-      { text: 'WALK INTO BAY MART', target: { x: 2289, z: 1583 }, radius: 26 },
+      { text: 'WALK INTO BAY MART', target: { x: 2289, z: 1583 }, radius: 26, enter: 311 },
       { text: 'ROB BAY MART', target: { x: 2289, z: 1583 }, radius: 26, rob: 311, take: 200 },
       { text: 'LOSE THE POLICE · MEET MIKA AT THE RAMEN ALLEY', target: TOKYO_BASE, radius: 24, needZeroHeat: true },
     ],
@@ -350,6 +351,9 @@ export class StoryManager {
       if (this._downWarn > 3.0 && dist < 80) { this._downWarn = 0; this.hud?.flash(`🎯 ${this.downed || 0}/${step.needDowned} DOWN · HOLD THE ZONE`); }
       return;
     }
+
+    /* `enter`: through the door of that store, on foot (robbery.inside is both). */
+    if (step.enter && !(this.robbery?.inside && this.robbery.store?.block === step.enter)) return;
 
     /* A robbery step ends with the money, wherever you stand when it lands in the bag. */
     if (step.rob) {

@@ -69,6 +69,19 @@ export class Hud {
     this.overlay = document.getElementById('hud');
     this.district = null;
 
+/**
+ * The mission line under the job line, or null. A count and a clock only for a
+ * run against the clock: a story step is one place with all the time you want,
+ * so it says what to do, and a job's own line already has its countdown.
+ */
+export function missionLine(mission, st = mission?.status?.()) {
+  if (!mission?.active || !st || st.time === null) return null;
+  if (mission.isStory) return mission.messageFor > 0 && mission.message === mission.label ? null : mission.label || null;
+  const count = `CHECKPOINT ${st.line}`;
+  if (mission.isJob) return mission.points.length > 2 ? count : null;
+  return `${count}   ${st.time.toFixed(1)}s${st.best ? `   BEST ${st.best.toFixed(1)}s` : ''}`;
+}
+
     // Dedicated flight controls banner
     this.flightBanner = document.getElementById('flight-banner');
     if (!this.flightBanner && typeof document !== 'undefined') {
@@ -947,10 +960,8 @@ export class Hud {
     if (this.navigation?.turnInfo) {
       lines.unshift(`${this.navigation.turnInfo.arrow} ${this.navigation.turnInfo.dir}  ${this.navigation.turnInfo.dist}m`);
     }
-    if (st && st.time !== null) {
-      lines.push(`CHECKPOINT ${st.line}   ${st.time.toFixed(1)}s`
-        + (st.best ? `   BEST ${st.best.toFixed(1)}s` : ''));
-    }
+    const line = missionLine(mission, st);
+    if (line) lines.push(line);
     this.missionEl.textContent = lines.join('\n');
     this.missionEl.style.fontSize = '13px';
     this.missionEl.style.letterSpacing = '1px';
