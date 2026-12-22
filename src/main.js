@@ -96,6 +96,7 @@ import { Helicopter } from './game/helicopter.js';
 import { OnFoot, makeSolver } from './game/onfoot.js';
 import { RoadRage } from './game/roadRage.js';
 import { caption } from './ui/caption.js';
+import { BeachPeople } from './game/beachPeople.js';
 import { CHARACTERS, NAMED_CHARACTERS, shippedPersonas } from './game/character.js';
 import { Navigation } from './game/navigation.js';
 import { GameClock } from './game/clock.js';
@@ -895,7 +896,7 @@ function onDeath() {
 /* The stores, once a frame (game/robbery.js). */
 const _me = {};
 const rideTrail = new RideTrail();           // what a train ride does to a chase (game/railPolice.js)
-let rage = null;                              // the people you run into, and what they do about it (game/roadRage.js)
+let bathers = null, rage = null;                              // the people you run into, and what they do about it (game/roadRage.js)
 let railShot = false;                         // a shot from the railway's own police, which does reach you below ground
 let grabAt = null, grabT = 0;                 // hands in the till: your feet stay where they are
 function updateStores(dt) {
@@ -1140,6 +1141,7 @@ function pullTrigger() {
     if (rail?.at) { best = null; bd = 1.7; const near = []; rail.people?.targets(near, onFoot.y); for (const t of near) consider(t.x, t.z, 'rail', t.ref); }
     if (!best) return;
     audio.thud?.(6);
+    if (best.kind === 'person') best.ref.scene?.leave?.();                       // somebody on the beach is hit like anybody else
     if (best.kind === 'person' && best.ref.scene) { rage?.struck(best.ref); if (best.ref.down) traffic.reportCrime('person', 1); }
     else if (best.kind === 'person') { best.ref.down = 0.001; crowd?.panic(onFoot.x, onFoot.z, 14); traffic.reportCrime('person', 3); }
     else if (best.kind === 'rail') { traffic.reportCrime(rail.people.hit(best.ref, 18), 3); rail.people.alarm(onFoot.x, onFoot.y, onFoot.z, 10); }
@@ -1905,7 +1907,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
           useHumanOfficers(cast);
           if (rail?.frame) rail.people = new RailPeople(rail, cast);
           robbery?.useBodies(shop.make, shop.free, (n) => { const more = rail?.people?.lend(Math.max(0, n - 2)) ?? 0; shop.grow(3 + more); return Math.min(n, 2 + more); });      // two customers of the shop's own, the others on bodies the railway has to spare
-          startRage(bodies);
+          startRage(bodies); if (beach) bathers = new BeachPeople(crowd, beach.people, beach.hide);
           if (!params.has('oldhero')) onFoot.character.become(new Hero(cast, 0, true));
         })
         .catch((e) => { console.warn('street people', e.message); bodies.dispose(); crowd.startCast(); });
@@ -3593,6 +3595,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
      detailed-mesh set follows the camera, which is what a LOD is for. */
   if (crowd) crowd.focus = camera.position;
   updateRage(dt);
+  if (bathers && beach.group.visible) bathers.update(dt, onFoot.active ? onFoot : car);
   if (crowd) crowd.update(onFoot.active ? quarry : car, dt, (speed, p) => {
     traffic.reportCrime('person', speed);
     if (p && speed > 3) {   // a pedestrian under the car: blood where they fell, a scuff of dust, and it hurts to watch

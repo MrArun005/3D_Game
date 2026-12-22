@@ -630,7 +630,7 @@ export function buildBeach(scene, district, day = true, catalogue = null) {
   let clock = 0;
   const view = { cone: new ViewCone(0.2), reach: PEOPLE_REACH };          // read before the camera moves: a wide margin
   return {
-    group,
+    group, people, hide: (i) => fleet.hide(i),
     /** `camera`: who is looking. Without it everybody is drawn. */
     update(dt, camera = null) {
       clock += dt;
@@ -647,12 +647,12 @@ export function buildBeach(scene, district, day = true, catalogue = null) {
         if (p.speed) {
           // wander, but never far from where they set their towel down
           p.heading += Math.sin(clock * 0.4 + p.phase) * dt * 0.9;
-          p.x += Math.cos(p.heading) * p.speed * dt;
-          p.z += Math.sin(p.heading) * p.speed * dt;
+          if (!p.lent) { p.x += Math.cos(p.heading) * p.speed * dt; p.z += Math.sin(p.heading) * p.speed * dt; }
           const dx = p.x - p.home[0], dz = p.z - p.home[1];
           if (dx * dx + dz * dz > 400) p.heading = Math.atan2(-dz, -dx);
         }
         p.phase += (p.speed || 0.55) * dt * 2.6;
+        if (p.lent) continue;                          // a real body has their place (game/beachPeople.js)
         fleet.write(i, p.x, p.y + FOOT_DROP, p.z, -p.heading, p.phase, p.speed > 0.15 ? 1 : 0, 1);   // they walk (cos h, sin h); the fleet faces (cos yaw, -sin yaw)
       }
       fleet.flush();
