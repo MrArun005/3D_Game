@@ -1,5 +1,5 @@
 import { sedanKit, sedans } from '../vehicle/sedans.js';
-import { rigCamaro } from '../vehicle/camaro.js';
+import { rigWheels, rigDoors } from '../vehicle/carRig.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -61,15 +61,15 @@ export const BODIES = {
      they are worn as a whole textured group (no paint split, no instancing,
      no dents) and only by the hero. `front` says which local axis the nose
      is on; flip it if a car drives backwards. NC licences: see NOTICE.md. */
-  's-camaro-jewel':  { src: 's', file: 'camaro-jewel',  front: '+z' },
-  's-corvette-c6r':  { src: 's', file: 'corvette-c6r',  front: '+z' },
-  's-camaro-350':    { src: 's', file: 'camaro-350',    front: '+z' },
-  's-camaro-patrol': { src: 's', file: 'camaro-patrol', front: '+z' },
-  's-corvette-zr1':  { src: 's', file: 'corvette-zr1',  front: '+z' },
-  's-monza':         { src: 's', file: 'monza',         front: '+z' },
+  's-camaro-jewel':  { src: 's', file: 'camaro-jewel',  front: '+x' },
+  's-corvette-c6r':  { src: 's', file: 'corvette-c6r',  front: '+x' },
+  's-camaro-350':    { src: 's', file: 'camaro-350',    front: '+x' },
+  's-camaro-patrol': { src: 's', file: 'camaro-patrol', front: '+x' },
+  's-corvette-zr1':  { src: 's', file: 'corvette-zr1',  front: '+x' },
+  's-monza':         { src: 's', file: 'monza',         front: '+x' },
   // 2026-09-13, from Arun's downloads. Long axis Z like the Chevrolets; '+z' is the family default -- flip if one drives backwards.
-  's-porsche-gt3r':  { src: 's', file: 'porsche-gt3r',  front: '+z' },
-  's-f40-comp':      { src: 's', file: 'f40-comp',      front: '+z', pose: 'end' },   // rigged: rest pose has the door OPEN, its one clip is 'DoorFrontLeftClose'
+  's-porsche-gt3r':  { src: 's', file: 'porsche-gt3r',  front: '+x' },
+  's-f40-comp':      { src: 's', file: 'f40-comp',      front: '+x' },
   /* London's two, authored in code (world/londonVehicles.js): nothing to
      download, built once at boot (~80 ms for both, node, first build) and
      shared by the fleet. */
@@ -436,21 +436,6 @@ export async function fetchKit(id, spec, assets, opts = {}) {
        error and nothing on screen but the under-glow. SkeletonUtils rebinds the
        clone to its own bones; on an unskinned scene it is a plain deep clone. */
     const group = skeletonClone(gltf.scene);
-    /* Some rigged exports ship with their doors/hood OPEN as the rest pose and
-       an animation that closes them (the F40: one 3 s clip, 'DoorFrontLeftClose').
-       `pose: 'end'` plays every clip to its last frame once, so the bones settle
-       in the closed state, and the mixer is dropped -- nothing drives them after. */
-    if (def.pose === 'end' && gltf.animations?.length) {
-      const mixer = new THREE.AnimationMixer(group);
-      let dur = 0;
-      for (const clip of gltf.animations) {
-        /* LoopOnce + clamp, or the default LoopRepeat WRAPS at the end and
-           update(duration) lands back on frame 0 -- the door open again. */
-        const a = mixer.clipAction(clip); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.play();
-        dur = Math.max(dur, clip.duration);
-      }
-      mixer.update(dur + 0.01);
-    }
     group.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(group), size = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
     const zLong = size.z >= size.x;
@@ -484,6 +469,7 @@ export async function fetchKit(id, spec, assets, opts = {}) {
         o.receiveShadow = true;
         o.frustumCulled = false;
         if (o.material) {
+          o.material.forceSinglePass = true;   // two-sided glass: one draw, not two
           if (o.material.metalness !== undefined) {
             o.material.envMapIntensity = 1.4;
           }
@@ -503,6 +489,8 @@ export async function fetchKit(id, spec, assets, opts = {}) {
     const wb = new THREE.Box3().setFromObject(wrap), ws = wb.getSize(new THREE.Vector3());
     let eye = null;
     // Arun's perfect_racing_pov: the head sits ~0.6 m behind the hub, so the whole wheel and cluster fit in the lower half
+    const hub = gltf.scene.userData.steer;            // the tool records where the source file's steering wheel was
+    if (hub) eye = new THREE.Vector3(...hub).multiplyScalar(k).add(new THREE.Vector3(-0.82, 0.22, 0));
     wrap.traverse((o) => {
       if (!eye && /steer/i.test(o.name)) eye = o.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(-0.82, 0.22, 0));   // Arun asked for more distance from the wheel: 0.82 m behind the hub
     });
@@ -516,22 +504,23 @@ export async function fetchKit(id, spec, assets, opts = {}) {
        loft's seat and put the eye in the passenger seat with no wheel in view. */
     if (!eye) eye = new THREE.Vector3(ws.x * 0.03 - 0.40, ws.y * 0.74, -0.36);   // and 20 cm further back on the box path to match   // 0.06 put the 992's eye past its wheel and 0.74 of the height into its headliner; 0.03 / 0.70 frame both it and the C8
     const cockpit = { back: -eye.x, up: eye.y - 0.62, side: eye.z };   // camera.js: back is rearward-positive, up is over car.y (= ground + 0.62)
-    const driveRig = id === 's-camaro-350' && opts.hero ? rigCamaro(group) : null;
+    const driveRig = opts.hero ? rigWheels(group) : null, doors = opts.hero ? rigDoors(wrap, group) : null;
     mergeByMaterial(wrap, group);
     let finish = null;
-    if (driveRig) {
-      const panel = wrap.children.find(m => m.material?.name === 'CarPaint');
-      if (panel) {
-        finish = panel.material = panel.material.clone();
+    if (id === 's-camaro-350') wrap.traverse((o) => {   // body and doors share the one finish
+      if (o.material?.name !== 'CarPaint') return;
+      if (!finish) {
+        finish = o.material.clone();
         finish.roughness = .24;
         finish.metalness = .56;
         finish.clearcoat = 1;
         finish.clearcoatRoughness = .12;
         finish.color.setHex(0x125bb4);
       }
-    }
+      o.material = finish;
+    });
     decodeLampMasks(wrap, def.front);
-    return { group: wrap, driveRig, finish, paint: null, detail: null, detailMat: null, lodBody: null, cockpit };
+    return { group: wrap, driveRig, doors, finish, paint: null, detail: null, detailMat: null, lodBody: null, cockpit };
   }
   if (def.src === 'q') {
     const group = await fetchObj(def.file);
@@ -604,6 +593,8 @@ export async function loadHeroSkin(assets, hero, file = DEFAULT_BODY) {
   u.driveRig?.root.removeFromParent();
   u.driveRig = kit.driveRig ?? null;
   u.finish = kit.finish ?? null;
+  u.loftDoors ??= u.doors;
+  u.doors = kit.group ? kit.doors ?? {} : u.loftDoors;   // the doors you can see are the ones that swing
   const shellG = hull.parent;
   if (kit.group) {
     // Whole textured body (Sketchfab): hide procedural loft shell & procedural wheels

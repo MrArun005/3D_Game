@@ -91,7 +91,7 @@ export class OnFoot {
    */
   exit(car, elevationAt = null, resolvePosition = null, canStandAt = null) {
     const yaw = car.yaw || 0;
-    const side = yaw + Math.PI / 2; // driver's side (the hero uses doorFR)
+    const side = yaw + Math.PI / 2; // driver's side (the hero uses doorFL)
     const candidates = [
       { x: car.x + Math.cos(side) * 1.85, z: car.z - Math.sin(side) * 1.85 },
       { x: car.x - Math.cos(side) * 1.85, z: car.z + Math.sin(side) * 1.85 },

@@ -18,14 +18,20 @@ export function sedanKit(id,u) {
   const black=new T.MeshStandardMaterial({color:0x101419,roughness:.34,metalness:.28});
   const silver=new T.MeshStandardMaterial({color:0xadb9c4,roughness:.22,metalness:.83});
   const glass=new T.MeshStandardMaterial({color:0x182933,metalness:.43,roughness:.075,envMapIntensity:1.8,side:T.DoubleSide,transparent:true,opacity:.95});
-  const add=(g,m)=>{const a=buckets.get(m)??[];a.push(g);buckets.set(m,a)};
+  const riders=new Map();   // mirrors, handles and trim that swing with a door
+  let ride=null;
+  const add=(g,m)=>{if(ride){(riders.get(ride)??riders.set(ride,[]).get(ride)).push([g,m]);return}const a=buckets.get(m)??[];a.push(g);buckets.set(m,a)};
   function box(m,x,y,z,l,a,b,rad=.012,roll=0,yaw=0){
     const g=new RoundedBoxGeometry(l,a,b,1,rad);
-    g.rotateZ(roll);g.rotateY(yaw);g.translate(x,y,z);add(g,m);
+    g.rotateZ(roll);g.rotateY(yaw);g.translate(x,y,z);
+    ride=Math.abs(z)>w*.84&&y>.7&&x-l/2>1.6&&l<.3?doorAt(x,z):null;add(g,m);ride=null;
   }
   // Longitudinal sections in metres from front bumper. Cut the wheel arches
   // around the same axle centres used by the suspension.
   const coupe=Object.hasOwn(coupes,id);
+  // Doors as [front edge, rear edge]: the shut lines the body already draws.
+  const DOORS=coupe?{F:[1.523,3.1]}:{F:[1.475,2.7],R:[2.7,3.288]}, SILL=.235;
+  const doorAt=(x,z)=>{for(const k in DOORS)if(x>DOORS[k][0]&&x<DOORS[k][1])return 'door'+k+(z>0?'L':'R');return null};
   const top=coupe?coupeProfile(id,h,r):[[0,.735],[.09,.8],[.42,.855],[1.27,.917],[1.53,.936],[1.61,.97],[2.12,h-.08],[2.28,h-.025],[2.49,h],[2.66,h],[2.76,h],[3.06,h-.012],[3.23,h-.044],[r-.1,1.04],[r,.994],[4.42,.972],[4.59,.947],[4.64,.89]];
   // Use fixed belt and sill heights so raising the wheel cutout never
   // stretches the doors. The shoulder flares only above each tyre.
@@ -34,6 +40,7 @@ export function sedanKit(id,u) {
   const xs=top.map(a=>a[0]);
   for(let i=1;i<116;i++)xs.push(i*.04);
   for(const axle of [.98,3.7])for(let i=0;i<=24;i++)xs.push(axle+.383*Math.cos(i*Math.PI/24));
+  for(const d of Object.values(DOORS))xs.push(...d);
   const stations=[...new Set(xs.map(x=>+x.toFixed(5)))].sort((a,b)=>a-b).map(x=>{
     const j=Math.max(1,samples.findIndex(p=>p.x>=x)),a=samples[j-1],b=samples[j];
     const y=T.MathUtils.lerp(a.y,b.y,(x-a.x)/(b.x-a.x));
@@ -52,16 +59,41 @@ export function sedanKit(id,u) {
       [r*.79,t-.021*h],[r*.49,t-.006*h],[0,t]];
     return side.concat(side.slice(1,-1).reverse().map(([z,y])=>[-z,y]));
   }
-  const panels=loft(stations,(x,f,b,y)=>{
+  const skin=(x,f,b,y)=>{
     if(y<(coupe?.914:.939)||x<1.62||x>r-.09)return 'body';
     if(coupe && f>.09 && f<.87 && x>1.87 && x<r-.53)return 'glass';
     if(!coupe && f>.07&&f<.877&&b>.69&&Math.abs(x-2.685)>.047&&x<r-.35&&x>1.88)return 'glass';
     if(f>.88&&b<.76&&(x<2.22||x>3.23))return 'glass';
     return 'body';
+  };
+  const belt=coupe?.914:.939;
+  const panels=loft(stations,(x,f,b,y,z)=>{
+    const kind=skin(x,f,b,y), d=b>.6?doorAt(x,z):null;
+    if(!d)return kind;
+    if(kind==='glass')return d+'g';
+    return y>SILL&&y<belt?d:kind;
   },44,section);
   const hull=new T.Mesh(panels.body,finish);
   hull.castShadow=hull.receiveShadow=true;
   group.add(hull,new T.Mesh(panels.glass,glass));
+  const doors={};
+  const doorMesh=(pivot,g,m)=>{const o=new T.Mesh(g,m);o.receiveShadow=true;pivot.add(o);return o};
+  const hinge=key=>{
+    const x=DOORS[key[4]][0], s=key[5]==='L'?1:-1, p=new T.Vector3(x+.012,0,s*(w-.07));
+    const pivot=new T.Group();pivot.position.copy(p);group.add(pivot);
+    const outer=panels[key].translate(-p.x,0,-p.z), inner=outer.clone();
+    // the lining: the same panel, turned to face in and set 5 cm behind the paint
+    const a=inner.attributes.position.array,n=inner.attributes.normal.array;
+    for(let i=0;i<a.length;i+=3){a[i]=.03+a[i]*.955;a[i+1]=.03+a[i+1]*.965;a[i+2]-=s*.05;n[i]*=-1;n[i+1]*=-1;n[i+2]*=-1}
+    for(let i=0;i<a.length;i+=9)for(let k=0;k<3;k++){[a[i+3+k],a[i+6+k]]=[a[i+6+k],a[i+3+k]];[n[i+3+k],n[i+6+k]]=[n[i+6+k],n[i+3+k]]}
+    doorMesh(pivot,outer,finish).castShadow=true;doorMesh(pivot,inner,black);
+    if(panels[key+'g'])doorMesh(pivot,panels[key+'g'].translate(-p.x,0,-p.z),glass);
+    doors[key]={pivot,target:0,open:-s*1.08,speed:5.5};
+    return p;
+  };
+  const hinges={};
+  for(const k in DOORS)for(const s of 'LR')hinges['door'+k+s]=hinge('door'+k+s);
+  box(black,2.4,.235,0,1.86,.05,w*1.87);   // floor pan: an open door showed the road through the car
   if(coupe) dressCoupe(id,w,{box,add,black,silver,finish,u,T});
   else {
   box(black,2.4,.42,0,3.85,.35,1.25);
@@ -122,11 +154,16 @@ export function sedanKit(id,u) {
     const plate=new T.Mesh(new T.PlaneGeometry(.485,.12),new T.MeshStandardMaterial({map}));
     plate.rotation.y=Math.PI/2;plate.position.set(coupe?4.751:4.668,coupe?.494:.55,0);group.add(plate);
   }
+  for(const [key,list] of riders){
+    const by=new Map(),p=hinges[key];
+    for(const [g,m] of list)(by.get(m)??by.set(m,[]).get(m)).push(g.translate(-p.x,0,-p.z));
+    for(const [m,gs] of by)doorMesh(doors[key].pivot,mergeGeometries(gs),m);
+  }
   for(const [mat,parts] of buckets){
     const mesh=new T.Mesh(mergeGeometries(parts),mat);
     mesh.receiveShadow=true;group.add(mesh);
   }
   group.rotation.y=Math.PI;group.position.x=2.32;
   const wrap=new T.Group();wrap.add(group);
-  return {group:wrap,finish,hull,standardWheels:true,cockpit:{back:.18,up:.54,side:-.36}};
+  return {group:wrap,finish,hull,doors,standardWheels:true,cockpit:{back:.18,up:.54,side:-.36}};
 }

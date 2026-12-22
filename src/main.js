@@ -1248,7 +1248,7 @@ let controlsLockedUntil = 0;
  *   2.6s  pedals live
  */
 function carjackSequence(best) {
-  const d = hero.userData.doors?.doorFR;
+  const d = hero.userData.doors?.doorFL;
   const at = (ms, fn) => setTimeout(fn, ms);
   controlsLockedUntil = performance.now() + 2600;
   if (d) { d.target = d.open; clearTimeout(d.timer); }
@@ -1343,7 +1343,7 @@ function witnesses(x, z, radius = 26) {
 
 /** Swing the driver's door: open, then close after `hold` seconds. */
 function driverDoor(hold = 0.9) {
-  const d = hero.userData.doors?.doorFR;
+  const d = hero.userData.doors?.doorFL;
   if (!d) return;
   d.target = d.open;
   audio.doorOpen?.();
