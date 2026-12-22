@@ -108,6 +108,30 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **People you run into answer back (2026-12-22; Arun: "they should come out
+  and abuse me ... exactly like humans").** `game/roadRage.js`, sources and tuned
+  numbers in docs/PEOPLE.md. Hit a traffic car: the driver stops, reacts, opens
+  the door, swings the legs out, stands up, looks at the dent, comes to your
+  window (or to you, on foot), shouts, and then leaves, rings the police or
+  fights. Walk into somebody on foot and they turn on you too. `?norage`.
+  - **A scene is a generator** (`*driver`, `*argue`, `*fight` ...) and its body is
+    one of the crowd's (`crowd.stepOut`, `p.scene`), so fists, rounds and bumpers
+    work on it. `p.want/dir/yaw/posture/lift/up/lean` are all it may set;
+    `streetPeople.js staged` turns them into a pose.
+  - **The door** (`vehicle/trafficDoor.js`): cut out of the car's own skin along
+    `doorBox(spec)`, once per style. Shut again, the car draws what it always
+    did; open, four meshes more. `v.held` stops a traffic car, `v.empty` means
+    nobody is in it (a carjack then throws nobody out).
+  - Gestures are habits with weight 0 (`point_at_you`, `arms_wide` ...).
+  - The fleet's drivers sat on the RIGHT; they are on the left now (model.js).
+  - Speech goes to `ui/caption.js`, the chat log and `chatter.person`. It speaks
+    on easy too: he asked for it. U and `?novoice` still silence it.
+  - Not done: faces, fingers, being dragged out, a driver who chases by car.
+  - Tests: test/roadRage.test.js.
+- **The game in numbers (2026-12-22): docs/SENSES.md, `node tools/sense/play.mjs
+  drive|drift|chase|walk --tell`.** Its first two finds are fixed: cruisers drove
+  into a stopped player, and the chase camera jammed off the road. Open:
+  `rayHitsBox` ignores `baseY`, so overhead parapets stop bullets at street level.
 - **What people do with their hands (2026-12-22; Arun: "every kind of normal
   human does").** `game/habits.js`: 30 small movements as data (`HABITS`), laid
   over whatever clip is playing by the fleet's hook: scratching from crotch to
