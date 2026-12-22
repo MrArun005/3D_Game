@@ -2936,7 +2936,7 @@ function coachLine(dt, c) {
     verb = own ? own[1] : foot ? useOffer() : Math.abs(v.fwdSpeed || 0) < 1 && !(flying && !flying.landed) ? 'GET OUT' : null;
   }
   f.quiet = !started || titleOn || photo.on || !!film || !!phone?.open || hud.mapOpen || menu.open || closet.open || dying > 0 || wastedAnim !== 0 || bustFlash > 0;
-  f.foot = foot; f.verb = verb; f.speed = onFoot.speed || 0; f.moving = !!(c.throttle || c.brake || c.steer); f.run = !!c.hold; f.armed = held === 'gun'; f.busy = traffic.wanted > 0 || aiming || hands.busy || !!robbery?.inside;
+  f.foot = foot; f.verb = verb; f.speed = onFoot.speed || 0; f.moving = !hands.busy && !!(c.throttle || c.brake || c.steer); f.run = !!c.hold; f.armed = held === 'gun'; f.busy = traffic.wanted > 0 || aiming || hands.busy || !!robbery?.inside;
   hud.setPrompt(coach.update(dt, f));
 }
 /* Aim help for a thumb (phone/aim.js): who is under the sights, and the view leaning to them. */

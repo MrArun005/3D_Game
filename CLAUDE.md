@@ -130,6 +130,16 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   - **Running** was a run already: 6.0 m/s, clip `sprint` (a walk is 3.2, clip
     `jog`). C, the car's camera key, crouches on foot and slowed it to 0.55:
     Shift with a movement key now stands you up.
+  - **Seen in the built game** (headless Chromium, software WebGL, Low, a save
+    with THE CREW I done): the S on both maps, the ring, starting by standing in
+    it, Backspace and the next offer, BAY MART's till with W held ($570), 3.2 ->
+    6.0 m/s with Shift. Not seen: fps, WebGPU, a phone, a pad.
+- **A built game that hung at "Loading car fleet" (2026-12-22).** main.js awaits
+  the lazy `vehicle/bodies.js` at its top level, and that chunk imported config,
+  carRig and livery from main.js's OWN chunk: each waited for the other, with no
+  error. Only a build shows it, never `npm run dev` or the tests. They have the
+  chunk `car-parts` now, and `noEntryCycle` (vite.config.js) fails the build on
+  any such cycle: give the shared module a chunk in `manualChunks`.
 - **Cars drawn as one skin (2026-12-22; Arun: "use only cars with proper
   detailing not a bunch of things sticking together").** Three for the garage
   (BRACKEN 4X4, DRAYMAN HD, MORROW V8) and the whole street: `h-saloon`,

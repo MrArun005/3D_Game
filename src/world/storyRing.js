@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 
 /**
- * The ring a story starts in: a band on the road, a low glowing wall and a tall
- * faint column, all one mesh with the fade in its vertex colours. One draw,
+ * The ring a story starts in: a band on the road, a low glowing wall and a thin
+ * tall beam in the middle (as wide as the ring it hid the road behind it), all one mesh with the fade in its vertex colours. One draw,
  * 384 triangles, and none at all while there is no story to offer.
  */
 export function ringGeometry(r, n = 48, tall = 42) {
   const pos = [], nor = [], uv = [], col = [], idx = [];
   /* [radius, height, alpha] of the lower and the upper edge */
-  const bands = [[r - 0.55, 0.07, 0.15, r, 0.07, 0.95], [r, 0.07, 0.95, r + 0.35, 0.07, 0], [r, 0.07, 0.7, r, 1.3, 0], [r * 0.94, 0.07, 0.24, r * 0.94, tall, 0]];
+  const bands = [[r - 0.55, 0.07, 0.15, r, 0.07, 0.95], [r, 0.07, 0.95, r + 0.35, 0.07, 0], [r, 0.07, 0.7, r, 1.3, 0], [0.4, 0.07, 0.5, 0.4, tall, 0]];
   for (const [r0, y0, a0, r1, y1, a1] of bands) {
     const at = pos.length / 3, flat = y0 === y1;
     for (let i = 0; i <= n; i++) {
