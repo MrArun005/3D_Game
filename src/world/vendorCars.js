@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { clone as skeletonClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { BODY_TYPES, BODY_KEYS } from '../vehicle/config.js';
 import { toTex } from './textures.js';
+import { wearPaint } from './ultraTextures.js';
 import { texture, uv, attribute, uniform, vec3, max, mix, materialReference } from 'three/tsl';
 import { isTouchDevice } from '../core/device.js';
 import { londonKitFor, londonEnabled, LONDON_SPECS } from './londonVehicles.js';
@@ -577,6 +578,7 @@ export async function loadHeroSkin(assets, hero, file = DEFAULT_BODY) {
   const kit = Object.hasOwn(sedans,file) ? sedanKit(file,u) : await fetchKit(file, { L, wMax: W / 2 }, assets, { wheels: false, hero: true }).catch((e) => { console.warn('hero skin', file, e.message); return null; });
   if (u.skinGen !== gen) return null;                   // a newer fit landed while this one loaded (or failed: it is no longer the one being fitted): null, not false -- the garage leaves the flash to the newer fit
   if (!kit) return false;
+  if (Object.hasOwn(sedans, file)) wearPaint(kit.finish);   // ultra only: the paint's flakes and orange peel
   if (u.skin && u.sedan) {
     u.skin.traverse(o=>{
       if(!o.isMesh)return;

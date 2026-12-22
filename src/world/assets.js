@@ -17,6 +17,7 @@ import { buildStuntGeometries, buildMaterials } from '../vehicle/model.js';
 import { PAINT_COLOURS, BODY_KEYS, BODY_TYPES } from '../vehicle/config.js';
 import { CELL, ROAD_HALF, WALK_W } from './metrics.js';
 import { buildLampGeometry } from './signals.js';
+import { ultraTexture, ultraOn } from './ultraTextures.js';
 
 /** Every geometry and material the city draws from, built once at boot. */
 export function createAssets() {
@@ -77,7 +78,7 @@ export function createAssets() {
 
   const texLoader = new THREE.TextureLoader();
   const loadPBR = (path, srgb = true, tile = 1) => {
-    const t = texLoader.load(path);
+    const t = ultraTexture(path, srgb, anisotropyOf()) ?? texLoader.load(path);   // ultra preset only; null everywhere else
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(tile, tile);
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
@@ -99,10 +100,11 @@ export function createAssets() {
     }),
     // Scanned PBR tarmac with aggregate, clean uniform surface and normal relief (zero black patches)
     tarmac: (() => {
-      const orm = loadPBR('/textures/asphalt_orm.png', false, 2);
+      const tile = ultraOn() ? 4 : 2;   // ultra: 4.6 m a tile, not 9.2 -- 890 texels a metre; the set has no patch big enough to show it
+      const orm = loadPBR('/textures/asphalt_orm.png', false, tile);
       const m = new THREE.MeshStandardNodeMaterial({
-        map: loadPBR('/textures/asphalt_albedo.png', true, 2),
-        normalMap: loadPBR('/textures/asphalt_normal.png', false, 2),
+        map: loadPBR('/textures/asphalt_albedo.png', true, tile),
+        normalMap: loadPBR('/textures/asphalt_normal.png', false, tile),
         normalScale: new THREE.Vector2(0.28, 0.28),
         roughnessMap: orm,
         metalnessMap: orm,

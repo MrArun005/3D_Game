@@ -108,6 +108,31 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **ULTRA 4K, an opt-in preset (2026-12-22).** `ultra` in `core/quality.js`:
+  menu, title card, `/quality ultra`, `?quality=ultra`. Auto never picks it, a
+  phone gets `mobile`. High's picture with every shadow, plus our own surfaces
+  at 4096 and 2048. Tests: test/ultra.test.js (it also pins that the other
+  presets have not moved). Pictures: docs/shots/ultra/. Table: docs/BUDGETS.md.
+  - **Textures**: 20 sets, 60 KTX2 files in `public/textures/ultra/`, 150.6 MB.
+    `tools/ultra-textures.py` draws them (seeded, new detail at the finer
+    scale, mean brightness of the old set), `tools/ultra-ktx2.mjs PNGDIR`
+    packs them (needs the free `toktx`) and prints the table.
+  - **Loading rule** (`world/ultraTextures.js`): every other preset asks for
+    none of them. On ultra they load under the loading card, BEFORE the first
+    chunk: three does not rebuild a texture whose size or format changes, and
+    render bundles keep the old one. A file that fails or is late takes the
+    ordinary PNG. They are in neither the offline list nor the service
+    worker's cache. A new surface: load it with `ultraTexture(path, ...)` first.
+  - **The built cars** wear the paint's relief on ultra only (`wearPaint`).
+  - **Too slow** (under 40 fps for 8 s, `SlowWatch`): `ui/ultraOffer.js` says
+    so and offers High. Nothing shrinks the picture by itself.
+  - **Not raised**: Little Tokyo's painted walls, the Regent and kit facades
+    (drawn on a canvas at run time), the people (the repo has only the packed
+    atlases, no larger source), the vendor cars, leaves, glass, chrome.
+  - **Not measured**: fps, and WebGPU (seen on software WebGL only).
+    `renderScale()` already draws 3840 on the long side on EVERY preset; left
+    alone, so High is lighter in textures and shadows, not in pixels.
+
 - **The phone, the shop and the text on screen (2026-12-22).** Tests:
   publicShop, garageText, jobText, mapNames, startArms, chatFade.
   - **Cars**: `garage.js inGarage` is the one list of what an edition has.
