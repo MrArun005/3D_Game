@@ -82,7 +82,7 @@ export class Walker {
     const x = me.x, z = me.z, y = me.y, g = me.groundY, at = this.where;
     rail?.update(dt, me.x, me.z, me);
     const below = rail?.at ?? null;
-    me.update(c, dt, null, below ? (a, b, r) => rail.solid(a, b, r) : this.solid, this.floor, (a, b) => !below && !!city.district.inWater(a, b));
+    me.update(c, dt, this.camera ?? null, below ? (a, b, r) => rail.solid(a, b, r) : this.solid, this.floor, (a, b) => !below && !!city.district.inWater(a, b), this.clear ?? null);   // camera, clear: only tools/sense/play.mjs sets them
     if (wall && !rail?.at && holdInside(me, wall, 0.5, dt)) this.walled = true;
     const d = Math.hypot(me.x - x, me.z - z); if (d < 1.5) this.metres += d;
     return this.fault(x, y, z, g, at, d);

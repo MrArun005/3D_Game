@@ -1880,7 +1880,14 @@ export class Traffic {
         const reach = Math.hypot(aimX - c.x, aimZ - c.z);
         // stop shoving once you are cornered: a pursuit that keeps ramming a
         // stationary car can never resolve into an arrest
-        const target = ram ? c.cruise * 1.2 : (!cold && gap < 7) ? 0 : reach < 8 ? reach * 1.1 : (cold ? c.cruise * 0.55 : c.cruise);   // a ram does not slow for the contact; a search is driven slowly
+        /* ...and it brakes in time to stop there (2026-12-22). It came on at full
+           pace to 8 m short of its slot, which at 26-31 m/s and 14 m/s2 is 20 m
+           too late: a car standing with one star on it was hit at 21 m/s and
+           thrown 48 m, in 29 of 40 runs (tools/sense). Only a ram may arrive fast.
+           `away`: how fast you are leaving it, so a chase keeps its pace. */
+        const away = ((player.vx || 0) * dx + (player.vz || 0) * dz) / Math.max(1, gap);
+        const pull = Math.max(0, away + Math.sqrt(2 * 10 * Math.max(0, gap - 7)));
+        const target = ram ? c.cruise * 1.2 : (!cold && gap < 7) ? 0 : reach < 8 ? reach * 1.1 : cold ? c.cruise * 0.55 : Math.min(c.cruise, pull);   // a ram does not slow for the contact; a search is driven slowly
         // a free-mode cruiser sitting still far from you has no other way out (stale is road-mode, lost needs 150 m): six seconds, then it re-spawns
         c.stuckT = (c.speed < 0.5 && gap > 40) ? (c.stuckT ?? 0) + dt : 0;
         if (c.stuckT > 6) { c.live = false; c.mesh.visible = false; c.mode = 'road'; c.stuckT = 0; continue; }
