@@ -228,6 +228,8 @@ export class OnFoot {
     const accelRate = this.isGrounded ? ACCEL : (ACCEL * 0.45);
     this.vx += (wantX - this.vx) * Math.min(1, dt * accelRate);
     this.vz += (wantZ - this.vz) * Math.min(1, dt * accelRate);
+    const push = this.push; this.push = null;                                 // stepping into a punch (game/fists.js), for this frame: past the smoothing, which would eat it
+    if (push && (push.vx || push.vz)) { this.vx = push.vx; this.vz = push.vz; }
 
     let vault = 0;
     if (this.jumpBuffer && this.isGrounded && !this.door && !this.vault) {
@@ -346,6 +348,7 @@ export class OnFoot {
       this.yaw += diff * Math.min(1, dt * 14);
     }
     if (this.ads > 0.05 && speed <= 0.2) this.yaw = this.camYaw;
+    if (push) { this.yaw = push.yaw; this.backing = false; }
     this.bob += dt * speed * 2.1;
 
     // Locomotion bank roll: tilt torso smoothly into rapid direction cuts

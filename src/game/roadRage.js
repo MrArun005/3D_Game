@@ -1,5 +1,7 @@
 import { mulberry32 } from '../core/rng.js';
 import { TrafficDoor, seatOf } from '../vehicle/trafficDoor.js';
+import { inWall } from './crowd.js';
+import { CLIPS } from './fists.js';
 
 /**
  * Bump into somebody and they do what people do (2026-12-22; Arun: "they should
@@ -15,6 +17,10 @@ import { TrafficDoor, seatOf } from '../vehicle/trafficDoor.js';
  * crowd's (`crowd.stepOut`), so a punch, a bullet, a bumper or a fright does to it
  * what it does to anyone. While `p.scene` is set crowd.js walks it where this
  * says: p.want (m/s), p.dir (travel against facing), p.yaw, p.posture, p.lift.
+ *
+ * Your fists (game/fists.js) come in at `strike(p, power)`, for anybody in the
+ * crowd: whoever is not in a scene yet gets one of kind 'brawl', and by temper
+ * they run, back off with their hands up, or square up and hit back.
  *
  * Nothing here runs, and nothing is drawn, until you hit something.
  */
@@ -38,18 +44,38 @@ const LINES = {
   phone: ['Police? Yes, somebody just drove into me.', 'I have your number plate, genius.', 'Hello, police? I want to report a lunatic.'],
   leave: ['Unbelievable. Un-be-LIEVABLE.', 'Ahh, forget it. Not worth it.', 'Get some glasses!', 'I hope your insurance eats you alive.'],
   gone: ['HEY! Come back here!', 'I got your plate! You hear me?!', 'Coward! COWARD!'],
+  goneFoot: ['HEY! Come back here!', 'Yeah, you better run!', 'Coward! COWARD!'],
+  phoneFoot: ['Police? Somebody just hit me. In the street!', 'Hello, police? I have been attacked.', 'Yes, he is still here. Come quickly.'],
   gun: ['Whoa, whoa! Easy! It is only a car!', 'Okay! Okay! Take it, take the car!', 'Do not shoot! Please!'],
   beaten: ['Okay... okay! Enough!', 'You are crazy! You are crazy!'],
   spent: ['Hah... hah... had enough?', 'You are... not worth... the breath.'],
   again: ['AGAIN?! Are you SERIOUS?!', 'Twice?! TWICE?!'],
   taken: ['Hey! That is my CAR!', 'Stop! THIEF!'],
   peace: ['Leave it, mate. It is only metal.', 'Hey, hey. Calm down, both of you.', 'Come on, walk away. Nobody is hurt.'],
+  gunFoot: ['Whoa, whoa! Easy!', 'Okay! Okay! I am going!', 'Do not shoot! Please!'],
+  mercy: ['Okay! Okay! I am going!', 'Stop! Please! I do not want to fight!', 'Hey, hey, easy! What did I do?!'],
+  help: ['HELP! Somebody help!', 'He is crazy! Get away from me!', 'Police! POLICE!'],
+  why: ['What the hell is WRONG with you?!', 'Did you just HIT me?!', 'Are you out of your MIND?!'],
+  square: ['Oh, you want to go? Come on then!', 'Big mistake, pal. BIG mistake!', 'Right. That is IT!'],
+  rally: ['Is that all you have got?!', 'I am not done with you!', 'Lucky punch!'],
+  friend: ['Oi! Get OFF them!', 'Hey! That is my friend!', 'You want to try that with TWO of us?!'],
   jostle: ['Watch where you are going!', 'Excuse YOU.', 'Hello?! I am walking here!', 'Sorry... wait, no. YOU say sorry.'],
   jostleHard: ['Oi! You want a problem?', 'Touch me again. Go on.'],
 };
 const SAYS = ['point_at_you', 'arms_wide', 'are_you_mad', 'shake_fist', 'wave_off'];
 export const REACH = 1.15;                         // an arm and a bit: closer than this a punch lands, metres
 export const FACE_R = 0.85;                        // how close somebody shouting comes: inside the 1.2 m people keep for friends
+
+/** How somebody takes a punch: how many they can (`hp`; a hard one counts double), and how often the guard is there in time. */
+export const TOUGH = {
+  timid: { hp: 2, guard: 0 }, shaken: { hp: 3, guard: 0.05 }, loud: { hp: 4, guard: 0.2 }, fighter: { hp: 5, guard: 0.32 }, peace: { hp: 3, guard: 0 },
+};
+const BRAWLS = 4;                                  // this many fights of yours at once; more, and they simply go down
+/** What a passer-by turns out to be when you hit them out of nowhere: under half fight back, and nobody's grandparents do. Pure; tested. */
+export function streetTemper(r, old = false) {
+  if (old) return r < 0.5 ? 'timid' : 'shaken';
+  return r < 0.27 ? 'timid' : r < 0.53 ? 'shaken' : r < 0.74 ? 'loud' : 'fighter';
+}
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const yawTo = (dx, dz) => Math.atan2(-dz, dx), smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -58,6 +84,8 @@ export function inCar(c, x, z, pad = 0) {
   const dx = x - c.x, dz = z - c.z, cy = Math.cos(c.yaw), sy = Math.sin(c.yaw);
   return Math.abs(dx * cy - dz * sy) < c.hl + pad && Math.abs(dx * sy + dz * cy) < c.hw + pad;
 }
+/** The point of a car's outline nearest to (x, z). */
+export function nearestOn(c, x, z) { const dx = x - c.x, dz = z - c.z, cy = Math.cos(c.yaw), sy = Math.sin(c.yaw); return onCar(c, clamp(dx * cy - dz * sy, -c.hl, c.hl), clamp(dx * sy + dz * cy, -c.hw, c.hw)); }
 /** Where a car-space point (nose +X, right +Z) is in the world. */
 export const onCar = (c, u, v) => { const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw); return { x: c.x + u * cy + v * sy, z: c.z - u * sy + v * cy }; };
 
@@ -105,6 +133,7 @@ class Scene {
     this.rage = rage; this.kind = kind; this.rand = mulberry32((seed * 6271 + 19) | 0);
     this.v = null; this.p = null; this.i = -1; this.t = 0; this.beat = 'start'; this.door = null;
     this.hp = 3; this.said = new Set(); this.over = false; this.force = 0; this.fighting = false; this.busy = 0;
+    this.blows = this.row = 0; this.lastHit = -9; this.covered = 0; this.shove = null;
   }
   run(script) { this.script = script; return this; }
   step(dt) {
@@ -113,7 +142,9 @@ class Scene {
     if (p) {
       if (p.scene !== this || !p.live) { this.p = null; this.end(); return; }
       if (p.down) { this.wasDown = true; if (p.dead) this.end(); return; }          // the crowd has them: on the ground, getting up
-      if (this.wasDown) { this.wasDown = false; p.panic = 0; this.hp = 1; this.fighting = false; this.stand(); this.run(this.rage.beaten(this)); }
+      if (this.shove) { const k = this.shove, x = p.x + k.x * dt, z = p.z + k.z * dt; if (!inWall(p.walls, x, z, 0.25)) { p.x = x; p.z = z; } if ((k.t -= dt) <= 0) this.shove = null; }      // knocked back a step
+      this.covered = Math.max(0, this.covered - dt);
+      if (this.wasDown) { this.wasDown = false; p.panic = 0; this.hp = 1; this.fighting = this.cowed = false; this.stand(); this.run(this.rage.beaten(this)); }
       else if (p.panic > 0 && !this.cowed) { this.cowed = true; if (this.rage.you.gun) { p.panic = 0; this.run(this.rage.surrender(this)); } else { this.end(); return; } }
     }
     if (p && !this.cowed && !SEATED.has(this.beat) && this.rage.threat(this)) { this.stand(); this.run(this.rage.surrender(this)); }      // whatever they were doing, a gun stops it
@@ -169,20 +200,68 @@ export class RoadRage {
   /** The contact in the car's own frame, on its outline: that is what they go and look at. */
   #onSkin(v, at) { const dx = at.x - v.x, dz = at.z - v.z, c = Math.cos(v.yaw), s = Math.sin(v.yaw), hl = v.spec.L / 2, hw = v.spec.wMax; let u = clamp(dx * c - dz * s, -hl, hl), w = clamp(dx * s + dz * c, -hw, hw); if (hl - Math.abs(u) < hw - Math.abs(w)) u = Math.sign(u) * hl; else w = Math.sign(w || 1) * hw; return { u, v: w }; }
 
-  /** Your fist met somebody who is in a scene. True when this has dealt with it. */
-  struck(p) {
-    const s = p.scene; if (!s) return false;
-    if (s.motion?.act && s.beat === 'block') return true;
-    s.hp--;
-    if (s.hp <= 0) { p.down = 0.001; p.vx = p.vz = 0; s.fighting = false; return true; }
-    if (s.fighting && s.rand() < 0.25) { s.hp++; s.act('block', { fade: 0.06, rate: 1.7 }); s.busy = 0.8; return true; }
-    s.act('stagger', { fade: 0.05, rate: 1.1 }); s.busy = 0.75; this.thud?.(5);
-    if (!s.fighting) { s.fighting = true; s.run(s.temper === 'shaken' || s.temper === 'peace' ? this.surrender(s) : this.fight(s)); }
-    return true;
+  /**
+   * Your fist met this person: `power` 1, or 2 for a hard one. Anybody in the
+   * crowd will do. Returns 'hit', 'block' or 'down', or null when there are no
+   * bodies to play it with (main.js then knocks them down as it always did).
+   */
+  strike(p, power = 1) {
+    if (!p?.live || p.down || !this.crowd?.bodies) return null;
+    if (p.scene && !(p.scene instanceof Scene)) p.scene.leave?.();       // borrowed by the beach (game/beachPeople.js): theirs no longer
+    if (p.scene) return this.struck(p, power);
+    if (this.scenes.filter((s) => s.kind === 'brawl').length >= BRAWLS) return null;
+    const s = this.#join(p, 'brawl'); s.temper = streetTemper(s.rand(), this.#old(s)); s.hp = TOUGH[s.temper].hp;
+    this.#scatter(s); this.#friend(s);
+    s.run(this.brawl(s));
+    return this.struck(p, power, true);
+  }
+  #old(s) { const F = this.crowd.bodies.fleet, n = F?.variants?.[F.variant[this.crowd.bodies.ids[s.i]]]?.name; return n === 'ruth' || n === 'walter'; }
+  /** Somebody off the pavement is in a scene from now on; `was` is where they came from. */
+  #join(p, kind) {
+    const s = new Scene(this, kind, ++this.n), was = { x: p.x, z: p.z, yaw: p.watch > 0 ? p.wasYaw ?? p.yaw : p.yaw, speed: p.speed };
+    s.take(p); p.panic = 0; p.cross = null; s.was = was; s.force = 3; this.scenes.push(s);
+    return s;
+  }
+
+  /** Your fist met somebody who is in a scene. */
+  struck(p, power = 1, first = false) {
+    const s = p.scene; if (!s) return null;
+    const y = this.you, dx = p.x - y.x, dz = p.z - y.z, d = Math.hypot(dx, dz) || 1, back = (v, t) => { s.shove = { x: dx / d * v, z: dz / d * v, t }; };
+    s.lastHit = s.t; s.calmed = false;
+    if (s.covered > 0 && power < 2) { this.thud?.(2); back(0.6, 0.15); return 'block'; }                         // still behind their arms
+    /* the more they have just taken, the likelier the arms come up: nobody can be kept reeling for ever. Not in the middle of their own swing */
+    const swinging = s.motion?.act?.name.startsWith('punch');
+    if (!first && s.fighting && !swinging && s.rand() < (TOUGH[s.temper] ?? TOUGH.loud).guard * (1 + 0.5 * Math.min(3, s.row)) * (power > 1 ? 0.4 : 1)) {
+      s.row = 0; s.act('block', { fade: 0.06, rate: 2.1 }); s.busy = s.covered = 0.55; s.counter = true; this.thud?.(2); back(0.6, 0.15); return 'block'; }
+    s.hp -= power; s.blows++; s.row++; this.thud?.(power > 1 ? 9 : 5);                                                            // `blows`: a punch of theirs that was on its way is not any more
+    if (s.hp <= 0) { p.down = 0.001; p.vx = dx / d * (power > 1 ? 1.9 : 1.1); p.vz = dz / d * (power > 1 ? 1.9 : 1.1); s.fighting = false; s.shove = null; return 'down'; }
+    s.act('stagger', { fade: 0.05, rate: power > 1 ? 1.1 : 1.5 }); s.busy = power > 1 ? 0.85 : 0.6; back(power > 1 ? 1.7 : 0.9, 0.28);
+    if (first || s.fighting) return 'hit';
+    if (SEATED.has(s.beat)) s.stand();                                       // half out of their car: on their feet for this
+    s.fighting = true; s.run(s.temper === 'timid' && s.kind === 'brawl' ? this.flees(s) : ['shaken', 'peace', 'timid'].includes(s.temper) ? this.surrender(s) : this.fight(s));
+    return 'hit';
+  }
+
+  /** The people round about when a fist flies: a third run; `gather` has most of the others stop and look. */
+  #scatter(s) {
+    const p = s.p; let n = 0;
+    for (const q of this.crowd.people) {
+      if (q === p || !q.live || q.scene || q.down || q.panic > 0 || q === p.mate || Math.hypot(q.x - p.x, q.z - p.z) > 14 || this.rand() > 0.33) continue;
+      q.panic = 4 + this.rand() * 4; q.watch = 0; q.cross = null; q.yaw = yawTo(q.x - p.x, q.z - p.z); n++;
+    }
+    if (n) this.crowd.onFright?.(n, p.x, p.z);
+  }
+  /** Now and then whoever they are with comes for you: half of those walking together, one stranger in twelve. */
+  #friend(s) {
+    const p = s.p, m = p.mate, fit = (q) => q?.live && !q.scene && !q.down && !(q.panic > 0) && !q.cross && Math.hypot(q.x - p.x, q.z - p.z) < 12;
+    const q = fit(m) ? (s.rand() < 0.5 ? m : null) : s.rand() < 0.08 ? this.crowd.people.find((o) => o !== p && fit(o)) : null;
+    if (!q || this.scenes.length > BRAWLS) return;
+    const f = this.#join(q, 'brawl'); if (this.#old(f)) { f.temper = 'peace'; f.run(this.peace(f, s)); f.at = f.was; return; }
+    f.temper = 'fighter'; f.hp = TOUGH.loud.hp; f.run(this.helps(f));
   }
 
   update(dt, you) {
-    Object.assign(this.you, you);
+    Object.assign(this.you, you); this._turn = Math.max(0, (this._turn ?? 0) - dt);
     for (let k = 0; k < this.scenes.length; k++) this.scenes[k].step(dt);
     if (this.scenes.some((s) => s.over)) this.scenes = this.scenes.filter((s) => !s.over);
     for (const l of this.left) if (!l.v.live || !l.v.empty || Math.hypot(l.v.x - this.you.x, l.v.z - this.you.z) > 130) { this.#clear(l); }      // a car nobody came back to
@@ -335,30 +414,40 @@ export class RoadRage {
   }
 
   /** Phone out, plate read off. If you go before they have finished, the police have your number. */
-  *ring(s, there) { const p = s.p; s.mark('phones'); p.posture = 'phone'; p.want = 0; s.say('phone'); let gone = !there; for (let t = 0; t < 4.5;) { this.face(s, this.you.x, this.you.z, s.dt, 3); if (!gone && this.range(s) > 22) gone = true; t += yield; } if (gone) this.call?.(p.x, p.z, s.force); p.posture = 'normal'; }
+  *ring(s, there) { const p = s.p; s.mark('phones'); p.posture = 'phone'; p.want = 0; s.say(s.kind === 'car' ? 'phone' : 'phoneFoot'); let gone = !there; for (let t = 0; t < 4.5;) { this.face(s, this.you.x, this.you.z, s.dt, 3); if (!gone && this.range(s) > 22) gone = true; t += yield; } if (gone) this.call?.(p.x, p.z, s.force); p.posture = 'normal'; }
 
   *driveOff(s) {
-    const p = s.p; s.mark('left'); p.want = 0; s.say('gone'); s.gesture('shake_fist');
+    const p = s.p; s.mark('left'); p.want = 0; s.say(s.kind === 'car' ? 'gone' : 'goneFoot'); s.gesture('shake_fist');
     for (let t = 0; t < 2.4;) { this.face(s, this.you.x, this.you.z, s.dt); t += yield; }
     if (s.force > 2.5) yield* this.ring(s, false);
     yield* this.home(s);
   }
 
   /** Fists. Untrained people swing wide and seldom, and are out of breath within seconds. */
-  *fight(s) {
-    const p = s.p, you = this.you; s.fighting = true; s.mark('fights'); s.say('shove'); this.gather(s, true); let swings = 3 + Math.floor(s.rand() * 3), wind = 14;
-    p.posture = 'guard'; let next = 0.7;
-    while (swings > 0 && wind > 0 && !s.calmed) {
+  *fight(s, line = 'shove') {
+    const p = s.p, you = this.you, brawl = s.kind === 'brawl'; s.fighting = true; s.mark('fights'); s.say(line); this.gather(s, true); let swings = 3 + Math.floor(s.rand() * 3) + (brawl ? 2 : 0), wind = brawl ? 20 : 14;
+    p.posture = 'guard'; let next = 0.7, side = s.rand() < 0.5 ? 1 : -1, turnIn = 1, off = 0;
+    /* what you started goes on as long as you keep it going: nobody is out of breath while they are being hit */
+    while (((swings > 0 && wind > 0) || s.t - s.lastHit < 2.5) && !s.calmed) {
       const d = this.range(s); this.face(s, you.x, you.z, s.dt, 6); p.dir = 0;
       if (this.threat(s)) { yield* this.surrender(s); return; }
       if (!you.onFoot || d > 9) { s.fighting = false; p.posture = 'normal'; if (d > 9) { yield* this.driveOff(s); return; } yield* this.argue(s, 1); return; }
       p.want = s.busy ? 0 : d > REACH * 0.92 ? Math.min(2.4, 0.5 + (d - 0.9) * 2) : 0; if (d < 0.6) { p.dir = Math.PI; p.want = 0.8; }
-      next -= s.dt; wind -= s.dt;
-      if (!s.busy && next <= 0 && d < REACH + 0.1) {
-        const left = s.rand() < 0.35, T = s.act(left ? 'punch_l' : 'punch', { fade: 0.08, rate: 1.35 }); swings--; next = T + 0.35 + s.rand() * 0.9; p.want = 0; const hp = s.hp;
-        for (let t = 0; t < T * 0.42;) { this.face(s, you.x, you.z, s.dt, 4); t += yield; }
-        const off = Math.abs(wrap(yawTo(you.x - p.x, you.z - p.z) - p.yaw));
-        if (s.hp === hp && this.range(s) < REACH + 0.15 && off < 0.7) { this.hurt?.(0.05, p.x, p.z); this.thud?.(5); }      // step back and it is thin air
+      next -= s.dt; wind -= s.dt; off -= s.dt;
+      /* light on their feet between punches: a step back out of it, then round you, away from whoever else is at you */
+      if (!s.busy && next > 0.3 && d < 1.7) {
+        if ((turnIn -= s.dt) <= 0) { turnIn = 0.8 + s.rand() * 1.4; side = -side; }
+        const mate = this.scenes.find((o) => o !== s && o.fighting && o.p && !o.p.down && Math.hypot(o.p.x - p.x, o.p.z - p.z) < 1.1);
+        if (mate) side = (mate.p.x - p.x) * -Math.sin(p.yaw) + (mate.p.z - p.z) * -Math.cos(p.yaw) > 0 ? -1 : 1;
+        if (off > 0 && d < 1.45) { p.dir = Math.PI; p.want = 0.9; } else if (d < REACH && d > 0.7) { p.dir = side * Math.PI / 2; p.want = mate ? 1 : 0.65; }
+      }
+      if (s.counter && !s.busy) { s.counter = false; next = 0; }                             // off the block and straight back at you
+      if (!s.busy && next <= 0 && d < REACH + 0.1 && !(this._turn > 0 && this._who !== s)) {      // one at a time: two at once is a beating, not a fight
+        const clip = s.rand() < 0.35 ? 'punch_l' : 'punch', T = s.act(clip, { fade: 0.08, rate: 1.35 }); swings--; next = T + 0.35 + s.rand() * 0.9; off = 0.55 + T; p.want = 0; p.dir = 0; const blows = s.blows;
+        this._turn = 1.1; this._who = s; s.row = 0;
+        for (let t = 0; t < CLIPS[clip].at / 1.35;) { this.face(s, you.x, you.z, s.dt, 4); t += yield; }
+        const wide = Math.abs(wrap(yawTo(you.x - p.x, you.z - p.z) - p.yaw));
+        if (s.blows === blows && !s.busy && you.onFoot && this.range(s) < REACH + 0.15 && wide < 0.7) { this.hurt?.(0.05, p.x, p.z); this.thud?.(5); }      // step back and it is thin air
       }
       yield;
     }
@@ -367,15 +456,44 @@ export class RoadRage {
 
   /** A gun, or a beating: hands up, backwards, and then as fast as they can. */
   *surrender(s) {
-    const p = s.p, you = this.you; s.cowed = true; s.fighting = false; s.mark('hands up'); s.say('gun'); p.posture = 'normal'; this.crowd.bodies?.habits[s.i].stop();
+    const p = s.p, you = this.you; s.cowed = true; s.fighting = false; s.mark('hands up'); s.say(!this.threat(s) ? 'mercy' : s.kind === 'car' ? 'gun' : 'gunFoot'); p.posture = 'normal'; this.crowd.bodies?.habits[s.i].stop();
     let clear = 0;
-    for (let t = 0; t < 5 && clear < 1.4;) { this.face(s, you.x, you.z, s.dt); p.up = Math.min(1, p.up + s.dt / 0.3); p.dir = Math.PI; p.want = t > 0.5 && this.range(s) < 6 ? 0.8 : 0; clear = this.threat(s) ? 0 : clear + s.dt; t += yield; }
+    for (let t = 0; t < 5 && clear < 1.4;) { this.face(s, you.x, you.z, s.dt); p.up = Math.min(1, p.up + s.dt / 0.3); p.dir = Math.PI; p.want = t > 0.5 && this.range(s) < 6 ? 0.8 : 0; clear = this.threat(s) || (you.fists && this.range(s) < 1.8) ? 0 : clear + s.dt; t += yield; }
     p.want = 0; for (let t = 0; t < 0.25;) { p.up = Math.max(0, p.up - s.dt / 0.25); t += yield; }
     p.up = 0; s.mark('runs'); p.yaw = yawTo(p.x - you.x, p.z - you.z); p.dir = 0; p.hx = p.x; p.hz = p.z; p.panic = 9; p.speed = 1.3;       // the crowd takes it from here; the car stays where it is
   }
-  *beaten(s) { const p = s.p, you = this.you; s.mark('beaten'); for (let t = 0; t < 1.8;) t += yield; s.say('beaten'); s.gesture('calm_down'); for (let t = 0; t < 2.2;) { this.face(s, you.x, you.z, s.dt); p.dir = Math.PI; p.want = this.range(s) < 3 ? 0.9 : 0; t += yield; } p.dir = 0; yield* this.home(s); }
+  *beaten(s) {
+    const p = s.p, you = this.you;
+    if (s.kind === 'brawl' && s.temper === 'fighter' && !s.rallied && s.rand() < 0.5 && this.crowd.bodies) {                 // up again, and not finished with you: once
+      s.rallied = true; s.hp = 3; s.mark('rally'); for (let t = 0; (s.motion?.busy || t < 0.3) && t < 4;) t += yield;
+      if (this.range(s) < 7) { yield* this.fight(s, 'rally'); return; }
+    }
+    s.mark('beaten'); for (let t = 0; t < 1.8;) t += yield; s.say('beaten'); s.gesture('calm_down'); for (let t = 0; t < 2.2;) { this.face(s, you.x, you.z, s.dt); p.dir = Math.PI; p.want = this.range(s) < 3 ? 0.9 : 0; t += yield; } p.dir = 0; yield* this.home(s);
+  }
   *robbed(s) { const p = s.p; s.mark('robbed'); p.posture = 'normal'; p.want = 0; s.say('taken'); s.gesture('arms_wide'); for (let t = 0; t < 1.2;) { this.face(s, this.you.x, this.you.z, s.dt); t += yield; } yield* this.walk(s, () => this.you, 3, 3.4, 4); this.call?.(p.x, p.z, 6); s.say('gone'); s.gesture('shake_fist'); yield* this.wait(s, 2.5); p.posture = 'phone'; yield* this.wait(s, 5); p.speed = 1.3; }
-  *home(s) { if (s.kind === 'car' && s.v?.live) { yield* this.getIn(s); if (s.v) { s.mark('drives'); s.free = true; s.v.held = false; } } }
+  /** You hit them for nothing. What they do about it is who they are. */
+  *brawl(s) {
+    const p = s.p, you = this.you; s.mark('struck'); this.gather(s, true); yield* this.wait(s, 0.55);
+    if (s.temper === 'timid') { yield* this.flees(s); return; }
+    if (s.temper === 'shaken') { yield* this.surrender(s); return; }
+    if (s.temper === 'loud') {                                   // cannot believe it; and if you are still there, it is on
+      s.say('why'); s.gesture('arms_wide'); for (let t = 0; t < 1.3;) { this.face(s, you.x, you.z, s.dt); p.want = 0; t += yield; }
+      if (this.range(s) > 5) { s.gesture('shake_fist'); yield* this.ring(s, true); yield* this.home(s); return; }
+    }
+    yield* this.fight(s, 'square');
+  }
+  /** Off, as fast as they can, and shouting. */
+  *flees(s) { const p = s.p, you = this.you; s.mark('runs'); s.cowed = true; s.fighting = false; for (let t = 0; s.busy > 0.15 && t < 1;) t += yield; s.say('help'); p.yaw = yawTo(p.x - you.x, p.z - you.z); p.dir = p.want = 0; p.hx = p.x; p.hz = p.z; p.speed = 1.3; p.panic = 9; }
+  /** A friend of theirs. */
+  *helps(s) { s.mark('friend'); yield* this.wait(s, 0.5 + s.rand() * 0.7); s.say('friend'); if (!(yield* this.walk(s, () => this.you, 1.5, 3, 8))) { yield* this.home(s); return; } yield* this.fight(s, 'square'); }
+  /** Back to the bit of pavement they came from, and on their way, away from you. */
+  *leaves(s) {
+    const p = s.p, w = s.was; s.mark('goes'); s.fighting = false; p.posture = 'normal'; p.dir = 0; p.headNod = 0;
+    if (Math.hypot(w.x - p.x, w.z - p.z) > 1.5 || this.crowd.district?.roadDepth?.(p.x, p.z) < 0.8) yield* this.walk(s, () => w, 0.5, 1.5, 12);
+    const away = yawTo(p.x - this.you.x, p.z - this.you.z); p.yaw = Math.abs(wrap(w.yaw - away)) < Math.PI / 2 ? w.yaw : w.yaw + Math.PI;
+    p.want = 0; p.headYaw = 0; p.speed = Math.max(1.2, w.speed || 0); p.hx = p.x; p.hz = p.z;
+  }
+  *home(s) { if (s.kind !== 'car' && s.was) { yield* this.leaves(s); return; } if (s.kind === 'car' && s.v?.live) { yield* this.getIn(s); if (s.v) { s.mark('drives'); s.free = true; s.v.held = false; } } }
 
   /* ------------------------------------------------------- everybody else */
 
@@ -383,7 +501,7 @@ export class RoadRage {
   gather(s, fight = false) {
     const p = s.p, near = this.crowd.people.filter((q) => q.live && !q.scene && !q.down && !(q.panic > 0) && !q.cross && Math.hypot(q.x - p.x, q.z - p.z) < 16);
     for (const q of near) if (!(q.watch > 0) && this.rand() < 0.75) { q.wasYaw = q.yaw; q.watch = 7 + this.rand() * 9; q.yaw = yawTo(p.x - q.x, p.z - q.z); }
-    if (s.helper || this.scenes.some((o) => o.kind === 'peace') || this.rand() > (fight ? 0.9 : 0.3)) return;
+    if (s.helper || this.scenes.some((o) => o.kind === 'peace') || this.rand() > (s.kind === 'brawl' ? 0.45 : fight ? 0.9 : 0.3)) return;
     const q = near.filter((o) => !o.mate).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; if (!q || !this.crowd.bodies) return;
     const h = s.helper = new Scene(this, 'peace', ++this.n); h.temper = 'peace'; h.at = { x: q.x, z: q.z, yaw: q.wasYaw ?? q.yaw, speed: q.speed }; h.take(q); this.scenes.push(h.run(this.peace(h, s)));
   }
@@ -403,7 +521,7 @@ export class RoadRage {
     const y = this.you; if ((this._jostle -= dt) > 0 || !y.onFoot || y.speed < 1 || y.gun || !this.crowd?.bodies || this.scenes.some((s) => s.kind === 'walk')) return;
     for (const p of this.crowd.people) {
       if (!p.live || p.scene || p.down || p.panic > 0 || p.cross || Math.abs(p.x - y.x) > 0.55 || Math.abs(p.z - y.z) > 0.55) continue;
-      this._jostle = 4; const s = new Scene(this, 'walk', ++this.n); s.temper = s.rand() < 0.2 ? 'fighter' : 'loud'; const was = { yaw: p.yaw, speed: p.speed }; s.take(p); this.scenes.push(s.run(this.jostled(s, was))); return;
+      this._jostle = 4; const s = new Scene(this, 'walk', ++this.n); s.temper = s.rand() < 0.2 ? 'fighter' : 'loud'; const was = s.was = { x: p.x, z: p.z, yaw: p.yaw, speed: p.speed }; s.hp = TOUGH[s.temper].hp; s.take(p); this.scenes.push(s.run(this.jostled(s, was))); return;
     }
   }
   *jostled(s, was) {

@@ -108,6 +108,25 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **Fist fights with anybody (2026-12-22; Arun: "people dont fight, i can throw
+  hands at people?").** `game/fists.js` is your side (pure), `game/roadRage.js`
+  theirs (`strike(p, power)`, scene kind `brawl`, four at most). Tests:
+  test/fists.test.js, test/roadRage.test.js.
+  - **You** (0 for fists): one press, one punch, left and right in turn; the third
+    of a quick three is slower and counts double. You turn to the nearest person
+    in front and step in; it is judged when the clip's arm is straight (`CLIPS`,
+    measured on motion.bin). Right button, L2 or the phone's BLOCK is a guard:
+    18% of a punch gets through from the front, none is stopped from behind.
+  - **They**, by `streetTemper`: run, back off with hands up, or (under half)
+    square up: guard, footwork, punches, a counter off the block. `TOUGH` is how
+    many they take. Down, up again, and one fighter in two has another go. The
+    old never fight. Only one of them swings at a time (`_turn`).
+  - **Round about**: a third run, most watch, a friend joins now and then.
+  - **Police**: a patrol within 50 m with a clear view is a star at once; else
+    only somebody on the floor is reported, or they ring it in when you leave.
+  - Shops and platforms: no fight there. Two punches scare, the third floors.
+  - `main.js throwHands()` runs before `onFoot.update` and hands it the step as
+    `onFoot.push`: set on vx/vz the smoothing ate it and every punch fell short. A blow no longer kills anybody on a platform.
 - **Cars drawn as one skin (2026-12-22; Arun: "use only cars with proper
   detailing not a bunch of things sticking together").** Three for the garage
   (BRACKEN 4X4, DRAYMAN HD, MORROW V8) and the whole street: `h-saloon`,
