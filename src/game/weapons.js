@@ -67,6 +67,17 @@ export const ARSENAL = {
 
 export const WEAPON_KINDS = Object.keys(ARSENAL);
 
+/**
+ * What a new player carries: the pistol and four magazines. The rest is bought
+ * on the phone or picked up from whoever dropped it. A save says otherwise.
+ */
+export const startingArms = () => ({
+  mags: Object.fromEntries(WEAPON_KINDS.map((k) => [k, k === 'pistol' ? ARSENAL.pistol.mag : 0])),
+  reserve: Object.fromEntries(WEAPON_KINDS.map((k) => [k, k === 'pistol' ? ARSENAL.pistol.reserve : 0])),
+});
+/** Do you have this gun? The pistol always; any other while it has a round. */
+export const carries = (w, kind) => kind === 'pistol' || (w.mags[kind] || 0) + (w.reserve[kind] || 0) > 0;
+
 function tint(geo, hex) {
   const c = new THREE.Color(hex);
   const n = geo.attributes.position.count;

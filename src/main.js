@@ -99,7 +99,7 @@ import { buildRaceTrack, registerRaceTrackPhysics, isRacewayArea } from './world
 import { RaceCircuit } from './game/raceCircuit.js';
 import { Multiplayer, roomFromUrl, createRoom } from './game/multiplayer.js';
 import { Weapon } from './game/weapon.js';
-import { ARSENAL, WEAPON_KINDS, buildWeaponMesh, weaponMaterial } from './game/weapons.js';
+import { ARSENAL, WEAPON_KINDS, carries, buildWeaponMesh, weaponMaterial } from './game/weapons.js';
 import { officerMaterial } from './world/officer.js';
 import { officerPool, useHumanOfficers } from './world/officerSkinned.js';
 import { HumanOfficers } from './world/officerHuman.js';
@@ -998,7 +998,7 @@ let vigilante = null;     // { f: fugitive car, t: seconds left } while a patrol
 let hurtPulse = 0;        // the red edge on the frame, decays each frame (grade.setHurt)
 let armour = 0;           // body armour 0..1, bought at Ammu-Nation, soaks 60% of a hit until gone
 /* The arsenal survives a reload of the page like cash and the garage do. */
-try { const d = JSON.parse(localStorage.getItem('hb.arsenal') || 'null'); if (d) { weapon.restore(d); grenades.count = d.grenades ?? grenades.count; armour = d.armour ?? 0; } } catch { /* private mode */ }
+try { const d = JSON.parse(localStorage.getItem('hb.arsenal') || 'null'); if (d) { weapon.restore(d); grenades.count = d.grenades ?? grenades.count; armour = d.armour ?? 0; } else grenades.count = 0; } catch { /* private mode */ }
 let arsenalSaveT = 0;
 addEventListener('pagehide', () => { saveArsenal(); try { localStorage.setItem('hb.clock', (titleClock ?? clock.hour).toFixed(3)); } catch { /* private mode */ } });
 let lastArsenalJson = '';
@@ -2694,16 +2694,20 @@ const onInputAction = (action) => {
   if (action === 'weapon0') { held = 'fists'; hud.flash('FISTS'); if (heldGun) heldGun.visible = false; }
   else if (action === 'weapon5') { held = 'grenade'; hud.flash(`GRENADES · ${grenades.count}`); if (heldGun) heldGun.visible = false; }
   else if (action.startsWith('weapon')) {
-    held = 'gun';
     const idx = +action.slice(6) - 1;
     const kind = WEAPON_KINDS[idx === 5 ? 4 : idx];   // 1-4 the first four guns, 6 the sniper (5 is grenades)
+    if (kind && !carries(weapon, kind)) { hud.flash(`NO ${ARSENAL[kind].name} · BUY ONE ON THE PHONE${TOUCH ? '' : ' (M)'}`); return; }
+    held = 'gun';
     if (kind && weapon.switchTo(kind)) { refreshHeldGun(); audio.click?.(); hud.flash(`${ARSENAL[kind].name} · ${weapon.ammo}/${ARSENAL[kind].mag}`); }
   }
   if (action === 'nextgun' || action === 'prevgun') {
     // pad D-pad: step through the slots the digit keys pick, in the HUD's order
     const slots = ['weapon0', 'weapon1', 'weapon2', 'weapon3', 'weapon4', 'weapon6', 'weapon5'];
     const at = held === 'fists' ? 0 : held === 'grenade' ? 6 : 1 + WEAPON_KINDS.indexOf(weapon.kind);
-    onInputAction(slots[(at + (action === 'nextgun' ? 1 : 6)) % 7]);
+    const step = action === 'nextgun' ? 1 : 6;
+    let to = (at + step) % 7;
+    while (to % 6 && !carries(weapon, WEAPON_KINDS[to - 1])) to = (to + step) % 7;      // past the guns you do not have; fists and grenades always answer
+    onInputAction(slots[to]);
   }
   if (action === 'reload' && weapon.reload()) { hud.flash('RELOADING…'); audio.reload?.(weapon.spec.reload); }
   if (action === 'wardrobe') {
@@ -2754,7 +2758,7 @@ const input = createInput(onInputAction, { chatAllowed: () => !photo.on });
 /* Touch controls (game/touch.js): read each frame and merged over keyboard+pad
    the way the pad merges over the keyboard; look drags feed the same look()
    the pointer-lock mouse does. */
-const touch = TOUCH ? createTouch(onInputAction, {
+const touch = TOUCH ? createTouch((a) => onInputAction(/^weapon\d$/.test(a) ? 'nextgun' : a), {      // its one WEAPON button steps through what you carry
   onLook: (dx, dy) => { idleT = 0; if (photo.on) photo.look(dx, dy); else if (onFoot.active) onFoot.look(dx, dy); else chase.look(dx, dy); },
   onFire: (down) => { firing = down; },
   onAim: (on) => { aiming = on; },
@@ -3339,7 +3343,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   const arsKey = onFoot.active ? `${held}|${weapon.kind}|${weapon.ammo}|${weapon.reserveNow}|${grenades.count}` : 'car';
   if (arsKey !== lastArsKey && onFoot.active) hud.setArsenal?.([
     { key: 0, name: 'FISTS', mag: '', reserve: '', current: held === 'fists' },
-    ...WEAPON_KINDS.map((k, i) => ({ key: i === 4 ? 6 : i + 1, name: ARSENAL[k].name, mag: k === weapon.kind ? weapon.ammo : weapon.mags[k], reserve: weapon.reserve[k], current: held === 'gun' && k === weapon.kind })),
+    ...WEAPON_KINDS.map((k, i) => ({ k, key: i === 4 ? 6 : i + 1, name: ARSENAL[k].name, mag: k === weapon.kind ? weapon.ammo : weapon.mags[k], reserve: weapon.reserve[k], current: held === 'gun' && k === weapon.kind })).filter((row) => row.current || carries(weapon, row.k)),
     { key: 5, name: 'NADE', mag: grenades.count, reserve: '', current: held === 'grenade' },
   ]);
   else if (arsKey !== lastArsKey && hud.arsEl) { hud.arsEl.innerHTML = ''; hud._arsKey = ''; }
