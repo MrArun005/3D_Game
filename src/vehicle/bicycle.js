@@ -55,7 +55,8 @@ export class Bicycle {
     this.legs = clamp(this.legs + (sprint ? -dt / SPRINT_S : dt / (pedal > 0.1 ? REST_S * 1.5 : REST_S)), 0, 1); if (this.legs <= 0) this.spent = true;
     this.effort += ((sprint ? 1 : 0) - this.effort) * Math.min(1, dt * 2.5);
     this.up += clamp((sprint && this.v > 2 ? 1 : 0) - this.up, -dt * 1.9, dt * 1.7);
-    const watts = pedal * (b.cruise + (b.sprint - b.cruise) * this.effort), most = pedal * (b.force[0] + (b.force[1] - b.force[0]) * this.effort);
+    const start = 1.5 * Math.max(0, 1 - Math.max(0, this.v) / (this.easy ??= cruiseOf(b, b.cruise)));                  // anybody pushes harder until the bike rolls
+    const watts = pedal * (b.cruise * (1 + start) + (b.sprint - b.cruise) * this.effort), most = pedal * (b.force[0] + (b.force[1] - b.force[0]) * this.effort);
     /* ---- along ---- */
     const v = this.v, a = Math.abs(v), brake = (I.brake || 0) > 0 && v > 0.05 ? I.brake : 0; this.braking = brake;
     let f = 0;

@@ -102,7 +102,7 @@ const curve = (pts, n) => new THREE.CatmullRomCurve3(pts.map((p) => V(...p)), fa
 const both = (f) => { f(1); f(-1); };
 
 function wheel(k, b, part, [x, y], rear) {
-  k.part = part; const r = b.tyre, R = b.R - r, rim = R - r * 0.75, deep = b.id === 'road' ? 0.024 : 0.013, w = Math.max(0.009, r * 0.62), seg = k.pick(trail ? 44 : 48, 24, 14);
+  k.part = part; const r = b.tyre, R = b.R - r, rim = R - r * 0.75, deep = b.id === 'road' ? 0.024 : 0.013, w = Math.max(0.009, r * 0.62), seg = k.pick(b.id === 'trail' ? 40 : 48, 24, 14);
   k.torus(x, y, R, r, seg, k.pick(b.id === 'trail' ? 7 : 9, 5, 4), M.rubber);
   if (k.q === 0 && b.id === 'trail') for (let i = 0; i < 36; i++) { const a = (i / 36) * Math.PI * 2; k.box(x + Math.cos(a) * (b.R - 0.0015), y + Math.sin(a) * (b.R - 0.0015), (i % 2 ? 1 : -1) * 0.009, 0.005, 0.016, 0.012, M.rubber, a); }
   const m = b.id === 'city' ? M.alloy : M.black;
@@ -121,7 +121,7 @@ function wheel(k, b, part, [x, y], rear) {
 }
 
 const saddle = (k, city) => {
-  k.part = PART.saddle; const L = city ? 0.265 : 0.275, W = city ? 0.105 : 0.071, n = k.pick(12, 6, 3), m = k.pick(12, 8, 5), s = SADDLE;
+  k.part = PART.saddle; const L = city ? 0.265 : 0.275, W = city ? 0.105 : 0.071, n = k.pick(12, 6, 3), m = k.pick(12, 8, 5), s = { x: SADDLE.x + 0.05, y: SADDLE.y };       // forward on its clamp: the sitting bones are behind the middle
   const rings = Array.from({ length: n + 1 }, (_, i) => {
     const u = i / n, x = s.x + 0.15 - u * L, w = 0.019 + (W - 0.019) * Math.max(0, Math.min(1, (u - 0.28) / 0.5)) ** 1.35 * (u > 0.93 ? 0.86 : 1), h = 0.024 + 0.02 * u, dip = 0.012 * Math.sin(u * Math.PI) - (u < 0.12 ? (0.12 - u) * 0.1 : 0) * -1;
     return Array.from({ length: m }, (_, j) => { const a = (j / m) * Math.PI * 2, c = Math.cos(a), t = Math.sin(a); return V(x, s.y - dip - 0.004 + (t > 0 ? t ** 0.7 * 0.004 : -(Math.abs(t) ** 0.8) * h) - 0.012 * c * c * (city ? 0.6 : 1), c * w); });

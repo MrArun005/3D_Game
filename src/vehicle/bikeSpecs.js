@@ -23,21 +23,21 @@ export const BIKES = {
     head: 67 * D, top: [0, 0.86], crank: 0.165, pedalZ: 0.135, seat: 69 * D, knee: 127 * D,
     grip: { at: [0.25, 1.035, 0.262], in: [0.74, 0.03, -0.67], out: [0.62, -0.42, 0.66], rad: 0.016 },
     trunk: [0.16, 0.5], stand: 'centre', restLean: 0, kerb: 0.7,
-    mass: 88, cda: 0.56, crr: 0.0075, cruise: 98, sprint: 600, force: [120, 215], maxLean: 30 * D, step: 'through',
+    mass: 88, cda: 0.56, crr: 0.0075, cruise: 98, sprint: 600, force: [170, 240], maxLean: 30 * D, step: 'through',
   },
   road: {
     name: 'ROAD BIKE', R: 0.338, tyre: 0.0135, rear: [-0.405, 0.338], front: [0.59, 0.338], bb: [0, 0.268],
     head: 73 * D, top: [0, 0.83], crank: 0.17, pedalZ: 0.132, seat: 73.5 * D, knee: 147 * D,
     grip: { at: [0.585, 0.965, 0.207], in: [0.5, 0.84, -0.22], out: [0.86, -0.5, 0.05], rad: 0.019 },
     trunk: [0.82, 0.92], stand: 'side', restLean: 9 * D, kerb: 0.6,
-    mass: 82, cda: 0.36, crr: 0.005, cruise: 118, sprint: 720, force: [135, 250], maxLean: 40 * D, step: 'over',
+    mass: 82, cda: 0.36, crr: 0.005, cruise: 118, sprint: 720, force: [185, 280], maxLean: 40 * D, step: 'over',
   },
   trail: {
     name: 'MOUNTAIN BIKE', R: 0.352, tyre: 0.028, rear: [-0.435, 0.352], front: [0.70, 0.352], bb: [0, 0.318],
     head: 67.5 * D, top: [0, 0.95], crank: 0.17, pedalZ: 0.14, seat: 74 * D, knee: 143 * D,
     grip: { at: [0.425, 1.045, 0.315], in: [0.12, -0.04, -0.99], out: [0.93, -0.36, 0.1], rad: 0.0165 },
     trunk: [0.52, 0.72], stand: 'side', restLean: 9 * D, kerb: 0.88,
-    mass: 86, cda: 0.47, crr: 0.0095, cruise: 118, sprint: 690, force: [140, 265], maxLean: 38 * D, step: 'over',
+    mass: 86, cda: 0.47, crr: 0.0095, cruise: 118, sprint: 690, force: [185, 285], maxLean: 38 * D, step: 'over',
   },
 };
 export const KINDS = Object.keys(BIKES);

@@ -20,11 +20,11 @@ for (const [i, kind] of K.entries()) {
   sheets[`ride-${kind}`] = { w: 1920, h: 760, cam: [0, 1.2, 26], at: [0, 0.85, 0], fov: 3.9, r: 5, bikes: [0, 90, 180, 270].map((a, k) => seat((k - 1.5) * 1.55, a)) };
   sheets[`ride-${kind}-front`] = { w: 1920, h: 860, cam: [24, 2.2, 0], at: [0, 0.9, 0], fov: 4.4, r: 5, bikes: [{ yaw: 0 }, { yaw: 35 * D }, { yaw: 90 * D }, { yaw: 150 * D }, { yaw: 215 * D }].map((m, k) => ({ ...seat(0, 60 + k * 70, m), z: (k - 2) * -1.45 })) };
   sheets[`stand-${kind}`] = { w: 1920, h: 860, cam: [8, 2.4, 24], at: [0, 0.9, 0], fov: 4.6, r: 5, bikes: [0, 1, 2, 3].map((k) => seat((k - 1.5) * 1.6, 30 + k * 90, { ride: { stand: 1 }, lean: (k % 2 ? 1 : -1) * 0.08 })) };
-  sheets[`stop-${kind}`] = { w: 1920, h: 860, cam: [18, 2.4, -16], at: [0, 0.8, 0], fov: 4.6, r: 5, bikes: [0, 0.35, 0.7, 1].map((u, k) => ({ ...seat(0, 90), x: (k - 1.5) * -1.1, z: (k - 1.5) * 1.2, ride: { foot: u }, lean: u * 0.1, steer: u * 0.1 })) };
+  sheets[`stop-${kind}`] = { w: 1920, h: 860, cam: [5, 2.4, -24], at: [0, 0.85, 0], fov: 4.8, r: 5, bikes: [0, 0.35, 0.7, 1].map((u, k) => ({ ...seat(0, 90), x: (k - 1.5) * -1.65, z: 0, ride: { foot: u }, lean: u * 0.1, steer: u * 0.1 })) };
   sheets[`mount-${kind}`] = { w: 1920, h: 760, cam: [-10, 2.6, -24], at: [0, 0.9, 0], fov: 5.6, r: 7, bikes: Array.from({ length: 7 }, (_, k) => seat((k - 3) * 1.55 * -1, 90, { ride: { on: k / 6 }, stand: k < 2 ? 1 : 0, lean: 0.06 })) };
   sheets[`mount-${kind}-front`] = { ...sheets[`mount-${kind}`], cam: [24, 2.6, -8], bikes: Array.from({ length: 7 }, (_, k) => ({ ...seat(0, 90, { ride: { on: k / 6 }, stand: k < 2 ? 1 : 0, lean: 0.06 }), z: (k - 3) * 1.35 })) };
 }
-sheets['corner'] = { w: 1920, h: 900, cam: [20, 3, 3], at: [0, 0.8, 0], fov: 5, r: 5, bikes: K.map((kind, i) => ({ kind, color: C[i], z: (i - 1) * 2, v: [3, 5, 10][i], lean: (i === 1 ? 1 : -1) * 0.42, steer: (i === 1 ? 1 : -1) * 0.07, crank: i === 1 ? 0 : 3.14 })) };
+sheets['corner'] = { w: 1920, h: 900, cam: [20, 3, 3], at: [0, 0.8, 0], fov: 8.4, r: 5, bikes: K.map((kind, i) => ({ kind, color: C[i], z: (i - 1) * 2, v: [3, 5, 10][i], lean: (i === 1 ? 1 : -1) * 0.42, steer: (i === 1 ? 1 : -1) * 0.07, crank: i === 1 ? 0 : 3.14 })) };
 sheets['everybody'] = { w: 1920, h: 1000, cam: [0, 2, 26], at: [0, 0.9, 0], fov: 7.3, r: 7, bikes: Array.from({ length: 12 }, (_, v) => ({ kind: K[v % 3], color: C[v % 3], v, x: ((v % 6) - 2.5) * 1.75, z: v < 6 ? 0 : -3, y: 0, crank: v * 0.9 })) };
 sheets['hands'] = { w: 1920, h: 700, cam: [3.4, 2.1, 5], at: [0.35, 1.0, 0], fov: 20, r: 3, bikes: K.map((kind, i) => ({ kind, color: C[i], v: [1, 0, 8][i], x: (i - 1) * 1.05 + 0.2, z: (i - 1) * -0.75, crank: 1 })) };
 try {

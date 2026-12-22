@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Bicycle, THROW } from '../vehicle/bicycle.js';
+import { Bicycle, REST_S, THROW } from '../vehicle/bicycle.js';
 import { BIKES, legOf, saddleFor } from '../vehicle/bikeSpecs.js';
 import { RideBody, beside } from './rideBody.js';
 
@@ -179,6 +179,7 @@ export class Cycling {
 
   /** Every frame, riding or not: what stands and lies about, and all of it into the picture's list. `others(fleet)` adds the street's riders. */
   update(dt, you, cars, solve, others = null) {
+    if (this.phase !== 'ride' && this.legs < 1) this.legs = Math.min(1, this.legs + dt / REST_S);      // they rest off it too
     this.park.update(dt, you, cars, solve); this.fleet.begin(); for (const b of this.park.near(you.x, you.z, 112)) this.fleet.put(b); if (this.bike) this.fleet.put(this.bike); others?.(this.fleet);
   }
 }

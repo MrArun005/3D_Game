@@ -44,9 +44,9 @@ export class Bikes {
   }
   draw(camera) { this.fleet.draw(camera); }
   night(k) { setBikeNight(k); }
-  /** One brought to you (the phone): two steps ahead, on its stand. */
+  /** One brought to you (the phone): a step ahead, on its stand. */
   bring(kind = 'city') {
-    const o = this.g.onFoot; if (!o.active || this.riding) return false; const a = o.camYaw, r = this.g.solid(o.x + Math.cos(a) * 1.8, o.z - Math.sin(a) * 1.8, 0.7, null, o.y), p = PAINT[kind]; this.n = (this.n ?? -1) + 1;
+    const o = this.g.onFoot; if (!o.active || this.riding) return false; const a = o.camYaw, r = this.g.solid(o.x + Math.cos(a) * 1.25, o.z - Math.sin(a) * 1.25, 0.4, null, o.y), p = PAINT[kind]; this.n = (this.n ?? -1) + 1;
     this.park.drop({ kind, x: r[0], y: o.y, z: r[1], yaw: a + Math.PI / 2, lean: kind === 'city' ? 0 : 0.157, pitch: 0, steer: 0.15, wheel: 0, crank: Math.PI / 2, seat: 0.7, stand: 1, color: this.tint(p[this.n % p.length]) }); return true;
   }
   dispose() { this.sound.stop(); this.fleet.dispose(); }
