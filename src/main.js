@@ -103,7 +103,7 @@ import { officerMaterial } from './world/officer.js';
 import { officerPool, useHumanOfficers } from './world/officerSkinned.js';
 import { HumanOfficers } from './world/officerHuman.js';
 import { Modes } from './game/modes.js';
-import { Grenades, BLAST_R, KILL_R, HURT_R, blastFalloff } from './game/grenade.js';
+import { Grenades, PressLatch, BLAST_R, KILL_R, HURT_R, blastFalloff } from './game/grenade.js';
 import { Crosshair, DecalPool, ADS, ADS_BLEND_S, spreadToPixels, spreadFor, recoilFor, firstBuildingHit, swayFor, swayPhaseStep, reloadPose, movementSpread, aimAssist } from './game/shooting.js';
 import { Tracers } from './game/tracers.js';
 import { Puffs } from './world/puffs.js';
@@ -548,7 +548,7 @@ if (person) scene.add(person.root);
 const DEBUG_KEYS = new URLSearchParams(location.search).has('debug');
 let muted = false;
 try { muted = localStorage.getItem('hb.muted') === '1'; } catch { /* private mode */ }
-let firing = false;
+let firing = false, clicked = false;   // clicked: pressed since the last frame, however short the click
 let mission = null;
 let net = null;
 let bustFlash = 0;
@@ -1061,8 +1061,9 @@ const damageModel = new Damage(scene);
  */
 const _triggerDir = new THREE.Vector3();
 const _triggerTargets = [];
+const nadePress = new PressLatch();
 function pullTrigger() {
-  if (!started || onFoot.door || onFoot.vault || onFoot.swimming || onFoot.climb || closet.open) return;
+  if (!started || flying || photo.on || onFoot.door || onFoot.vault || onFoot.swimming || onFoot.climb || closet.open) return;
   if (held === 'fists' && onFoot.active) {
     /* A swing: anyone within 1.7 m and 60 degrees of your facing takes 18. A
        pedestrian goes down, an officer staggers or drops, a car gets a dent
@@ -1087,6 +1088,7 @@ function pullTrigger() {
     return;
   }
   if (held === 'grenade') {
+    if (!nadePress.pull()) return;
     if (!grenades.ready) { hud.flash(grenades.count ? 'ARM IN THE AIR' : 'NO GRENADES'); return; }
     camera.getWorldDirection(_triggerDir);
     const gx = onFoot.active ? onFoot.x : car.x, gz = onFoot.active ? onFoot.z : car.z, gy = (onFoot.active ? (onFoot.y || 0) + 1.5 : 1.2);
@@ -2789,7 +2791,7 @@ canvas.addEventListener('click', () => {
 });
 addEventListener('mousedown', (e) => {
   if (document.pointerLockElement !== canvas || e.button !== 0 || photo.on) return;
-  firing = true;
+  firing = clicked = true;
 });
 addEventListener('mouseup', (e) => { if (e.button === 0) firing = false; if (e.button === 2) aiming = false; });
 addEventListener('mousedown', (e) => {
@@ -3350,7 +3352,8 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   else if (arsKey !== lastArsKey && hud.arsEl) { hud.arsEl.innerHTML = ''; hud._arsKey = ''; }
   lastArsKey = arsKey;
   skids.update(car, car.wheelGround ? car.wheelGround[2] : 0);
-  if (firing || c?.fire) pullTrigger();   // left mouse, or R2 on foot / R1 in the car
+  if (nadePress.frame(firing || clicked || !!c?.fire)) pullTrigger();   // left mouse, or R2 on foot / R1 in the car
+  clicked = false;
   if (crowd) crowd.signalTime = worldTime;   // pedestrians wait for the same lights the cars obey
   /* On foot the crowd lives round YOU, not round the car you left (it spawned,
      despawned and picked its detailed faces 50 m away by the parked car); the
