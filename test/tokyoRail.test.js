@@ -115,3 +115,15 @@ test('what is drawn stays inside its budget, and no vertex is lost', () => {
   ok(tunnelChunk(route, 700, 825, [0, 0]), 9000, 'tunnel'); ok(metroChunk(route, cut.a, cut.a + 125, [0, 0]).kit, 13000, 'cutting');
   for (const [b, k, t] of [[buildElevated(), 48000, 95000], [buildHall(0), 50000], [buildHall(1), 52000], [buildSands(), 66000, 50000], [buildWay(0), 6000]]) { ok(b.kit, k, 'station'); if (t) ok(b.trim, t, 'its furniture'); }
 });
+test('F sits you on an empty seat, the seat rides with the train, and F or a step gets you up', () => {
+  const w = world(), { r, me } = w; me.isGrounded = true; w.at(r.stations[1].way, -1, 0); r.use(me); w.until(() => r.by.metro.now.at === 0 && r.by.metro.now.doors > 0.9 && r.by.metro.now.left > 4);
+  [me.x, me.z] = P.out(r.place.frame, r.by.metro.doors[6], P.HALL.edge - 0.5); r.use(me); assert.equal(r.at, 'car'); w.until(() => r.by.metro.now.at < 0 && r.by.metro.now.left < 20, 60);
+  const q = () => r.ride.poses[r.car], c = r.ride.formation[r.car], k = c.turn < 0 ? -1 : 1, s = seatsOf(c.end)[2];
+  [me.x, me.z] = P.out(q(), s.x * k, 0.3 * Math.sign(s.z * k)); const o = r.offer(me); assert.equal(o.do, 'sit'); assert.match(o.line, /SIT DOWN/);
+  /* somebody on it: another one is offered, or none */
+  r.people = { folk: [{ train: r.ride, car: r.car, seat: true, x: o.seat.x * k, z: o.seat.z * k }], update() {} }; const other = r.offer(me).seat; assert.ok(!other || Math.hypot(other.x - o.seat.x, other.z - o.seat.z) > 0.3); r.people = null;
+  assert.ok(r.use(me)); assert.ok(me.sit); assert.match(r.prompt(me), /STAND UP/);
+  for (let i = 0; i < 200; i++) { w.step(); const [a, b] = P.into(q(), me.x, me.z); near(a, me.sit.x, 1e-6); near(Math.abs(b), 0.49, 1e-6); assert.deepEqual(r.solid(me.x, me.z), [me.x, me.z]); const f = -me.yaw - q().angle; assert.ok(Math.sin(f) * b < 0, 'faces the aisle'); }
+  r.use(me); assert.equal(me.sit, null); w.step(); const [x, z] = r.solid(me.x, me.z); assert.ok(Math.abs(P.into(q(), x, z)[1]) <= 0.43, 'back in the aisle');
+  r.use(me); assert.ok(me.sit); w.until(() => r.offer(me)?.do === 'alight', 120); r.use(me); assert.equal(me.sit, null, 'getting off gets you up');
+});

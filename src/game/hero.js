@@ -22,7 +22,7 @@ export class Hero extends HumanOfficer {
   }
 
   /**
-   * One frame. `m` is onfoot.js's motion: { aim, pitch, crouch, swim, seat, vault },
+   * One frame. `m` is onfoot.js's motion: { aim, pitch, crouch, sit, swim, seat, vault },
    * `camYaw` the look, `armed` whether a gun is in hand, `raise` whether it was just fired.
    */
   drive(dt, x, y, z, yaw, speed, grounded, m, camYaw, armed, raise) {
@@ -39,7 +39,7 @@ export class Hero extends HumanOfficer {
     if (this.dying && !M.busy) this.dying = false;
     I.speed = this.dying || m?.swim || seat || !grounded ? 0 : Math.abs(speed);
     I.dir = speed < 0 ? Math.PI : m?.aim > 0.05 && Math.abs(speed) > 0.2 ? Math.atan2(Math.sin(m.travel - yaw), Math.cos(m.travel - yaw)) : 0;
-    I.turn = 0; I.posture = m?.crouch ? 'crouch' : armed && (m?.aim > 0.05 || raise) ? 'guard' : 'normal';
+    I.turn = 0; I.posture = m?.sit ? 'sit' : m?.crouch ? 'crouch' : armed && (m?.aim > 0.05 || raise) ? 'guard' : 'normal';
     M.update(dt, I);
     const up = armed && (m?.aim > 0.05 || raise);
     const work = this.busy > 0;
@@ -48,13 +48,13 @@ export class Hero extends HumanOfficer {
     if (!work) this.job = null;
     this.stoop = ease(this.stoop, work ? 1 : 0, 8);
     /* A pistol comes down off the chest at a run: only the aim, the low ready and long guns take both arms. */
-    const hands = work ? 1 : this.dying || seat > 0.1 || (M.busy && !armed) ? 0 : m?.swim ? 1 : !armed ? 0 : up || this.long || Math.abs(speed) < 4.2 ? 1 : 0.35;
+    const hands = work ? 1 : m?.sit || this.dying || seat > 0.1 || (M.busy && !armed) ? 0 : m?.swim ? 1 : !armed ? 0 : up || this.long || Math.abs(speed) < 4.2 ? 1 : 0.35;
     this.hold = ease(this.hold, hands, 12); this.up = ease(this.up, up ? 1 : 0, 16);
     this.recoil = ease(this.recoil, 0, 9); this.hurt = Math.max(0, (this.hurt || 0) - dt * 3);
     const p = -(m?.pitch || 0), a = camYaw - yaw, c = Math.cos(p);
     this.dir.set(Math.cos(a) * c, Math.sin(p) + this.recoil, -Math.sin(a) * c).normalize();
     if (work) this.dir.set(0.75, -0.65, 0);
-    this.free = !up && !work; this.root.visible = !!this.pack;
+    this.free = !up && !work; this.root.visible = !!this.pack; this.hand.visible = !m?.sit;
     this.show(this.at3(x, y, z));
   }
   at3(x, y, z) { this._p ??= this.root.position.clone(); return this._p.set(x, y, z); }

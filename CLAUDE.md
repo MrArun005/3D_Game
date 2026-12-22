@@ -108,6 +108,10 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **Sit on the train (2026-12-22).** Aboard, F near an empty seat sits you down
+  (`me.sit`, kept on the seat by `tokyoRail.js #hold`; posture 'sit' in
+  `hero.js`); F, a step, a jump or the sights get you up. Trains only: the
+  platform benches are not seats yet.
 - **The opening (2026-12-22; "make more aesthetics at the start").** Still no
   menu, as you decided on 2026-09-24: the first key, tap or button drives. Over
   the live city sit the name and one line, while `game/titleShots.js` (pure,

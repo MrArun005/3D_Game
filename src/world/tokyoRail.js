@@ -8,6 +8,7 @@ import { carMaterial, paneMaterial, dropLook } from './railLook.js';
 import { siteMaterial, glassMaterial, dropSite } from './railSiteLook.js';
 import { CHUNK, SLEEPER_GAP, lineChunk, tunnelChunk, metroChunk, westBox, sleeperGeometry, clipGeometry } from './railWay.js';
 import { buildElevated, buildWay, buildHall, buildSands } from './railStations.js';
+import { seatsOf } from './railPeople.js';
 
 /**
  * The railway (2026-12-22). Two lines from the street you start on out to the
@@ -155,17 +156,40 @@ export class TokyoRail {
   #placeOf(t, stop) { const e = Object.entries(this.places).find(([, p]) => p.edges.some((q) => q.sv === t.id && q.stop === stop)); return e; }
   #to(t) { return this.#placeOf(t, t.now.to)?.[1].name ?? ''; }
   #leave(me, snap) {
+    me.sit = null;
     const t = this.ride, [key, p] = this.#placeOf(t, t.now.at); this.at = key;
     if (snap) { const e = p.edges.find((q) => q.sv === t.id && q.stop === t.now.at), [u] = P.into(p.frame, me.x, me.z), d = t.doors.map((q) => t.now.s + q + e.u0).sort((a, b) => Math.abs(a - u) - Math.abs(b - u))[0], y = p.floor(d, e.v - 1); this.#put(me, ...P.out(p.frame, d, e.v - 0.9), y); }
     this.hooks.flash?.(`${p.name}`); this.#lamps(me);
+  }
+
+  /** The nearest empty seat of the car you are in, within reach: { car, x, z, face } in that car's own frame. */
+  #seat(me) {
+    const c = this.ride.formation[this.car], w = c.turn < 0 ? -1 : 1, [a, b] = P.into(this.ride.poses[this.car], me.x, me.z); let best = null, bd = 0.95;
+    for (const s of seatsOf(c.end)) {
+      const d = Math.hypot(s.x * w - a, s.z * w - b); if (d >= bd) continue;
+      if (this.people?.folk?.some((p) => p.train === this.ride && p.car === this.car && p.seat && Math.abs(p.x - s.x) < 0.2 && Math.abs(p.z - s.z) < 0.2)) continue;
+      bd = d; best = { car: this.car, x: s.x * w, z: s.z * w, face: s.face + (w < 0 ? Math.PI : 0) };
+    }
+    return best;
+  }
+  #sit(me, s) {
+    me.sit = s; const q = this.ride.poses[s.car];                            // the lens goes along the car, not out of the window behind you
+    me.camYaw = -(q.angle + (s.x > 0 ? Math.PI : 0)); me.camPitch = 0.05; me.camSnap = true; me.boom = undefined; this.#hold(me);
+  }
+  /** Keep you on your seat: as with the passengers, the hips are 0.44 m behind where the body stands. */
+  #hold(me) {
+    const s = me.sit, q = this.ride.poses[s.car], u = s.x + Math.cos(s.face) * 0.44; [me.x, me.z] = P.out(q, u, s.z + Math.sin(s.face) * 0.44);
+    me.y = me.groundY = q.y + C.floor + q.g * u; me.yaw = -(q.angle + s.face); me.vx = me.vz = me.vy = 0; me.isGrounded = true;
   }
 
   /** What F does here, as a line for the HUD; null when nothing. */
   offer(me) {
     if (!this.frame || !me.active || me.door || this.busy) return null;
     if (this.at === 'car') {
-      const t = this.ride, s = t.now; if (s.at < 0) return { do: null, line: `NEXT STOP ${this.#to(t)} · ${Math.ceil(s.left)} s` };
-      return s.doors > 0.85 ? { do: 'alight', line: `F · GET OFF AT ${this.#placeOf(t, s.at)[1].name}` } : { do: null, line: s.left < 3 ? 'DOORS CLOSING' : 'WAIT FOR THE DOORS' };
+      const t = this.ride, s = t.now; if (s.at >= 0 && s.doors > 0.85) return { do: 'alight', line: `F · GET OFF AT ${this.#placeOf(t, s.at)[1].name}` };
+      const line = s.at < 0 ? `NEXT STOP ${this.#to(t)} · ${Math.ceil(s.left)} s` : s.left < 3 ? 'DOORS CLOSING' : 'WAIT FOR THE DOORS';
+      if (me.sit) return { do: 'stand', line: `${line} · F · STAND UP` };
+      const seat = this.#seat(me); return seat ? { do: 'sit', seat, line: `${line} · F · SIT DOWN` } : { do: null, line };
     }
     const p = this.place;
     if (p) {
@@ -184,7 +208,7 @@ export class TokyoRail {
   /** F. True when it was ours (always, while the railway holds you). */
   use(me) {
     const o = this.offer(me);
-    if (o?.do === 'in') this.descend(me, o.id); else if (o?.do === 'up') this.ascend(me); else if (o?.do === 'board') this.#enter(me, o.d[2], o.d[3], -0.45, true); else if (o?.do === 'alight') this.#leave(me, true);
+    if (o?.do === 'in') this.descend(me, o.id); else if (o?.do === 'up') this.ascend(me); else if (o?.do === 'board') this.#enter(me, o.d[2], o.d[3], -0.45, true); else if (o?.do === 'alight') this.#leave(me, true); else if (o?.do === 'sit') this.#sit(me, o.seat); else if (o?.do === 'stand') me.sit = null;
     return !!o?.do || this.at !== null;
   }
 
@@ -197,6 +221,7 @@ export class TokyoRail {
   }
   solid(x, z) {
     if (this.at === 'car') {
+      if (this.sitting) return [x, z];
       const t = this.ride, q = t.poses[this.car], c = t.formation[this.car], [a, b] = P.into(q, x, z), h = holdAboard(a + c.x, b, t.cars, t.now.at >= 0 && t.now.doors > 0.85);
       return P.out(t.poses[h.car], h.x - t.formation[h.car].x, h.z);
     }
@@ -239,6 +264,7 @@ export class TokyoRail {
         const q = t.poses[this.car], a = turn(q.angle - was.angle), move = (o) => { const [u, v] = P.into(was, o.x, o.z), [nx, nz] = P.out(q, u, v), dy = q.y + q.g * u - was.y - was.g * u; o.x = nx; o.z = nz; o.y += dy; };
         move(me); me.groundY = me.isGrounded ? me.y : me.groundY; if (me.camPos) move(me.camPos); me.yaw -= a; if (me.camYaw !== undefined) me.camYaw -= a;
         const c = Math.cos(a), s = Math.sin(a), vx = me.vx, vz = me.vz; me.vx = c * vx - s * vz; me.vz = s * vx + c * vz;
+        if (me.sit) this.#hold(me);
         const h = this.aboard(me); this.car = clamp(Math.round(h.x / C.L + (t.cars - 1) / 2), 0, t.cars - 1);
         if (h.z < -1.62 && t.now.at >= 0) this.#leave(me, false);
       }
@@ -252,6 +278,7 @@ export class TokyoRail {
       let [u, v] = P.into(this.frame, me.x, me.z); if (u < 77.9 && u > 77 && v > -7.9 && v < -6.3) this.at = 'el';
       [u, v] = P.into(this.route.sands, me.x, me.z); if (u < P.SANDS.steps.b + 0.1 && u > P.SANDS.steps.b - 1.6 && v > P.SANDS.steps.v0 && v < P.SANDS.steps.v1) { this.at = 'sands'; this.hooks.flash?.('HALSTEAD SANDS'); }
     }
+    if (me?.sit && this.at !== 'car') me.sit = null; this.sitting = !!me?.sit;
     if (me?.active) { x = me.x; z = me.z; }
     if ((this.tick -= dt) <= 0) {                                                // four times a second: unseen trains, lamps, what is in reach
       this.tick = 0.25; const near = (p, r) => { const [a, b] = P.out(p.frame, 0, 0); return Math.hypot(a - x, b - z) < r; };

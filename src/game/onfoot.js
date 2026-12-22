@@ -141,7 +141,7 @@ export class OnFoot {
 
   resetMotion() {
     this.swimming = this.jumpHeld = false;
-    this.vault = this.door = this.climb = null;
+    this.vault = this.door = this.climb = this.sit = null;
     this.land = this.stroke = this.jumpBuffer = 0;
   }
 
@@ -176,6 +176,10 @@ export class OnFoot {
         this.door = null;
       }
       c = {};
+    }
+    if (this.sit) {                                                          // on a train seat (world/tokyoRail.js keeps you there): a step, a jump or the sights get you up
+      if (Math.abs(c.throttle || 0) + Math.abs(c.brake || 0) + Math.abs(c.steer || 0) > 0.3 || c.handbrake || this.ads > 0.05) { this.sit = null; this.jumpHeld = true; }
+      else c = {};
     }
     this.land = Math.max(0,this.land - dt*4.6);
     this.jumpBuffer = c.handbrake && !this.jumpHeld ? .14 : Math.max(0,this.jumpBuffer-dt);
@@ -327,7 +331,7 @@ export class OnFoot {
         yaw+=Math.atan2(Math.sin(d.yaw-yaw),Math.cos(d.yaw-yaw))*seat;
       }
       const swim = this.swimming && this.y < WATER_Y+.2;
-      Object.assign(this.motion,{seat,vault,swim,fast:c.hold,land:this.land,
+      Object.assign(this.motion,{seat,sit:!!this.sit,vault,swim,fast:c.hold,land:this.land,
         aim:this.ads,pitch:this.camPitch,look:this.camYaw,travel:Math.atan2(-this.vz,this.vx),armed:this.armed,raise:this.raise,crouch:this.crouch && this.isGrounded});
       this.character.update(dt,x,this.y,z,yaw,this.backing ? -speed : speed,this.isGrounded,this.rollLean,this.pitchLean,this.motion);
     } else {
@@ -343,7 +347,7 @@ export class OnFoot {
       // which is what lets you fire round a corner without stepping into the road
       this.lean += (((c.lookBack ? 1 : 0) - this.lean)) * Math.min(1, dt * 10);
       const hipBack = this.indoors ? 2.7 : c.hold ? 4.5 : 3.7;
-      const up = ((this.indoors ? 1.85 : 1.98) - (this.crouch ? 0.45 : 0)) - 0.35 * this.ads;
+      const up = ((this.indoors ? 1.85 : 1.98) - (this.sit ? 0.35 : this.crouch ? 0.45 : 0)) - 0.35 * this.ads;
       const flat = Math.cos(this.camPitch);
       /* Over the right shoulder, and what the lens looks at slides with it, so
          the crosshair is clear of your own head (main.js fires from here too). */
