@@ -36,6 +36,10 @@
  *   fireFrom           the star level at which officers fire on sight (below it
  *                      they come to arrest and only shoot back); hold-out keeps
  *                      two whatever this says (fireFromFor)
+ *   sight              how far police see, against the full game's 70 m from a car:
+ *                      since they really come and arrest (2026-12-22), easy lets
+ *                      you out of their eyes at 45 m, on foot or driving
+ *   pursuit            how fast a cruiser chases, against the full game's 26-31 m/s
  *   quietHud           frame-rate governor notices go to the console, not a toast
  * The patrol cruiser itself still drives about: a policed-looking city, and the
  * witness crimeWitnessed needs. `?city` (or any title card but Just drive,
@@ -47,7 +51,7 @@ export const DIFFICULTY_KEY = 'hb.difficulty';
 export const DIFFICULTY = {
   easy: {
     name: 'easy', crimeScale: 0.4, maxWanted: 2, decayScale: 2.5, hurtScale: 0.35, crashScale: 0.5, vigilante: false,
-    patrolCalls: false, farSirens: false, farGunfire: false, pedVoices: false, pedsReportCrashes: false, fireFrom: 3, quietHud: true,
+    patrolCalls: false, farSirens: false, farGunfire: false, pedVoices: false, pedsReportCrashes: false, fireFrom: 3, quietHud: true, sight: 0.65, pursuit: 0.8,
   },
   hard: {
     name: 'hard', crimeScale: 1, maxWanted: 5, decayScale: 1, hurtScale: 1, crashScale: 1, vigilante: true,

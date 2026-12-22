@@ -73,6 +73,7 @@ export class Entries {
   constructor(stores, rail) { this.stores = stores; this.rail = rail; }
   step(...a) { return this.rail?.step(...a) ?? this.stores?.step(...a) ?? null; }
   floor(x, z, c) { return this.rail?.floor(x, z, c) ?? this.stores?.floor(x, z) ?? null; }
+  shop(...a) { return this.stores?.with(...a) ?? null; }
   get apart() { return !!this.rail?.apart; }
   together(c) { return !!this.rail?.together(c); }
   blocks(...a) { return !!this.rail?.blocks(...a); }

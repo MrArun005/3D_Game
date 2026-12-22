@@ -124,6 +124,25 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   - **Left**: HEIST I still says Camaro (storyMissions.js), and one line there
     still sends you to the spray shop's old name.
 
+- **Police who come for you (2026-12-22).** `tools/sim/police.mjs` runs the
+  real Traffic under node round a scripted player (`Chase`; `street()` is the
+  plan without buildings, `buildCity()` the lot). Tests: test/policeArrest.test.js,
+  test/fightSteps.test.js.
+  - **On foot, distance is the officer's (`coverX/coverZ`), never his car's.**
+    `c.x/c.z` is the cruiser he left 20 m away: using it meant no arrest and no
+    end to `advance`. `__police()` still prints the car's.
+  - `nextState({ fires })`: below `fireFrom` he comes on until he has you; from
+    it he shoots, then closes. Arrest is 5.5 s in reach (11 s if one man is out).
+  - **Hiding starts when somebody answering gets there** (`policeAi.Response`,
+    25 m from `seenX/seenZ`; in a shop, when one is inside), else after 60 s, or
+    8 s when no unit is on the road (the Sands). Trail over 3 s cold: cars and
+    officers make for `quarryAt`, where they last had you.
+  - Officers walk round buildings (`WalkField`, one flood per place they make
+    for). Cruisers off the road still drive through them.
+  - Easy pays for it: `sight` 0.65 (45 m), `pursuit` 0.8. Counted over 20 robberies:
+    nobody who kept moving was arrested; on foot 17-18 of 20 got clear.
+  - `traffic.onOfficerDown` is the only way a job hears of an officer down. A
+    `needDowned` step keeps `FIGHT_HEAT` while you are within 60 m of its zone.
 - **Railway polish (2026-12-22).** Tests: test/railPolish.test.js.
   - **Rain**: `railPlaces.js railRoofs` lists every roof, `tokyoRail.js roofs()`
     those near the lens and the cars; `weather.js shelter` sends drops under

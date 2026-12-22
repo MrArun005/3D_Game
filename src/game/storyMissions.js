@@ -9,6 +9,12 @@ import { remapMission } from '../world/playArea.js';
    40 m from the nearest tarmac), and a getaway ends in the car. The alley's is
    a little up its street, clear of where a new game starts. */
 const TOKYO_BASE = { x: 2341, z: 1385 }, HOTEL = { x: 2288, z: 1546 };
+/* The fight in Kabukicho: the pavement on the block's north street. It used to
+   be the middle of the block (2450, 1405), inside a tower and 32 m from any
+   road: 7% of its ring could be stood on. Here you can drive up or walk. */
+const KABUKICHO = { x: 2452, z: 1366 };
+/** The least a fight step keeps the police at: two cars and what comes out of them. */
+export const FIGHT_HEAT = 2.6;
 export const STORY_MISSIONS = [
   {
     id: 'crew_1', type: 'heist', title: 'THE CREW I: FIRST TILL', subtitle: 'Mika wants to see if you have the nerve. One corner store, one till.', payout: 1500, heat: 0,
@@ -103,7 +109,7 @@ export const STORY_MISSIONS = [
     heat: 2,
     steps: [
       { text: 'MEET THE COOK AT RAMEN YOKOCHO', target: TOKYO_BASE, radius: 22 },
-      { text: 'THE SYNDICATE CALLED IT IN · HOLD KABUKICHO · THREE DOWN', target: { x: 2450, z: 1405 }, radius: 36, needDowned: 3 },
+      { text: 'THE SYNDICATE CALLED IT IN · HOLD KABUKICHO · THREE DOWN', target: KABUKICHO, radius: 36, needDowned: 3 },
       { text: 'LOSE THE HEAT · LIE LOW AT THE CAPSULE HOTEL', target: HOTEL, radius: 24, needZeroHeat: true },
     ],
   },
@@ -148,6 +154,7 @@ export class StoryManager {
 
     this.active = null;
     this.stepIdx = 0;
+    if (traffic) traffic.onOfficerDown = (x, z) => this.onOfficerDown(x, z);   // every way an officer goes down counts, not only a bullet
     this.robbery = null; // game/robbery.js, set by main when the city has its stores
     try { this.done = new Set(JSON.parse(localStorage.getItem('hb.story') || '[]')); } catch { this.done = new Set(); }
     this.area = null;    // the compact city (world/playArea.js), set by useArea
@@ -207,7 +214,7 @@ export class StoryManager {
        this a stand-off at zero stars was an empty yard. */
     const next = this.active?.steps?.[this.stepIdx];
     if (next?.needDowned && this.traffic) {
-      this.traffic.wanted = Math.max(this.traffic.wanted, 2.6);
+      this.traffic.wanted = Math.max(this.traffic.wanted, FIGHT_HEAT);
       this.hud?.flash?.('THEY ARE CALLING IT IN · HOLD THE GROUND');
     }
     if (!this.active) return;
@@ -263,7 +270,7 @@ export class StoryManager {
     }
   }
 
-  /** main calls this when an officer goes down; only firefight steps care. */
+  /** traffic.js calls this when an officer goes down; only firefight steps care. */
   onOfficerDown(x, z) {
     if (!this.active) return;
     // only officers dropped in or around the zone count; a fight three blocks away is not holding the depot
@@ -347,6 +354,16 @@ export class StoryManager {
        and the HUD counts you in while it is outstanding. */
     if (step.needDowned && (this.downed || 0) < step.needDowned) {
       if (this.mission?.setMarkerColor) this.mission.setMarkerColor(0xff3b30);
+      /* The fight cannot run out of opponents: while you stand in or near the
+         zone somebody keeps calling it in, saying where you are. Before, a
+         meter that drained early (Easy: seconds) left "0/4 DOWN" and an empty
+         yard for ever. Walk away and you can lose them; come back and it starts again. */
+      const t = this.traffic;
+      if (t && dist < radius + 60) {
+        if (t.wanted < 1) this.hud?.flash?.('THEY ARE CALLING IT IN · HOLD THE GROUND');
+        t.wanted = Math.max(t.wanted, FIGHT_HEAT);
+        if (!((t.coldFor ?? 0) <= 8)) { t.coldFor = 0; t.seenX = car.x; t.seenZ = car.z; }
+      }
       this._downWarn = (this._downWarn || 0) + dt;
       if (this._downWarn > 3.0 && dist < 80) { this._downWarn = 0; this.hud?.flash(`🎯 ${this.downed || 0}/${step.needDowned} DOWN · HOLD THE ZONE`); }
       return;
