@@ -106,6 +106,11 @@ Bicycles are missing: another piece of work parks them. Every shop name is a
 general word (ramen, bar, hotel) or made up; one real chain's name was in the
 list of places and is gone.
 
+## Pictures
+
+`docs/shots/tokyo-real/`, the same nine camera spots, `-before` and `-after`
+(Low, WebGL, drawn in software: no shadows, no people).
+
 ## Sources
 
 - OpenStreetMap, © OpenStreetMap contributors, openstreetmap.org/copyright.

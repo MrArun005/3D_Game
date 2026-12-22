@@ -12,7 +12,7 @@ import { dressChunk, dressRoofs, dressFacades, place as placeAsset, farLampHeads
 import { KERB_H, roadDepth } from './metrics.js';
 import { ARCH, TOWER, MID, LOFT, PODIUM, DECK } from './facades.js';
 import { mulberry32 } from '../core/rng.js';
-import { SHADOW_FAR_LAYER } from '../core/renderer.js';
+import { SHADOW_FAR_LAYER, SHADOW_ONLY_LAYER } from '../core/renderer.js';
 import { KIT_DISTRICT, pickKitModel } from './kitBuildings.js';
 import { PAINT_COLOURS, BODY_KEYS } from '../vehicle/config.js';
 import { signalState, LAMP_COLOURS } from './signals.js';
@@ -826,9 +826,16 @@ export class DistrictWorld {
            beside you flipped full <-> low-poly every time you crossed a chunk
            line -- 'the cars are flickering'. The swap stays a street away;
            the saving has to come from a detail mesh that is cheaper, not
-           nearer. Shadows still cast only from the standing chunk. */
-        for (const m of pl.near) { m.visible = d <= 1; m.castShadow = d === 0; }
-        for (const m of pl.far) m.visible = d > 1;
+           nearer. Shadows still cast only from the standing chunk.
+           2026-12-22: a neighbour chunk whose nearest edge is past 92 m takes
+           the far cars too, the distance at which moving traffic does
+           (traffic.js LOD_FAR); back under 88 m. Never a car beside you. It
+           pays for Little Tokyo's houses. */
+        const gx = Math.max(a * CHUNK - x, x - (a + 1) * CHUNK, 0), gz = Math.max(b * CHUNK - z, z - (b + 1) * CHUNK, 0);
+        const close = d <= 1 && Math.hypot(gx, gz) < (pl.close === false ? 88 : 92);
+        if (pl.close !== close) { pl.close = close; const m = pl.near[0] ?? pl.far[0]; if (m?.parent) m.parent.needsUpdate = true; }
+        for (const m of pl.near) { m.visible = close; m.castShadow = d === 0; }
+        for (const m of pl.far) m.visible = !close;
         /* Shadows from the chunk you are standing in, and nowhere else.
            389 near parked cars were casting 950k triangles into the cascades
            -- more than the entire authored prop kit -- to draw a row of
@@ -848,7 +855,10 @@ export class DistrictWorld {
            exists for (a tower's shadow falls across the next street), so they
            cast from the neighbouring ring too. They are the only meshes on
            SHADOW_FAR_LAYER, so this is all the far map draws. */
-        for (const m of g.children) m.castShadow = m.userData.shell ? d <= 1 : cast;
+        for (const m of g.children) {
+          m.castShadow = m.userData.shell ? d <= 1 : cast;
+          if (m.name === 'tokyoShadow') { m.layers.set(SHADOW_FAR_LAYER); if (d === 1) m.layers.enable(SHADOW_ONLY_LAYER); }   // the next chunk's boxes stand in near you too; in your own the walls cast
+        }
       }
     }
     for (const [k, g] of this.chunks) {
@@ -2553,10 +2563,21 @@ export class DistrictWorld {
         merged.userData.owned = true;
         merged.computeBoundingSphere();
         const tm = new THREE.Mesh(merged, tokyoFacadeMaterial());
+        /* Its own shadow from the chunk you stand in only; everywhere else a box
+           a building (12 triangles), as Regent Street does. The far cascades drew
+           every sign and window frame again, up to three times over: that is what
+           pays for four times as many buildings (2026-12-22). */
+        tm.name = 'tokyo';
         tm.castShadow = true; tm.receiveShadow = true;
-        tm.userData.shell = true;
-        tm.layers.enable(SHADOW_FAR_LAYER);
         group.add(tm);
+        const pg = tBoxes.length ? mergeGeometries(tBoxes.map((b) => new THREE.BoxGeometry(2 * b.hw, b.height, 2 * b.hd).applyMatrix4(mat4(b.x, KERB_H + b.height / 2, b.z, b.angle, 1, 1, 1))), false) : null;
+        if (pg) {
+          pg.userData.owned = true;
+          const proxy = new THREE.Mesh(pg, regentProxyMaterial());
+          proxy.name = 'tokyoShadow'; proxy.castShadow = true; proxy.userData.shell = true;
+          proxy.layers.set(SHADOW_FAR_LAYER);
+          group.add(proxy);
+        }
       }
     }
     /* The self-built styles: one mesh per material key per chunk (<= 8), the

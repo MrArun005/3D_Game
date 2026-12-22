@@ -126,7 +126,13 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   - Ramen alley and capsule hotel are real lanes now, so their targets moved.
   - Traffic: a car turning a corner did not see a bus stopped past it
     (`#leaderLimit`). Fixed; the plan only brought it out.
-  - Cost: being measured.
+  - Cost, counted headless on WebGL at the same spots. Low: +56 to +117 draws
+    (most 678), triangles DOWN at every spot (street view 3.25M -> 3.20M). Medium: spawn
+    619 -> 719 draws, 3.61M -> 3.40M; the street view under the viaduct 644 -> 761,
+    3.88M -> 3.96M, which is all but the ceiling: nothing more goes in there unpaid.
+  - What paid: parked cars in a neighbour chunk past 92 m take their far level
+    (`pl.close`, never nearer than 88 m). Far shadows of Little Tokyo come from
+    one box a building (`tokyoShadow`).
   - **Not done:** cut corners, people walking in the lanes, bicycles. Streets
     are still wider than Tokyo's. fps and WebGPU not measured (no GPU here).
 - **After Arun played the live build (2026-12-22): what stopped him.**
