@@ -130,6 +130,57 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
     halls); ~19 small overlaps; more in the whole bay (`--full`).
   - **Not looked at in a browser:** how the moved lights, their lenses and the
     turned cars look. Frame rate not measured (no new draws).
+- **Sound, measured (2026-12-22). Nobody has listened to any of it.**
+  `tools/audio-audit.mjs` renders every sound of `game/audio.js` offline and
+  prints peak, loudness (K-weighted, 400 ms), tail, clicks and offset. Found
+  and fixed: two beds and the flat-tyre slap leaked with everything off (the
+  silence is 5 dB quieter now); the engine was as loud at a light as flat out
+  and ran on after you got out; a car door was louder than a gun or a blast;
+  steps, landings, dry clicks, mission cues and the explosion were in the bank
+  and never called; `?night` always hissed with rain. New: `game/ears.js`
+  (steps by ground and pace, sitting, a crowd taking fright, all from where
+  YOU are), train doors, motors, a metro that differs from the local. A bed's
+  swell is a share of its level, never added to it. Tests: test/ears.test.js.
+- **The maps follow you on foot (2026-12-22).** Both maps and the route were
+  drawn from the car you had left, so on the beach the arrow stood in Little
+  Tokyo. `hud.you` (main.js) is where you are on foot; on a platform or a
+  train there is no street route at all.
+- **Customers in the shops (2026-12-22).** `game/customers.js` (pure, in the
+  store's frame): up to six in a market, five in a liquor store, four at the
+  jeweller's come in, look along the shelves, pick things up, queue at the
+  till, pay and leave, round the furniture (a 0.3 m grid, pulled tight). In a
+  robbery whoever has a clear way runs out, somebody under your sights puts
+  their hands up, the rest get down and may bolt later. The fleet did not
+  grow: two bodies are the shop's own, the others are lent by the railway,
+  which away from its platforms never uses more than 20 of its 34
+  (`RailPeople.lend`). A brave clerk's pistol was never drawn (a missing
+  import in `storePeople.js` threw); fixed. Tests: test/customers.test.js.
+- **The railway reacts, and the police use it (2026-12-22).** `world/railPeople.js`:
+  your sights on somebody put their hands up, a shot or a raised gun sends a
+  platform down the stairs (or to its far end when you stand in the way), and
+  people in a train, on a seat or at a counter get down and run at the next
+  open door. They can be hit; they witness crimes. The two hand poses are
+  `world/scaredArms.js`, a fleet hook over the clip. The railway's own police
+  know you while the street's trail is under 8 s old, or from three stars.
+  Street officers come up (`game/railPolice.js RailEntry`; three of them, the
+  rest hold the stairs): `c.deck` says which floor an officer is on, because x
+  and z do not, and on a platform only somebody on it can arrest you. A train
+  under way is out of reach (`traffic.blind`). Boarding in sight of them holds
+  the stars for 20 s, or for the whole ride from three stars (`RideTrail`);
+  unseen, it is a corner turned. Tests: test/railReact.test.js. Not done:
+  police do not board trains.
+- **The first five minutes: FIRST TRAIN OUT (2026-12-22).** Four seconds after
+  a plain free-roam start a player who has done no story job is given one:
+  drive to BAY MART, rob the till, get up to the elevated station at Little
+  Tokyo, ride to Halstead Sands, lose the police, walk out to the sand ($2,500,
+  then THE CREW I is named). `game/firstTrain.js` is the job (pure: steps with
+  `pass`, `line`, `back`), `storyMissions.js` runs it (`guided`), `main.js
+  firstFacts()` is what it can see. It is only a marker and a line: Backspace
+  or SKIP on the phone ends it for good (`hb.first.off`; the phone still
+  starts it), another job or race pauses it, and every step works on foot.
+  Arrest or death goes back to the shop if the takings were lost, otherwise to
+  the station; a reload does the same (`hb.first.step`); a missed train is the
+  next train. `?nofirst` is the switch. Tests: test/firstTrain.test.js.
 - **Sit on the train (2026-12-22).** Aboard, F near an empty seat sits you down
   (`me.sit`, kept on the seat by `tokyoRail.js #hold`; posture 'sit' in
   `hero.js`); F, a step, a jump or the sights get you up. Trains only: the
@@ -157,8 +208,7 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   - **People** `railPeople.js`: up to 34 crowd-fleet bodies (20 seen from the
     street) go to the nearest of ~200 passengers, shopkeepers and guests; six
     officer kits do staff, cleaners and police. `sit` puts the hips 0.44 m
-    behind the origin. Nobody here reacts to a gun or a wanted level, and
-    police cannot see you while `rail.hidden`.
+    behind the origin. Their reactions: the note above. Police cannot see you while `rail.hidden`.
   - **Cost**: what lies on a viaduct (sleepers, clips) is not drawn when the
     lens is below it (`hooks.eye`), and `rail.sealed` leaves the city's chunks
     out of the picture in the halls and the tunnel (main.js round

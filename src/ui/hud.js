@@ -221,6 +221,7 @@ export class Hud {
      screen space with the rotation applied by hand, so nothing here depends on
      the core drawer's save/restore. */
   #drawMapOverlay(car, traffic, mission) {
+    car = this.you ?? car;                                                // on foot the maps follow you, not the car you left (main.js sets it)
     const g = this.map, S = g.canvas.width, C = S / 2, SC = S / 1150, rot = car.yaw - Math.PI / 2;
     const cs = Math.cos(rot), sn = Math.sin(rot);
     const toMap = (x, z) => { const dx = (x - car.x) * SC, dz = (z - car.z) * SC; return [C + dx * cs - dz * sn, C + dx * sn + dz * cs]; };
@@ -495,6 +496,7 @@ export class Hud {
   }
 
   #drawBigMap(car, mission, traffic = null) {
+    car = this.you ?? car;
     if (!this.mapOpen || !this.district) return;
     const g = this.mapEl.getContext('2d'), W = this.mapEl.width, H = this.mapEl.height;
     const { sc, ox, oz } = this.#mapTransform();
@@ -1123,6 +1125,7 @@ export class Hud {
   }
 
   #drawMap(car, traffic) {
+    car = this.you ?? car;
     const g = this.map, S = g.canvas.width, C = S / 2, SC = S / 1150;   // ~210 px shows ~180 m across
     g.clearRect(0, 0, S, S);
     g.save();

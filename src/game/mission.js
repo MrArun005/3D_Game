@@ -136,7 +136,8 @@ export class Mission {
   }
 
   /** Route to a given list of graph nodes (jobs.js) or story mission steps. No best-time bookkeeping. */
-  route(points, label, isStory = false, { requireStop = false } = {}) {
+  route(points, label, isStory = false, { requireStop = false, quiet = false } = {}) {
+    this.quiet = quiet;               // the objective line says it all: no checkpoint count, no clock
     this.points = points; this.index = 0; this.time = 0; this.active = true; this.isJob = true;
     this.isStory = !!isStory;
     this.requireStop = requireStop;   // jobs: a checkpoint takes only below 1.5 m/s (a fare boards, a package loads)
@@ -164,7 +165,7 @@ export class Mission {
     const p = this.points[this.index];
     if (!p) return;
     const pz = p.z !== undefined ? p.z : p.y;
-    this.marker.position.set(p.x, 0, pz);
+    this.marker.position.set(p.x, 0, pz);   // storyMissions.js lifts it onto a platform
     this.marker.visible = true;
     const n = this.points[this.index + 1];
     if (n) {
@@ -218,7 +219,7 @@ export class Mission {
 
   /** What the HUD should show, or null. */
   status() {
-    if (this.active) {
+    if (this.active && !(this.quiet && this.isStory)) {
       return {
         line: `${this.index + 1}/${this.points.length}`,
         time: this.time,

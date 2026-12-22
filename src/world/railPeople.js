@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { HumanOfficer } from './officerHuman.js';
+import { StoreBody } from './storePeople.js';
+import { scaredArms } from './scaredArms.js';
 import { mulberry32 } from '../core/rng.js';
 import { KERB_H } from './metrics.js';
 import * as P from './railPlan.js';
@@ -13,9 +14,16 @@ import { hold } from './railPlaces.js';
  * body. Trains carry their passengers with them (car coordinates); at an open
  * door some step out and walk to the way out, and those waiting walk in.
  * Staff wear a cap, cleaners a yellow vest, police the full kit (3 draws each).
- * Not done: nobody here reacts to a gun or to your wanted level.
+ *
+ * Afraid (`p.fear`): under your sights the hands go up; round a gun or a shot
+ * those on a platform run for the way out, or for the far end when you stand in
+ * it; those in a train, on a seat or at a counter get down where they are, and
+ * run at the next open door. The railway's own police know you when the street's
+ * have seen you lately, or from three stars: they come, aim, and arrest you if
+ * you stand still beside them; #work and `law` (main.js).
  */
-const BODIES = 34, STREET = 20, CREW = 6, SEE = 75, WALK = { m: ['walk', 1.4367], f: ['walk_f', 1.0787] };
+const UP_AT = 5;                              // seconds on the floor before somebody only knocked over gets up
+const BODIES = 34, STREET = 20, CREW = 6, SEE = 75, WALK = { m: ['walk', 1.4367], f: ['walk_f', 1.0787], run: ['run', 4.2] };
 const WHO = ['marcus', 'raj', 'andre', 'walter', 'kenji', 'omar', 'leo', 'emma', 'amara', 'yuki', 'priya', 'ruth'], WOMEN = new Set(['emma', 'amara', 'yuki', 'priya', 'ruth']);
 const STAND = ['idle', 'phone', 'idle_shift', 'idle_look', 'idle_hips', 'idle_folded', 'phone'], near = (a, b, k) => a + (b - a) * Math.min(1, k), turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -41,7 +49,8 @@ const POSTS = {
 const WAY_OUT = { el: [[64.35, -4.4], [64.35, -7.0], [78, -7.1]], hall0: [[0, 0.9], [0, -8]], hall1: [[0, 0.9], [0, -8]], sands: [[-1.2, 0], [2.6, 3.25], [6.4, 3.25], [12.5, 3], [19, 3]] };
 const WAIT = { el: 9, hall0: 9, hall1: 7, sands: 12 };
 
-class Crew extends HumanOfficer {
+class Crew extends StoreBody {
+  kit = true;
   /** Standing or walking at `v`, arms down, no weapon. */
   duty(dt, p, v) {
     const I = this.input; if (this.yaw === null) this.yaw = p.yaw; this.yaw += turn(p.yaw - this.yaw) * (1 - Math.exp(-6 * dt));
@@ -55,7 +64,7 @@ const hivis = (geo) => { if (HIVIS) return HIVIS; const g = (HIVIS = geo.clone()
 export class RailPeople {
   /** `cast`: the HumanOfficers pool (fleet, clips and motion library). */
   constructor(rail, cast) {
-    this.rail = rail; this.cast = cast; this.fleet = cast.fleet; this.ids = []; this.free = []; this.crew = Array.from({ length: CREW }, () => null); this.tick = 0; this.time = 0; this.seq = 1; this.r = mulberry32(8841);
+    this.rail = rail; this.cast = cast; this.fleet = cast.fleet; this.ids = []; this.free = []; this.crew = Array.from({ length: CREW }, () => null); this.tick = 0; this.time = 0; this.seq = 1; this.r = mulberry32(8841); this.alarmed = {}; this.look = 0;
     for (let i = 0; i < BODIES; i++) { const id = this.fleet.spawn(i % 12, i + 40); if (id < 0) break; this.ids.push(id); this.free.push(id); }
     /* aboard */
     this.folk = [];
@@ -82,18 +91,19 @@ export class RailPeople {
   /** Walk along p.path; true when there. */
   #walk(p, dt) {
     const to = p.path?.[0]; if (!to) { p.v = near(p.v, 0, dt * 6); return true; }
-    const dx = to[0] - p.x, dz = to[1] - p.z, d = Math.hypot(dx, dz), w = WALK[WOMEN.has(p.who) ? 'f' : 'm'], last = p.path.length === 1; p.v = near(p.v, last && d < 0.5 ? 0.55 : 1, dt * 4);
+    const dx = to[0] - p.x, dz = to[1] - p.z, d = Math.hypot(dx, dz), w = WALK[p.run ? 'run' : WOMEN.has(p.who) ? 'f' : 'm'], last = p.path.length === 1; p.v = near(p.v, last && d < 0.5 && !p.run ? 0.55 : 1, dt * 4);
     p.face += turn(Math.atan2(dz, dx) - p.face) * Math.min(1, dt * 7); const s = Math.min(d, w[1] * p.v * dt); if (d > 1e-4) { p.x += (dx / d) * s; p.z += (dz / d) * s; }
     p.stuck = (p.stuck ?? 0) + dt; if (d - s < 0.12 || p.stuck > 40) { p.path.shift(); p.stuck = 0; if (!p.path.length) { p.path = null; return true; } } return false;
   }
   /** Doors open at a place: some get out, those waiting get in. */
-  #exchange(k, e, t) {
-    const pl = this.rail.places[k], doorU = (d) => t.now.s + d + e.u0, out = this.folk.filter((p) => p.train === t && p.stand && !p.path), away = WAY_OUT[k];
-    for (const p of out) {
-      if (this.r() < (t.now.at === 0 && t.id === 'local' ? 0.35 : 0.6)) continue; const c = t.formation[p.car], x = c.x + p.x * c.turn, d = t.doors.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a));
-      const [u, v] = [doorU(x), e.v + 1.52 + p.z * c.turn]; Object.assign(p, { train: null, stand: null, place: k, x: u, z: v, wasIn: true, path: [[doorU(d), e.v + 0.5], [doorU(d) + (this.r() - 0.5), e.v - 1.3], ...away.map((q) => [q[0] + (this.r() - 0.5) * 0.3, q[1]])], leaving: true, v: 0, face: p.face + (c.turn < 0 ? Math.PI : 0) });
+  #exchange(k, e, t, only = false) {
+    const alarm = this.time < (this.alarmed[k] ?? 0);
+    const pl = this.rail.places[k], doorU = (d) => t.now.s + d + e.u0, out = this.folk.filter((p) => p.train === t && (p.fear ? p.how !== 'up' : p.stand && !only) && !p.path), away = WAY_OUT[k];
+    for (const p of out) if (!p.down) {
+      if (!p.fear && this.r() < (t.now.at === 0 && t.id === 'local' ? 0.35 : 0.6)) continue; const c = t.formation[p.car], x = c.x + p.x * c.turn, d = t.doors.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a));
+      const [u, v] = [doorU(x), e.v + 1.52 + p.z * c.turn]; Object.assign(p, { run: !!p.fear, how: 'flee', clip: p.seat ? 'idle' : p.clip, seat: false, train: null, stand: null, place: k, x: u, z: v, wasIn: true, path: [[doorU(d), e.v + 0.5], [doorU(d) + (this.r() - 0.5), e.v - 1.3], ...away.map((q) => [q[0] + (this.r() - 0.5) * 0.3, q[1]])], leaving: true, v: 0, face: p.face + (c.turn < 0 ? Math.PI : 0) });
     }
-    for (const p of this.folk) if (p.place === k && p.edge === e && !p.leaving && !p.boarding && !p.path) {
+    if (!alarm && !only) for (const p of this.folk) if (p.place === k && p.edge === e && !p.fear && !p.down && !p.leaving && !p.boarding && !p.path) {
       const d = t.doors.reduce((a, b) => (Math.abs(doorU(b) - p.x) < Math.abs(doorU(a) - p.x) ? b : a)); if (Math.abs(doorU(d) - p.x) > 8) continue;
       const i = t.formation.findIndex((c) => Math.abs(d - c.x) < P.CAR.L / 2), c = t.formation[i], taken = this.folk.filter((q) => (q.train === t && q.car === i && q.stand) || (q.boarding?.t === t && q.boarding.i === i)).map((q) => q.stand ?? q.boarding.q), spot = standsOf(c.end, c.turn).filter((q) => !taken.some((b) => b.x === q.x)).sort((a, b) => Math.abs(c.x + a.x * c.turn - d) - Math.abs(c.x + b.x * c.turn - d))[0];
       if (!spot) continue; p.boarding = { t, i, q: spot, d }; p.path = [[doorU(d), e.v - 0.9], [doorU(d), e.v + 0.9], [doorU(c.x + spot.x * c.turn), e.v + 1.52 + spot.z * c.turn]]; p.hold = 1.2 + this.r() * 3;
@@ -104,41 +114,135 @@ export class RailPeople {
     const R = this.rail, F = this.fleet; if (!F.ready) return; this.time += dt; const y = me?.active ? me.y : 0;
     const by = this.near ??= {}; if ((this.tick -= dt) <= 0) { this.tick = 0.4; for (const k in R.places) { const pl = R.places[k], [a, b] = P.out(pl.frame, k === 'el' ? 67 : k === 'sands' ? -30 : 0, 0); by[k] = pl.under ? R.at === k || (R.hidden && Math.hypot(a - x, b - z) < 110) : !R.hidden && Math.hypot(a - x, b - z) < 190; } this.#cast(x, y, z); }
     /* doors */
-    for (const k in R.places) if (by[k]) for (const e of R.places[k].edges) { const t = R.by[e.sv], open = t.now.at === e.stop && t.now.doors > 0.85 && t.now.left > 8; if (open && e.done !== t) { e.done = t; this.#exchange(k, e, t); } else if (t.now.at !== e.stop) e.done = null; }
+    for (const k in R.places) if (by[k]) for (const e of R.places[k].edges) { const t = R.by[e.sv], open = t.now.at === e.stop && t.now.doors > 0.85 && t.now.left > 8; if (open && e.done !== t) { e.done = t; this.#exchange(k, e, t); } else if (open) { if (this.folk.some((p) => p.train === t && p.fear > 0 && p.how === 'cower' && !p.down)) this.#exchange(k, e, t, true); } else if (t.now.at !== e.stop) e.done = null; }
+    this.#menace(dt, me);
     for (let i = this.folk.length - 1; i >= 0; i--) {
-      const p = this.folk[i]; if (p.place && !by[p.place]) { if (p.leaving || p.boarding || p.path) { if (p.leaving) { this.#drop(p); this.folk.splice(i, 1); this.#wait(p.place); } else { if (p.goal) [p.x, p.z] = p.goal; else if (p.boarding) p.x += 0; p.path = p.boarding = null; } } continue; }
-      p.t += dt; if (p.hold > 0) { p.hold -= dt; continue; }
+      const p = this.folk[i]; if (p.down || p.fear) p.hold = 0; if (p.place && !by[p.place]) { if (p.leaving || p.boarding || p.path) { if (p.leaving) { this.#drop(p); this.folk.splice(i, 1); this.#wait(p.place); } else { if (p.goal) [p.x, p.z] = p.goal; else if (p.boarding) p.x += 0; p.path = p.boarding = null; } } continue; }
+      p.t += dt; if ((p.down || p.fear) && this.#afraid(p, dt, me)) { if (p.gone) { this.#drop(p); this.folk.splice(i, 1); if (p.place && !p.fixed) this.#wait(p.place, true).hold = 20; } continue; }
+      if (p.hold > 0) { p.hold -= dt; continue; }
       if (!p.path) { if (p.v > 0) p.v = Math.max(0, p.v - dt * 5); if (p.edge && !p.boarding) { p.look0 ??= Math.PI / 2 + (((p.seed * 37) % 100) / 100 - 0.5) * 1.5; p.face += turn(p.look0 - p.face) * Math.min(1, dt * 3); } if (p.stand && p.train) p.face += turn(p.stand.face - p.face) * Math.min(1, dt * 4); continue; }
       if (p.boarding && (p.boarding.t.now.at < 0 || p.boarding.t.now.doors < 0.5) && p.z < p.edge.v + 0.2) { p.path = null; p.boarding = null; if (p.z > p.edge.v - 0.9) p.path = [[p.x, p.edge.v - 1.4]]; continue; }      // missed it
       const done = this.#walk(p, dt), b = p.boarding;
       if (b && (done || (b.t.now.at < 0 && p.z > p.edge.v + 0.2))) { const k = p.place, w = b.t.formation[b.i].turn; Object.assign(p, { train: b.t, car: b.i, place: null, x: b.q.x, z: b.q.z, face: p.face + (w < 0 ? Math.PI : 0), stand: b.q, edge: null, boarding: null, path: null, goal: null }); this.#wait(k, true).hold = 3 + this.r() * 14; }
-      else if (done && p.leaving) { this.#drop(p); this.folk.splice(i, 1); if (this.folk.filter((q) => q.place === p.place && q.edge).length < WAIT[p.place]) this.#wait(p.place, true).hold = 2 + this.r() * 9; }
+      else if (done && p.leaving) { this.#drop(p); this.folk.splice(i, 1); if (this.folk.filter((q) => q.place === p.place && q.edge).length < WAIT[p.place]) this.#wait(p.place, true).hold = 2 + this.r() * 9 + Math.max(0, (this.alarmed[p.place] ?? 0) - this.time); }
     }
     for (const p of this.folk) if (p.body >= 0) {
-      const q = this.#pose(p), who = WALK[WOMEN.has(p.who) ? 'f' : 'm'][0], k = Math.min(1, p.v); if (k > 0) p.wt = (p.wt ?? 0) + dt * Math.max(0.5, p.v); 
+      const q = this.#pose(p), who = WALK[p.run ? 'run' : WOMEN.has(p.who) ? 'f' : 'm'][0], k = Math.min(1, p.v); if (k > 0) p.wt = (p.wt ?? 0) + dt * Math.max(0.5, p.v); 
+      if (p.down && p.seat) { F.setHook?.(p.body, null); F.setPose(p.body, q.x, q.y, q.z, q.yaw, 'sit', p.t); F.setLook(p.body, 0, -Math.min(0.9, p.down * 3)); continue; }
+      if (p.down) { const up = p.down > UP_AT && !p.dead; F.setPose(p.body, q.x, q.y, q.z, q.yaw, up ? 'getup_back' : 'fall_back', up ? Math.min(4.7, p.down - UP_AT) : Math.min(1.78, p.down * 1.3)); F.setHook?.(p.body, null); continue; }
+      const s = p.scared ?? 0; F.setHook?.(p.body, s > 0.02 ? (p.hook ??= (Q, h) => scaredArms(Q, h, F.variants[p.v_].offsets, p.how, p.scared)) : null);
+      if (s > 0.02 && !k) { F.setPose(p.body, q.x, q.y, q.z, q.yaw, p.clip, p.t, p.seat || p.how === 'up' ? (p.seat ? p.clip : 'idle') : 'crouch', p.t, s); F.setLook(p.body, 0, 0); continue; }
       if (p.seat) F.setPose(p.body, q.x, q.y, q.z, q.yaw, p.clip, p.t); else F.setPose(p.body, q.x, q.y, q.z, q.yaw, p.clip, p.t, who, p.wt ?? 0, k);
+      if (p.stare) { F.setLook(p.body, Math.max(-1, Math.min(1, turn(Math.atan2(-(me.z - q.z), me.x - q.x) - q.yaw))), 0); continue; }
       if (((p.seed * 7) % 10) < 4 && !k) F.setLook(p.body, 0.5 * Math.sin(p.t * 0.23 + p.seed) * (Math.sin(p.t * 0.11 + p.seed * 2) > 0 ? 1 : 0), 0); 
     }
-    this.#work(dt, x, z, by);
+    this.#work(dt, x, z, by, me);
   }
-  #drop(p) { if (p.body >= 0) { this.fleet.hide(p.body); this.free.push(p.body); p.body = -1; } }
+
+  /* ----------------------------------------------------------- when you are trouble */
+  /** The room somebody is in, to compare with yours: a platform's name, or a train. */
+  #room(p) { return p.train ?? p.place; }
+  get #mine() { const R = this.rail; return R.at === 'car' ? R.ride : R.at; }
+  /** What you are doing about it: main.js; nothing in a test without one. */
+  get law() { return this.rail.hooks.law; }
+  /** A shot or a blast at (x, y, z): everybody who hears it as one. */
+  alarm(x, y, z, r = 24) {
+    const mine = this.#mine; let n = 0, fresh = 0;
+    for (const p of this.folk) { if (p.down || !(p.place ? this.near?.[p.place] : p.body >= 0)) continue; const q = this.#pose(p), d = Math.hypot(q.x - x, q.z - z), same = this.#room(p) === mine; if (d < (same ? r * 2 : r) && Math.abs(q.y - y) < (same ? 6 : 4)) { if (!p.fear) fresh++; this.scare(p, 'flee', 11 + this.r() * 6, x, z); n++; } }
+    if (fresh) this.rail.hooks?.fright?.(fresh, x, z);
+    for (const p of this.posts) if (p.crew && p.kind !== 'police' && !p.down) this.scare(p, 'cower', 11 + this.r() * 5); else if (p.crew && p.kind === 'police' && mine === p.place) p.alert = 8;
+    return n;
+  }
+  /** `how` they would like to; where they are decides. */
+  scare(p, how, t, x, z) {
+    if (p.down) return; const more = p.fear; p.fear = Math.max(p.fear ?? 0, t);
+    if (p.crew || p.fixed || p.train || p.seat) { p.how = how === 'up' ? 'up' : 'cower'; return; }
+    this.alarmed[p.place] = this.time + 20; if (p.boarding && p.z > p.edge.v - 0.3) return;            // half way in: in
+    if (how === 'up') { p.how = 'up'; return; } if (more && p.how === 'flee' && p.path) return; if (more && p.how === 'cower') return;
+    const pl = this.rail.places[p.place], way = WAY_OUT[p.place], [a, b] = P.into(pl.frame, x, z), out0 = way[0], barred = Math.hypot(out0[0] - a, out0[1] - b) < Math.min(7, Math.hypot(out0[0] - p.x, out0[1] - p.z));
+    p.how = 'flee'; p.run = true; p.boarding = null; p.goal = null; if (p.leaving && p.path) return;
+    if (barred) { const e = p.x > a ? 1 : -1, U = p.place === 'sands' ? [-100, -6] : p.place === 'el' ? [P.EL.u0 + 3, P.EL.u1 - 3] : [-46, 46], u = Math.max(U[0], Math.min(U[1], p.x + e * (14 + this.r() * 10))); p.path = [[u, p.z]]; p.leaving = false; }
+    else { p.leaving = true; p.edge = null; p.path = way.map((q) => [q[0] + (this.r() - 0.5) * 0.3, q[1]]); }
+  }
+  /** Ten times a second: who has a gun on them, and who has only noticed you. */
+  #menace(dt, me) {
+    if ((this.look -= dt) > 0) return; this.look = 0.1; const L = this.law, mine = this.#mine, w = L?.you?.() ?? null; if (!w || !mine || !me?.active) { if (this.stared) { for (const p of this.folk) p.stare = false; this.stared = false; } return; }
+    const fx = Math.cos(me.camYaw), fz = -Math.sin(me.camYaw), bold = w.aiming && w.gun; this.stared = w.stars > 0;
+    const see = (p, q) => { if (Math.abs(q.y - me.y) > 3) { p.stare = false; return; } const dx = q.x - me.x, dz = q.z - me.z, d = Math.hypot(dx, dz), on = d < 9 && dx * fx + dz * fz > d * 0.93;
+      if (bold && on) this.scare(p, 'up', 2.2, me.x, me.z); else if ((bold && d < 13) || (w.gun && w.stars >= 1 && d < 6)) this.scare(p, 'flee', 9 + this.r() * 4, me.x, me.z); p.stare = !p.fear && w.stars >= 1 && d < 11; };
+    for (const p of this.folk) if (!p.down && this.#room(p) === mine && p.body >= 0) see(p, this.#pose(p));
+    for (const p of this.posts) if (p.crew && p.pos && p.kind !== 'police' && !p.down && p.place === mine) see(p, p.pos);
+  }
+  /** One frame of somebody afraid or on the floor. True while they are not walking anywhere. */
+  #afraid(p, dt, me) {
+    if (p.down) { p.down += dt; p.v = 0; if (p.dead) p.gone = p.down > 40; else if (p.down > UP_AT + 4.6) { p.down = 0; p.fear = 0; if (p.place && !p.fixed) this.scare(p, 'flee', 12, me?.x ?? 0, me?.z ?? 0); } return true; }
+    p.fear -= dt; const still = p.how !== 'flee' || !p.path; if (p.how === 'flee' && !p.path) p.how = 'cower';
+    if (p.fear <= 0) { p.fear = 0; if (!p.leaving) { p.run = false; if (p.place && !p.path && !p.fixed && !p.edge) p.edge = this.rail.places[p.place].edges[0]; } }
+    p.scared = near(p.scared ?? 0, still && p.fear > 0 ? 1 : 0, dt * 7); if (!still) return false; if (!p.fear) { if (p.scared < 0.02) p.scared = 0; else p.fear = 1e-3; }
+    p.v = Math.max(0, p.v - dt * 5); const t = p.train;
+    if (t && p.how === 'cower' && !p.seat && t.now.at >= 0) return false;                                  // the next open door: #exchange has them out
+    if (p.how === 'up' && !p.seat && !p.fixed && me) { const q = this.#pose(p), want = turn(Math.atan2(-(me.z - q.z), me.x - q.x) - q.yaw); p.face -= want * Math.min(1, dt * 5); }
+    return true;
+  }
+  /** People and police you could hit from where you are, for the weapon. */
+  targets(list, y) {
+    const mine = this.#mine; if (!mine) return;                               // the shops under the platform are its people too, a floor down: `y` is yours
+    for (const p of this.folk) if (p.body >= 0 && !p.down && this.#room(p) === mine) { const q = this.#pose(p); if (Math.abs(q.y - y) < 3) list.push({ x: q.x, y: q.y + (p.seat || p.scared > 0.5 && p.how === 'cower' ? 0.75 : 1.05), z: q.z, r: 0.42, kind: 'rail', ref: p }); }
+    for (const p of this.posts) if (p.crew && p.pos && !p.down && p.place === mine) list.push({ x: p.pos.x, y: p.pos.y + 1.1, z: p.pos.z, r: 0.42, kind: 'rail', ref: p });
+  }
+  /** @returns 'police' or 'person', for the crime it is. */
+  hit(p, damage) {
+    const police = p.kind === 'police'; p.hp = (p.hp ?? (police ? 100 : 30)) - damage; if (police) p.alert = 12;
+    if (p.hp <= 0 || !police) { p.down = 0.001; p.dead = p.hp <= 0; p.path = p.boarding = null; p.fear = 0; p.scared = 0; if (p.train && !p.seat) p.face = Math.abs(turn(p.face)) < Math.PI / 2 ? 0 : Math.PI; }      // along the car: there is no room across it
+    return police ? 'police' : 'person';
+  }
+  /** Is there anybody about who would tell? */
+  get witnessed() { const mine = this.#mine; return !!mine && (this.folk.some((p) => p.body >= 0 && !p.down && this.#room(p) === mine) || this.posts.some((p) => p.crew && !p.down && p.place === mine)); }
+  /**
+   * Bodies for somebody else, out of those nobody here can be wearing: away
+   * from the railway only STREET of the BODIES are ever used. `n` is how many
+   * they are to have from now on; returns how many they have got.
+   */
+  lend(n) {
+    n = Math.min(n, BODIES - STREET); this.lent ??= 0;
+    while (this.lent < n && this.free.length) { const id = this.free.pop(); this.ids.splice(this.ids.indexOf(id), 1); this.fleet.release(id); this.lent++; }
+    while (this.lent > n) { const id = this.fleet.spawn(this.lent % 12, this.lent + 40); if (id < 0) break; this.ids.push(id); this.free.push(id); this.lent--; }
+    return this.lent;
+  }
+  #drop(p) { if (p.body >= 0) { this.fleet.setHook?.(p.body, null); this.fleet.hide(p.body); this.free.push(p.body); p.body = -1; } }
   /** The bodies go to whoever is nearest. */
   #cast(x, y, z) {
     const R = this.rail, list = [];
     for (const p of this.folk) { if (p.place && !this.near[p.place]) { this.#drop(p); continue; } if (p.train) { const q = p.train.poses[p.car]; if (Math.hypot(q.x - x, q.z - z) > SEE || Math.abs(q.y - y) > 14 || (p.train.id !== 'metro' && q.at < 9.4) || (q.y < -4.4) !== R.hidden) { this.#drop(p); continue; } } const q = this.#pose(p), d = Math.hypot(q.x - x, (q.y - y) * 1.5, q.z - z) - (p.body >= 0 ? 2.5 : 0); if (d < SEE) list.push([d, p]); else this.#drop(p); }
     list.sort((a, b) => a[0] - b[0]); const most = Math.min(this.ids.length, R.at ? BODIES : STREET); for (const [, p] of list.slice(most)) this.#drop(p);
-    for (const [, p] of list.slice(0, most)) if (p.body < 0 && this.free.length) { const id = (p.body = this.free.pop()), v = this.fleet.variants.findIndex((q) => q.name === p.who); this.fleet.dress(id, v < 0 ? p.seed % 12 : v, p.seed, p.over); this.fleet.setLook(id, 0, 0); this.fleet.setHands(id, 0.3); }
+    for (const [, p] of list.slice(0, most)) if (p.body < 0 && this.free.length) { const id = (p.body = this.free.pop()), v = this.fleet.variants.findIndex((q) => q.name === p.who); p.v_ = v < 0 ? p.seed % 12 : v; this.fleet.dress(id, v < 0 ? p.seed % 12 : v, p.seed, p.over); this.fleet.setLook(id, 0, 0); this.fleet.setHands(id, 0.3); }
   }
   /** Staff and police: three-piece kit, so only a few at a time. */
-  #work(dt, x, z, by) {
-    const R = this.rail, want = this.posts.filter((p) => p.kind !== 'keeper' && p.kind !== 'guest' && by[p.place]).map((p) => { const [a, b] = P.out(R.places[p.place].frame, p.x, p.z); return [Math.hypot(a - x, b - z), p]; }).filter(([d]) => d < 90).sort((a, b) => a[0] - b[0]).slice(0, CREW).map((q) => q[1]);
-    this.crew.forEach((c, i) => { if (c && !want.includes(c.post)) { c.post.crew = null; c.giveBack(); c.root.removeFromParent(); this.crew[i] = null; } });
+  #work(dt, x, z, by, me) {
+    const R = this.rail, want = this.posts.filter((p) => p.kind !== 'keeper' && p.kind !== 'guest' && by[p.place] && !((p.off ??= 0) > this.time)).map((p) => { const [a, b] = P.out(R.places[p.place].frame, p.x, p.z); return [Math.hypot(a - x, b - z), p]; }).filter(([d]) => d < 90).sort((a, b) => a[0] - b[0]).slice(0, CREW).map((q) => q[1]);
+    this.crew.forEach((c, i) => { if (c && !want.includes(c.post)) { c.post.crew = null; c.disarm(); c.giveBack(); c.root.removeFromParent(); this.crew[i] = null; } });
     for (const p of want) {
       if (!p.crew) { const i = this.crew.indexOf(null); if (i < 0) continue; const c = (this.crew[i] = new Crew(this.cast, i)); if (!this.#dress(c, p)) { c.root.removeFromParent(); this.crew[i] = null; continue; } c.post = p; p.crew = c; c.takeOver(null, null); }
+      const pf = R.places[p.place], put = () => { const [a, b] = P.out(pf.frame, p.x, p.z); (p.pos ??= new THREE.Vector3()).set(a, pf.floor(p.x, p.z), b); p.pos.yaw = -(pf.frame.angle + p.face); return p.pos; };
+      if (p.down) { p.down += dt; p.crew.act(dt, put(), 'fall', me?.x ?? 0, me?.z ?? 0); if (p.down > 14) { p.off = this.time + 120; p.down = 0; p.dead = false; p.hp = undefined; p.alert = 0; [p.x, p.z] = p.home; } continue; }
+      if (p.kind === 'police') { if (this.#officer(dt, p, pf, put, me)) continue; }
+      else if (p.fear > 0) { p.fear -= dt; p.crew.act(dt, put(), p.how === 'up' ? 'up' : 'cower', me?.x ?? 0, me?.z ?? 0); continue; }
       let v = 0; if (p.to) { const goal = p.back ? p.home : p.to, d = Math.hypot(goal[0] - p.x, goal[1] - p.z); if (p.pause > 0) { p.pause -= dt; } else if (d < 0.3) { p.back = !p.back; p.pause = 5 + ((p.seed * 13) % 7); } else { v = 1.05; p.face = Math.atan2(goal[1] - p.z, goal[0] - p.x); } }
       const pl = R.places[p.place], [a, b] = P.out(pl.frame, p.x, p.z), s = p.crew.duty(dt, (p.pos ??= new THREE.Vector3()).set(a, pl.floor(p.x, p.z), b) && Object.assign(p.pos, { yaw: -(pl.frame.angle + p.face) }), v);
       if (v) { p.x += Math.cos(p.face) * s * dt; p.z += Math.sin(p.face) * s * dt; }
     }
+  }
+  /** A policeman of the railway's who knows you. True while he is after you. */
+  #officer(dt, p, pl, put, me) {
+    const L = this.law, w = L?.you?.(), stop = this.rail.at === 'car' && this.rail.ride.now.at >= 0 ? this.rail.ride : null, here = !!me?.active && (this.rail.at === p.place || (stop && pl.edges.some((e) => e.sv === stop.id && e.stop === stop.now.at)));
+    p.alert = Math.max(0, (p.alert ?? 0) - dt); if (!w || !here || w.stars < 1) { p.alert = here && w?.gun && w.aiming ? p.alert : 0; p.near = 0; p.crew.disarm(); return false; }
+    const [u, v] = P.into(pl.frame, me.x, me.z), d = Math.hypot(u - p.x, v - p.z); if (d < 24 && (w.cold < 8 || w.stars >= 3 || w.gun && w.aiming)) p.alert = 8;
+    if (!p.alert) { p.near = 0; p.told = false; p.crew.disarm(); return false; }
+    if (!p.told) { p.told = true; L.say?.('RAILWAY POLICE · STAND STILL'); } p.face = Math.atan2(v - p.z, u - p.x);
+    const s = p.crew.act(dt, put(), 'gun', me.x, me.z, null, d > 1.9 ? (d > 4 ? 3.2 : 1.6) : 0); if (s > 0) { const [a, b] = hold(pl, p.x + Math.cos(p.face) * s * dt, p.z + Math.sin(p.face) * s * dt); p.x = a; p.z = b; }
+    L.seen?.(me.x, me.z); p.near = d < 2.6 && Math.hypot(me.vx || 0, me.vz || 0) < 1.2 ? (p.near ?? 0) + dt : 0; if (p.near > 3) { p.near = 0; p.alert = 0; L.bust?.(); return true; }
+    if (w.stars >= (L.fireFrom?.() ?? 3) && d < 26) { p.fire = (p.fire ?? 1.2) - dt; if (p.fire <= 0) { p.fire = 0.9 + this.r() * 0.9; p.crew.kick(); L.fire?.(p.pos.x, p.pos.y + 1.4, p.pos.z); } }
+    return true;
   }
   #dress(c, p) {
     if (p.kind === 'police') return c.wear(p.seed, false);

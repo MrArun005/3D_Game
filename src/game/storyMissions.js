@@ -4,7 +4,10 @@ import { remapMission } from '../world/playArea.js';
    (world/stores.js, by block number). `after` keeps a job locked until the one
    before is done. A step with `rob` ends when `take` dollars have been taken
    from that store; `heat` is the least the police send when a step begins. */
-const TOKYO_BASE = { x: 2320, z: 1410 }, HOTEL = { x: 2285, z: 1510 };
+/* At the kerb, not at the doors: both stand well inside their blocks (24 and
+   40 m from the nearest tarmac), and a getaway ends in the car. The alley's is
+   a little up its street, clear of where a new game starts. */
+const TOKYO_BASE = { x: 2341, z: 1385 }, HOTEL = { x: 2288, z: 1546 };
 export const STORY_MISSIONS = [
   {
     id: 'crew_1', type: 'heist', title: 'THE CREW I: FIRST TILL', subtitle: 'Mika wants to see if you have the nerve. One corner store, one till.', payout: 1500, heat: 0,
@@ -98,9 +101,9 @@ export const STORY_MISSIONS = [
     payout: 9000,
     heat: 2,
     steps: [
-      { text: 'MEET THE COOK AT RAMEN YOKOCHO', target: { x: 2320, z: 1410 }, radius: 22 },
+      { text: 'MEET THE COOK AT RAMEN YOKOCHO', target: TOKYO_BASE, radius: 22 },
       { text: 'THE SYNDICATE CALLED IT IN · HOLD KABUKICHO · THREE DOWN', target: { x: 2450, z: 1405 }, radius: 36, needDowned: 3 },
-      { text: 'LOSE THE HEAT · LIE LOW AT THE CAPSULE HOTEL', target: { x: 2285, z: 1510 }, radius: 24, needZeroHeat: true },
+      { text: 'LOSE THE HEAT · LIE LOW AT THE CAPSULE HOTEL', target: HOTEL, radius: 24, needZeroHeat: true },
     ],
   },
   {
@@ -148,7 +151,22 @@ export class StoryManager {
     try { this.done = new Set(JSON.parse(localStorage.getItem('hb.story') || '[]')); } catch { this.done = new Set(); }
     this.area = null;    // the compact city (world/playArea.js), set by useArea
     this.nodes = null;
+    /* The guided first job (game/firstTrain.js), and where a player is in it:
+       { step, off } in 'hb.first'. `off` is a player who said no; it stays on
+       the phone. `guide` is main's: this session is the plain game. */
+    this.first = null; this.guide = false; this.guideT = 0;
+    try { this.place = JSON.parse(localStorage.getItem('hb.first') || 'null') ?? {}; } catch { this.place = {}; }
   }
+
+  /** The jobs the phone lists. */
+  get missions() { return this.first ? [this.first, ...STORY_MISSIONS] : STORY_MISSIONS; }
+  /** The guided job goes at the head of the list. A player who has done other jobs already is not new. */
+  useFirst(def) { this.first = def; }
+  get #offered() { return !!this.first && this.playable(this.first) && !this.place.off && !this.done.has(this.first.id) && (this.place.step !== undefined || this.done.size === 0); }
+  #keep(o) { this.place = { ...this.place, ...o }; try { localStorage.setItem('hb.first', JSON.stringify(this.place)); } catch { /* private mode */ } }
+  #at(key) { return this.active.steps.findIndex((s) => s.key === key); }
+  /** Go to a step of the guided job without the 'done' fanfare. */
+  #goto(key, car) { this.stepIdx = this.#at(key); this.#advanceStep(car); }
 
   /**
    * The compact city: 15 of the 22 step targets above stand outside its wall
@@ -168,10 +186,12 @@ export class StoryManager {
   onTake(block, n) { const s = this.active?.steps[this.stepIdx]; if (s?.rob === block) this.taken = (this.taken || 0) + n; }
 
   startMission(missionId, car) {
-    const def = STORY_MISSIONS.find((m) => m.id === missionId);
+    const def = this.missions.find((m) => m.id === missionId);
     if (!def || this.lockedBy(def) || !this.playable(def)) return false;
-    this.active = this.area && this.nodes ? remapMission(def, this.area, this.nodes) : def;
+    this.active = this.area && this.nodes && !def.guided ? remapMission(def, this.area, this.nodes) : def;   // the guided job's places are all inside, the terminus on its own island
+    if (!def.guided) this.audio?.missionAccept?.();
     this.stepIdx = 0;
+    if (def.guided) { this.guide = true; this.#keep({ off: false }); if (this.place.step && !this.done.has(def.id)) this.stepIdx = Math.max(0, this.#at(def.resume(this.place.step))); }
     this.#advanceStep(car);
     if (this.hud?.flash) {
       this.hud.flash(`${def.title} STARTED`);
@@ -205,7 +225,8 @@ export class StoryManager {
       this.done.add(this.active.id);
       try { localStorage.setItem('hb.story', JSON.stringify([...this.done])); } catch { /* private mode */ }
       this.garage.addCash(reward, 'MISSION PASSED');
-      const next = STORY_MISSIONS.find((m) => m.after === this.active.id); if (next) this.unlocked = next.title;
+      if (this.active.guided) this.#keep({ step: undefined });
+      const next = STORY_MISSIONS.find((m) => m.after === this.active.id || m.id === this.active.next); if (next) this.unlocked = next.title;
       if (this.hud?.showVictoryBanner) {
         this.hud.showVictoryBanner(this.active.title, this.active.subtitle, reward);
       } else if (this.hud?.flash) {
@@ -223,17 +244,19 @@ export class StoryManager {
     }
 
     const step = this.active.steps[this.stepIdx];
+    if (this.active.guided) this.#keep({ step: step.key });
     // Escalate heat if step specifies
     if (this.stepIdx === 1 && this.active.heat > 0 && this.traffic) {
       this.traffic.wanted = Math.max(this.traffic.wanted, this.active.heat);
     }
     // Route mission marker to target with isStory = true so mission does not auto-terminate
-    if (this.mission && step.target) {
+    if (this.active.guided) this.#mark(step);
+    else if (this.mission && step.target) {
       this.mission.route([step.target], step.text, true);
-      if (this.mission.setRadius) this.mission.setRadius(step.radius || 24);
+      if (this.mission.setRadius) this.mission.setRadius(step.ring || step.radius || 24);
     }
     // Auto-map navigation GPS route directly to challenge target
-    if (this.navigation && step.target) {
+    if (this.navigation && step.target && !this.active.guided) {
       this.navigation.setWaypoint(step.target.x, step.target.z);
       this.navigation.lastTarget = null;
     }
@@ -248,8 +271,49 @@ export class StoryManager {
     this.downed = (this.downed || 0) + 1;
   }
 
-  update(car, dt) {
-    if (!this.active) return;
+  /**
+   * What the HUD says when nobody has anything more urgent to say; null without
+   * a guided job. For the first half minute it also says how to be rid of it.
+   */
+  objective() { return this.active?.guided ? this.said : null; }
+
+  /** Arrested or killed. True when the job goes on from an earlier step; false: it is over (main says so). */
+  fail(lost = false) {
+    if (!this.active?.guided) { const had = !!this.active; this.abandon(); return !had; }
+    const key = this.active.steps[this.stepIdx].key, to = this.active.retry(key, lost); this.#goto(to);
+    this.audio?.missionFail?.(); this.hud?.flash?.(to === 'drive' && key !== 'drive' ? 'THE MONEY IS GONE · TRY BAY MART AGAIN' : 'NOT OVER YET · FOLLOW THE MARKER'); return true;
+  }
+
+  /** `w`: see firstTrain.js, plus `free` (no other job, race or room has the player). */
+  #guided(w, dt) {
+    if (!w.free) { this.laid = false; return; }                          // somebody else's marker: ours comes back after
+    const S = this.active.steps, step = S[this.stepIdx], m = this.mission; w.taken = this.taken || 0;
+    if (m && (!m.active || !m.isStory || m.points?.[0] !== step.target)) this.#mark(step);
+    m?.setMarkerColor?.(w.wanted > 0 ? 0xff3b30 : 0xffc23c);
+    if (step.key === 'board') { if (w.at === 'el' && w.wait > (this.waited ?? Infinity) + 5) this.hud?.flash?.(`MISSED IT · THE NEXT ONE IS ${Math.ceil(w.wait)} s AWAY`); this.waited = w.at === 'el' ? w.wait : undefined; } else this.waited = undefined;
+    this.shown = (this.shown ?? 0) + dt; const back = step.back?.(w);
+    if (back) this.#goto(back, w); else if (step.pass(w)) this.#pass(step, w);
+    const now = this.active?.steps[this.stepIdx]; w.taken = this.taken || 0;
+    this.said = now ? now.line(w) + (this.shown < 25 && !this.stepIdx ? '\nBACKSPACE · NOT NOW, JUST DRIVE' : '') : null;
+  }
+  #pass(step, w) {
+    const S = this.active.steps;
+    const got = step.rob ? `GOT IT · $${w.taken.toLocaleString('en-US')} · ` : ''; this.stepIdx++; if (step.rob || this.stepIdx < S.length) this.audio?.checkpoint?.();
+    const next = S[this.stepIdx]; if (next) this.hud?.flash?.(got + next.text); this.#advanceStep(w);
+  }
+  #mark(step) {
+    if (!this.mission) return; this.mission.route([step.target], '', true, { quiet: true }); this.mission.setRadius?.(step.ring || 5);
+    if (this.mission.marker) { this.mission.marker.position.y = step.target.up ?? 0; this.mission.marker.visible = !!step.ring; }
+    if (this.navigation) { this.navigation.setWaypoint(step.target.x, step.target.z); this.navigation.lastTarget = null; }
+  }
+
+  update(car, dt, w = null) {
+    if (this.active?.guided) { if (w) this.#guided(w, dt); return; }
+    if (!this.active) {                                                   // the first one finds you, four seconds in
+      if (!w || !this.guide || !w.free || !this.#offered) { this.guideT = 0; return; }
+      if ((this.guideT += dt) > 4) { this.guideT = 0; this.startMission(this.first.id, car); }
+      return;
+    }
     const step = this.active.steps[this.stepIdx];
     if (!step) return;
 
@@ -318,7 +382,9 @@ export class StoryManager {
 
   abandon() {
     if (this.active) {
-      if (this.mission) this.mission.stop('MISSION ABANDONED');
+      if (this.active.guided) { this.#keep({ off: true }); this.said = null; }
+      if (!this.active.guided) this.audio?.missionFail?.();
+      if (this.mission) this.mission.stop(this.active.guided ? 'NO HURRY · IT IS ON YOUR PHONE (M)' : 'MISSION ABANDONED');
       if (this.navigation) this.navigation.clearWaypoint();
       this.active = null;
       this.stepIdx = 0;

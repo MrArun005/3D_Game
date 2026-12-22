@@ -111,17 +111,13 @@ export function createSfx(ctx, out, noise) {
 
   /* Surf and wind BREATHE. A flat noise bed reads as tape hiss; the sea has a
      period. Two slow LFOs, one per bed, so they do not pulse in lockstep. */
-  const swell = (target, rate, depth) => {
-    const lfo = ctx.createOscillator();
-    lfo.type = 'sine';
-    lfo.frequency.value = rate;
-    const amp = ctx.createGain();
-    amp.gain.value = depth;
-    lfo.connect(amp); amp.connect(target.gain.gain);
-    lfo.start();
+  const swell = (target, rate, depth) => {       // a share of the bed's own level, in front of it: added to the level it could be heard inland
+    const lfo = ctx.createOscillator(), amp = ctx.createGain(), wave = ctx.createGain();
+    lfo.type = 'sine'; lfo.frequency.value = rate; amp.gain.value = depth; lfo.connect(amp); amp.connect(wave.gain);
+    target.filter.disconnect(); target.filter.connect(wave); wave.connect(target.gain); lfo.start();
   };
-  swell(beds.surf, 0.11, 0.012);        // ~9 s period: a real swell
-  swell(beds.deckWind, 0.07, 0.008);
+  swell(beds.surf, 0.11, 0.4);          // ~9 s period: a real swell
+  swell(beds.deckWind, 0.07, 0.3);
 
   /* Gulls and birds are EVENTS on a timer, not a bed -- a looped gull is a
      parrot. Scheduled by the caller's district setter below. */
@@ -130,12 +126,20 @@ export function createSfx(ctx, out, noise) {
   /* Per-surface footstep recipes. Declared before `sfx` so step()'s fallback
      cannot land in the temporal dead zone if it is ever called during init. */
   const STEP = {
-    pavement: { freq: 1500, q: 2,   decay: 0.07, g: 0.055, type: 'bandpass' },
-    sand:     { freq: 2600, q: 0.6, decay: 0.12, g: 0.045, type: 'highpass' },
-    grass:    { freq: 2000, q: 0.8, decay: 0.09, g: 0.038, type: 'highpass' },
-    metal:    { freq: 900,  q: 6,   decay: 0.22, g: 0.05,  type: 'bandpass' },
-    gravel:   { freq: 1800, q: 1.2, decay: 0.11, g: 0.06,  type: 'bandpass' },
-    water:    { freq: 3000, q: 0.5, decay: 0.16, g: 0.05,  type: 'highpass' },
+    pavement: { freq: 1500, q: 2,   decay: 0.07, g: 0.34, type: 'bandpass' },
+    sand:     { freq: 2600, q: 0.6, decay: 0.12, g: 0.13, type: 'highpass' },
+    grass:    { freq: 2000, q: 0.8, decay: 0.09, g: 0.12, type: 'highpass' },
+    metal:    { freq: 900,  q: 6,   decay: 0.22, g: 0.42,  type: 'bandpass' },
+    gravel:   { freq: 1800, q: 1.2, decay: 0.11, g: 0.26,  type: 'bandpass' },
+    water:    { freq: 3000, q: 0.5, decay: 0.16, g: 0.14,  type: 'highpass' },
+  };
+
+  const cry = (gain, pan) => {
+    const t = ctx.currentTime, high = Math.random() < 0.6, f = high ? 520 + Math.random() * 220 : 240 + Math.random() * 90, len = 0.35 + Math.random() * 0.35, o = ctx.createOscillator(), v = ctx.createOscillator(), vg = ctx.createGain(), g = ctx.createGain(), p = ctx.createStereoPanner();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.8, t); o.frequency.linearRampToValueAtTime(f * 1.25, t + 0.09); o.frequency.linearRampToValueAtTime(f * 0.75, t + len); v.frequency.value = 7; vg.gain.value = f * 0.025; v.connect(vg); vg.connect(o.frequency);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.04); g.gain.setValueAtTime(gain, t + len * 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + len); p.pan.value = pan; g.connect(p); p.connect(out);
+    for (const [c, q] of high ? [[950, 5], [1500, 6]] : [[720, 5], [1150, 6]]) { const b = ctx.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = c; b.Q.value = q; o.connect(b); b.connect(g); }
+    o.start(t); v.start(t); o.stop(t + len + 0.02); v.stop(t + len + 0.02);
   };
 
   const sfx = {
@@ -184,12 +188,12 @@ export function createSfx(ctx, out, noise) {
        short and low with a body behind it. audio.js's `thud` stays for the
        middle of the range; these are its ends. */
     scrape(force = 1, pan = 0) {
-      burst(ctx, out, noise, { gain: 0.1 * force, type: 'bandpass', freq: 2600, q: 5, decay: 0.35, sweep: -900, pan });
+      burst(ctx, out, noise, { gain: 0.6 * force, type: 'bandpass', freq: 2600, q: 5, decay: 0.35, sweep: -900, pan });
     },
     crunch(force = 1, pan = 0) {
       const heavy = force > 0.6;
       burst(ctx, out, noise, {
-        gain: 0.2 + 0.28 * force,
+        gain: 0.5 + 0.8 * force,
         type: 'lowpass',
         freq: heavy ? 420 : 900,
         decay: heavy ? 0.34 : 0.18,
@@ -219,11 +223,11 @@ export function createSfx(ctx, out, noise) {
     step(surface = 'pavement', pan = 0, gain = 1) {
       const S = STEP[surface] ?? STEP.pavement;
       burst(ctx, out, noise, {
-        gain: S.g * gain, type: S.type, freq: S.freq, q: S.q, decay: S.decay, pan,
+        gain: S.g * 1.8 * gain, type: S.type, freq: S.freq, q: S.q, decay: S.decay, pan,
       });
     },
     jump() { burst(ctx, out, noise, { gain: 0.05, type: 'lowpass', freq: 600, decay: 0.09 }); },
-    land(mag = 1) { burst(ctx, out, noise, { gain: 0.09 * mag, type: 'lowpass', freq: 300, decay: 0.15 }); },
+    land(mag = 1) { burst(ctx, out, noise, { gain: 0.7 * mag, type: 'lowpass', freq: 300, decay: 0.15 }); },
 
     /** An oncoming car: pitch falls as it passes. Doppler, cheaply. */
     passBy(speed = 20, pan = 0) {
@@ -243,9 +247,10 @@ export function createSfx(ctx, out, noise) {
     weaponSwitch() { tone(ctx, out, { gain: 0.05, freq: 900, to: 1300, type: 'square', decay: 0.07 }); },
     pin() { tone(ctx, out, { gain: 0.06, freq: 3100, type: 'triangle', decay: 0.09 }); },
     throwArc() { burst(ctx, out, noise, { gain: 0.04, type: 'bandpass', freq: 1200, q: 2, decay: 0.2 }); },
-    explosion(pan = 0) {
-      burst(ctx, out, noise, { gain: 0.55, type: 'lowpass', freq: 260, decay: 1.1, sweep: -180, pan });
-      tone(ctx, out, { gain: 0.3, freq: 62, to: 26, type: 'square', decay: 0.9, pan });
+    explosion(pan = 0, far = 0) {
+      const k = Math.max(0, 1 - far); if (k < 0.02) return;
+      burst(ctx, out, noise, { gain: 2.6 * k, type: 'lowpass', freq: 260, decay: 1.1, sweep: -180, pan });
+      tone(ctx, out, { gain: 0.8 * k, freq: 62, to: 26, type: 'square', decay: 0.9, pan });
     },
 
     /* --------------------------------------------------------- race and UI */
@@ -267,6 +272,25 @@ export function createSfx(ctx, out, noise) {
     mapOpen() { tone(ctx, out, { gain: 0.07, freq: 700, to: 1100, type: 'sine', decay: 0.13 }); },
     mapClose() { tone(ctx, out, { gain: 0.07, freq: 1100, to: 700, type: 'sine', decay: 0.13 }); },
     hover() { tone(ctx, out, { gain: 0.03, freq: 1500, type: 'sine', decay: 0.05 }); },
+
+    /* ------------------------------------------------------------- people */
+    /** Weight coming down on a seat: cloth, then the cushion. */
+    sit() { burst(ctx, out, noise, { gain: 0.07, type: 'highpass', freq: 1700, attack: 0.05, decay: 0.2 }); burst(ctx, out, noise, { gain: 0.6, type: 'lowpass', freq: 210, attack: 0.03, decay: 0.16 }); },
+    stand() { burst(ctx, out, noise, { gain: 0.07, type: 'highpass', freq: 1900, attack: 0.07, decay: 0.18 }); },
+    /** A train's doors: the air let go, the leaves running, and the knock as they meet. */
+    trainDoors(opening = true, pan = 0, far = 0) {
+      const k = (1 - far) ** 2; if (k < 0.02) return;
+      burst(ctx, out, noise, { gain: 0.24 * k, type: 'highpass', freq: 2400, attack: 0.02, decay: opening ? 0.5 : 0.3, sweep: -900, pan });
+      burst(ctx, out, noise, { gain: 0.5 * k, type: 'bandpass', freq: opening ? 420 : 560, q: 1.4, attack: 0.25, decay: 0.75, pan });
+      setTimeout(() => burst(ctx, out, noise, { gain: 1.1 * k, type: 'lowpass', freq: 240, decay: 0.12, pan }), opening ? 820 : 950);
+    },
+    /** `n` people taking fright: up to three short cries and a scatter of running feet.
+        A cry is a falling buzz through two vowel bands; nobody has listened to it. */
+    panic(n = 3, pan = 0, far = 0) {
+      const k = (1 - far) ** 2; if (k < 0.02) return; const at = () => Math.max(-1, Math.min(1, pan + (Math.random() - 0.5) * 0.7));
+      for (let i = 0; i < Math.min(3, n); i++) setTimeout(() => cry(0.2 * k, at()), i * 170 + Math.random() * 130);
+      for (let i = 0; i < Math.min(14, 3 + n * 2); i++) setTimeout(() => sfx.step('pavement', at(), 0.7 * k), 250 + i * 95 + Math.random() * 70);
+    },
 
     /* ------------------------------------------------------- world one-offs */
     gull(pan = 0) {

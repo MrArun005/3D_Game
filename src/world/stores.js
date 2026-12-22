@@ -27,7 +27,6 @@ export const TILL = { x: -4.55, z: 0.9 }, CLERK = { x: -5.36, z: 0.9, yaw: 0 };
 export const TOP_Y = 0.985;                                  // the counter top
 export const REG = { x: TILL.x - 0.02, z: TILL.z + 0.33 };   // the till itself, on the clerk's right hand
 export const BAG = { z: TILL.z - 0.3, half: 0.25 };          // the bag lies along the counter, on their left
-export const SHOPPERS = [{ x: 3.1, z: 1.4, yaw: 0 }, { x: 5.55, z: -2.2, yaw: Math.PI }];
 
 /** Where they stand: a block's own frame, and which way the door looks (0 -y, 1 +y, 2 -x, 3 +x). */
 export const STORES = [

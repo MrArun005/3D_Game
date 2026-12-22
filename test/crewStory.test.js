@@ -38,3 +38,11 @@ test('every job sends you to the store it means, and asks for no more than that 
   }
 });
 test('without the stores the crew jobs are not offered', () => { const { s } = make(); s.robbery = null; assert.ok(!s.playable(crew[0])); assert.ok(s.playable(STORY_MISSIONS.find((m) => m.id === 'race_1'))); });
+
+test('every step you drive to has a road well inside its ring, and none of them is where a new game starts', async () => {
+  const { registerHooks } = await import('node:module'), { readFileSync } = await import('node:fs'); registerHooks({ resolve: (id, c, next) => next(id === 'three' ? 'three/webgpu' : id, c) });
+  const { District } = await import('../src/world/district.js'), { STORY_MISSIONS: all } = await import('../src/game/storyMissions.js'), { firstTrain, firstPlaces } = await import('../src/game/firstTrain.js');
+  const d = new District(JSON.parse(readFileSync(new URL('../public/halstead-bay.district.json', import.meta.url)))), first = firstTrain(firstPlaces(d));
+  const road = (t, r) => { for (let a = 0; a < 72; a++) for (let k = 0; k < r; k++) if (d.tarmacDepth(t.x + Math.cos(a * Math.PI / 36) * k, t.z + Math.sin(a * Math.PI / 36) * k) < -1) return true; return false; };
+  for (const m of [...all, { ...first, steps: first.steps.slice(0, 2) }]) m.steps.forEach((s, i) => { if (!s.target || s.needDowned) return; const r = s.radius || 24; assert.ok(road(s.target, r - 6), `${m.id}:${i} cannot be driven to`); if (i === 0) assert.ok(Math.hypot(s.target.x - 2354, s.target.z - 1408) > r, `${m.id} begins where you stand`); });
+});
