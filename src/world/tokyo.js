@@ -1116,40 +1116,7 @@ export function buildTokyoBuilding(seed, hw, hd, h) {
   return { geo, boards, lamps, height: H, floors, tris: geo.index.count / 3, style };
 }
 
-/**
- * Which side faces the street: sample a point 3 m outside each face and take
- * the one deepest into tarmac. Returns the rotation (about Y, radians) that
- * turns the generator's +X front onto that side. `probe(x, z)` is
- * district.tarmacDepth in the block's world frame; `toWorld(lx, lz)` maps the
- * footprint's local frame to world. Pure; tested.
- */
-export function frontRotation(probe, toWorld, hw, hd) {
-  /* `probe` is district.tarmacDepth: the SIGNED distance to the nearest road
-     edge, negative on tarmac, positive on the pavement, capped at 60 off the
-     plan. Probe 3, 7 and 11 m out from each face and take the side with the
-     smallest weighted distance -- the one that reaches the street soonest.
-     (The first cut maximised it, and every kanban went up on the back wall.) */
-  const tests = [[1, 0, 0], [-1, 0, Math.PI], [0, 1, -Math.PI / 2], [0, -1, Math.PI / 2]];
-  let best = 0, bestD = Infinity;
-  for (const [nx, nz, rot] of tests) {
-    /* Min of a few metres out, not a weighted sum. A weighted SUM of signed
-       distances is not a meaningful quantity -- it lets a face that is far from
-       the road at 3 m win on the strength of an arterial 11 m out -- whereas the
-       min asks the only question that matters: "how close does this face ever
-       get to tarmac".
-
-       Measured over all 219 Little Tokyo footprints, both rules pick the SAME
-       face on 219/219, so this fixes no bug on today's district file; it is
-       here so a future block layout cannot be decided by that arithmetic. */
-    let d = Infinity;
-    for (const out of [3, 5, 8]) {
-      const [x, z] = toWorld(nx * (hw + out), nz * (hd + out));
-      d = Math.min(d, probe(x, z));
-    }
-    if (d < bestD) { bestD = d; best = rot; }
-  }
-  return best;
-}
+export { frontRotation } from './frontage.js';
 
 /**
  * The street's overhead: utility poles along the kerb and sagging power lines
