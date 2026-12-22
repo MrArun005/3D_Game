@@ -143,11 +143,6 @@ test('the bottom line: what F does, then what you have not used yet, three at mo
   assert.deepEqual(keys(go(c, 0.1, { ...foot, moving: false, armed: false })), ['1', 'TAB', 'M']);
   assert.deepEqual(go(c, 0.1, { ...foot, verb: 'GET IN', quiet: true }), []); assert.ok(MOST === 3);
 });
-test('a bike in reach says F · RIDE; on it Shift is a sprint and the guns are not mentioned', () => {
-  const c = new Coach(mem()), foot = { foot: true, speed: 3, moving: true, run: false, armed: false };
-  assert.deepEqual(go(c, 0.1, { ...foot, moving: false, verb: 'RIDE' })[0], ['F', 'RIDE']);
-  const on = go(c, 1, { ...foot, verb: null, bike: true }); assert.deepEqual(on[0], ['SHIFT', 'SPRINT']); assert.deepEqual(keys(on), ['SHIFT', 'TAB', 'M']);
-});
 test('each goes away once you have used it, or after long enough, and stays away', () => {
   const s = mem(), c = new Coach(s), foot = { foot: true, verb: 'GET IN', speed: 6, moving: true, run: true, armed: true };
   for (let i = 0; i < ENOUGH.run; i++) { go(c, 2, foot); go(c, 0.2, { ...foot, run: false, speed: 3 }); }

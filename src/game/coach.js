@@ -9,7 +9,7 @@ const KEY = 'hb.coach';
 /** How often you do a thing before it is no longer mentioned, and how long it is mentioned to somebody who never does. */
 export const ENOUGH = { ride: 4, run: 3, guns: 3, map: 2, phone: 2 };
 export const PATIENCE_S = 150, MOST = 3, RUN_S = 1.2;
-const RIDES = new Set(['GET IN', 'GET OUT', 'TAKE CAR', 'BREAK IN', 'GET OFF THE BIKE']);
+const RIDES = new Set(['RIDE', 'GET OFF', 'GET IN', 'GET OUT', 'TAKE CAR', 'BREAK IN']);
 const ACTIONS = { map: 'map', phone: 'phone', weapon0: 'guns', weapon1: 'guns' };
 
 export class Coach {
@@ -24,13 +24,13 @@ export class Coach {
   action(a) { if (ACTIONS[a]) this.#did(ACTIONS[a]); else if (a === 'use' && RIDES.has(this.verb)) this.#did('ride'); }
 
   /**
-   * `f`: { quiet (nothing at all), foot, verb (what F does, or null), bike (you are on one), speed,
+   * `f`: { quiet (nothing at all), foot, verb (what F does, or null), speed,
    * moving (a walking key is down), run (Shift is down), armed, busy (police, sights, hands full) }.
    * Returns [[key, words], ...], the same array while nothing has changed.
    */
   update(dt, f) {
     this.verb = f.verb;
-    const sprint = f.foot && !f.bike && f.run && f.speed > 4.5;
+    const sprint = f.foot && f.run && f.speed > 4.5;
     if (sprint) { if (this.ran < RUN_S && this.ran + dt >= RUN_S) this.#did('run'); this.ran += dt; } else this.ran = 0;
     this.walked = f.foot && f.moving && !f.run ? this.walked + dt : 0;
     const out = [];
@@ -41,9 +41,9 @@ export class Coach {
     };
     if (!f.quiet) {
       if (f.verb) add(RIDES.has(f.verb) ? 'ride' : null, 'F', f.verb);
-      if (this.walked > 0.6) add('run', 'SHIFT', f.bike ? 'SPRINT' : 'RUN');
+      if (this.walked > 0.6) add('run', 'SHIFT', 'RUN');
       if (!f.busy) {
-        if (f.foot && !f.bike) add('guns', ...(f.armed ? ['0', 'FISTS'] : ['1', 'PISTOL']));
+        if (f.foot) add('guns', ...(f.armed ? ['0', 'FISTS'] : ['1', 'PISTOL']));
         add('map', 'TAB', 'MAP'); add('phone', 'M', 'PHONE');
       }
     }

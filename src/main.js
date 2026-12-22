@@ -650,8 +650,9 @@ function damageVehicle(v, amount, isPolice) {
 }
 
 /** A fist, a fall off a bicycle: a share of your health, on foot. */
-function hurtYou(share, full = share) {
+function hurtYou(full, x, z) {
   if (!onFoot.active || wastedAnim !== 0 || dying > 0) return;
+  const share = held === 'fists' ? fists.taken(full, onFoot, x, z) : full;             // your guard was up
   const a = absorb(armour, share * Math.max(0.5, DIFF.hurtScale)); armour = Math.max(0, armour - a.toArmour); health = Math.max(0, health - a.toHealth); hud.setHealth(health);
   if (share === full) { onFoot.character?.flinch?.(); onFoot.kick(0.05); } lastHurtAt = performance.now(); hurtPulse = share === full ? 0.5 : 0.15;
   if (health <= 0) onDeath();
@@ -671,7 +672,7 @@ function startRage(bodies) {
     honk: (x, z) => traffic.honk?.(x, z),
     door: (x, z, shut) => { const y = me(); if (Math.hypot(x - y.x, z - y.z) < 25) (shut ? audio.doorShut : audio.doorOpen)?.call(audio); },
     thud: (k) => audio.thud?.(k),
-    hurt: (full, x, z) => hurtYou(held === 'fists' ? fists.taken(full, onFoot, x, z) : full, full),             // your guard was up
+    hurt: hurtYou,
     dent: (x, z) => { damageModel.hit(2.6, { x, z }, DIFF.crashScale); chase.shake = Math.max(chase.shake || 0, 0.35); },
     call: (x, z, force) => traffic.reportCrime('traffic', force, { called: true }),
     blocked: (x, z) => (world.nearbyBuildings?.(x, z) ?? []).some((b) => !(b.baseY > 2) && inBox(b, x, z)),
@@ -1179,7 +1180,7 @@ function copSees() {
 /** Bare hands, once a frame, before your feet move: `block` is the right button, L2 or BLOCK. */
 function throwHands(dt, block) {
   const M = onFoot.motion;
-  if (held !== 'fists' || onFoot.door || onFoot.vault || onFoot.swimming || onFoot.climb || onFoot.bike || onFoot.sit || hands.busy || dying > 0 || wastedAnim) { if (fists.up) fists.reset(); M.fists = M.block = false; return; }
+  if (held !== 'fists' || onFoot.door || onFoot.vault || onFoot.swimming || onFoot.climb || onFoot.sit || onFoot.bike || hands.busy || dying > 0 || wastedAnim) { if (fists.up) fists.reset(); M.fists = M.block = false; return; }
   const me = _fistMe; me.x = onFoot.x; me.z = onFoot.z; me.yaw = onFoot.yaw ?? 0; me.look = onFoot.camYaw;
   const go = fists.update(dt, me, block, fistIo);
   if (go) onFoot.push = go;
@@ -2955,7 +2956,7 @@ function touchLayout(dt) {
 }
 /** The verb for USE on foot, or null: the railway's and the shops' own line, else a car you can reach (useVehicle's distances). */
 function useOffer() {
-  if (onFoot.door || onFoot.vault || onFoot.swimming || onFoot.climb || onFoot.bike) return null;
+  if (onFoot.door || onFoot.vault || onFoot.swimming || onFoot.climb) return null;
   const said = useVerb(nextUp?.line(true)) ?? useVerb(rail?.prompt(onFoot)) ?? useVerb(robbery?.prompt());
   if (said || rail?.at) return said;
   if (bikes?.prompt()) return 'RIDE';
@@ -2976,10 +2977,10 @@ function coachLine(dt, c) {
   if ((verbIn -= dt) <= 0) {
     verbIn = 0.15;
     const own = /F · (.+)$/.exec((nextUp?.inRing ? nextUp.line(foot) : null) ?? (foot ? rail?.prompt(onFoot) ?? robbery?.prompt() : null) ?? '');
-    verb = own ? own[1] : onFoot.bike ? (onFoot.speed < 1 && onFoot.bike.phase === 'ride' ? 'GET OFF THE BIKE' : null) : foot ? useOffer() : Math.abs(v.fwdSpeed || 0) < 1 && !(flying && !flying.landed) ? 'GET OUT' : null;
+    verb = onFoot.bike ? 'GET OFF' : own ? own[1] : foot ? useOffer() : Math.abs(v.fwdSpeed || 0) < 1 && !(flying && !flying.landed) ? 'GET OUT' : null;
   }
   f.quiet = !started || titleOn || photo.on || !!film || !!phone?.open || hud.mapOpen || menu.open || closet.open || dying > 0 || wastedAnim !== 0 || bustFlash > 0;
-  f.foot = foot; f.verb = verb; f.speed = onFoot.speed || 0; f.moving = !hands.busy && !!(c.throttle || c.brake || c.steer); f.run = !!c.hold; f.bike = !!onFoot.bike; f.armed = held === 'gun'; f.busy = traffic.wanted > 0 || aiming || hands.busy || !!robbery?.inside;
+  f.foot = foot && !onFoot.bike; f.verb = verb; f.speed = onFoot.speed || 0; f.moving = !hands.busy && !!(c.throttle || c.brake || c.steer); f.run = !!c.hold; f.armed = held === 'gun'; f.busy = traffic.wanted > 0 || aiming || hands.busy || !!robbery?.inside;
   hud.setPrompt(coach.update(dt, f));
 }
 /* Aim help for a thumb (phone/aim.js): who is under the sights, and the view leaning to them. */
