@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { sidewalkSites } from './boulevard.js';
+import { inBuilding } from './frontage.js';
 import { KERB_H } from './metrics.js';
 import { pieceHas } from './playArea.js';
 
@@ -195,7 +196,7 @@ function oldQuarterClusters(batch, s, L, ux, uz, nx, nz, district, solids, piece
       const px = s.ax + ux * along + nx * off;
       const pz = s.az + uz * along + nz * off;
       along += k.span / 2 + 0.45;
-      if (district.tarmacDepth(px, pz) <= 0.2) continue;
+      if (district.tarmacDepth(px, pz) <= 0.2 || inBuilding(district, px, pz) || batch.near?.(px, pz, k.span / 2 + 0.35)) continue;
       const yaw = Math.atan2(nx * -side, nz * -side)
         + (hash(s.bz + i, t * 1.3) - 0.5) * (k.loose ? 2.4 : 0.5);
       const sc = k.scale ? k.scale[0] + r * (k.scale[1] - k.scale[0]) : 1;
@@ -314,11 +315,15 @@ function pick(kit, r) {
  */
 export function dressChunk(batch, ctx) {
   const { segments, blocks, district, solids, pools, heads } = ctx;
-  kerbside(batch, segments, district, solids, pools, heads);
+  /* What the rows and the clusters stood on this pavement: a bench or a tree
+     that comes after keeps off it, and one cluster off another. */
+  const stood = [];
+  kerbside({ add(name, m, c) { stood.push(m.elements[12], m.elements[14]); batch.add(name, m, c); }, near }, segments, district, solids, pools, heads);
+  function near(x, z, r) { for (let i = 0; i < stood.length; i += 2) if (Math.abs(stood[i] - x) < r && Math.abs(stood[i + 1] - z) < r) return true; return false; }
   roads(batch, segments, district);
   if (ctx.plant) for (const s of segments) {
     sidewalkSites(s,district,ctx.boxes,(x,y,z,yaw,bench,t,side)=>{
-      if (nearJunction(district,x,z,15)) return;
+      if (nearJunction(district,x,z,15) || near(x,z,bench?1.5:.8) || inBuilding(district,x,z,bench?.8:.5)) return;
       // Avoid the lamp and sign rows, including lamps in a neighbouring piece.
       for (const row of KERB_ROWS) {
         if (row.on && !row.on.includes(s.cls)) continue;
@@ -375,6 +380,7 @@ function kerbside(batch, segments, district, solids, pools, heads) {
            somewhere, the worst a lamp 14.9m inside an arterial. */
         if (district.tarmacDepth(px, pz) <= 0.2) continue;
         if (district.railKeepOut?.(px, pz)) continue;            // nor up through the railway (world/railPlan.js)
+        if (inBuilding(district, px, pz)) continue;   // nor a shop
         // face the road; `align` rows run along the kerb instead
         const yaw = row.align
           ? Math.atan2(ux, uz)
@@ -496,6 +502,31 @@ function blockDressing(batch, blocks, district, solids) {
     const span = Math.min(bl.w, bl.h);
 
     if (bl.type === 'park') {
+      /* The big pieces take their ground first ([x, z, metres round it]); the
+         grid of benches and bins, and the next big piece, keep off it. */
+      const taken = [], clear = (x, z, r = 0) => !taken.some((t) => Math.hypot(t[0] - x, t[1] - z) < t[2] + r);
+      for (const lm of PARK_LANDMARKS) {
+        if (span < lm.min) continue;
+        if (hash(bl.x + lm.min, bl.y) > 0.55) continue;
+        // one spot a park, so the second piece used to stand in the first: each takes the next quarter
+        const u = (hash(bl.y, bl.x) - 0.5) * bl.w * 0.4, v = (hash(bl.x, bl.y) - 0.5) * bl.h * 0.4;
+        const at = [[u, v], [-u, v], [u, -v], [-u, -v]].map(([a, b]) => toWorld(a, b)).find(([a, b]) => clear(a, b, 3));
+        if (!at) continue;
+        const [px, pz] = at;
+        taken.push([px, pz, 4]);
+        batch.add(lm.asset, place(px, KERB_H + district.elevationAt(px, pz), pz,
+          hash(pz, px) * 6.283));
+        solids.push({ x: px, z: pz, yaw: 0, offsets: [0], radius: 2.2, reach: 3.0, tag: 'prop' });
+      }
+      if (span > 40 && hash(bl.y, bl.x + 7) < 0.5) {
+        const [px, pz] = toWorld(bl.w * 0.24, -bl.h * 0.24);
+        PLAYGROUND.forEach((a, i) => {
+          const ax = px + (i - 1) * 5.5;
+          if (!clear(ax, pz, 2)) return;
+          batch.add(a, place(ax, KERB_H + district.elevationAt(ax, pz), pz, bl.angle));
+        });
+        for (let i = 0; i < PLAYGROUND.length; i++) taken.push([px + (i - 1) * 5.5, pz, 3.2]);
+      }
       const step = 9;
       for (let lx = -bl.w / 2 + 6; lx < bl.w / 2 - 6; lx += step) {
         for (let lz = -bl.h / 2 + 6; lz < bl.h / 2 - 6; lz += step) {
@@ -504,7 +535,7 @@ function blockDressing(batch, blocks, district, solids) {
           const jx = lx + (hash(lz, lx) - 0.5) * step * 0.7;
           const jz = lz + (hash(lx, lz) - 0.5) * step * 0.7;
           const [px, pz] = toWorld(jx, jz);
-          if (district.landmarkKeepOut?.(px, pz)) continue;   // world/landmarks.js: the ground a set piece stands on
+          if (district.landmarkKeepOut?.(px, pz) || !clear(px, pz)) continue;   // world/landmarks.js: the ground a set piece stands on
           const k = pick(PARK_KIT, hash(px * 1.7, pz * 0.3));
           const sc = k.scale
             ? k.scale[0] + hash(pz, px) * (k.scale[1] - k.scale[0]) : 1;
@@ -523,17 +554,9 @@ function blockDressing(batch, blocks, district, solids) {
         place(cx, KERB_H + district.elevationAt(cx, cz) + 0.012, cz, bl.angle));
       for (const g of [-1, 1]) {
         const [gx, gz] = toWorld(g * (bl.w / 2 - 1.5), 0);
+        if (district.tarmacDepth(gx, gz) < 0.2) continue;
         batch.add('props/park_gate',
           place(gx, KERB_H + district.elevationAt(gx, gz), gz, bl.angle + Math.PI / 2));
-      }
-      for (const lm of PARK_LANDMARKS) {
-        if (span < lm.min) continue;
-        if (hash(bl.x + lm.min, bl.y) > 0.55) continue;
-        const [px, pz] = toWorld((hash(bl.y, bl.x) - 0.5) * bl.w * 0.4,
-                                 (hash(bl.x, bl.y) - 0.5) * bl.h * 0.4);
-        batch.add(lm.asset, place(px, KERB_H + district.elevationAt(px, pz), pz,
-          hash(pz, px) * 6.283));
-        solids.push({ x: px, z: pz, yaw: 0, offsets: [0], radius: 2.2, reach: 3.0, tag: 'prop' });
       }
       if (span > 30 && hash(bl.x + 3, bl.y + 3) < 0.4) {
         // a row of stalls, because one stall on a green is not a market
@@ -544,13 +567,6 @@ function blockDressing(batch, blocks, district, solids) {
           batch.add('props/market_stall',
             place(sx, KERB_H + district.elevationAt(sx, sz), sz, bl.angle));
         }
-      }
-      if (span > 40 && hash(bl.y, bl.x + 7) < 0.5) {
-        const [px, pz] = toWorld(bl.w * 0.24, -bl.h * 0.24);
-        PLAYGROUND.forEach((a, i) => {
-          const ax = px + (i - 1) * 5.5;
-          batch.add(a, place(ax, KERB_H + district.elevationAt(ax, pz), pz, bl.angle));
-        });
       }
       continue;
     }
@@ -566,7 +582,7 @@ function blockDressing(batch, blocks, district, solids) {
           const r = hash(bl.x + lx * 1.3, bl.y + lz * 0.7);
           if (r > (harbour ? 0.55 : 0.34)) continue;
           const [px, pz] = toWorld(lx, lz);
-          if (district.landmarkKeepOut?.(px, pz)) continue;   // world/landmarks.js: the ground a set piece stands on
+          if (district.landmarkKeepOut?.(px, pz) || district.tarmacDepth(px, pz) < 1.5) continue;   // world/landmarks.js: the ground a set piece stands on; and a yard's edge can run into a street
           const k = pick(kit, hash(pz, px));
           batch.add(k.asset, place(px, KERB_H + district.elevationAt(px, pz), pz,
             Math.round(hash(px, pz) * 4) * (Math.PI / 2) + bl.angle), containerColour(px, pz, k.asset));
@@ -577,6 +593,8 @@ function blockDressing(batch, blocks, district, solids) {
         // the quay edge itself, run along the seaward face of the block
         for (let lx = -bl.w / 2; lx < bl.w / 2; lx += 4) {
           const [px, pz] = toWorld(lx, bl.h / 2);
+          const [ox, oz] = toWorld(lx, bl.h / 2 + 1.62);         // its outer face: the piece is 1.62 m deep, 3 m tall
+          if (district.tarmacDepth(px, pz) < 0.2 || district.tarmacDepth(ox, oz) < 0.2) continue;      // not across or into the street the plot runs along
           batch.add('props/quay_edge',
             place(px, KERB_H + district.elevationAt(px, pz), pz, bl.angle));
         }
