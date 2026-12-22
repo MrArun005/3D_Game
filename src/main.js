@@ -125,6 +125,9 @@ import { Chat } from './ui/chat.js';
 import { CommandEngine, LANDMARKS } from './game/commands.js';
 import { ChatterEngine } from './game/chatter.js';
 import { Stats } from './ui/stats.js';
+import { createMenu, escapeTo } from './ui/menu.js';
+import { Settings } from './game/settings.js';
+import { stopClock } from './core/stopClock.js';
 import { seatView } from './vehicle/cabin.js';
 import { Photo, photoAllows } from './game/photo.js';
 import { buildRoute, Autopilot, useGraphForRoutes } from './game/autopilot.js';
@@ -442,6 +445,7 @@ if (new URLSearchParams(location.search).has('debug')) {
   // the chase rig and the car shell: functions, so this block can run before either is constructed
   window.__chase = () => chase;
   window.__hero = () => hero;
+  window.__fit = (id) => loadHeroSkin(assets, hero, id);   // wear any body without buying it: the cockpit pictures go through them all
   // shooting-layer state the harness cannot otherwise see or set (pointer lock is refused headless)
   window.__dbg = () => ({ started, aiming, ads, crouch, burst, heat: weapon.heat, ready: weapon.ready, kind: weapon.kind, ammo: weapon.ammo, health });
   window.__aim = (v) => { aiming = !!v; };
@@ -2352,12 +2356,17 @@ const drawQualityLine = () => {
   qualityLine.querySelector('b').textContent = qualityChosen.toUpperCase() + (qualityChosen === 'auto' ? ` (${quality.name})` : '');
   qualityLine.querySelector('small').textContent = qualityPending() ? 'applies when you start (reloads)' : 'click to change';
 };
-qualityLine?.addEventListener('click', (e) => {
-  e.stopPropagation();
+qualityLine?.addEventListener('click', (e) => { e.stopPropagation(); nextQuality(); });
+function nextQuality() {
   qualityChosen = QUALITY_NAMES[(QUALITY_NAMES.indexOf(qualityChosen) + 1) % QUALITY_NAMES.length];
   try { if (qualityChosen === 'auto') localStorage.removeItem(QUALITY_KEY); else localStorage.setItem(QUALITY_KEY, qualityChosen); } catch { /* private mode */ }
   drawQualityLine();
-});
+}
+function reloadQuality() {   // the old URL override would keep winning over the new saved choice
+  const url = new URL(location.href);
+  url.searchParams.delete('quality');
+  location.replace(url.href);
+}
 drawQualityLine();
 // the ALL CONTROLS expander on the title card must not count as the first click (075e743 had this; the markup and it were lost in a merge)
 for (const ev of ['click', 'pointerdown']) hud.overlay.querySelector('details')?.addEventListener(ev, (e) => e.stopPropagation());
@@ -2402,11 +2411,7 @@ function cityLife() {
 
 const start = () => {
   if (!started && qualityPending()) {
-    // Apply an explicit menu change once. The old URL override would keep
-    // winning over the new saved selection on every Enter.
-    const url = new URL(location.href);
-    url.searchParams.delete('quality');
-    location.replace(url.href);
+    reloadQuality();   // apply an explicit menu change once
     return;
   }
   if (!started) { started = true; hud.dismiss(); guideOn = menuMode === 'free'; if (MENU_MODES[menuMode]) setTimeout(MENU_MODES[menuMode], 500); }
@@ -2600,6 +2605,8 @@ applyPerk(NAMED_CHARACTERS[0]);
 const onInputAction = (action) => {
   idleT = 0;
   if (photo.on && !photoAllows(action)) return;
+  if (action === 'menu') { openMenu(); return; }
+  if (menu.open) return;
   // C: cycle the chase camera; on foot it is the crouch toggle. (The handler was lost in a headlight edit; the key still sent 'camera'.)
   if (action === 'camera') {
     if (onFoot.active) { crouch = !crouch; onFoot.crouch = crouch; hud.flash(crouch ? 'CROUCH' : 'STAND'); }
@@ -2750,23 +2757,91 @@ const onInputAction = (action) => {
   // V: cinematic angles for recording while Arun drives. Not on foot, not from the helicopter/tank (they own customRig).
   if (action === 'video') { if (!onFoot.active && (!activeVehicle || activeVehicle === carVehicle)) video.cycle(); }
 };
+/* Every way of turning the view, by the player's own settings. dy > 0 looks down. */
+const settings = new Settings();
+audio.volume(settings.volume);
+function look(dx, dy) {
+  if (menu.open) return;
+  const [x, y] = settings.turn(dx, dy);
+  if (photo.on) photo.look(x, y); else if (onFoot.active) onFoot.look(x, y); else chase.look(x, y);
+}
 const input = createInput(onInputAction, { chatAllowed: () => !photo.on });
 /* Touch controls (game/touch.js): read each frame and merged over keyboard+pad
    the way the pad merges over the keyboard; look drags feed the same look()
    the pointer-lock mouse does. */
 const touch = TOUCH ? createTouch(onInputAction, {
-  onLook: (dx, dy) => { idleT = 0; if (photo.on) photo.look(dx, dy); else if (onFoot.active) onFoot.look(dx, dy); else chase.look(dx, dy); },
+  onLook: (dx, dy) => { idleT = 0; look(dx, dy); },
   onFire: (down) => { firing = down; },
   onAim: (on) => { aiming = on; },
   onInput: () => { idleT = 0; start(); },
 }) : null;
 window.__touch = touch;   // the harness reads touch.state (a phone has no console)
 
+/* The pause menu (ui/menu.js). Alone, everything stops: no frame is simulated or
+   drawn, performance.now() stands still (core/stopClock.js) and the sound is
+   held. In a room the others drive on, so only your hands leave the controls. */
+const clockwork = stopClock();
+let menuLock = false, lockLostAt = -1e9, pauseDraw = false;
+const menu = createMenu(settings, {
+  onOpen() {
+    menuLock = document.pointerLockElement === canvas;
+    if (menuLock) document.exitPointerLock();
+    letGo();
+    if (!net) { pauseDraw = true; clockwork.stop(); audio.hold(true); }
+  },
+  onClose() {
+    clockwork.start(); audio.hold(false); letGo();
+    lastTime = performance.now(); idleT = 0;
+    if (!TOUCH && menuLock) grabPointer();
+  },
+  changed: (name) => { if (name === 'volume') audio.volume(settings.volume); },
+  live: () => !!net,
+  quality: { label: () => qualityChosen.toUpperCase() + (qualityChosen === 'auto' ? ` (${quality.name})` : ''), next: nextQuality,
+    pending: () => (qualityChosen === 'auto' ? quality.source === 'saved' || quality.source === 'url' : qualityChosen !== quality.name), apply: reloadQuality },
+});
+const letGo = () => { input.release(); touch?.release(); firing = clicked = aiming = false; photo.keys = {}; };
+/* The browser may refuse the pointer (too soon after Escape, a headless run): a click on the picture asks again. */
+function grabPointer() {
+  if (document.pointerLockElement !== canvas) { try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* no pointer to lock */ } }
+}
+const scripted = () => !!(dying || wastedAnim || performance.now() < controlsLockedUntil);
+const screenNow = () => ({ menu: menu.open, started: started && !titleOn && !boot, dialog: closet.open, chat: !!chat?.isOpen, film: !!film || !!featureTour?.active, bench: !!document.getElementById('bench'), map: hud.mapOpen, phone: !!phone?.open, photo: photo.on, scripted: scripted() });
+function openMenu() {
+  const s = screenNow();
+  if (!s.started || s.menu || s.dialog || s.film || s.bench || s.scripted) return;
+  menu.show(flying ? 'HELICOPTER' : TOUCH ? 'TOUCH' : padSeen ? 'GAMEPAD' : onFoot.active ? 'ON FOOT' : 'CAR');
+}
+let padSeen = false;
+addEventListener('gamepadconnected', () => { padSeen = true; });
+/* First in line (capture): an open menu keeps every key to itself, and Escape
+   closes the topmost thing before it asks for the menu. */
+addEventListener('keydown', (e) => {
+  if (!menu.open && e.code !== 'Escape') return;
+  const to = e.code === 'Escape' && !e.repeat ? escapeTo(screenNow()) : null;
+  if (menu.open) e.stopImmediatePropagation();
+  if (!to) return;
+  e.preventDefault();
+  if (to === 'resume') { if (e.timeStamp - lockLostAt > 300) menu.close(); }   // the Escape that freed the pointer opened the menu; it does not also close it
+  else if (to === 'map') hud.toggleMap();
+  else if (to === 'phone') phone.toggle(false);
+  else if (to === 'photo') onInputAction('photo');
+  else openMenu();
+}, true);
+/* With the pointer locked the browser keeps Escape for itself: losing the lock
+   with nothing else open IS the Escape. */
+document.addEventListener('pointerlockchange', (e) => {
+  if (document.pointerLockElement || menu.open || escapeTo(screenNow()) !== 'menu') return;
+  lockLostAt = e.timeStamp;
+  openMenu();
+  menuLock = true;
+});
+
 /* The pad on the clickables (ui/padnav.js), topmost layer first. The map's
    clicks are positions, so it gets a crosshair; the touchpad that opened it
    closes it. The phone is not modal: you can still drive with it up. */
 const padNav = createPadNav(() =>
-  !hud.overlay.classList.contains('gone') ? { root: hud.overlay, modal: true }
+  menu.open ? { root: menu.el, modal: true, toggle: 9, back: () => menu.close() }
+  : !hud.overlay.classList.contains('gone') ? { root: hud.overlay, modal: true }
   : hud.mapOpen ? { root: hud.mapEl, modal: true, cursor: true, toggle: 17, back: () => hud.toggleMap() }
   : phone?.open ? { root: phone.el, back: () => phone.toggle(false) }
   : null);
@@ -2781,7 +2856,7 @@ addEventListener('gamepadconnected', () => {
    click to grab, Escape to let go, and the rig recentres when you drive on. */
 canvas.addEventListener('click', () => {
   if (TOUCH) return;   // touch looks by dragging (game/touch.js); a phone has no pointer to lock
-  if (document.pointerLockElement !== canvas) canvas.requestPointerLock();
+  grabPointer();
 });
 addEventListener('mousedown', (e) => {
   if (document.pointerLockElement !== canvas || e.button !== 0 || photo.on) return;
@@ -2801,9 +2876,7 @@ addEventListener('keydown', () => { idleT = 0; });
 addEventListener('mousedown', () => { idleT = 0; });
 addEventListener('mousemove', (e) => {
   if (document.pointerLockElement !== canvas) return;
-  if (photo.on) return photo.look(e.movementX, e.movementY);
-  if (onFoot.active) onFoot.look(e.movementX, e.movementY);
-  else chase.look(e.movementX, e.movementY);
+  look(e.movementX, e.movementY);
 });
 
 addEventListener('orientationchange', () => setTimeout(() => dispatchEvent(new Event('resize')), 60));   // iOS reports the old size on the event itself
@@ -2816,6 +2889,7 @@ addEventListener('resize', () => {
   renderer.setPixelRatio(renderScale(innerWidth, innerHeight, isLite, Q.pixelBudget));
   renderer.setSize(innerWidth, innerHeight, false);
   grade.resize(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio());
+  pauseDraw = true;
 });
 
 // the physics step asks for solid things near the car each tick
@@ -2871,6 +2945,11 @@ function frame() {
 // refresh interval. Only frame() owns the animation-frame subscription.
 function renderTick() {
   if (leaving) return;
+  if (clockwork.held) {                       // paused: the pad still works the menu, and a resized window gets one picture
+    padNav.update(1 / 60);
+    if (pauseDraw && clockwork.held && !gate.blocked(performance.now())) { pauseDraw = false; grade.render(renderer, performance.now() / 1000); gate.submitted(); }
+    return;
+  }
   if (document.hidden) {
     lastTime = performance.now();
     return;
@@ -2958,11 +3037,11 @@ function frameBody() {
     touch.setMode(onFoot.active ? 'foot' : 'drive');
     touch.setWeapon(held !== 'fists');
   }
-  if (closet.open) c = { throttle: 0, brake: 0, steer: 0, handbrake: false, hold: false };
+  if (closet.open || menu.open) c = { throttle: 0, brake: 0, steer: 0, handbrake: false, hold: false };
   if (c.lookX || c.lookY) {   // right stick: the mouse-look path at a rate, slower with sights up
     idleT = 0;
     const k = dt / focusScale * (ads > 0.5 ? 0.45 : 1), dx = c.lookX * k, dy = c.lookY * k;
-    if (photo.on) photo.look(dx, dy); else if (onFoot.active) onFoot.look(dx, dy); else chase.look(dx, dy);
+    look(dx, dy);
   }
   if (photo.on) c = { throttle: 0, brake: 0, steer: 0, handbrake: 0, hold: false };   // the keys fly the camera: nobody walks, drives or shoots
   if (featureTour?.active) {

@@ -18,7 +18,8 @@
  *   D-pad      up phone, left-right radio,  up phone, left-right weapon
  *              down Focus (game/focus.js)   down Focus
  *   touchpad   map                          map
- *   Options    take / abandon a job         take / abandon a job
+ *   Options    take / abandon a job; held   the same
+ *              half a second, the menu
  *   Create     respawn                      respawn
  *
  * While a menu has the pad (ui/padnav.js) its face buttons and D-pad belong
@@ -29,7 +30,7 @@ const STICK_DZ = 0.12;
 const TRIG_DZ = 0.04;
 /* Right stick at full throw, in mouse pixels per second: ~3.0 rad/s of yaw
    and ~1.7 rad/s of pitch at look()'s 0.0032 / 0.0026 rad per pixel.
-   ponytail: fixed rates; a sensitivity setting when someone asks for one. */
+   The menu's sensitivity scales it with the mouse (game/settings.js). */
 const LOOK_X = 950;
 const LOOK_Y = 650;
 
@@ -37,6 +38,7 @@ const LOOK_Y = 650;
    Cross, L1, R1, R3, Square on foot) are read by padControls instead. */
 export const PAD_CAR = { 1: 'camera', 2: 'lights', 3: 'use', 8: 'reset', 9: 'run', 10: 'horn', 12: 'phone', 13: 'focus', 14: 'radio', 15: 'radio', 17: 'map' };
 export const PAD_FOOT = { 1: 'reload', 3: 'use', 8: 'reset', 9: 'run', 10: 'camera', 12: 'phone', 13: 'focus', 14: 'prevgun', 15: 'nextgun', 17: 'map' };
+const OPTIONS = 9, HOLD_MS = 500;
 const PAD_BUTTONS = 18;   // 0-15 standard, 16 PS, 17 touchpad click
 
 export function deadzone(v, dz = STICK_DZ) {
@@ -222,6 +224,7 @@ export function createInput(onAction, { chatAllowed = () => true } = {}) {
   let jumpQueued = false;
   const blocked = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'];
   const prevDown = [];   // pad buttons last frame, by index
+  let optionsAt = null;  // when Options went down: a tap is the job, on release; a hold is the menu
 
   addEventListener('keydown', (e) => {
     const active = document.activeElement;
@@ -292,6 +295,13 @@ export function createInput(onAction, { chatAllowed = () => true } = {}) {
 
   return {
     keys,
+    /** Let go of everything: the menu took the keyboard, and what was held when it came must not still be driving when it goes. */
+    release() {
+      for (const k of Object.keys(keys)) keys[k] = false;
+      jumpQueued = false; optionsAt = null;
+      const { buttons } = readPad(false);
+      for (let i = 0; i < PAD_BUTTONS; i++) prevDown[i] = !!buttons[i];   // the button that closed the menu is not a new press
+    },
     /** `foot`: on-foot layout. `ui`: the menu that has the pad this frame (padnav.update). */
     read(foot = false, ui = null) {
       const kb = {
@@ -308,7 +318,12 @@ export function createInput(onAction, { chatAllowed = () => true } = {}) {
       const table = foot ? PAD_FOOT : PAD_CAR;
       for (let i = 0; i < PAD_BUTTONS; i++) {
         const down = !!pad.buttons[i];
-        if (down && !prevDown[i] && !ui && table[i]) onAction(table[i]);
+        if (i === OPTIONS) {
+          if (ui) optionsAt = null;
+          else if (down && !prevDown[i]) optionsAt = performance.now();
+          else if (optionsAt !== null && !down) { optionsAt = null; onAction(table[i]); }
+          else if (optionsAt !== null && performance.now() - optionsAt >= HOLD_MS) { optionsAt = null; onAction('menu'); }
+        } else if (down && !prevDown[i] && !ui && table[i]) onAction(table[i]);
         prevDown[i] = down;   // tracked under a menu too, so closing it with a held button raises nothing
       }
       if (ui) {

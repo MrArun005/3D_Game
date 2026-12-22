@@ -76,7 +76,7 @@ test('photo mode: of all the keys only light, sound and the way out still reach 
     assert.ok(all.has(a), a);
     assert.equal(photoAllows(a), false, a);
   }
-  assert.deepEqual([...all].filter(photoAllows).sort(), ['chatClose', 'cinematic', 'mute', 'photo', 'time']);
+  assert.deepEqual([...all].filter(photoAllows).sort(), ['chatClose', 'cinematic', 'menu', 'mute', 'photo', 'time']);
   assert.match(main, /const onInputAction = \(action\) => \{\n  idleT = 0;\n  if \(photo\.on && !photoAllows\(action\)\) return;/);
 });
 
