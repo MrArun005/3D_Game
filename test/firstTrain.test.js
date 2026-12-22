@@ -71,3 +71,8 @@ test('the places are real: the shop, the foot of the stairs, sand you can stand 
   const area = makePlayArea([COMPACT_POLY, RACEWAY_POLY, sandsPoly(railRoute(d))]); for (const p of [STORE, places.stairs, places.beach]) assert.ok(area.contains(p.x, p.z) && !d.inWater(p.x, p.z)); assert.ok(Math.hypot(places.stairs.x - GO.x, places.stairs.z - GO.z) < 130);
   const r = new TokyoRail({ add() {} }, Object.create(d), {}), me = { active: true, ...places.stairs, y: 0.15, vx: 0, vz: 0, yaw: 0, camYaw: 0, isGrounded: true }; assert.match(r.prompt(me), /UP THE STAIRS/);
 });
+
+test('on foot both maps and the route are drawn from you, and there is no street route on the railway', async () => {
+  const { readFileSync } = await import('node:fs'), read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'), hud = read('ui/hud.js'), main = read('main.js');
+  assert.equal(hud.match(/car = this\.you \?\? car;/g).length, 3); assert.match(main, /hud\.you = onFoot\.active \? \{ x: onFoot\.x/); assert.match(main, /if \(rail\?\.at && navigation\) \{ navigation\.routePoints = \[\]/);
+});

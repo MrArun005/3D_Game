@@ -299,7 +299,7 @@ export class TokyoRail {
     const e = this.at === 'car' ? [this.ride, this.ride.now.at] : null, heard = e ? [e] : (this.place?.edges ?? []).map((q) => [this.by[q.sv], q.stop]);
     for (const [t, stop] of heard) if (t.now.at >= 0 && t.now.at === stop && (t.was.at < 0 || (t.was.left > 3.4 && t.now.left <= 3.4))) this.hooks.sound?.('chime');
     /* the doors of a train at your platform, or of yours, as they start to move */
-    for (const [t, stop] of heard) { const d = t.now.at === stop ? t.now.doors : 0, w = t.was.at === stop ? t.was.doors ?? 0 : 0; if (d > w && w <= 0.02) this.hooks.sound?.('trainDoors', true, 0, e ? 0 : 0.15); else if (d < w && w >= 0.98) this.hooks.sound?.('trainDoors', false, 0, e ? 0 : 0.15); }
+    for (const [t, stop] of heard) { const d = t.now.at === stop ? t.now.doors : 0, w = t.was.at === stop ? t.was.doors ?? 0 : 0; if (w < 0.05 && d >= 0.05) this.hooks.sound?.('trainDoors', true, 0, e ? 0 : 0.15); else if (w > 0.95 && d <= 0.95) this.hooks.sound?.('trainDoors', false, 0, e ? 0 : 0.15); }
     this.hooks.sound?.('train', loud, fast, kind, this.at === 'car');
   }
 

@@ -119,6 +119,10 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   (steps by ground and pace, sitting, a crowd taking fright, all from where
   YOU are), train doors, motors, a metro that differs from the local. A bed's
   swell is a share of its level, never added to it. Tests: test/ears.test.js.
+- **The maps follow you on foot (2026-12-22).** Both maps and the route were
+  drawn from the car you had left, so on the beach the arrow stood in Little
+  Tokyo. `hud.you` (main.js) is where you are on foot; on a platform or a
+  train there is no street route at all.
 - **Customers in the shops (2026-12-22).** `game/customers.js` (pure, in the
   store's frame): up to six in a market, five in a liquor store, four at the
   jeweller's come in, look along the shelves, pick things up, queue at the

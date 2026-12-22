@@ -851,7 +851,7 @@ function updateStores(dt) {
   onFoot.watch = grabAt?.view ?? null;
   onFoot.holding = !!(robbery?.inside && aiming && ['handsup', 'bagging'].includes(robbery.store?.hold.state));
   onFoot.character?.human?.carry(robbery.loot > 0 && grabT <= 0 ? stores.bagGeo : null, stores.own.prop);
-  const line = rail?.at ? rail.prompt(onFoot) : robbery.prompt() ?? rail?.prompt(onFoot) ?? null, aim = story?.objective() ?? null, all = line && aim && !line.startsWith('TAKE $') && !aim.includes(line) ? `${aim}\n${line}` : aim ?? line;
+  const line = rail?.at ? rail.prompt(onFoot) : robbery.prompt() ?? rail?.prompt(onFoot) ?? null, aim = story?.objective() ?? null, all = robbery.inside && line ? line : line && aim && !/^(TAKE \$|NEXT TRAIN)/.test(line) && !aim.includes(line) ? `${aim}\n${line}` : aim ?? line;
   if (all !== robbery.line && !jobs?.job && !modes?.active) { robbery.line = all; hud.setJob(all ?? ''); }
 }
 
@@ -3739,7 +3739,9 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
             z: mission.points[mission.index].z !== undefined ? mission.points[mission.index].z : mission.points[mission.index].y,
           }
         : null;
-  navigation?.update(currentVehicle, missionTarget);
+  hud.you = onFoot.active ? { x: onFoot.x, y: onFoot.y || 0, z: onFoot.z, yaw: onFoot.camYaw } : null;
+  if (rail?.at && navigation) { navigation.routePoints = []; navigation.turnInfo = null; navigation.lastTarget = null; }       // no streets to follow on a platform or a train
+  else navigation?.update(hud.you ?? currentVehicle, missionTarget);
 
   if (frame.showFootHud !== onFoot.active) {
     frame.showFootHud = onFoot.active;

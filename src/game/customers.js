@@ -103,7 +103,7 @@ export class Customers {
     const to = p.path[0], dx = to[0] - p.x, dz = to[1] - p.z, d = Math.hypot(dx, dz), run = p.state === 'run'; this.#face(p, Math.atan2(-dz, dx), dt);
     let want = run ? RUN : d < 0.4 && p.path.length === 1 ? 0.6 : WALK;
     if (!run && (p.wait = (p.wait ?? 0) + dt) > 0) for (const q of [...this.list, ...(w.inside ? [w] : [])]) {                                             // not through each other: the one behind waits a moment
-      if (q === p || q.gone > 0 || q.down || (q.want > 0 && RANK[q.state] * 100 + q.i < RANK[p.state] * 100 + p.i)) continue; const ex = q.x - p.x, ez = q.z - p.z, e = Math.hypot(ex, ez); if (e < 0.62 && ex * dx + ez * dz > 0.3 * e * d && p.wait < 2.5) { want = 0; break; }
+      if (q === p || q.gone > 0 || q.down || (q.want > 0 && RANK[q.state] * 100 + q.i < RANK[p.state] * 100 + p.i)) continue; const ex = q.x - p.x, ez = q.z - p.z, e = Math.hypot(ex, ez); if (e < 0.75 && ex * dx + ez * dz > 0.3 * e * d && p.wait < 2.5) { want = 0; break; }
     }
     if (!run) for (const q of this.list) {                                                                  // and a shoulder out of the way
       if (q === p || q.gone > 0 || q.down) continue; const ex = p.x - q.x, ez = p.z - q.z, e = Math.hypot(ex, ez) || 1; if (e > 0.6) continue;
