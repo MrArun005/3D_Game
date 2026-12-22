@@ -422,6 +422,15 @@ export class Hud {
         g.fillText(hosp ? '+' : 'P', px, pz + 0.5);
       }
     }
+    if (this.rail?.frame) {                            // the railway over Little Tokyo, and the metro stations (world/tokyoRail.js)
+      g.strokeStyle = 'rgba(94,214,140,0.9)'; g.lineWidth = 3; g.setLineDash([7, 4]); g.beginPath();
+      this.rail.ends.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.stroke(); g.setLineDash([]);
+      for (const s of this.rail.stations) {
+        const px = X(s.x), pz = Z(s.z);
+        g.fillStyle = '#1268d8'; g.beginPath(); g.arc(px, pz, 7, 0, 7); g.fill();
+        g.fillStyle = '#ffffff'; g.font = '800 10px ui-monospace,Menlo,monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('M', px, pz + 0.5);
+      }
+    }
     for (const s of this.stores ?? []) {               // shops you can walk into
       const px = X(s.x), pz = Z(s.z);
       g.fillStyle = '#e0a526'; g.beginPath(); g.arc(px, pz, 7, 0, 7); g.fill();
@@ -570,6 +579,7 @@ export class Hud {
       ['rgba(255,255,255,0.7)', 'line', 'Police search area'],
       ['rgba(255,64,180,0.6)', 'dot', 'Little Tokyo'],
     ];
+    if (this.rail?.frame) items.push(['#1268d8', 'dot', 'Metro'], ['rgba(94,214,140,0.9)', 'line', 'Railway']);
     if (this.district?.play) items.push(['rgba(255,176,32,0.9)', 'line', 'City boundary']);
     g.textAlign = 'left'; g.textBaseline = 'middle';
     g.font = '500 15px system-ui,sans-serif';

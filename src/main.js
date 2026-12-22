@@ -36,6 +36,8 @@ import { Landmarks } from './world/landmarks.js';
 import { Showroom } from './world/showroom.js';
 import { Stores, toWorld as storeSpot } from './world/stores.js';
 import { Robbery, doorstep } from './game/robbery.js';
+import { TokyoRail } from './world/tokyoRail.js';
+import { railHoles } from './world/railPlan.js';
 import { storeBodies } from './world/storePeople.js';
 import { Hero } from './game/hero.js';
 import { sedans } from './vehicle/sedans.js';
@@ -527,7 +529,7 @@ addEventListener('keydown', (e) => {
 });
 window.runBenchmark = runBenchmark;   // seconds of hit-stop left (the frame loop, below the dt clamp)
 let warming = false;
-let roadblock = null, metro = null, landmarks = null, showroom = null, stores = null, robbery = null;
+let roadblock = null, metro = null, landmarks = null, showroom = null, stores = null, robbery = null, rail = null;
 let billboards = null, streetLife = null, airspace = null;
 let photo = null;
 let radio = null;                           // generative car radio (game/radio.js), built once audio exists
@@ -612,6 +614,7 @@ function damageVehicle(v, amount, isPolice) {
 }
 
 function onShot(gap, landed = null, damage = 26, from = null, kind = 'pistol') {
+  if (rail?.hidden) return;                              // ten metres down in the metro: nothing on the street reaches you
   audio.gunshot(Math.max(0.12, 1 - gap / 70), kind);   // quieter and duller with distance, in the weapon's voice
   // a landed round tells you which way it came from, as a wedge on the screen edge
   if (from) {
@@ -830,7 +833,7 @@ function updateStores(dt) {
   _me.x = x; _me.z = z; _me.yaw = walk ? onFoot.camYaw : 0; _me.onFoot = walk; _me.armed = held === 'gun';
   _me.aiming = (onFoot.ads || 0) > 0.3; _me.fired = walk && performance.now() - lastFiredAt < 900;
   robbery.update(dt, _me);
-  const line = robbery.prompt();
+  const line = rail?.at ? rail.prompt(onFoot) : robbery.prompt() ?? rail?.prompt(onFoot) ?? null;
   if (line !== robbery.line && !jobs?.job && !modes?.active) { robbery.line = line; hud.setJob(line ?? ''); }
 }
 
@@ -1534,6 +1537,7 @@ const catalogueReady = new Catalogue().load(renderer)
 Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async ([district, catalogue]) => {
   registerRaceTrackPhysics(district);
   useDistrict(district);                  // roadDepth() now answers from the file
+  if (!RACE_MODE && !new URLSearchParams(location.search).has('norail')) district.railHoles = railHoles(district);   // the metro stairs: cut out of the pavement slab and the ground (districtWorld.js, water.js)
   traffic.useGraph(district);
   useGraphForRoutes(district);             // and the fleet drives the real streets
   hud.useDistrict(district);              // minimap draws real streets, not a lattice
@@ -1651,6 +1655,10 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
       alarm: (x, z) => { traffic.wanted = Math.max(traffic.wanted, 2.4); traffic.cool = traffic.coldFor = 0; traffic.seenX = x; traffic.seenZ = z; crowd?.panic(x, z, 22); chatter?.radio?.('Two-eleven in progress. Store robbery, suspect armed.'); },
     });
     window._robbery = robbery; hud.stores = stores.list;
+  }
+  if (district.railHoles) {                                                  // the flyover, its trains and the metro under it (world/tokyoRail.js)
+    rail = new TokyoRail(scene, district, world, { flash: (t) => hud.flash(t), blackout: (fn) => hud.blackout(fn), prepare: prepareLandmark, sound: (n, ...a) => audio[n]?.(...a) });
+    window._rail = rail; hud.rail = rail;
   }
   /* Always, not `if (!DAY)`. The pool was built only for a ?night boot, so a
      normal session -- which boots at 16.85 and runs a full day in 24 real
@@ -2625,7 +2633,7 @@ const onInputAction = (action) => {
     try { localStorage.setItem('hb.muted', muted ? '1' : '0'); } catch { /* private mode */ }
   }
   if (action === 'offline') saveOffline();
-  if (action === 'use' && !(onFoot.active && !onFoot.door && robbery?.use(onFoot.x, onFoot.z))) useVehicle();
+  if (action === 'use' && !(onFoot.active && !onFoot.door && (rail?.use(onFoot) || robbery?.use(onFoot.x, onFoot.z)))) useVehicle();
   if (action === 'room') joinRoom(roomFromUrl());
   if (action === 'fire') pullTrigger();
   if (action === 'run' && isRacewayArea(car.x, car.z)) { startCircuitRace(); return; }
@@ -2877,6 +2885,7 @@ function frameBody() {
   if (streetLife) streetLife.update(dt, car);
   if (airspace) airspace.update(dt, worldTime);
   if (!started && (c.throttle > 0.08 || c.brake > 0.25 || Math.abs(c.steer) > 0.3)) start();
+  if (rail) { const q = onFoot.active ? onFoot : activeVehicle ?? car; rail.update(dt, q.x, q.z, onFoot); }   // before you move: aboard, the train carries you
   if (activeVehicle && activeVehicle.type === 'helicopter') {
     activeVehicle.update(c, dt, { keys: input.keys });
     /* the helicopter may range up to 150 m past the wall (over the river) up high, and is back
@@ -2892,11 +2901,13 @@ function frameBody() {
     }
     car.throttle = 0; car.brake = 1; car.steerTarget = 0; car.vx = 0; car.vz = 0;
   } else if (onFoot.active) {
-    onFoot.indoors = stores?.at(onFoot.x, onFoot.z) ?? null; onFoot.armed = held === 'gun'; onFoot.raise = performance.now() - lastFiredAt < 1100;
-    onFoot.update(c, dt, camera, walkSolid,
-      (x,z) => Math.max(world.district?.elevationAt?.(x,z) ?? 0,groundHeightAt(x,z)),
-      (x,z) => !!world.district?.inWater?.(x,z),
+    const below = rail?.at ?? null;                                          // on a platform or a train: the railway answers for floor, walls and lens
+    onFoot.indoors = below ? below !== 'deck' : stores?.at(onFoot.x, onFoot.z) ?? null; onFoot.armed = held === 'gun'; onFoot.raise = performance.now() - lastFiredAt < 1100;
+    onFoot.update(c, dt, camera, below ? (x, z, r) => rail.solid(x, z, r) : walkSolid,
+      (x,z) => rail?.floor(x, z) ?? Math.max(world.district?.elevationAt?.(x,z) ?? 0,groundHeightAt(x,z)),
+      (x,z) => !below && !!world.district?.inWater?.(x,z),
       (x, y, z, dx, dy, dz, r) => {
+        if (below) return rail.clear(x, y, z, dx, dy, dz, r);
         const s = onFoot.indoors, t = world.nearbyBuildings ? firstBuildingHit(x, y - (onFoot.y || 0), z, dx, dy, dz, world.nearbyBuildings(x, z), r) : Infinity;
         return s && dy > 0 ? Math.min(t, (s.y + 3.3 - y) / dy) : t;          // and the ceiling
       });
@@ -3090,10 +3101,11 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   audio.horn?.(-Math.sin(Math.atan2(-(z - pz), x - px) - look), d / 90);
 }; traffic.crowd = crowd; traffic.heli = heli; traffic.grenadeLook = grenades;
   if (!onFoot.active) quarry.firedAt = lastFiredAt;   // the car object is the quarry in a car; officers read this for 'quiet'   // buildings for line of sight, the radio, the marks their misses leave, the street that scatters
+  traffic.blind = !!rail?.hidden;                       // down in the metro no officer can see, shoot or arrest you
   traffic.update(quarry, dt, worldTime);
   if (chatter) chatter.updateWanted(traffic.wanted);
   if (world.updateSignals) world.updateSignals(worldTime);
-  if (heli && !flying) { heli.update(quarry, traffic, dt); traffic.eyesOn = heli.eyesOn; }
+  if (heli && !flying) { heli.update(quarry, traffic, dt); traffic.eyesOn = heli.eyesOn && !traffic.blind; }
   const playerTarget = onFoot.active ? quarry : currentVehicle;
   if (mission) mission.update(playerTarget, dt);
   /* Your place in the field, while a race is on. It goes in the mission
@@ -3375,7 +3387,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     const nightNow = clock.hour >= 20.5 || clock.hour < 5.2;
     /* Rain is OFF unless asked for (2026-09-25, owner: "remove rain, it's
        bad"). ?rain brings the night spells back; __rain() still forces it. */
-    weather.setEnabled(rainForce ?? (RAIN_ON && nightNow && (!DAY || rainSpell(now / 1000))));
+    weather.setEnabled(!rail?.hidden && (rainForce ?? (RAIN_ON && nightNow && (!DAY || rainSpell(now / 1000)))));
     weather.update(camera, currentVehicle, dt); car.wet = weather.amount ?? 1; traffic.wet = car.wet; if (crowd) crowd.rain = car.wet; grade.setWet?.(car.wet);   // ?ssr: wet-street reflections follow the rain
     if (Math.abs((weather.amount ?? 1) - (rainHeard ?? -1)) > 0.05) { rainHeard = weather.amount; audio.setRain(rainHeard); }
     // the road LOOKS wet: uniforms only, no recompile. Dry must stay the day

@@ -1261,6 +1261,7 @@ export class Traffic {
        every cruiser, or break line of sight and stay unseen for ten seconds
        while they search where they last had you. `hot` is THIS frame's
        answer: update() resets it, #updateWanted's loop sets it, then this runs. */
+    if (this.blind) this.hot = false;            // underground (main.js, world/tokyoRail.js)
     if (this.hot) {
       if (this.coldFor > 6 && this.wanted > 0) this.chatter?.radioPool?.('regained');
       this.coldFor = 0; this.seenX = player.x; this.seenZ = player.z;
@@ -1465,7 +1466,7 @@ export class Traffic {
       if (!near && Math.hypot(c.x - player.x, c.z - player.z) < 13) near = true;
     }
     const enough = out.length >= Math.min(2, this.#wantedCars());
-    this.bustT = (enough && near) ? this.bustT + dt : Math.max(0, this.bustT - dt);
+    this.bustT = (enough && near && !this.blind) ? this.bustT + dt : Math.max(0, this.bustT - dt);
     if (this.bustT > 5.5 && this.onBust) { this.bustT = 0; this.onBust(); return; }
 
     const want = this.#wantedCars();
@@ -1777,7 +1778,7 @@ export class Traffic {
         const inLine = bystanderInLine(c.coverX, gunY, c.coverZ, player.x, ty, player.z, this.crowd?.people ?? [])
           || bystanderInLine(c.coverX, gunY, c.coverZ, player.x, ty, player.z, this._mates || []);
         const f = fireControl(c, {
-          dt, canSee, blocked: !!inLine || !!this.holdFire,
+          dt, canSee, blocked: !!inLine || !!this.holdFire || !!this.blind,
           stars: Math.floor(this.wanted), quietFor: c.quietFor, fireFrom: fireFromFor(this.difficulty, this.modes?.active),   // easy: 3 -- two stars from crashes means an arrest, not a firefight; hold-out keeps 2 (main.js sets traffic.modes)
           suppressing: c.role === 'suppress' && this._rushing > 0,
         });

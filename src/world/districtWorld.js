@@ -2493,6 +2493,14 @@ export class DistrictWorld {
         shape.lineTo(hw, hd - r); shape.quadraticCurveTo(hw, hd, hw - r, hd);
         shape.lineTo(-hw + r, hd); shape.quadraticCurveTo(-hw, hd, -hw, hd - r);
         shape.lineTo(-hw, -hd + r); shape.quadraticCurveTo(-hw, -hd, -hw + r, -hd);
+        // the instance matrix carried the block's yaw and centre; apply it minus the scale
+        const yaw = Math.atan2(e[8] / d, e[10] / d);
+        const place = new THREE.Matrix4().makeRotationY(yaw).setPosition(e[12], e[13], e[14]);
+        for (const h of district.railHoles ?? []) {                          // stairs down to the metro (world/railPlan.js): a real hole
+          const back = place.clone().invert(), c = Math.cos(h.angle), s = Math.sin(h.angle);
+          const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const p = new THREE.Vector3(h.x + c * i * h.hw - s * j * h.hd, 0, h.z + s * i * h.hw + c * j * h.hd).applyMatrix4(back); return new THREE.Vector2(p.x, -p.z); });
+          if (pts.every((p) => Math.abs(p.x) < hw - 0.2 && Math.abs(p.y) < hd - 0.2)) shape.holes.push(new THREE.Path(pts));
+        }
         const g = new THREE.ExtrudeGeometry(shape, { depth: KERB_H, bevelEnabled: false, curveSegments: 6 });
         // Extrude builds in XY and extrudes +Z; stand it up so the slab lies in XZ with its top at KERB_H
         g.rotateX(-Math.PI / 2);
@@ -2503,9 +2511,6 @@ export class DistrictWorld {
         // UVs in metres: the extrude writes shape-space XY into uv, so scale to the slab tile
         const uv = g.attributes.uv;
         for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 2.4, uv.getY(i) / 2.4);
-        // the instance matrix carried the block's yaw and centre; apply it minus the scale
-        const yaw = Math.atan2(e[8] / d, e[10] / d);
-        const place = new THREE.Matrix4().makeRotationY(yaw).setPosition(e[12], e[13], e[14]);
         g.applyMatrix4(place);
         geos.push(g);
       }

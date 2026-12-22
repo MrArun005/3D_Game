@@ -374,6 +374,7 @@ function kerbside(batch, segments, district, solids, pools, heads) {
            this guard 9,447 of 27,825 placements (34%) stood on a road
            somewhere, the worst a lamp 14.9m inside an arterial. */
         if (district.tarmacDepth(px, pz) <= 0.2) continue;
+        if (district.railKeepOut?.(px, pz)) continue;            // nor up through the railway (world/railPlan.js)
         // face the road; `align` rows run along the kerb instead
         const yaw = row.align
           ? Math.atan2(ux, uz)

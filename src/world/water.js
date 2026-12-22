@@ -119,7 +119,11 @@ export function buildWater(scene, district, day = true, { pave = null } = {}) {
     [-pad, -pad], [b.w + 30, -pad], [b.w + 30, b.h + pad], [-pad, b.h + pad],
   ]));
   const outerSign = Math.sign(area(outline.getPoints(1)));
-  for (const hole of [bay, river]) {
+  const stairs = (district.railHoles ?? []).map((h) => {                      // the way down to the metro (world/railPlan.js)
+    const c = Math.cos(h.angle), s = Math.sin(h.angle);
+    return toV2([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [h.x + c * i * h.hw - s * j * h.hd, h.z + s * i * h.hw + c * j * h.hd]));
+  });
+  for (const hole of [bay, river, ...stairs]) {
     const h = area(hole) * outerSign > 0 ? hole.slice().reverse() : hole;
     outline.holes.push(new THREE.Path(h));
   }

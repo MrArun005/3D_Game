@@ -31,7 +31,7 @@ function startLoop(ctx, buffer, dest, rate = 1) {
 }
 
 export function createAudio() {
-  let sirenNode = null, alarmNode = null, tokyoNode = null, heartT = 0;
+  let trainNode = null, sirenNode = null, alarmNode = null, tokyoNode = null, heartT = 0;
   let ctx = null;
   let master, engineBus;
   let layers = [];
@@ -567,6 +567,29 @@ export function createAudio() {
       const k = Math.max(0, 1 - far);
       s.g.gain.setTargetAtTime(0.09 * k * k, now, 0.08);
       s.p.pan.setTargetAtTime(Math.max(-1, Math.min(1, pan)), now, 0.1);
+    },
+    /** The nearest train (world/tokyoRail.js): `near` 0..1, `v` m/s. One low
+        noise bed whose pitch and level follow the speed; silent at a stand. */
+    train(near = 0, v = 0) {
+      if (!ready || !ctx || ctx.state !== 'running' || (!trainNode && near * v < 0.1)) return;
+      const now = ctx.currentTime;
+      if (!trainNode) {
+        const n = ctx.sampleRate * 2, buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+        let brown = 0; for (let i = 0; i < n; i++) { brown = brown * 0.985 + (Math.random() * 2 - 1) * 0.12; const joint = (i / ctx.sampleRate) % 1; d[i] = brown * (1 + 1.6 * Math.exp(-joint * 26) + 1.2 * Math.exp(-((joint + 0.84) % 1) * 26)); }
+        const o = ctx.createBufferSource(); o.buffer = buf; o.loop = true;
+        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 300;
+        const g = ctx.createGain(); g.gain.value = 0; o.connect(lp); lp.connect(g); g.connect(master); o.start(now);
+        trainNode = { o, lp, g };
+      }
+      const k = Math.min(1, v / 14);
+      trainNode.o.playbackRate.setTargetAtTime(0.5 + 0.7 * k, now, 0.2);
+      trainNode.lp.frequency.setTargetAtTime(180 + 700 * k * near, now, 0.2);
+      trainNode.g.gain.setTargetAtTime(0.34 * near * near * Math.min(1, k * 1.6), now, 0.15);
+    },
+    /** A station's two falling notes: the train is in, or its doors are closing. */
+    chime() {
+      if (!ready || !ctx) return;
+      [[784, 0], [622, 0.32]].forEach(([f, at]) => { const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.7); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.75); });
     },
     /** 0..1 -- how much rain there is to hear. */
     setRain(amount) {
