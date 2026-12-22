@@ -29,7 +29,9 @@ jobs:
       - run: npm ci
       - run: npm test
       # --base=./ : every path relative, so the build runs under /<repo>/ whatever the repository is called
-      - run: npx vite build --base=./ && node tools/offline-list.mjs
+      # Sets THIRD_PARTY.md marks "do not ship" stay out of the public site; VITE_HOSTED=1 is the edition that does without them
+      - run: rm -rf public/models/vendor/sketchfab public/models/avatar public/models/lib public/models/metro
+      - run: VITE_HOSTED=1 npx vite build --base=./ && node tools/bake-city.mjs && node tools/offline-list.mjs
       # Pages has no single-page fallback and does not run Jekyll on an Actions artifact; _headers is Cloudflare's
       - run: rm -f dist/_headers && touch dist/.nojekyll
       - uses: actions/upload-pages-artifact@v3

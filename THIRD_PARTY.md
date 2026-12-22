@@ -37,6 +37,9 @@ Libraries: `three` (MIT), `trystero` (MIT); build tooling `vite`,
 
 ## Deploy
 
+GitHub Pages (`.github/workflows/pages.yml`) deletes `vendor/sketchfab`, `avatar`,
+`lib` and `metro` before it builds, and builds with `VITE_HOSTED=1` (2026-12-22).
+
 `.vercelignore` excludes `public/models/vendor/sketchfab` and
 `public/models/avatar` from the upload, so the public build never carries the
 non-commercial, trademarked or unlicensed sets. Every loader that reads them is
