@@ -21,6 +21,7 @@ right about the column "Ship?".
 | Avatar wardrobe GLBs (male/female) | `public/models/avatar/` | derived from unlicensed Ready Player Me exports (`assets/source/avatar/vendor/NOTICE.md`: "Do not ship") | **no** -- dev fixtures; a licensed base mesh must replace them |
 | three.js example characters (Soldier, Michelle, Xbot, RobotExpressive) | `public/models/lib/` | Mixamo-derived, bundled with three.js for its examples (`README.md` there); not loaded by `src/` | **no** -- download your own from mixamo.com before shipping |
 | Metro train `train_ride.glb` | `public/models/metro/` | **licence unrecorded** | **do not ship** until recorded |
+| CMU Graphics Lab Motion Capture Database, BVH conversion by B. Hahne (cgspeed) | `public/models/humans/motion.bin`, `motion.json` | free for research and commercial use, no restrictions (`LICENSE-motion.txt`); retargeted by `tools/humans-motion/` | yes, as part of the game; do not sell the motion data by itself |
 | Authored kit (91 assets, 32 materials, textures) | `public/models/props`, `facade`, `public/textures/` | authored in-repo (`assets/source/`, `tools/`) | yes |
 
 Code ported (not vendored): **ocean-drive** by StarKnightt,
