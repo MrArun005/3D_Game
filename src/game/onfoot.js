@@ -97,14 +97,25 @@ export class OnFoot {
       { x: car.x + Math.cos(side) * 1.85, z: car.z - Math.sin(side) * 1.85 },
       { x: car.x - Math.cos(side) * 1.85, z: car.z + Math.sin(side) * 1.85 },
       { x: car.x - Math.cos(yaw) * 2.55, z: car.z + Math.sin(yaw) * 2.55 },
+      { x: car.x + Math.cos(yaw) * 2.9, z: car.z - Math.sin(yaw) * 2.9 },       // walled in on three sides: over the bonnet
     ];
+    /* A shop wall is 0.3 m thick, so a spot 1.85 m out can be free and on the
+       far side of it. The way there has to be free as well. */
+    const walled = (x, z) => {
+      const dx = x - car.x, dz = z - car.z, L = Math.hypot(dx, dz), n = Math.ceil(L / 0.12);
+      for (let i = Math.floor(n * 0.45); i <= n; i++) {
+        const px = car.x + (dx * i) / n, pz = car.z + (dz * i) / n, [qx, qz] = resolvePosition(px, pz, 0.03);
+        if (Math.hypot(qx - px, qz - pz) > 0.005) return true;
+      }
+      return false;
+    };
     let chosen = null;
     let fallback = null;
     for (const candidate of candidates) {
       if (canStandAt && !canStandAt(candidate.x, candidate.z)) continue;
       const resolved = resolvePosition ? resolvePosition(candidate.x, candidate.z, RADIUS) : [candidate.x, candidate.z];
       const x = resolved[0], z = resolved[1];
-      const correction = Math.hypot(x - candidate.x, z - candidate.z);
+      const correction = Math.hypot(x - candidate.x, z - candidate.z) + (resolvePosition && walled(x, z) ? 10 : 0);
       if (!fallback || correction < fallback.correction) fallback = { x, z, correction };
       // Kerbs may require a tiny correction; a larger correction means this
       // lane is occupied, so try the next exit position.

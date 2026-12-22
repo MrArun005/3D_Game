@@ -1444,7 +1444,7 @@ function useVehicle() {
       x: prev.x - sy * exitOffset,
       z: prev.z - cy * exitOffset,
       yaw: prev.yaw || 0,
-    }, (x, z) => Math.max(world.district?.elevationAt?.(x, z) ?? 0, groundHeightAt(x, z)));
+    }, (x, z) => Math.max(world.district?.elevationAt?.(x, z) ?? 0, groundHeightAt(x, z)), walkSolid);   // not into the wall you landed beside
     hud.flash('EXITED VEHICLE');
     return;
   }
@@ -2471,7 +2471,7 @@ const featureTour = new FeatureTour({
         x: car.x,
         z: car.z,
         yaw: car.yaw || 0,
-      }, (x, z) => Math.max(world.district?.elevationAt?.(x, z) ?? 0, groundHeightAt(x, z)));
+      }, (x, z) => Math.max(world.district?.elevationAt?.(x, z) ?? 0, groundHeightAt(x, z)), walkSolid);
       if (hero) hero.visible = true;
     } else if (!onFoot.active) {
       exitCarOnFoot();
