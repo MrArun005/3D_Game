@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {road,passAt,bends,summit} from '../src/world/highPass.js';
 import {getVehicleProfile} from '../src/vehicle/config.js';
-import {sedans,sedanKit} from '../src/vehicle/sedans.js';
+import {sedans,builtKit} from '../src/vehicle/sedans.js';
 import * as T from 'three';
 
 test('every hairpin reverses course, both tyre tracks agree with the road surface',()=>{
@@ -18,11 +18,11 @@ test('every hairpin reverses course, both tyre tracks agree with the road surfac
   assert.equal(passAt(2354,1408),null);
 });
 
-test('all sedan profiles have a driveable rig and valid mesh positions',()=>{
+test('all sedan profiles have a driveable rig and valid mesh positions',async ()=>{
   const m=new T.MeshStandardMaterial();
   for (const id of Object.keys(sedans)) {
-    const kit=sedanKit(id,{tailMat:m,headMat:m,reverseMat:m});
-    assert.ok(kit.standardWheels);
+    const kit=await builtKit(id,{tailMat:m,headMat:m,reverseMat:m});
+    assert.ok(kit.standardWheels || kit.driveRig.wheels.length === 4);
     assert.ok(getVehicleProfile(id).mass>1200);
     kit.group.traverse(o=>{
       if(o.isMesh)assert.ok(o.geometry.attributes.position.array.every(Number.isFinite));

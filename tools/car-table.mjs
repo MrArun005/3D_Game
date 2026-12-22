@@ -5,6 +5,7 @@
 import * as T from 'three';
 import { buildCar, buildMaterials } from '../src/vehicle/model.js';
 import { sedans } from '../src/vehicle/sedans.js';
+import { street } from '../src/vehicle/bodySpecs.js';
 import { loadHeroSkin } from '../src/world/vendorCars.js';
 import { HANDLING, getVehicleProfile } from '../src/vehicle/config.js';
 import { CAR, openField, launch, brake100, steadyLock, handbrake, powerLock, settled, H } from './sim/handling.mjs';
@@ -54,7 +55,7 @@ export function measureDrive(id) {
 
 if (process.argv[1]?.endsWith('car-table.mjs')) {
   const f = (x, d = 2) => (x == null ? 'n/a' : x.toFixed(d)), rows = [];
-  for (const id of Object.keys(sedans)) {
+  for (const id of process.argv[2]?.split(',') ?? [...Object.keys(sedans), ...Object.keys(street)]) {
     const m = await measureBody(id), d = measureDrive(id), [a, , r] = m.wheels;
     rows.push({ car: id, L: f(m.size.l), W: f(m.size.w), H: f(m.size.h), base: f(a.x - r.x), track: f(Math.abs(a.z) * 2), tyre: f(a.radius, 3), 'front/rear hang': `${f(m.box.max.x - a.x)}/${f(r.x - m.box.min.x)}`,
       'tyre in body': f(Math.min(-m.box.min.z, m.box.max.z) - Math.max(...m.wheels.map((w) => w.outer)), 3), clear: f(m.clearance, 3), tris: m.tris, draws: m.draws });

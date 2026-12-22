@@ -110,9 +110,11 @@ export class Multiplayer {
     const mesh = new THREE.Mesh(this.geo.sedan.body, this.mats.stunt.clone());
     mesh.material.color.setHSL((hashSeed(id) % 360) / 360, 0.55, 0.45);
     mesh.castShadow = true;
-    mesh.add(new THREE.Mesh(this.geo.sedan.glass, this.mats.glass));
-    mesh.add(new THREE.Mesh(this.geo.sedan.occupant,
-      new THREE.MeshStandardMaterial({ color: 0x2c3a4e, roughness: 0.85 })));
+    mesh.add(new THREE.Mesh(this.geo.sedan.glass, this.geo.sedan.detailMat ?? this.mats.glass));
+    const who = new THREE.Mesh(this.geo.sedan.occupant, this.geo.sedan.street ? this.geo.sedan.detailMat :
+      new THREE.MeshStandardMaterial({ color: 0x2c3a4e, roughness: 0.85 }));
+    if (this.geo.sedan.street) who.renderOrder = -1;   // before the glass (traffic.js #makeCar)
+    mesh.add(who);
     const tag = makeTag(id.slice(0, 4).toUpperCase());
     tag.position.y = 2.3;
     mesh.add(tag);

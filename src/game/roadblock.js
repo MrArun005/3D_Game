@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildOfficer, PoseBlender, lookAt } from '../world/officer.js';
 import { officerPool } from '../world/officerSkinned.js';
 import { buildWeaponMesh } from './weapons.js';
@@ -26,8 +27,9 @@ export class Roadblock {
       g.add(body);
       if (kit.detail && kit.detailMat) g.add(new THREE.Mesh(kit.detail, kit.detailMat));
       // light bar
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, 1.1), new THREE.MeshStandardMaterial({ color: 0x102040, emissive: 0x3a7bff, emissiveIntensity: 4 }));
-      bar.position.set(-0.2, 1.62, 0); g.add(bar); g.userData.bar = bar;
+      const own = kit.street?.near.bar, bar = new THREE.Mesh(own ? mergeGeometries(own) : new THREE.BoxGeometry(0.5, 0.14, 1.1), new THREE.MeshStandardMaterial({ color: 0x102040, emissive: 0x3a7bff, emissiveIntensity: 4 }));
+      if (!own) bar.position.set(-0.2, 1.62, 0);
+      g.add(bar); g.userData.bar = bar;
       g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       g.visible = false; scene.add(g); return g;
     });

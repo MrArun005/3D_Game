@@ -100,7 +100,7 @@ export function sweep(s, level) {
   const ts = [];
   for (let i = 0; i <= q.end; i++) ts.push(fr * i / q.end);
   const inner = [], a0 = fr, b0 = end - tr, keys = (level < 3 ? s.xs : s.xs.filter((_, i) => i % 2 === 0)).map((x) => x - nose.r + fr).filter((t) => t > a0 + 0.02 && t < b0 - 0.02).sort((a, b) => a - b);
-  for (const [a, b] of [a0, ...keys].map((v, i) => [v, [...keys, b0][i]])) { const n = Math.max(1, Math.round((b - a) / q.step)); for (let i = 1; i <= n; i++) inner.push(a + (b - a) * i / n); }
+  for (const [a, b] of [a0, ...keys].map((v, i) => [v, [...keys, b0][i]])) { const n = Math.max(1, Math.round((b - a) / (q.step * (s.loose ?? 1)))); for (let i = 1; i <= n; i++) inner.push(a + (b - a) * i / n); }
   ts.push(...inner);
   for (let i = 1; i <= q.end; i++) ts.push(b0 + tr * i / q.end);
   // the closed ends: the end section's own points drawn straight across
@@ -216,21 +216,23 @@ function split(p, { planes }) {
  * raised, so that the wall reaches it, wallDepth, lv: last level it is made at }.
  * @returns Map 'tag|bucket' -> list of convex pieces
  */
-export function cut(tris, cuts, level) {
-  const done = []; let open = tris.map((t, src) => ({ ...t, src }));
+export function cut(tris, cuts, level) { return run(cutting(tris, cuts, level)); }
+/** A generator run to its end, for whoever cannot wait. */
+export function run(g) { let r = g.next(); while (!r.done) r = g.next(); return r.value; }
+/** The same work with a place to stop after every cut (bodies.js `paced`). */
+export function* cutting(tris, cuts, level) {
+  const done = []; let open = tris.map((t, src) => ({ p: t.p, tag: t.tag, to: t.to, src, box: undefined }));
   for (const c of cuts) {
     if ((c.lv ?? 1) < level) continue;
     for (const cl of c.cells) {
       const next = [], B = cl.box;
       for (const t of open) {
-        const p = t.p;
-        let hit = true;
-        for (let k = 0; k < 3 && hit; k++) { let lo = 9e9, hi = -9e9; for (const v of p) { if (v[k] < lo) lo = v[k]; if (v[k] > hi) hi = v[k]; } hit = hi > B[k] && lo < B[k + 3]; }
+        const p = t.p, b = t.box ??= boxOf(p), hit = b[3] > B[0] && b[0] < B[3] && b[4] > B[1] && b[1] < B[4] && b[5] > B[2] && b[2] < B[5];
         if (!hit || (c.only && !c.only.includes(t.to)) || (c.tag && t.tag)) { next.push(t); continue; }
         const r = split(p, cl);
         if (!r) { next.push(t); continue; }
         const [inside, tags, outside] = r;
-        for (const o of outside) next.push({ ...t, p: o });
+        for (const o of outside) next.push({ p: o, tag: t.tag, to: t.to, src: t.src });
         const d = c.sink ?? 0, off = (v) => { const q = v.slice(); for (let k = 0; k < 3; k++) q[k] += c.dir ? c.dir[k] * d : -v[3 + k] * d; return q; };
         const deep = c.wallDepth ?? d, up = (v) => { const q = v.slice(); if (c.lift) for (let k = 0; k < 3; k++) q[k] += v[3 + k] * c.lift; return q; };
         if (c.wall && deep) inside.forEach((a, i) => {
@@ -243,13 +245,14 @@ export function cut(tris, cuts, level) {
           w[2][7] += deep; w[3][7] += deep;
           done.push({ p: w, tag: c.tag ? '' : t.tag, to: c.wall });
         });
-        if (c.tag) next.push({ ...t, p: inside, tag: c.tag });
+        if (c.tag) next.push({ p: inside, tag: c.tag, to: t.to, src: t.src });
         else {
           if (c.keep) done.push({ p: inside, tag: t.tag, to: c.keep, src: t.src });
           if (c.to) done.push({ p: d ? inside.map(off) : inside, tag: t.tag, to: c.to, src: t.src });
         }
       }
       open = next;
+      yield;
     }
   }
   // every plane that went through a triangle left it in slices: put back together what belongs together
@@ -258,9 +261,11 @@ export function cut(tris, cuts, level) {
     if (t.src === undefined) { into(t, t.p); continue; }
     const k = t.src + '|' + t.tag + '|' + t.to; (groups.get(k) ?? groups.set(k, { t, list: [] }).get(k)).list.push(t.p);
   }
-  for (const { t, list } of groups.values()) for (const p of joined(list)) into(t, p);
+  let k = 0;
+  for (const { t, list } of groups.values()) { for (const p of joined(list)) into(t, p); if (++k % 60 === 0) yield; }
   return out;
 }
+const boxOf = (p) => { const b = [9e9, 9e9, 9e9, -9e9, -9e9, -9e9]; for (const v of p) for (let k = 0; k < 3; k++) { if (v[k] < b[k]) b[k] = v[k]; if (v[k] > b[k + 3]) b[k + 3] = v[k]; } return b; };
 const same = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 3e-6;
 /** Convex pieces of one flat triangle, joined along whole edges for as long as the result stays convex. */
 function joined(list) {
@@ -287,9 +292,12 @@ const normalOf = (p) => { const u = [0, 1, 2].map((k) => p[1][k] - p[0][k]), v =
 export function meshOf(pieces, half = 0) {
   const pos = [], nor = [], uv = [], ix = [], seen = new Map();
   const vert = (v, s) => {
-    const l = Math.hypot(v[3], v[4], v[5]) || 1, key = `${Math.round(v[0] * 2e4)},${Math.round(v[1] * 2e4)},${Math.round(v[2] * s * 2e4)},${Math.round(v[3] / l * 60)},${Math.round(v[4] / l * 60)},${Math.round(v[5] / l * s * 60)}`;
-    let i = seen.get(key);
-    if (i === undefined) { i = pos.length / 3; seen.set(key, i); pos.push(v[0], v[1], v[2] * s); nor.push(v[3] / l, v[4] / l, v[5] / l * s); uv.push(v[6], v[7]); }
+    // one vertex for one place and one normal: the place packed in a number, the few normals there in a list
+    const l = Math.hypot(v[3], v[4], v[5]) || 1, place = (Math.round(v[0] * 2e4) + 65536) * 2 ** 34 + (Math.round(v[1] * 2e4) + 65536) * 2 ** 17 + Math.round(v[2] * s * 2e4) + 65536;
+    const way = (Math.round(v[3] / l * 60) + 64) * 16384 + (Math.round(v[4] / l * 60) + 64) * 128 + Math.round(v[5] / l * s * 60) + 64;
+    let here = seen.get(place); if (!here) seen.set(place, here = []);
+    let i; for (let k = 0; k < here.length; k += 2) if (here[k] === way) { i = here[k + 1]; break; }
+    if (i === undefined) { i = pos.length / 3; here.push(way, i); pos.push(v[0], v[1], v[2] * s); nor.push(v[3] / l, v[4] / l, v[5] / l * s); uv.push(v[6], v[7]); }
     return i;
   };
   for (const s of half ? [half] : [1, -1]) for (const p of pieces) {

@@ -7,7 +7,7 @@ import { KERB_H } from './metrics.js';
 
 /**
  * The garage you can drive into (2026-12-22): the empty Little Tokyo lot
- * (block 313, 295 m from the spawn), one bay per player car, seven a side
+ * (block 313, 295 m from the spawn), one bay per player car, nine a side
  * along a drive-through aisle.
  *
  * Whatever you are wearing is out of its bay; everything else stands in its
@@ -18,13 +18,13 @@ import { KERB_H } from './metrics.js';
  * Local frame: +X along the aisle, +Z across it, origin on the floor in the
  * middle. `toWorld` is the block's own turn, the one its buildings use.
  *
- * The cars are display copies (tools/showroom-cars.mjs, 12-37k triangles, 4-9
- * draws, 8.4 MB for all fourteen) fetched inside LOAD_R only, so a boot at
+ * The cars are display copies (tools/showroom-cars.mjs, 12-37k triangles, 3-9
+ * draws, 9.2 MB for all seventeen) fetched inside LOAD_R only, so a boot at
  * the spawn downloads none of them, and drawn inside CAR_R only.
  */
 export const BLOCK = 313;
-const OFF_X = -30, OFF_Z = -25;                   // the building's middle, in the block's frame: the north-west corner
-const HL = 17, HD = 10.75, EAVE = 4.3, TOP = 5.9; // half length, half depth, underside of the roof band, parapet
+const OFF_X = -26, OFF_Z = -25;                   // the building's middle, in the block's frame: the north-west corner
+export const HL = 21; const HD = 10.75, EAVE = 4.3, TOP = 5.9; // half length, half depth, underside of the roof band, parapet
 const DOOR = 4.7;                                 // half width of the opening at either end
 const PITCH = 4, ROW_Z = 7.5;
 export const LOAD_R = 220, CAR_R = 90, SHELL_R = 700, REACH = 5.2;
@@ -77,9 +77,9 @@ function tint(g, hex) {
   return g;
 }
 
-/* The atlas: the fascia on top, then a 4 x 4 grid of bay plates. */
-const AW = 2048, AH = 1024, SIGN_H = 256, PW = 512, PH = 192;
-const plateCell = (i) => [(i % 4) * PW, SIGN_H + Math.floor(i / 4) * PH];
+/* The atlas: the fascia on top, then a 5 x 5 grid of bay plates. */
+const AW = 2048, AH = 1024, SIGN_H = 256, PW = 409, PH = 153;
+const plateCell = (i) => [(i % 5) * PW, SIGN_H + Math.floor(i / 5) * PH];
 /** A quad facing +Z showing one pixel rect of the atlas. */
 function panel(w, h, [px, py, pw, ph]) {
   const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv;
@@ -96,7 +96,7 @@ function shell(bays) {
   for (const s of [-1, 1]) floor.push(box(9, 0.3, DOOR * 2, s * (HL + 4.5), -0.15, 0, 0x9a9da0));   // the aprons
   // the long brick wall, and the glazed one facing the street: sill, mullions, transom, glass
   brick.push(box(HL * 2, EAVE, 0.4, 0, EAVE / 2, HD, CREAM), box(HL * 2, 0.55, 0.4, 0, 0.275, -HD, CREAM));
-  for (let i = 0; i <= 14; i++) metal.push(box(0.09, EAVE - 0.55, 0.14, -HL + (i * HL) / 7, (EAVE + 0.55) / 2, -HD, STEEL));
+  for (let i = 0; i <= 18; i++) metal.push(box(0.09, EAVE - 0.55, 0.14, -HL + (i * HL) / 9, (EAVE + 0.55) / 2, -HD, STEEL));
   metal.push(box(HL * 2, 0.09, 0.14, 0, 3.1, -HD, STEEL));
   glass.push(box(HL * 2, EAVE - 0.55, 0.03, 0, (EAVE + 0.55) / 2, -HD, 0xffffff));
   // the two ends: brick either side of the opening, hazard posts on the jambs
@@ -113,16 +113,16 @@ function shell(bays) {
   }
   for (const [x, z] of [[-9, 4], [6, -3], [10, 5]]) metal.push(box(2.2, 1.1, 1.5, x, EAVE + 1.55, z, 0x9aa0a4));   // roof plant
   // steel frames between every pair of bays: flanged posts and an I-beam
-  for (let i = -4; i <= 4; i++) {
+  for (let i = -5; i <= 5; i++) {
     const x = i * PITCH;
     if (Math.abs(x) > HL) continue;
     for (const s of [-1, 1]) metal.push(box(0.22, EAVE, 0.05, x, EAVE / 2, s * (HD - 0.25), STEEL), box(0.05, EAVE, 0.24, x, EAVE / 2, s * (HD - 0.38), STEEL), box(0.22, EAVE, 0.05, x, EAVE / 2, s * (HD - 0.52), STEEL));
     metal.push(box(0.05, 0.36, HD * 2 - 0.5, x, EAVE + 0.4, 0, STEEL), box(0.2, 0.04, HD * 2 - 0.5, x, EAVE + 0.2, 0, STEEL));
   }
   // tube lights: two runs over the noses, one down the aisle
-  for (const z of [-5.2, 0, 5.2]) for (let i = 0; i < 7; i++) {
-    light.push(box(2.6, 0.06, 0.16, (i - 3) * PITCH, EAVE + 0.1, z));
-    metal.push(box(2.7, 0.07, 0.28, (i - 3) * PITCH, EAVE + 0.16, z, 0xe8e8e4));
+  for (const z of [-5.2, 0, 5.2]) for (let i = 0; i < 9; i++) {
+    light.push(box(2.6, 0.06, 0.16, (i - 4) * PITCH, EAVE + 0.1, z));
+    metal.push(box(2.7, 0.07, 0.28, (i - 4) * PITCH, EAVE + 0.16, z, 0xe8e8e4));
   }
   // painted floor: bay lines, the aisle edge
   const paint = (w, d, x, z, hex) => parts.paint.push(box(w, 0.012, d, x, 0.004, z, hex));
@@ -133,7 +133,7 @@ function shell(bays) {
   }
   // the four corners the bays leave free: tool chests, a bench, tyres
   for (const [sx, sz] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) {
-    const x = sx * 15.6, z = sz * 9.6;
+    const x = sx * (HL - 1.4), z = sz * 9.6;
     if (sx * sz > 0) {
       metal.push(box(1.7, 0.95, 0.65, x, 0.62, z, 0xb3221c), box(1.6, 0.42, 0.5, x, 1.31, z + sz * 0.05, 0xb3221c), box(1.74, 0.04, 0.7, x, 1.11, z, 0x202326));
       for (let r = 0; r < 4; r++) for (const c of [-0.42, 0.42]) metal.push(box(0.78, 0.03, 0.03, x + c, 0.28 + r * 0.23, z - sz * 0.34, 0xc9ccce));
@@ -261,10 +261,10 @@ export class Showroom {
       const [x, y] = plateCell(i), c = this.cars[i];
       const driving = b.file === this.fitted, owned = this.garage?.owned.has(b.file) ?? !c.price;
       g.fillStyle = '#14181c'; g.fillRect(x, y, PW, PH);
-      g.fillStyle = driving ? '#4ab4e0' : owned ? '#3fae6a' : '#e3a91c'; g.fillRect(x, y, 14, PH);
-      g.fillStyle = '#f6f1e4'; g.font = `800 58px ${F}`; g.fillText(c.name, x + PW / 2 + 7, y + 68, PW - 50);
-      g.fillStyle = '#b9c0c6'; g.font = `600 44px ${F}`;
-      g.fillText(driving ? 'OUT' : owned ? 'YOURS' : `$${c.price.toLocaleString('en-US')}`, x + PW / 2 + 7, y + 138, PW - 50);
+      g.fillStyle = driving ? '#4ab4e0' : owned ? '#3fae6a' : '#e3a91c'; g.fillRect(x, y, 12, PH);
+      g.fillStyle = '#f6f1e4'; g.font = `800 47px ${F}`; g.fillText(c.name, x + PW / 2 + 7, y + 54, PW - 50);
+      g.fillStyle = '#b9c0c6'; g.font = `600 36px ${F}`;
+      g.fillText(driving ? 'OUT' : owned ? 'YOURS' : `$${c.price.toLocaleString('en-US')}`, x + PW / 2 + 7, y + 110, PW - 50);
     });
   }
 
@@ -287,7 +287,7 @@ export class Showroom {
         b.car = car;
         this.group.add(car);
         this.#sync();
-      } catch (e) { console.warn('showroom', b.file, e.message); }
+      } catch (e) { console.warn('showroom', b.file, e.message); b.home = b.solid.x = 1e7; }   // an empty bay has nothing to walk into
     }
   }
 

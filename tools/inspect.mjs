@@ -199,11 +199,11 @@ async function stores(w) {
 
 /* ---------------------------------------------------------------- the doors of every car you can own */
 async function doors() {
-  const { CATALOGUE } = await import('../src/game/garage.js'), { sedans, sedanKit } = await import('../src/vehicle/sedans.js'), { BODIES } = await import('../src/world/vendorCars.js'), { rigDoors } = await import('../src/vehicle/carRig.js');
+  const { CATALOGUE } = await import('../src/game/garage.js'), { isBuilt, builtKit } = await import('../src/vehicle/sedans.js'), { BODIES } = await import('../src/world/vendorCars.js'), { rigDoors } = await import('../src/vehicle/carRig.js');
   const lamp = () => new THREE.MeshStandardMaterial();
   for (const c of CATALOGUE) {
     let group, set, wheels = null;
-    if (c.file in sedans) { const k = sedanKit(c.file, { headMat: lamp(), tailMat: lamp(), reverseMat: lamp() }); group = k.group; set = k.doors; }
+    if (isBuilt(c.file)) { const k = await builtKit(c.file, { headMat: lamp(), tailMat: lamp(), reverseMat: lamp() }); group = k.group; set = k.doors; }
     else if (c.file.startsWith('s-')) { group = new THREE.Group(); const g = shell(ROOT + 'public/models/vendor/sketchfab/' + BODIES[c.file].file + '.glb'); group.add(g); g.updateMatrixWorld(true); wheels = ['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR'].map((n) => g.getObjectByName(n)); set = rigDoors(group, g); }
     else { mark('car without doors that open', c.file, null); continue; }
     group.updateMatrixWorld(true);
@@ -329,9 +329,9 @@ async function assets() {
   /* literals in the source, then what is put together at run time, from the tables it is put together from */
   walk(ROOT + 'src', (f) => { if (!/\.(js|css)$/.test(f)) return; const t = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, ''); for (const [, p] of t.matchAll(/["'`(](\/(?:models|textures|fonts|icons|terrain|basis|boot|halstead)[^"'`$)?]*\.[a-z0-9]{2,5})(?:\?[^"'`]*)?["'`)]/g)) file('path in the source', p, f.slice(ROOT.length)); });
   for (const [, p] of readFileSync(ROOT + 'index.html', 'utf8').matchAll(/(?:href|src)="(\/(?!src\/)[^"]+\.[a-z0-9]+)"/g)) file('path in the source', p, 'index.html');
-  const put = (p, by) => file('path put together at run time', p, by), { BODIES } = await import('../src/world/vendorCars.js'), { CATALOGUE } = await import('../src/game/garage.js'), { sedans } = await import('../src/vehicle/sedans.js'), { displayFile } = await import('../src/world/showroom.js'), { CHARACTERS } = await import('../src/game/character.js');
+  const put = (p, by) => file('path put together at run time', p, by), { BODIES } = await import('../src/world/vendorCars.js'), { CATALOGUE } = await import('../src/game/garage.js'), { sedans, isBuilt } = await import('../src/vehicle/sedans.js'), { displayFile } = await import('../src/world/showroom.js'), { CHARACTERS } = await import('../src/game/character.js');
   for (const b of Object.values(BODIES)) { if (b.src === 'q') { put(`/models/vendor/quaternius/cars/${b.file}.obj`, 'BODIES'); put(`/models/vendor/quaternius/cars/${b.file}.mtl`, 'BODIES'); } if (b.src === 'k') put(`/models/vendor/kenney/cars/${b.file}.glb`, 'BODIES'); if (b.src === 's') put(`/models/vendor/sketchfab/${b.file}.glb`, 'BODIES'); }
-  for (const c of CATALOGUE) { mark('car for sale', c.file, c.file in BODIES || c.file in sedans ? null : 'no such body'); if (c.file in sedans || c.file.startsWith('s-')) put(displayFile(c.file), 'showroom'); }
+  for (const c of CATALOGUE) { mark('car for sale', c.file, c.file in BODIES || isBuilt(c.file) ? null : 'no such body'); if (c.file in sedans || c.file.startsWith('s-')) put(displayFile(c.file), 'showroom'); }
   for (const c of CHARACTERS) put(c, 'CHARACTERS');
   for (const n of ['gun-shop', 'supermarket', 'street-set']) put(`/models/vendor/sketchfab/props/${n}.glb`, 'landmarks');
   for (const n of ['humans.glb', 'skeleton.json', 'humans_color.ktx2', 'humans_data.ktx2', 'motion.json', 'motion.bin']) put('/models/humans/' + n, 'humans');

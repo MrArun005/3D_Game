@@ -5,7 +5,8 @@ import { WHEELBASE } from './config.js';
 import { doorLining, rigWheels } from './carRig.js';
 import { drawn } from './bodySpecs.js';
 import { shapeOf } from './bodyShapes.js';
-import { sweep, cut, meshOf } from './skin.js';
+import { sweep, cutting, meshOf, run } from './skin.js';
+import { liveryTexture } from './livery.js';
 
 /* The cars drawn as one skin (skin.js, bodyShapes.js), built twice over:
      playerKit(id, u)   what you drive: hinged doors, wheels that turn, clear
@@ -27,7 +28,7 @@ const pts = (list) => list.map(([a, b]) => new T.Vector2(a, b));
 /* ------------------------------------------------------------------ wheels */
 /** One wheel facing +z, hub at the origin: { tyre, metal, dark }. */
 export function wheel(style, R, w, level) {
-  const N = [34, 16, 10, 7][level], rim = R * (style === 'steel' ? 0.6 : 0.68), tyre = [], metal = [], dark = [];
+  const N = [32, 14, 10, 7][level], rim = R * (style === 'steel' ? 0.6 : 0.68), tyre = [], metal = [], dark = [];
   const lathe = (p, n = N) => new T.LatheGeometry(pts(p), n).rotateX(Math.PI / 2);
   if (level > 1) {
     tyre.push(lathe(level > 2 ? [[R, -w], [R, w], [rim, w]] : [[rim, -w * 0.8], [R, -w * 0.8], [R, w * 0.8], [rim, w]]));
@@ -39,13 +40,13 @@ export function wheel(style, R, w, level) {
     : [[rim, -w * 0.86], [rim * 1.05, -w * 0.96], [R * 0.86, -w * 1.02], [R * 0.95, -w * 0.96], [R * 0.985, -w * 0.84], [R, -w * 0.6], [R, w * 0.6], [R * 0.985, w * 0.84], [R * 0.95, w * 0.96], [R * 0.86, w * 1.02], [rim * 1.12, w * 0.99], [rim * 1.09, w * 0.97], [rim * 1.05, w * 0.96], [rim, w * 0.86]]));
   if (!level) for (const z of [-0.4, 0, 0.4]) dark.push(new T.CylinderGeometry(R + 0.0006, R + 0.0006, 0.009, N, 1, true).rotateX(Math.PI / 2).translate(0, 0, z * w));
   // the barrel is seen from within; the disc closes it
-  const q = level ? 12 : 28;
+  const q = level ? 10 : 24;
   metal.push(lathe([[rim * 0.93, -w * 0.5], [rim * 0.95, w * 0.5], [rim * 0.985, w * 0.8], [rim, w * 0.93], [rim * 1.015, w * 0.93], [rim * 1.02, w * 0.86]].reverse(), q));
   dark.push(new T.CircleGeometry(rim * 0.95, q).translate(0, 0, -w * 0.3));
-  if (!level) { metal.push(new T.CylinderGeometry(rim * 0.72, rim * 0.72, 0.024, 40).rotateX(Math.PI / 2).translate(0, 0, -w * 0.12)); dark.push(new T.CylinderGeometry(rim * 0.32, rim * 0.32, 0.03, 24).rotateX(Math.PI / 2).translate(0, 0, -w * 0.1)); }
+  if (!level) { metal.push(new T.CylinderGeometry(rim * 0.72, rim * 0.72, 0.024, 28).rotateX(Math.PI / 2).translate(0, 0, -w * 0.12)); dark.push(new T.CylinderGeometry(rim * 0.32, rim * 0.32, 0.03, 16).rotateX(Math.PI / 2).translate(0, 0, -w * 0.1)); }
   // spokes: one tapered, dished blade turned round the hub
   const blade = (n, w0, w1, z0, z1, pair = 0) => {
-    const at = (t) => { const r = rim * (0.16 + 0.8 * t), b = w0 + (w1 - w0) * t, z = z0 + (z1 - z0) * t - Math.sin(t * Math.PI) * w * 0.08; return [r, b, z]; }, S = level ? 2 : 4, V = [], X = [], U = [];
+    const at = (t) => { const r = rim * (0.16 + 0.8 * t), b = w0 + (w1 - w0) * t, z = z0 + (z1 - z0) * t - Math.sin(t * Math.PI) * w * 0.08; return [r, b, z]; }, S = level ? 1 : 3, V = [], X = [], U = [];
     for (let i = 0; i <= S; i++) { const [r, b, z] = at(i / S), c = Math.min(b * 0.3, 0.008), d = 0.03; for (const [s, k] of [[-1, d], [-1, c], [-1 + (c / b) * 1.0, 0], [1 - (c / b) * 1.0, 0], [1, c], [1, d]]) { V.push(r, s * b, z - k); U.push(r, s * b); } }
     for (let i = 0; i < S; i++) for (let j = 0; j < 5; j++) { const a = i * 6 + j, e = a + 6; X.push(a, e, a + 1, a + 1, e, e + 1); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(V, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(X); g.computeVertexNormals();
@@ -68,26 +69,37 @@ export function wheel(style, R, w, level) {
 /* -------------------------------------------- what is not skin, both kits */
 /** Wheel houses, the cabin seen through the glass, mirrors and wipers. `add(bucket, geometry, tag)`. */
 export function fittings(id, spec, s, level, add) {
-  const L = spec.length, w = spec.half, f = spec.fit, tall = f.floor ?? 0.3, low = tall - 0.08, van = id === 'h-van', truck = id === 'drayman', coupe = id === 'morrow-v8', jeep = id === 'bracken';
+  const L = spec.length, w = spec.half, f = spec.fit, tall = f.floor ?? 0.3, low = tall - 0.08, wide = level ? 1.08 : 9, van = id === 'h-van', truck = id === 'drayman', coupe = id === 'morrow-v8', jeep = id === 'bracken';
   const n = [18, 9, 6][level] ?? 0;
   if (n) for (const [x, r] of [[spec.front, spec.tyre[0]], [spec.rear, spec.tyre[1]]]) for (const z of [1, -1]) {
     // a wheel house: half a drum, open below and to the side, seen from inside
-    const R = r + (s.b.archGap ?? 0.05) + 0.004, q = Math.asin(Math.max(-0.4, Math.min(0.9, (r - s.sweep.section(x)[0][1] - 0.05) / R)));   // q: how far under the hub it reaches, down to the floor
-    const drum = new T.CylinderGeometry(R, R, 0.36, n, 1, true, Math.PI / 2 - q, Math.PI + 2 * q).rotateX(Math.PI / 2), end = new T.CircleGeometry(R, n, -q, Math.PI + 2 * q);
-    const g = mergeGeometries([flat(drum), flat(end.clone().translate(0, 0, -0.18)), flat(end.translate(0, 0, 0.18))]), P = g.attributes.position.array, N = g.attributes.normal.array;
+    const R0 = r + (s.b.archGap ?? 0.05) + 0.004, q = Math.asin(Math.max(-0.4, Math.min(0.9, (r - s.sweep.section(x)[0][1] - 0.05) / R0))), R = R0 / Math.cos((Math.PI / 2 + q) / n);   // its flats clear the round of the arch
+       // q: how far under the hub it reaches, down to the floor
+    // the drum looks in, its end looks out through the arch
+    const drum = flat(new T.CylinderGeometry(R, R, 0.36, n, 1, true, Math.PI / 2 - q, Math.PI + 2 * q).rotateX(Math.PI / 2)), P = drum.attributes.position.array, N = drum.attributes.normal.array;
     for (let i = 0; i < P.length; i++) N[i] *= -1;
     for (let i = 0; i < P.length; i += 9) for (let k = 0; k < 3; k++) [P[i + 3 + k], P[i + 6 + k]] = [P[i + 6 + k], P[i + 3 + k]];
-    // keep the wall on the car's side only
-    const keep = []; for (let i = 0; i < P.length / 3; i += 3) { const mz = (P[i * 3 + 2] + P[i * 3 + 5] + P[i * 3 + 8]) / 3; if (mz * z < 0.17) keep.push(i, i + 1, i + 2); }
-    g.setIndex(keep); add('under', g.translate(x, r, z * (w - 0.2)));
+    const end = new T.CircleGeometry(R, n, -q, Math.PI + 2 * q).translate(0, 0, -0.18); if (z < 0) end.rotateY(Math.PI);
+    const g = mergeGeometries([drum, flat(end)]);
+    add('under', g.translate(x, r, z * (w - 0.2)));
+  }
+  /* The sun must not shine through the car: a skin of one side casts only what
+     is turned away from the light, and under a roof that is the floor. So the
+     paint has a floor of its own, facing the road just above the dark one. */
+  if (level < 3) {
+    const X = [0.12, spec.front - spec.tyre[0] - 0.08, spec.front + spec.tyre[0] + 0.08, spec.rear - spec.tyre[1] - 0.08, spec.rear + spec.tyre[1] + 0.08, L - 0.12], g = new T.PlaneGeometry(1, 1, 5, 1).rotateX(Math.PI / 2), P = g.attributes.position;
+    for (let j = 0; j < 12; j++) { const i = j % 6; P.setXYZ(j, X[i], s.sweep.section(X[i])[0][1] + 0.012, Math.sign(P.getZ(j)) * (spec.track / 2 - 0.14)); }
+    for (const i of [0, 2, 4]) { const a = X[i], b = X[i + 1], q = new T.PlaneGeometry(b - a, w * 2 - 0.2).rotateX(Math.PI / 2).translate((a + b) / 2, Math.max(s.sweep.section(a)[0][1], s.sweep.section(b)[0][1]) + 0.014, 0); add('paint', q); }
+    add('paint', g);
   }
   if (level > 1) return;
   const seat = (x, z, wide) => { add('trim', rbox(x, tall + 0.17, z, 0.5, 0.16, wide, 0.06, 0.06)); add('trim', rbox(x + 0.29, tall + 0.5, z, 0.13, 0.62, wide, 0.055, -0.22)); if (wide < 0.6) add('trim', rbox(x + 0.39, tall + 0.87, z, 0.08, 0.15, 0.24, 0.035, -0.12)); };
   const sx = f.head[0] + (van ? -0.02 : 0.12), span = f.back - f.cowl[0];
-  add('inside', rbox((f.cowl[0] + f.back) / 2, low, 0, span, 0.05, w * 2 - 0.2, 0)); add('inside', rbox(f.cowl[0] + 0.2, f.cowl[1] - 0.13, 0, 0.34, 0.2, f.half * 2 - 0.04, 0.07));
-  if (!level) for (const z of [0.36, -0.36]) seat(sx, z, 0.48); else for (const z of [0.36, -0.36]) add('trim', rbox(sx + 0.2, tall + 0.36, z, 0.36, 0.6, 0.46, 0, -0.1));
+  add('inside', rbox((f.cowl[0] + f.back) / 2, low, 0, span, 0.05, Math.min(wide, w * 2 - 0.36), 0)); add('inside', rbox(f.cowl[0] + 0.2, f.cowl[1] - 0.13, 0, 0.34, 0.2, Math.min(wide, f.half * 2 - 0.04), level ? 0 : 0.07));
+  if (level) for (const z of [1, -1]) add('inside', new T.PlaneGeometry(span + 0.1, f.belt - low - 0.03).rotateY(z > 0 ? Math.PI : 0).translate((f.cowl[0] + f.back) / 2, (f.belt + low - 0.03) / 2, z * (w - 0.15)));   // the far side from within: door cards
+  if (!level) for (const z of [0.36, -0.36]) seat(sx, z, 0.48); else for (const z of [0.36, -0.36]) { add('trim', rbox(sx + 0.29, tall + 0.5, z * 0.92, 0.13, 0.62, 0.4, 0, -0.22)); add('trim', rbox(sx + 0.4, tall + 0.87, z * 0.92, 0.08, 0.15, 0.24, 0, -0.12)); }
   if (!van && !truck) { if (!level) seat(Math.min(f.back - 0.3, sx + 0.95), 0, f.half * 2 - 0.16); }
-  else add('inside', rbox(f.back - 0.02, (low + f.belt) / 2 + 0.05, 0, 0.04, f.belt - low, f.half * 2 - 0.05, 0));
+  else if (!level) add('inside', rbox(f.back - 0.02, (low + f.belt) / 2 + 0.05, 0, 0.04, f.belt - low, f.half * 2 - 0.05, 0));
   if (!level) { add('inside', new T.TorusGeometry(0.178, 0.0145, 8, 28).rotateY(Math.PI / 2).rotateZ(-0.35).translate(sx - 0.42, f.cowl[1] + 0.0, 0.36)); add('inside', rod([sx - 0.42, f.cowl[1], 0.36], [sx - 0.62, f.cowl[1] - 0.09, 0.36], 0.03)); add('inside', rbox(sx, tall + 0.05, 0, 0.9, 0.2, 0.2, 0.04)); }
   // mirrors: a shell on a foot that grows out of the door's glass corner
   const mx = s.b.dlo[0][0] + (van ? 0.2 : coupe ? 0.24 : 0.17), my = s.b.dlo[0][1] + (coupe ? 0.03 : jeep || truck || van ? 0.13 : 0.045), big = jeep || truck || van, k = level ? 8 : 18;
@@ -106,21 +118,39 @@ export function fittings(id, spec, s, level, add) {
     const y = s.b.screen.y[0] + 0.012, S = s.sweep.section, foot = (z) => { let x = s.b.screen.x[0]; while (x < 3 && S(x)[7][1] < y + 0.012) x += 0.01; return x + 0.05 * (z / 0.6) ** 2 - 0.02; };
     for (const [a, b] of [[0.5, -0.08], [-0.12, -0.56]]) add('gap', rod([foot(a), y + 0.012, a], [foot(b) + 0.035, y + 0.05, b], 0.006, 6));
   }
-  if (id === 'morrow-v8' || id === 'h-saloon' || id === 'h-estate' || id === 'h-hatch') add('under', rbox(L * 0.5, 0.2, 0, L - 1.2, 0.03, 1.2, 0));
   if (jeep) {   // the spare on the tail, half a hand clear of the cloth
-    const t = wheel('steel', spec.tyre[0] * 0.95, 0.1, 1); for (const [m, l] of Object.entries(t)) for (const g of l) add(m === 'tyre' ? 'rubber' : m === 'metal' ? 'wheel' : 'gap', g.rotateY(Math.PI / 2).translate(L + 0.1, 0.98, -0.2));
+    const t = wheel('steel', spec.tyre[0] * 0.95, 0.1, level && 1); for (const [m, l] of Object.entries(t)) for (const g of l) add(m === 'tyre' ? 'rubber' : m === 'metal' ? 'wheel' : 'gap', g.rotateY(Math.PI / 2).translate(L + 0.1, 0.98, -0.2));
     add('black', rod([L - 0.03, 0.98, -0.2], [L + 0.06, 0.98, -0.2], 0.09, 12));
   }
   if (truck && !level) for (const z of [-0.4, 0, 0.4]) add('black', rbox((s.bed[0] + s.bed[1]) / 2, s.bed[2] + 0.004, z, s.bed[1] - s.bed[0] - 0.1, 0.014, 0.05, 0.005));
 }
 
-/** The skin cut at `level`, bucket by bucket: calls add(bucket, geometry, tag). */
-export function skinInto(id, spec, level, add) {
-  const s = shapeOf(id, spec, level), out = cut(sweep(s.sweep, level), s.cuts, level);
+/** What a taxi or a cruiser wears on its roof, standing on the crown of it. */
+function roofGear(spec, level, add) {
+  const x = spec.fit.head[0] + 0.32, y = spec.roof - 0.028, r = level ? 0 : 0.02;
+  if (spec.dress === 'taxi') { add('lamp', rbox(x, y + 0.07, 0, 0.15, 0.11, 0.44, r && 0.03)); add('gear', rbox(x, y - 0.002, 0, 0.2, 0.05, 0.36, r && 0.015)); }
+  if (spec.dress === 'police') {
+    add('gear', rbox(x, y + 0.016, 0, 0.24, 0.05, 1.16, r)); add('gear', rbox(x, y + 0.075, 0, 0.17, 0.075, 0.2, r));
+    if (level < 3) for (const z of [0.5, -0.5]) add('gear', rbox(x, y - 0.012, z, 0.09, 0.05, 0.05, 0));
+    for (const z of [1, -1]) add(z > 0 ? 'red' : 'blue', rbox(x, y + 0.085, z * 0.34, 0.25, 0.095, 0.47, level > 1 ? 0 : 0.035, 0, 0, level ? 1 : 2));   // the driver's half is red
+  }
+}
+/** Where the picture sits on the livery: read from the front on your left, from the front on your right. */
+function letter(g, [x0, x1, y0, y1]) { const p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) { const k = (p.getX(i) - x0) / (x1 - x0); u.setXY(i, p.getZ(i) > 0 ? k : 1 - k, (p.getY(i) - y0) / (y1 - y0)); } return g; }
+
+const kept = new Map();
+/** The skin cut at `level`, bucket by bucket: calls add(bucket, geometry, tag). A generator, see `paced`. */
+export function* skinInto(id, spec, level, add) {
+  // the taxi is the saloon with a sign on: the street has both, so the cut is kept for whoever comes second
+  const twin = level && (id === 'h-saloon' || id === 'h-taxi') ? level : 0, had = twin && kept.get(twin);
+  const s = had ? had.s : shapeOf(id, spec, level), out = had ? had.out : yield* cutting(sweep(s.sweep, level), s.cuts, level);
+  if (had) kept.delete(twin); else if (twin) kept.set(twin, { s, out });
+  if (s.livery) { const real = add; add = (b, g, t) => real(b, b === 'livery' ? letter(g, s.livery) : g, t); }
   for (const [key, pieces] of out) {
     const [tag, bucket] = key.split('|');
     if (!pieces.length) continue;
-    if (tag) { add(bucket, meshOf(pieces, 1), 'doorL'); add(bucket, meshOf(pieces, -1), 'doorR'); } else add(bucket, meshOf(pieces), '');
+    if (tag) { add(bucket, meshOf(pieces, 1), 'doorL'); yield; add(bucket, meshOf(pieces, -1), 'doorR'); } else add(bucket, meshOf(pieces), '');
+    yield;
   }
   return s;
 }
@@ -129,7 +159,14 @@ export function skinInto(id, spec, level, add) {
 /** car x = X0 - x: the middle of its wheelbase over the middle of the simulation's. */
 const originOf = (s) => (s.front + s.rear) / 2 - WHEELBASE * 0.04 + 0.0888;   // 0.0888: where loadHeroSkin sets a kit down
 
-export function playerKit(id, u) {
+/** Work of `g` done in slices of `slice` ms with a frame between them, so that changing cars never stops the game. */
+export async function paced(g, slice = 5) {
+  let t = performance.now(), r = g.next();
+  while (!r.done) { if (performance.now() - t > slice) { await new Promise((ok) => setTimeout(ok)); t = performance.now(); } r = g.next(); }
+  return r.value;
+}
+export const playerKit = (id, u) => paced(building(id, u));
+function* building(id, u) {
   const spec = drawn[id], group = new T.Group(); group.name = id;
   const std = (o) => new T.MeshStandardMaterial(o);
   const finish = new T.MeshPhysicalMaterial({ color: spec.color, roughness: spec.rough, metalness: spec.metal, envMapIntensity: 1.25, clearcoat: spec.coat, clearcoatRoughness: 0.06 });
@@ -142,31 +179,35 @@ export function playerKit(id, u) {
   };
   M.under = M.gap; M.bowl = M.black; M.smoke = std({ color: 0x2a0708, roughness: 0.12, metalness: 0.2 }); M.amber = std({ color: 0xd9730f, roughness: 0.25, emissive: 0x401c00 }); M.bed = M.black;
   M.cloth = std({ color: 0x8b8060, roughness: 0.95, metalness: 0, side: T.DoubleSide }); M.rubber = std({ color: 0x141618, roughness: 0.92 }); M.wheel = wheelMetal(id);
+  if (spec.dress) { M.gear = dark.clone(); const lit = (c, e) => std({ color: c, emissive: c, emissiveIntensity: e, roughness: 0.2 }); M.lamp = lit(0xffc84a, 0.35); M.red = lit(0xff2a1c, 0.3); M.blue = lit(0x2f6dff, 0.3); M.livery = std({ map: typeof document === 'undefined' ? null : liveryTexture(), transparent: true, roughness: 0.45, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); }
   const parts = { '': new Map(), doorL: new Map(), doorR: new Map() };
   const add = (b, g, tag = '') => { const by = parts[tag], m = M[b]; (by.get(m) ?? by.set(m, []).get(m)).push(flat(g)); };
-  const s = skinInto(id, spec, 0, add);
-  fittings(id, spec, s, 0, add);
+  const s = yield* skinInto(id, spec, 0, add);
+  fittings(id, spec, s, 0, add); roofGear(spec, 0, add);
+  yield;
   // a door turns on its leading edge
   const hx = s.b.door[0][0], hy = s.b.door.at(-1)[1], sec = s.sweep.section(hx), hz = sec[4][0] - 0.03, doors = {}; void hy;
   let hull = null; const hides = [];
-  const meshes = (by, into, at) => {
+  const meshes = function* (by, into, at) {
     for (const [m, list] of by) {
       const o = new T.Mesh(mergeGeometries(at ? list.map((g) => g.translate(-at.x, 0, -at.z)) : list), m);
       o.receiveShadow = true; o.castShadow = m === finish || m === M.cloth;
       into.add(o);
-      if ([M.glass, inside, M.trim, M.cloth].includes(m)) hides.push(o);
+      if ([M.glass, inside, M.trim, M.cloth, M.gear].includes(m) || (at && m === M.gap)) hides.push(o);   // and the doors' shut lines: seen from the seat they were loose threads
       if (into === group && m === finish) hull = o;
+      yield;
     }
   };
-  meshes(parts[''], group);
+  yield* meshes(parts[''], group);
   for (const k of 'LR') {
     const side = k === 'L' ? 1 : -1, by = parts['door' + k], pivot = new T.Group(), at = new T.Vector3(hx + 0.012, 0, side * hz), panel = mergeGeometries(by.get(finish));
     pivot.position.copy(at); pivot.name = 'doorF' + k; group.add(pivot);
     by.set(dark, [...(by.get(dark) ?? []), doorLining(panel.translate(-at.x, 0, -at.z), side).translate(at.x, 0, at.z)]);
-    meshes(by, pivot, at);
+    yield* meshes(by, pivot, at);
     doors['doorF' + k] = { pivot, target: 0, open: -side * 1.08, speed: 5.5 };
   }
   plates(spec, s, group);
+  yield;
   const x0 = originOf(spec);
   group.rotation.y = Math.PI; group.position.x = x0;
   const wrap = new T.Group(); wrap.add(group);
@@ -199,7 +240,7 @@ function plates(spec, s, group) {
 /** Named as the light cars' are, so carRig.js spins, steers and flattens them. */
 function hubs(spec, wrap, x0, M) {
   const make = (i) => { const g = wheel(spec.wheel, spec.tyre[i], spec.tread[i], 0); return [[g.tyre, M.rubber], [g.metal, M.wheel], [g.dark, M.gap]].map(([l, m]) => [mergeGeometries(l.map(flat)), m]); };
-  const front = make(0), rear = make(1), clamp = flat(new T.TorusGeometry(spec.tyre[0] * 0.44, 0.026, 8, 14, Math.PI * 0.42).rotateZ(2.4));
+  const front = make(0), rear = make(1), clamp = flat(new T.TorusGeometry(spec.tyre[0] * 0.44, 0.026, 5, 9, Math.PI * 0.42).rotateZ(2.4));
   for (const h of ['FL', 'FR', 'RL', 'RR']) {
     const f = h[0] === 'F', left = h[1] === 'L', hub = new T.Vector3(x0 - (f ? spec.front : spec.rear), spec.tyre[f ? 0 : 1], (left ? -1 : 1) * spec.track / 2);
     const o = new T.Group(); o.name = 'Wheel_' + h; o.position.copy(hub);
@@ -213,62 +254,91 @@ function hubs(spec, wrap, x0, M) {
 /* Colour, roughness, metalness of every bucket on a street car: one vertex-
    coloured mesh and one material for all that is not paint. */
 const LOOK = {
-  paint2: null, glass: [0x0c1216, 0.05, 0.3], black: [0x121416, 0.55, 0.1], chrome: [0xc0c6cc, 0.18, 0.9], gap: [0x030405, 0.95, 0], under: [0x060708, 0.95, 0], inside: [0x1a1c1e, 0.85, 0], trim: [0x34363a, 0.85, 0],
-  head: [0xe9eef2, 0.08, 0.1], tail: [0x7a0f10, 0.12, 0], smoke: [0x2a0708, 0.14, 0.1], amber: [0xb8600c, 0.25, 0], white: [0xc9cdd0, 0.2, 0], bowl: [0x24282c, 0.3, 0.6], bed: [0x17191b, 0.8, 0], cloth: [0x8b8060, 0.95, 0], rubber: [0x141618, 0.92, 0], wheel: [0xa9b1b9, 0.28, 0.85], jamb: [0x101214, 0.6, 0], lamp: [0xffc84a, 0.4, 0], checker: [0x111315, 0.4, 0],
+  paint2: null, glass: [0x0c1216, 0.05, 0.3, 0.62], black: [0x121416, 0.55, 0.1], gear: [0x121416, 0.4, 0.1], chrome: [0xc0c6cc, 0.18, 0.9], gap: [0x030405, 0.95, 0], under: [0x060708, 0.95, 0], inside: [0x1a1c1e, 0.85, 0], trim: [0x34363a, 0.85, 0],
+  head: [0xb4bec6, 0.08, 0.55], tail: [0x7a0f10, 0.12, 0], smoke: [0x2a0708, 0.14, 0.1], amber: [0xb8600c, 0.25, 0], white: [0xc9cdd0, 0.2, 0], bowl: [0x24282c, 0.3, 0.6], bed: [0x17191b, 0.8, 0], cloth: [0x8b8060, 0.95, 0], rubber: [0x141618, 0.92, 0], wheel: [0xa9b1b9, 0.28, 0.85], jamb: [0x101214, 0.6, 0], lamp: [0xffc84a, 0.4, 0],
 };
 let STREET = null;
-/** The one material of every street car's glass, trim, lamps, tyres and rims. */
-export function streetMaterial(nodes) {
+/**
+ * The one material of every street car's glass, trim, lamps, tyres and rims.
+ * `seen` is for the traffic: glass you see the driver through, in the same draw
+ * as all the rest (the glass is last in the index, over what lies behind it).
+ * `shut` is for the kerb, where there is nobody to see and nothing to blend.
+ */
+export function streetMaterials(nodes) {
   if (STREET) return STREET;
-  const Node = T.MeshStandardNodeMaterial;
-  STREET = Node && nodes ? new Node({ vertexColors: true }) : new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.2 });
-  if (Node && nodes) { STREET.roughnessNode = nodes.attribute('aSurf', 'vec2').x; STREET.metalnessNode = nodes.attribute('aSurf', 'vec2').y; }
-  STREET.name = 'street_car';
+  const Node = nodes && T.MeshStandardNodeMaterial;
+  STREET = Object.fromEntries([['seen', true], ['shut', false]].map(([k, transparent]) => {
+    const m = Node ? new Node({ vertexColors: true, transparent }) : new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.2, transparent });
+    if (Node) { const surf = nodes.attribute('aSurf', 'vec4'); m.roughnessNode = surf.x; m.metalnessNode = surf.y; }
+    m.depthWrite = true; m.name = 'street_car' + (transparent ? '' : '_parked');
+    return [k, m];
+  }));
   return STREET;
 }
 const _c = new T.Color();
-const coloured = (g, [hex, r, m]) => {
-  const n = g.attributes.position.count, c = new Uint8Array(n * 3), s = new Uint8Array(n * 2); _c.setHex(hex);
-  for (let i = 0; i < n; i++) { c[i * 3] = Math.round(_c.r * 255); c[i * 3 + 1] = Math.round(_c.g * 255); c[i * 3 + 2] = Math.round(_c.b * 255); s[i * 2] = Math.round(r * 255); s[i * 2 + 1] = Math.round(m * 255); }
-  g.setAttribute('color', new T.BufferAttribute(c, 3, true)); g.setAttribute('aSurf', new T.BufferAttribute(s, 2, true));
+const coloured = (g, [hex, r, m, alpha = 1]) => {   // four bytes each: WebGPU takes no vertex attribute of two or three
+  const n = g.attributes.position.count, c = new Uint8Array(n * 4), s = new Uint8Array(n * 4); _c.setHex(hex);
+  for (let i = 0; i < n; i++) { c.set([_c.r * 255, _c.g * 255, _c.b * 255, alpha * 255].map(Math.round), i * 4); s[i * 4] = Math.round(r * 255); s[i * 4 + 1] = Math.round(m * 255); }
+  g.setAttribute('color', new T.BufferAttribute(c, 4, true)); g.setAttribute('aSurf', new T.BufferAttribute(s, 4, true));
   return g;
 };
 const indexed = (g) => { if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i)); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); return g; };
 
-/** One street car at one level: { paint, detail, head, tail }, nose to +X, centred, tyres on y = 0. `dress`: 'taxi' | 'police'. */
-function streetLevel(id, level, dress) {
+/** One street car at one level: { paint, detail, head, tail, bar?, livery? }, nose to +X, centred, tyres on y = 0. */
+function* streetLevel(id, level) {
   const spec = drawn[id], by = {}, add = (b, g) => (by[b] ??= []).push(indexed(g));
-  const s = skinInto(id, spec, level, add);
-  fittings(id, spec, s, level, add);
+  const s = yield* skinInto(id, spec, level, add);
+  fittings(id, spec, s, level, add); roofGear(spec, level, add);
+  yield;
   for (const [i, x] of [spec.front, spec.rear].entries()) {
     const g = wheel(spec.wheel, spec.tyre[i], spec.tread[i], level);
     for (const [l, b] of [[g.tyre, 'rubber'], [g.metal, 'wheel'], [g.dark, 'gap']]) for (const q of l) for (const z of [1, -1]) add(b, (z < 0 ? q.clone().rotateY(Math.PI) : q.clone()).translate(x, spec.tyre[i], z * spec.track / 2));
   }
-  if (dress === 'taxi' && level < 3) { add('lamp', rbox(spec.fit.head[0] + 0.35, spec.roof + 0.065, 0, 0.16, 0.13, 0.46, level ? 0 : 0.03)); add('checker', rbox(spec.fit.head[0] + 0.35, spec.roof + 0.005, 0, 0.2, 0.02, 0.52, 0)); }
-  const x0 = spec.length / 2, m = new T.Matrix4().makeRotationY(Math.PI).setPosition(x0, 0, 0);
-  const join = (list) => { const g = list.length === 1 ? list[0] : mergeGeometries(list); g.applyMatrix4(m); return g; };
-  const paint = join([...by.paint, ...(by.paint2 ?? []), ...(by.jamb ?? [])]);
-  const head = by.head?.length ? join(by.head.map((g) => g.clone())) : null, tail = by.tail?.length ? join(by.tail.map((g) => g.clone())) : null;
-  const rest = []; for (const [b, l] of Object.entries(by)) if (LOOK[b]) for (const g of l) rest.push(coloured(g, b === 'wheel' && spec.wheel === 'steel' ? [0x8b9197, 0.45, 0.6] : LOOK[b]));
-  const detail = join(rest);
+  yield;
+  const m = new T.Matrix4().makeRotationY(Math.PI).setPosition(spec.length / 2, 0, 0);
+  const join = (list) => { if (!list?.length) return null; const g = list.length === 1 ? list[0] : mergeGeometries(list); g.applyMatrix4(m); return g; };
+  const out = { paint: join([...by.paint, ...(by.paint2 ?? []), ...(by.jamb ?? [])]), head: join(by.head?.map((g) => g.clone())), tail: join(by.tail?.map((g) => g.clone())), livery: join(by.livery), bar: by.red ? [join(by.red), join(by.blue)] : null };
+  // the glass goes last: it is drawn over the seats, the wheel and whoever sits there
+  const rest = []; for (const [b, l] of Object.entries(by).sort((p, q) => (p[0] === 'glass') - (q[0] === 'glass'))) if (LOOK[b]) for (const g of l) rest.push(coloured(g, b === 'wheel' && level === 3 ? [0x4a4e52, 0.6, 0.3] : b === 'wheel' && spec.wheel === 'steel' ? [0x8b9197, 0.45, 0.6] : b === 'glass' && level > 1 ? LOOK[b].slice(0, 3) : LOOK[b]));
+  out.detail = join(rest);
   // the lamps that light up stand a hair in front of the ones drawn with the car
-  if (head) head.translate(0.004, 0, 0); if (tail) tail.translate(-0.004, 0, 0);
-  for (const g of [paint, detail, head, tail]) g?.computeBoundingSphere();
-  return { paint, detail, head, tail };
+  const proud = [0, 0.004, 0.012, 0.04][level]; out.head?.translate(proud, 0, 0); out.tail?.translate(-proud, 0, 0);
+  for (const g of [out.paint, out.detail, out.head, out.tail, out.livery, ...(out.bar ?? [])]) g?.computeBoundingSphere();
+  out.s = s;
+  return out;
 }
+
+/** Whoever drives: a head, shoulders and two arms to the wheel, sat under this roof. Four of them, in four coats. */
+const COATS = [[0x2c3440, 0xc58c66, 0x1c1410], [0x6e2f2a, 0x7a4a30, 0x0d0b0a], [0x9a978c, 0xe0b18c, 0x5a3c22], [0x35503c, 0x4c2f20, 0x080706]];
+/** The seat of the driver in kit space: { x, y: middle of the head, z }. */
+export const headOf = (spec) => { const tall = spec.fit.floor ?? 0.3; return { x: spec.fit.head[0] + (spec === drawn['h-van'] ? -0.02 : 0.12) + 0.09, y: Math.min(tall + 0.98, spec.fit.head[1] - 0.15), z: 0.34 }; };
+function driver(spec, [coat, skin, hair]) {
+  const h = headOf(spec), L = [], add = (g, c) => L.push(coloured(indexed(g), [c, 0.8, 0]));
+  add(new T.SphereGeometry(0.098, 12, 9).scale(1.02, 1.2, 0.86).translate(h.x, h.y, h.z), skin); add(new T.SphereGeometry(0.106, 12, 5, 0, Math.PI * 2, 0, Math.PI * 0.46).scale(1.02, 1.2, 0.88).rotateZ(-0.35).translate(h.x + 0.008, h.y + 0.006, h.z), hair);
+  add(rod([h.x + 0.015, h.y - 0.17, h.z], [h.x, h.y - 0.06, h.z], 0.05, 8), skin);
+  add(rbox(h.x + 0.03, h.y - 0.36, h.z, 0.21, 0.42, 0.38, 0.085, 0.1, 0, 2), coat);
+  for (const s of [1, -1]) { const e = [h.x - 0.16, h.y - 0.44, h.z + s * 0.2], w = [h.x - 0.4, spec.fit.cowl[1] + 0.02, h.z + s * 0.14]; add(rod([h.x + 0.02, h.y - 0.23, h.z + s * 0.16], e, 0.045, 7), coat); add(rod(e, w, 0.036, 7), coat); add(new T.SphereGeometry(0.042, 7, 5).translate(...w), skin); }
+  const g = mergeGeometries(L).applyMatrix4(new T.Matrix4().makeRotationY(Math.PI).setPosition(spec.length / 2, 0, 0)); g.computeBoundingSphere(); return g;
+}
+
 const made = new Map();
 /**
  * A street car for vendorCars.js: near (what you walk up to), mid (from
- * about 35 m, and the whole parked fleet) and one plain far mesh.
- * `far` is painted by its vertex colour: white where the paint goes.
+ * about 35 m, and the kerb) and one plain far mesh. `far` is painted by its
+ * vertex colour: white where the paint goes.
  */
-export function streetKit(id, dress = '') {
-  const key = id + dress;
-  if (made.has(key)) return made.get(key);
-  const near = streetLevel(id, 1, dress), mid = streetLevel(id, 2, dress), f = streetLevel(id, 3, dress);
+export function* streetBuilding(id) {
+  if (made.has(id)) return made.get(id);
+  const near = yield* streetLevel(id, 1), mid = yield* streetLevel(id, 2), f = yield* streetLevel(id, 3), spec = drawn[id], L2 = spec.length / 2, b = near.s.b;
   const far = mergeGeometries([coloured(f.paint, [0xffffff, 0.35, 0.3]), f.detail]); far.computeBoundingSphere();
-  const kit = { id, spec: drawn[id], near, mid, far };
-  near.paint.userData = { length: drawn[id].length, width: drawn[id].half * 2 };
-  made.set(key, kit);
+  // the driver's door as trafficDoor.js cuts it: this body's own shut lines, and the pillar it slopes along
+  const D = b.door, ys = D.map((p) => p[1]), xs = D.map((p) => p[0]), p = D[D.length - 1], q = D[D.length - 2], n = [q[1] - p[1], q[0] - p[0]];
+  const door = { x0: L2 - Math.max(...xs), x1: L2 - Math.min(...xs), y0: Math.min(...ys), y1: Math.max(...ys) + 0.004, z1: -(near.s.sweep.section(D[2][0])[6][0] - 0.05), pillar: [n[0], n[1], n[0] * (L2 - p[0]) + n[1] * p[1]] };
+  const kit = { id, near, mid, far, drivers: COATS.map((c) => driver(spec, c)),
+    spec: { L: spec.length, wMax: spec.half, axleF: spec.front, axleR: spec.rear, wheelR: spec.tyre[0], ride: spec.fit.floor ? 0.42 : 0.26, bonnetY: spec.fit.cowl[1] - 0.08, roofY: spec.roof, door } };
+  for (const l of [near, mid]) delete l.s;
+  near.paint.userData = { length: spec.length, width: spec.half * 2 };
+  made.set(id, kit);
   return kit;
 }
+export const streetKit = (id) => run(streetBuilding(id));

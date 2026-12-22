@@ -32,5 +32,9 @@ export const street = {
     front: 0.9, rear: 3.9, tyre: [0.345, 0.345], tread: [0.112, 0.112], track: 1.62, metal: 0.25, rough: 0.32, coat: 0.8, wheel: 'steel',
     fit: { cowl: [1.02, 1.24], head: [1.62, 1.86], roof: 2.02, half: 0.76, belt: 1.2, back: 2.6, floor: 0.66 } },
 };
+Object.assign(street, {   // a saloon in working clothes: a sign on the roof, or a light bar and a livery
+  'h-taxi': { ...street['h-saloon'], name: 'HALE TAXI', color: 0xc08a12, plate: 'TX  118', metal: 0.2, shape: 'h-saloon', dress: 'taxi' },
+  'h-police': { ...street['h-saloon'], name: 'HALE CRUISER', color: 0x0d1526, plate: 'PD  020', metal: 0.35, shape: 'h-saloon', dress: 'police' },
+});
 /** Any body bodies.js draws, by id. */
 export const drawn = { ...classics, ...street };

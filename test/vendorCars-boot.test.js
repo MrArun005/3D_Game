@@ -1,4 +1,7 @@
-/* The boot fetches the traffic fleet and nothing else (2026-09-23).
+/* The street cars are built in code since 2026-12-22, so a default boot
+   fetches no car at all; `?oldcars` still fetches the CC0 fleet, and only that.
+
+   The boot fetches the traffic fleet and nothing else (2026-09-23).
    vendorCars.loadVendorCars used to pre-cache every body in BODIES -- all
    eight Sketchfab cars, 57 MB -- and installed three weight-0 traffic styles
    built from them. These tests record every URL the loaders are asked for
@@ -26,25 +29,31 @@ const quietly = async (fn) => {
 const stubAssets = () => ({ geo: { stunt: { sedan: { occupant: {} } } }, mat: {} });
 const fileOf = (id) => BODIES[id].file;
 
-test('bootBodyIds: the spawnable CC0 fleet, no Sketchfab body, the police cruiser included', () => {
-  const ids = bootBodyIds();
-  assert.ok(ids.length > 0);
-  assert.equal(ids.filter((id) => id.startsWith('s-')).length, 0, `no s- body at boot: ${ids.join(', ')}`);
-  assert.ok(ids.includes(KENNEY_CARS.police), 'the cruiser has no weight key and still installs');
+globalThis.location = { search: '?oldcars' };
+const old = await import('../src/world/vendorCars.js?oldcars');   // the same file with the switch on
+delete globalThis.location;
+
+test('a default boot downloads no car and builds every style that can spawn, the cruiser included', async () => {
+  assert.deepEqual(bootBodyIds(), []);
   const styles = bootStyles().map(([k]) => k);
+  for (const k of ['sedan', 'hatch', 'suv', 'van', 'wagon', 'pickup', 'taxi', 'police', 'sports', 'sports2', 'cab', 'bus']) assert.ok(styles.includes(k), k);
   for (const k of ['chev1', 'chev2', 'chev3']) assert.ok(!styles.includes(k), `${k} is weight 0: never picked, never installed`);
+  urls.length = 0;
+  const assets = stubAssets(), got = await quietly(() => loadVendorCars(assets));
+  assert.deepEqual(urls, []); assert.equal(got.length, styles.length);
+  for (const k of styles) assert.ok(assets.geo.stunt[k].body?.attributes && assets.geo.stunt[k].lodBody, k);
 });
 
-test('a default boot requests no /sketchfab/ file, only the traffic styles that can spawn', async () => {
+test('?oldcars: the spawnable CC0 fleet, no Sketchfab body, no file of a style that cannot spawn', async () => {
+  const ids = old.bootBodyIds();
+  assert.ok(ids.includes(old.KENNEY_CARS.police) && ids.includes('q-normal1'));
+  assert.equal(ids.filter((id) => id.startsWith('s-')).length, 0, `no s- body at boot: ${ids.join(', ')}`);
   urls.length = 0;
-  await quietly(() => loadVendorCars(stubAssets()));
+  await quietly(() => old.loadVendorCars(stubAssets()));
   assert.ok(urls.length > 0, 'it asked for the fleet');
   assert.deepEqual(urls.filter((u) => u.includes('/sketchfab/')), [], 'no NC body downloads at boot');
-  const allowed = new Set(bootBodyIds().map(fileOf));
-  for (const u of urls) {
-    const file = u.split('/').pop().replace(/\.(glb|obj|mtl)$/, '');
-    assert.ok(allowed.has(file), `${u} belongs to a spawnable style`);
-  }
+  const allowed = new Set(ids.map(fileOf));
+  for (const u of urls) assert.ok(allowed.has(u.split('/').pop().replace(/\.(glb|obj|mtl)$/, '')), `${u} belongs to a spawnable style`);
 });
 
 test('the hero skin shares its single request with the preload', async () => {
@@ -81,7 +90,7 @@ test('a garage fit keeps the old body on while the new one loads (here it never 
 });
 
 test('bodyNeedsDownload: only a Sketchfab body nobody has asked for yet', () => {
-  assert.equal(bodyNeedsDownload(KENNEY_CARS.sedan), false, 'the CC0 fleet is in memory after the boot');
+  assert.equal(bodyNeedsDownload(KENNEY_CARS.sedan), false, 'the street cars are built here');
   assert.equal(bodyNeedsDownload(DEFAULT_BODY), false, 'the hero skin test above already fetched it');
   assert.equal(bodyNeedsDownload('s-monza'), false, 'fetched (and failed) once: asking again is instant');
   assert.equal(bodyNeedsDownload('s-f40-comp'), true);

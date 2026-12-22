@@ -15,6 +15,8 @@ import { weaponForWanted, aimJitter, burstFor, hasLineOfSight, shotLands, target
 import { roofsNear } from '../world/districtWorld.js';
 import { glow } from '../core/additive.js';
 import { setLondonNight, fleetStyle } from '../world/londonVehicles.js';
+import { liveryTexture } from '../vehicle/livery.js';
+import { isTouchDevice } from '../core/device.js';
 
 /* Every officer's muzzle-flash sphere shares one geometry and one material;
    a redeploy used to allocate both and never dispose them. */
@@ -121,6 +123,9 @@ export function inView(x, z, cam, range = 180, cosHalf = 0.5) {
   if (d < 12) return true;                      // right beside the lens: always seen
   return (dx * cam.fx + dz * cam.fz) / d > cosHalf;
 }
+
+/* Metres from you at which a street car (vehicle/bodies.js) loses its finest lines, and becomes one mesh. */
+const LOD_NEAR = 32, LOD_FAR = 92;
 
 export class Traffic {
   constructor(scene, assets, count = 18, night = 0) {
@@ -241,8 +246,11 @@ export class Traffic {
     c.pursuitCruise = c.cruise;   // kept across re-spawns: #spawnGraph hands civilians road-class speed, a hunter keeps this
 
     // the doors and the bar are what make it read as police in one glance
-    const decal = liveryTexture();
-    for (const side of [-1, 1]) {
+    const decal = liveryTexture(), own = c.kit.street?.near;
+    if (own?.livery) {   // the band is the skin of the doors itself, and the bar stands on the roof this body has
+      const band = c.street.livery = new THREE.Mesh(own.livery, new THREE.MeshStandardMaterial({ map: decal, transparent: true, roughness: 0.45, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+      band.receiveShadow = true; c.mesh.add(band);
+    } else for (const side of [-1, 1]) {
       const panel = new THREE.Mesh(
         new THREE.PlaneGeometry(c.spec.L * 0.42, c.spec.bonnetY * 0.5),
         new THREE.MeshStandardMaterial({
@@ -257,18 +265,20 @@ export class Traffic {
       c.mesh.add(panel);
     }
     // roof band, so it reads as police from directly behind too
-    const roof = new THREE.Mesh(
-      new THREE.BoxGeometry(c.spec.L * 0.22, 0.05, c.spec.wMax * 1.5),
-      new THREE.MeshStandardMaterial({ color: 0xeef1f6, roughness: 0.45 }));
-    roof.position.set(0, c.spec.roofY ?? c.spec.bonnetY * 1.34, 0);
-    c.mesh.add(roof);
+    if (!own?.bar) {
+      const roof = new THREE.Mesh(
+        new THREE.BoxGeometry(c.spec.L * 0.22, 0.05, c.spec.wMax * 1.5),
+        new THREE.MeshStandardMaterial({ color: 0xeef1f6, roughness: 0.45 }));
+      roof.position.set(0, c.spec.roofY ?? c.spec.bonnetY * 1.34, 0);
+      c.mesh.add(roof);
+    }
     const bar = [];
     for (const [i, hex] of [[-1, 0xff2a1c], [1, 0x2f6dff]]) {
       const lens = new THREE.Mesh(
-        new THREE.BoxGeometry(0.34, 0.16, 0.42),
+        own?.bar ? own.bar[i < 0 ? 0 : 1] : new THREE.BoxGeometry(0.34, 0.16, 0.42),
         new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.4 }),
       );
-      lens.position.set(0, (c.spec.roofY ?? c.spec.bonnetY * 1.34) + 0.11, i * 0.26);
+      if (!own?.bar) lens.position.set(0, (c.spec.roofY ?? c.spec.bonnetY * 1.34) + 0.11, i * 0.26);
       c.mesh.add(lens);
       bar.push(lens.material);
     }
@@ -359,12 +369,12 @@ export class Traffic {
     const style = force || keys[Math.floor(rand() * keys.length)];
     const kit = this.assets.geo.stunt[style];
     // taxi/police borrow the sedan's; a London kit brings its own (BODY_TYPES has no bus)
-    const spec = BODY_TYPES[style] ?? kit?.spec ?? BODY_TYPES.sedan;
+    const spec = (kit?.street ? { ...(BODY_TYPES[style] ?? BODY_TYPES.sedan), ...kit.spec } : BODY_TYPES[style] ?? kit?.spec) ?? BODY_TYPES.sedan;
     const mat = this.assets.mat.parked.clone();
-    const paints = kit?.paints ?? PAINT_COLOURS;             // buses are red and cabs black: their own short list, one roll as before
+    const paints = kit?.paints ?? kit?.palette ?? PAINT_COLOURS;             // buses are red and cabs black: their own short list, one roll as before
     mat.color.setHex(paints[Math.floor(rand() * paints.length)]);
-    if (kit?.finish) { mat.metalness = kit.finish.metalness; mat.roughness = kit.finish.roughness; }
-    let mesh, london = null, detailMesh = null, occupant = null;
+    if (kit?.finish) { mat.metalness = kit.finish.metalness; mat.roughness = kit.finish.roughness; mat.envMapIntensity = kit.finish.env ?? mat.envMapIntensity; }
+    let mesh, london = null, street = null, detailMesh = null, occupant = null;
     if (kit.group) {
       // a whole textured body (the owner's Sketchfab cars): one clone, its own materials, no paint tint
       /* Inside a unit-scale group. The kit's wrap carries the scale that
@@ -385,11 +395,20 @@ export class Traffic {
       const detail = new THREE.Mesh(kit.glass, kit.detailMat ?? this.assets.mat.carGlass);
       mesh.add(detail); detailMesh = detail;
       if (kit.occupant) {   // a London kit has none: its glazing is opaque, the driver would be a draw nobody sees
-        const who = new THREE.Mesh(kit.occupant, this.assets.mat.parked.clone());
-        who.material.color.setHex(OCCUPANT[Math.floor(rand() * OCCUPANT.length)]);
-        who.material.metalness = 0.0;
-        who.material.roughness = 0.85;
-        mesh.add(who); occupant = who;
+        const coat = Math.floor(rand() * OCCUPANT.length);
+        const who = new THREE.Mesh(kit.street ? kit.street.drivers[coat % kit.street.drivers.length] : kit.occupant, kit.street ? kit.detailMat : this.assets.mat.parked.clone());
+        if (!kit.street) {
+          who.material.color.setHex(OCCUPANT[coat]);
+          who.material.metalness = 0.0;
+          who.material.roughness = 0.85;
+        }
+        if (kit.street) who.renderOrder = -1;   // before the glass, which is in the same pass and writes depth
+        (kit.street ? detail : mesh).add(who); occupant = who;   // on the detail of a street car: goes with it at a distance (#streetLod), while `visible` stays the driver's own (roadRage.js)
+      }
+      if (kit.street) {
+        const far = new THREE.Mesh(kit.lodBody, kit.lodMat.clone());
+        far.visible = false; mesh.add(far);
+        street = { at: 0, kit: kit.street, far, detail, tail: null, lamp: null, livery: null };
       }
       if (kit.london) {
         /* The London material reads these per OBJECT (world/londonVehicles.js):
@@ -430,6 +449,7 @@ export class Traffic {
       lamp.visible = this.night > 0.02;
       mesh.add(lamp);
       this.lamps.push(lamp);
+      if (street) { street.tail = tail; street.lamp = lamp; }
     } else {
       const lampGeo = new THREE.BoxGeometry(0.08, 0.16, 0.3);
       const pair = new THREE.BufferGeometry();
@@ -463,8 +483,30 @@ export class Traffic {
       reach: spec.L * 0.5 + 0.6,
       x: 0, z: 0, yaw: 0, stopped: false,
       kit, detail: detailMesh, occupant, held: false, empty: false,      // for a driver who gets out (game/roadRage.js)
-      london, fixedPaint: !!kit?.paints,   // fixedPaint: Little Tokyo's taxi liveries leave a red bus red
+      london, street, fixedPaint: !!kit?.paints,   // fixedPaint: Little Tokyo's taxi liveries leave a red bus red
     };
+  }
+
+  /**
+   * The street cars (vehicle/bodies.js) at three distances: every line on them
+   * close by, a plainer one from LOD_NEAR, a single mesh from LOD_FAR. Same
+   * meshes, other geometry, so a change costs no draw. A car whose door is off
+   * (trafficDoor.js) is left alone until it is whole again.
+   */
+  #streetLod(car, d2) {
+    const S = car.street, k = this._lodReach ??= isTouchDevice() ? 0.7 : 1;
+    if (car.held || car.empty) return;
+    const out = (r, was) => { const q = (r * k + (was ? -4 : 0)) ** 2; return d2 > q; };   // 4 m of slack, so that nothing flickers at the line
+    const at = out(LOD_FAR, S.at === 2) ? 2 : out(LOD_NEAR, S.at > 0) ? 1 : 0;
+    if (at === S.at) return;
+    if (car.mesh.geometry !== S.kit.near.paint && car.mesh.geometry !== S.kit.mid.paint) return;
+    S.at = at;
+    const g = at ? S.kit.mid : S.kit.near;
+    car.mesh.geometry = g.paint; S.detail.geometry = g.detail; S.tail.geometry = g.tail; S.lamp.geometry = g.head;
+    if (S.livery) { S.livery.geometry = g.livery; S.livery.visible = at < 2; }
+    car.mesh.material.visible = S.detail.visible = at < 2;   // the per-car paint: the root itself stays, its children hang on it
+    S.far.visible = at === 2;
+    if (at === 2) S.far.material.color.copy(car.mesh.material.color);
   }
 
   /** London LOD + wheel roll, once per stepped frame (d2: squared distance to the player). Beyond lodFar the paint and detail hide and the LOD draws: one draw, not two. */
@@ -1434,6 +1476,7 @@ export class Traffic {
 
       const ddx = car.x - player.x, ddz = car.z - player.z;
       if (car.london) this.#londonTick(car, ddx * ddx + ddz * ddz);
+      if (car.street) this.#streetLod(car, ddx * ddx + ddz * ddz);
       if (ddx * ddx + ddz * ddz > 320 * 320) {   // same 320 m despawn, squared: no hypot per car
         car.live = false;
         car.mesh.visible = false;
@@ -1545,6 +1588,7 @@ export class Traffic {
 
       const dx = player.x - c.x, dz = player.z - c.z;
       const gap = Math.hypot(dx, dz);
+      if (c.street) this.#streetLod(c, gap * gap);
       // how far the man himself is once he is out: his car stands where he left it, 20 m off, and it was the CAR that never got near enough to arrest you
       const reach = c.deployed ? Math.hypot(player.x - c.coverX, player.z - c.coverZ) : gap;
 
@@ -2035,36 +2079,3 @@ export class Traffic {
   }
 }
 
-/** KARNATAKA POLICE, painted once and shared by the whole fleet. */
-let _livery = null;
-function liveryTexture() {
-  if (_livery) return _livery;
-  const W = 512, H = 128;
-  const c = document.createElement('canvas');
-  c.width = W; c.height = H;
-  const g = c.getContext('2d');
-  g.clearRect(0, 0, W, H);
-
-  // the white flank band the lettering sits on
-  g.fillStyle = 'rgba(238,241,246,0.97)';
-  g.fillRect(0, 26, W, 76);
-  g.fillStyle = 'rgba(47,109,255,0.92)';
-  g.fillRect(0, 26, W, 7);
-  g.fillStyle = 'rgba(255,42,28,0.9)';
-  g.fillRect(0, 95, W, 7);
-
-  g.fillStyle = '#12203c';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.font = '700 40px ui-sans-serif,system-ui,sans-serif';
-  g.fillText('KARNATAKA', W / 2, 55);
-  g.font = '700 30px ui-sans-serif,system-ui,sans-serif';
-  g.letterSpacing = '6px';
-  g.fillText('POLICE', W / 2, 86);
-
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  _livery = t;
-  return t;
-}
