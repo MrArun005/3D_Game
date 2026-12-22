@@ -3040,7 +3040,7 @@ function frameBody() {
       if (wall && holdInside(car, wall, 2.6, STEP)) walled = true;
       physicsAccumulator -= STEP;
     }
-    if (walled) hud.roadClosed();
+    if (walled && !onFoot.active) hud.roadClosed();   // a parked car at the line is not news to you on a train
     car.odo = (car.odo || 0) + Math.abs(car.fwdSpeed ?? car.speed ?? 0) * dt;   // trip odometer (metres) for the HUD
   } else {
     physicsAccumulator = 0;
