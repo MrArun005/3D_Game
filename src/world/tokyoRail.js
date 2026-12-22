@@ -293,12 +293,14 @@ export class TokyoRail {
     this.people?.update(dt, x, z, me);
     if (this.root) this.#show(x, z, me);
     /* the sound of the nearest one, and the two notes */
-    let loud = 0, fast = 0, hid = this.hidden; const y = me?.active ? me.y : 0;
-    for (const t of this.trains) for (const q of t.poses) { if (q.at < 6 && t.id !== 'metro') continue; const d = Math.hypot(q.x - x, q.z - z, (q.y - y) * 3), k = Math.max(0, 1 - Math.max(0, d - 10) / 120), v = Math.abs(t.now.v); if (k * (v + 1) > loud * (fast + 1)) { loud = k; fast = v; } } void hid;
-    if (this.at === 'car') { loud = 0.8; fast = Math.abs(this.ride.now.v); }
+    let loud = 0, fast = 0, kind = 'local', hid = this.hidden; const y = me?.active ? me.y : 0;
+    for (const t of this.trains) for (const q of t.poses) { if (q.at < 6 && t.id !== 'metro') continue; const d = Math.hypot(q.x - x, q.z - z, (q.y - y) * 3), k = Math.max(0, 1 - Math.max(0, d - 10) / 120), v = Math.abs(t.now.v); if (k * (v + 1) > loud * (fast + 1)) { loud = k; fast = v; kind = t.id; } } void hid;
+    if (this.at === 'car') { loud = 0.8; fast = Math.abs(this.ride.now.v); kind = this.ride.id; }
     const e = this.at === 'car' ? [this.ride, this.ride.now.at] : null, heard = e ? [e] : (this.place?.edges ?? []).map((q) => [this.by[q.sv], q.stop]);
     for (const [t, stop] of heard) if (t.now.at >= 0 && t.now.at === stop && (t.was.at < 0 || (t.was.left > 3.4 && t.now.left <= 3.4))) this.hooks.sound?.('chime');
-    this.hooks.sound?.('train', loud, fast);
+    /* the doors of a train at your platform, or of yours, as they start to move */
+    for (const [t, stop] of heard) { const d = t.now.at === stop ? t.now.doors : 0, w = t.was.at === stop ? t.was.doors ?? 0 : 0; if (d > w && w <= 0.02) this.hooks.sound?.('trainDoors', true, 0, e ? 0 : 0.15); else if (d < w && w >= 0.98) this.hooks.sound?.('trainDoors', false, 0, e ? 0 : 0.15); }
+    this.hooks.sound?.('train', loud, fast, kind, this.at === 'car');
   }
 
   /** Clips and pads on the sleepers round you. */

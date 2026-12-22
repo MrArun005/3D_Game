@@ -95,14 +95,17 @@ export class Crowd {
 
   /** Something frightening happened at (x,z): everyone within r runs from it. */
   panic(x, z, r = 18) {
+    let n = 0;
     for (const p of this.people) {
       if (!p.live || p.down) continue;
       const d = Math.hypot(p.x - x, p.z - z);
       if (d > r) continue;
+      if (!(p.panic > 0)) n++;
       p.panic = 5 + this.rand() * 3;
       p.yaw = Math.atan2(-(p.z - z), p.x - x);      // away from it
       p.cross = null;
     }
+    if (n) this.onFright?.(n, x, z);                 // heard (game/ears.js)
   }
 
   /** Put a pedestrian on the pavement of some edge in a ring around the car. */

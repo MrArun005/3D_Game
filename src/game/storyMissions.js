@@ -186,6 +186,7 @@ export class StoryManager {
     const def = this.missions.find((m) => m.id === missionId);
     if (!def || this.lockedBy(def) || !this.playable(def)) return false;
     this.active = this.area && this.nodes && !def.guided ? remapMission(def, this.area, this.nodes) : def;   // the guided job's places are all inside, the terminus on its own island
+    if (!def.guided) this.audio?.missionAccept?.();
     this.stepIdx = 0;
     if (def.guided) { this.guide = true; this.#keep({ off: false }); if (this.place.step && !this.done.has(def.id)) this.stepIdx = Math.max(0, this.#at(def.resume(this.place.step))); }
     this.#advanceStep(car);
@@ -277,7 +278,7 @@ export class StoryManager {
   fail(lost = false) {
     if (!this.active?.guided) { const had = !!this.active; this.abandon(); return !had; }
     const key = this.active.steps[this.stepIdx].key, to = this.active.retry(key, lost); this.#goto(to);
-    this.hud?.flash?.(to === 'drive' && key !== 'drive' ? 'THE MONEY IS GONE · TRY BAY MART AGAIN' : 'NOT OVER YET · FOLLOW THE MARKER'); return true;
+    this.audio?.missionFail?.(); this.hud?.flash?.(to === 'drive' && key !== 'drive' ? 'THE MONEY IS GONE · TRY BAY MART AGAIN' : 'NOT OVER YET · FOLLOW THE MARKER'); return true;
   }
 
   /** `w`: see firstTrain.js, plus `free` (no other job, race or room has the player). */
@@ -379,6 +380,7 @@ export class StoryManager {
   abandon() {
     if (this.active) {
       if (this.active.guided) { this.#keep({ off: true }); this.said = null; }
+      if (!this.active.guided) this.audio?.missionFail?.();
       if (this.mission) this.mission.stop(this.active.guided ? 'NO HURRY · IT IS ON YOUR PHONE (M)' : 'MISSION ABANDONED');
       if (this.navigation) this.navigation.clearWaypoint();
       this.active = null;

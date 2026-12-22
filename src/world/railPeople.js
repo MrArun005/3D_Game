@@ -147,8 +147,9 @@ export class RailPeople {
   get law() { return this.rail.hooks.law; }
   /** A shot or a blast at (x, y, z): everybody who hears it as one. */
   alarm(x, y, z, r = 24) {
-    const mine = this.#mine; let n = 0;
-    for (const p of this.folk) { if (p.down || !(p.place ? this.near?.[p.place] : p.body >= 0)) continue; const q = this.#pose(p), d = Math.hypot(q.x - x, q.z - z), same = this.#room(p) === mine; if (d < (same ? r * 2 : r) && Math.abs(q.y - y) < (same ? 6 : 4)) { this.scare(p, 'flee', 11 + this.r() * 6, x, z); n++; } }
+    const mine = this.#mine; let n = 0, fresh = 0;
+    for (const p of this.folk) { if (p.down || !(p.place ? this.near?.[p.place] : p.body >= 0)) continue; const q = this.#pose(p), d = Math.hypot(q.x - x, q.z - z), same = this.#room(p) === mine; if (d < (same ? r * 2 : r) && Math.abs(q.y - y) < (same ? 6 : 4)) { if (!p.fear) fresh++; this.scare(p, 'flee', 11 + this.r() * 6, x, z); n++; } }
+    if (fresh) this.rail.hooks?.fright?.(fresh, x, z);
     for (const p of this.posts) if (p.crew && p.kind !== 'police' && !p.down) this.scare(p, 'cower', 11 + this.r() * 5); else if (p.crew && p.kind === 'police' && mine === p.place) p.alert = 8;
     return n;
   }

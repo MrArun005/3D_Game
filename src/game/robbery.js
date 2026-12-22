@@ -291,7 +291,8 @@ export class Robbery {
   /** Where the customers want to be, and at what speed they really go. */
   #shop(dt, s, me) {
     if (!this.shop) return; const h = s.hold, on = this.inside && me.armed && me.aiming;
-    this.shop.update(dt, { x: this.lx, z: this.lz, inside: this.inside, scared: h.touched || (this.inside && me.fired), on: (c) => on && gunOn(me.x, me.z, me.yaw, ...toWorld(s, c.x, c.z)) });
+    const scared = h.touched || (this.inside && me.fired), n = this.shop.list.filter((c) => !c.down && !(c.gone > 0)).length; if (scared && !this.shook && this.inside) this.io.fright?.(n, s.x, s.z); this.shook = scared;
+    this.shop.update(dt, { x: this.lx, z: this.lz, inside: this.inside, scared, on: (c) => on && gunOn(me.x, me.z, me.yaw, ...toWorld(s, c.x, c.z)) });
     for (const p of this.people) if (p.c) { [p.x, p.z] = toWorld(s, p.c.x, p.c.z); p.yaw = s.yaw(p.c.yaw); }
   }
 

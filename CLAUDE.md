@@ -108,6 +108,17 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **Sound, measured (2026-12-22). Nobody has listened to any of it.**
+  `tools/audio-audit.mjs` renders every sound of `game/audio.js` offline and
+  prints peak, loudness (K-weighted, 400 ms), tail, clicks and offset. Found
+  and fixed: two beds and the flat-tyre slap leaked with everything off (the
+  silence is 5 dB quieter now); the engine was as loud at a light as flat out
+  and ran on after you got out; a car door was louder than a gun or a blast;
+  steps, landings, dry clicks, mission cues and the explosion were in the bank
+  and never called; `?night` always hissed with rain. New: `game/ears.js`
+  (steps by ground and pace, sitting, a crowd taking fright, all from where
+  YOU are), train doors, motors, a metro that differs from the local. A bed's
+  swell is a share of its level, never added to it. Tests: test/ears.test.js.
 - **Customers in the shops (2026-12-22).** `game/customers.js` (pure, in the
   store's frame): up to six in a market, five in a liquor store, four at the
   jeweller's come in, look along the shelves, pick things up, queue at the

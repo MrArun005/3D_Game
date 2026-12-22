@@ -131,6 +131,7 @@ import { Cinematic } from './game/cinematic.js';
 import { Recorder } from './game/recorder.js';
 import { VideoMode } from './game/video.js';
 import { FeatureTour } from './game/featureTour.js';
+import { Ears } from './game/ears.js';
 import { createAudio } from './game/audio.js';
 import { createWeather, rainSpell } from './world/weather.js';
 import { buildHuman } from './world/human.js';
@@ -950,7 +951,7 @@ grenades.onBlast = (bx, by, bz) => {
   }
   traffic.reportCrime('traffic', 6);
   chatter?.radioPool?.('blast');
-  audio.thud?.(40); audio.gunshot();
+  { const [pan, far] = ears.place(bx, bz, 260); audio.explosion?.(pan * 0.7, 1 - (1 - far) ** 2); }
   weapon.bloodAt?.(bx, by + 0.3, bz, 0, 0);   // reuse the pool for a dark puff of debris
 };
 let modes = null;   // range / hold-out, built once the HUD and traffic exist
@@ -1089,6 +1090,7 @@ function pullTrigger() {
     if (!grenades.ready) { hud.flash(grenades.count ? 'ARM IN THE AIR' : 'NO GRENADES'); return; }
     camera.getWorldDirection(_triggerDir);
     const gx = onFoot.active ? onFoot.x : car.x, gz = onFoot.active ? onFoot.z : car.z, gy = (onFoot.active ? (onFoot.y || 0) + 1.5 : 1.2);
+    audio.pin?.(); audio.throwArc?.();
     grenades.throw(gx + _triggerDir.x * 0.6, gy, gz + _triggerDir.z * 0.6, _triggerDir.x, _triggerDir.y, _triggerDir.z);
     if (onFoot.active) onFoot.character?.flinch?.();   // the throw clip we do not have, borrowed from the hit
     return;
@@ -1156,7 +1158,7 @@ function pullTrigger() {
   if (padConnected()) aimAssist(_triggerDir, ox, oy, oz, _triggerTargets, ads > 0.5 ? 0.05 : 0.08, 0.55);   // padConnected is a function (input.js)
   weapon.spreadMul = (1 - ads * (1 - (ADS[weapon.kind]?.spread ?? 0.4))) * (onFoot.active ? movementSpread(onFoot.speed ?? 0, crouch) : 1.3);   // sights, feet and crouch shape THIS shot's cone; heat is untouched
   const hit = weapon.fire(ox, oy, oz, dx, dy, dz, _triggerTargets);
-  if (hit === null && !weapon.ready && weapon.ammo === 0) return;   // dry: reload started, no shot
+  if (hit === null && !weapon.ready && weapon.ammo === 0) { const t = performance.now(); if (t - dryAt > 900) audio.dryFire?.(); dryAt = t; return; }   // dry: reload started, no shot; one click however long it is held
   // recoil: a learnable path, indexed by shots in this burst; gentler on the sights
   const rc = recoilFor(weapon.kind, burst++);
   sinceShot = 0;
@@ -1722,7 +1724,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
         const p = (0.62 - gap * 0.04) * (Math.hypot(onFoot.vx, onFoot.vz) > 2 ? 0.55 : 1) * (onFoot.crouch ? 0.7 : 1);
         onShot(gap, sees && Math.random() < p, 16, { x, z }, 'pistol');
       },
-      work: (w) => { const h = onFoot.character?.human; if (h) h.job = w; },
+      work: (w) => { const h = onFoot.character?.human; if (h) h.job = w; }, fright: (n, x, z) => ears.fright(n, x, z),
       sound: (n, ...a) => audio[n]?.(...a), shatter: (x, y, z) => debris.shatter(x, y, z),
       alarm: (x, z) => { traffic.wanted = Math.max(traffic.wanted, 2.4); traffic.cool = traffic.coldFor = 0; traffic.seenX = x; traffic.seenZ = z; crowd?.panic(x, z, 22); chatter?.radio?.('Two-eleven in progress. Store robbery, suspect armed.'); },
     });
@@ -1730,6 +1732,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
   }
   if (district.railHoles) {                                                  // the flyover, its trains and the metro under it (world/tokyoRail.js)
     rail = new TokyoRail(scene, district, world, { flash: (t) => hud.flash(t), blackout: (fn) => hud.blackout(fn), prepare: prepareLandmark, sound: (n, ...a) => audio[n]?.(...a), eye: () => camera.position.y });
+    rail.hooks.fright = (n, x, z) => ears.fright(n, x, z);
     window._rail = rail; hud.rail = rail;
     /* What its people and its own police may know and do (world/railPeople.js). */
     const you = {};
@@ -1804,6 +1807,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
      mesh, so it only runs when asked for with `?people=N`. */
   if (crowdWanted) {
     crowd = new Crowd(scene, district, Q.crowd);   // preset: 80 / 110 / 160 / 320; the fleet is sized at construction, so boot-time
+    crowd.onFright = (n, x, z) => ears.fright(n, x, z);
     window._crowd = crowd;
     crowd.solids = (x, z) => { const b = world?.nearbyBuildings?.(x, z) ?? [], s = stores?.at(x, z, 8); return s ? [...b, s.whole] : b; };   // so nobody walks into a wall, or strolls through a shop
     crowd.onNear = () => { if (DIFF.pedVoices) chatter?.civilian?.('near'); };   // just drive: no spoken shouts (difficulty.js pedVoices)
@@ -2166,7 +2170,8 @@ photo = new Photo(camera, stats);
   photo.useClock?.(clock);   // a district preset sets the hour that flatters it (photo.js PRESETS)
 window.photo = photo;
 
-const audio = createAudio();
+const audio = createAudio(), ears = new Ears(audio);
+let dryAt = 0;
 if (muted) audio.mute(true);   // restored from hb.muted
 radio = new Radio(audio, hud);
 window.hud = hud;   // phone.js cards flash through window.hud and route GPS through __setWaypoint
@@ -3746,7 +3751,9 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     hud.setBusted(bustFlash);
     if (bustFlash <= 0) hud.setDead(false);
   }
-  audio.update(currentVehicle);
+  audio.update(currentVehicle, !onFoot.active);
+  const earX = onFoot.active ? onFoot.x : currentVehicle.x, earZ = onFoot.active ? onFoot.z : currentVehicle.z;      // you hear from where you are, not from the car you left
+  ears.update(dt, { x: earX, z: earZ, look: onFoot.active ? onFoot.camYaw : currentVehicle.yaw, foot: onFoot.active, speed: onFoot.speed, grounded: onFoot.isGrounded && !onFoot.vault && !onFoot.climb, land: onFoot.land, sat: !!onFoot.sit, crouch, surface: rail?.at === 'car' ? 'metal' : !onFoot.indoors && beach && !rail?.at && nearBay(earX, earZ, 60) ? 'sand' : lastDistrict === 'GREENFELL PARK' ? 'grass' : 'pavement' });
   radio?.updatePass(!!(started && world.pass && car.z < -18 && !onFoot.active && currentVehicle === car));
   /* Where you are, as a mix. The beach, the promenade, the riverside and the
      harbour were all built this week and every one of them is silent; this is
@@ -3754,12 +3761,12 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
      bed pops as you cross a boundary. `elevated` uses the deck height the
      physics already knows, so a bridge gets its own wind without a new test. */
   {
-    const vx = currentVehicle.x, vz = currentVehicle.z;
+    const vx = earX, vz = earZ, under = rail?.hidden;                       // nothing of the street in the metro
     const deck = districtRef?.elevationAt?.(vx, vz) ?? 0;
     audio.place?.(lastDistrict, {
-      onBeach: !!beach && nearBay(vx, vz),
+      onBeach: !under && !!beach && nearBay(vx, vz),
       onWater: (districtRef?.data?.water?.river && nearRiver(vx, vz)) || false,
-      elevated: deck > 3.5,
+      elevated: !under && deck > 3.5,
       crowd: crowd ? 0.6 : 0,
       dt,
     });
@@ -3769,11 +3776,10 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   if (audio.siren) {
     let sx = 0, sz = 0, sd = Infinity;
     // hunting cruisers, or a patrol answering a call
-    for (const c of traffic.police) { if (!c.live || !(traffic.wanted > 0 || c.respondT > 0)) continue; const d = Math.hypot(c.x - car.x, c.z - car.z); if (d < sd) { sd = d; sx = c.x; sz = c.z; } }
-    if (sd < 260) { const look = onFoot.active ? onFoot.camYaw : car.yaw; const b = Math.atan2(-(sz - car.z), sx - car.x) - look; audio.siren(-Math.sin(b), Math.min(1, sd / 260)); }
+    for (const c of traffic.police) { if (!c.live || !(traffic.wanted > 0 || c.respondT > 0)) continue; const d = Math.hypot(c.x - earX, c.z - earZ); if (d < sd) { sd = d; sx = c.x; sz = c.z; } }
+    if (sd < 260 && !rail?.hidden) { const [pan, far] = ears.place(sx, sz, 260); audio.siren(pan, far); }
     else audio.siren(0, 1);
   }
-  audio.setRain(DAY ? 0 : 1);
   /* Halstead Bay is a harbour city and the car's ground plane is y=0
      everywhere, so without this you simply drive out to sea. Sink, then put
      the car back on the nearest quay -- the map already tags 79 of them. */

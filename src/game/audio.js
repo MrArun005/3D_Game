@@ -61,7 +61,11 @@ export function createAudio() {
     engineLp.frequency.value = 4200;
     engineLp.Q.value = 0.7;
     engineBus.connect(engineLp);
-    engineLp.connect(master);
+    /* The baked loops lean to one side (their pulses only push outwards): the
+       audit measured a constant 0.028 at full throttle, which is headroom spent
+       on nothing and a thump whenever the level moves. Nothing under 25 Hz. */
+    const engineHp = ctx.createBiquadFilter(); engineHp.type = 'highpass'; engineHp.frequency.value = 25;
+    engineLp.connect(engineHp); engineHp.connect(master);
 
     const sr = ctx.sampleRate;
     layers = ENGINE_BANDS.map((rpm) => ({
@@ -151,17 +155,20 @@ export function createAudio() {
     flapOsc = ctx.createOscillator();
     flapOsc.type = 'sawtooth';
     flapOsc.frequency.value = 0;
+    /* The slap has a gain of its own, in front of the level: added to the level
+       itself it went on slapping, at half volume, with four sound tyres. */
+    const flapSlap = ctx.createGain(); flapSlap.gain.value = 0.5;
     const flapShape = ctx.createGain();      // osc -> gain modulation depth
     flapShape.gain.value = 0.5;
-    flapOsc.connect(flapShape);
+    const flapEdge = ctx.createBiquadFilter(); flapEdge.type = 'lowpass'; flapEdge.frequency.value = 90;      // rubber, not a switch
+    flapOsc.connect(flapEdge); flapEdge.connect(flapShape);
     const flapFilter = ctx.createBiquadFilter();
     flapFilter.type = 'lowpass';
     flapFilter.frequency.value = 520;
     flapGain = ctx.createGain();
     flapGain.gain.value = 0;
     split.connect(flapFilter);
-    flapFilter.connect(flapGain);
-    flapShape.connect(flapGain.gain);        // the slap: modulate the bus gain
+    flapFilter.connect(flapSlap); flapShape.connect(flapSlap.gain); flapSlap.connect(flapGain);
     flapGain.connect(master);
     flapOsc.start();
 
@@ -277,7 +284,7 @@ export function createAudio() {
     hp.type = 'highpass'; hp.frequency.value = 600 + 800 * k;
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1200 + 14000 * k;
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0.30 * k, t);
+    g.gain.setValueAtTime(0.62 * k, t);
     g.gain.exponentialRampToValueAtTime(0.0008, t + 0.09);
     n.connect(hp); hp.connect(lp); lp.connect(g); g.connect(master); g.connect(echoBus());   // dry, and the slap off the buildings
     n.start(t); n.stop(t + v.noise + 0.02);
@@ -286,7 +293,7 @@ export function createAudio() {
     body.frequency.setValueAtTime(v.f0, t);
     body.frequency.exponentialRampToValueAtTime(v.f1, t + v.body * 0.75);
     const bg2 = ctx.createGain();
-    bg2.gain.setValueAtTime(0.16 * (0.5 + 0.5 * k), t);   // the low body carries further than the crack
+    bg2.gain.setValueAtTime(0.3 * (0.5 + 0.5 * k), t);   // the low body carries further than the crack
     bg2.gain.exponentialRampToValueAtTime(0.0008, t + v.body);
     body.connect(bg2); bg2.connect(master);
     body.start(t); body.stop(t + 0.1);
@@ -316,7 +323,7 @@ export function createAudio() {
     'backfire','engineKnock','radiator','dragMetal','scrape','crunch','glass','propBreak','step',
     'jump','land','passBy','casing','dryFire','weaponSwitch','pin','throwArc','explosion',
     'checkpoint','countdown','raceStart','finish','missionAccept','missionFail','mapOpen','mapClose',
-    'hover','gull','bird','shipHorn','crane','railPass','place','tunnel'];
+    'sit','stand','trainDoors','panic','hover','gull','bird','shipHorn','crane','railPass','place','tunnel'];
   const banked = {};
   for (const n of BANK_NAMES) banked[n] = bank(n);
 
@@ -513,12 +520,15 @@ export function createAudio() {
       setTimeout(() => this.cash(), 340);
       rumble(0.6, 240);
     },
-    update(car) {
+    /** `inIt`: you are in it. On foot its engine is off, as is everything the wheels do. */
+    update(car, inIt = true) {
       if (!ready || !ctx || ctx.state !== 'running') return;
+      if (!inIt) { const t = ctx.currentTime; for (const n of [engineBus, turboGain, tyreGain, windGain, sprayGain, flapGain]) n.gain.setTargetAtTime(0, t, 0.12); lastGear = car?.gear ?? lastGear; lastImpact = car?.impact || 0; return; }
       const now = ctx.currentTime;
       const rpm = car.rpm ?? (car.rotorRpm !== undefined ? 1200 + car.rotorRpm * 4200 : (car.speed ? 1800 + car.speed * 70 : 800));
       const load = car.gear === 1 ? (car.throttle || 0) * 0.35 : (car.throttle || 0);
       const layersNow = engineLayerGains(rpm, load);
+      engineBus.gain.setTargetAtTime(0.72 * Math.min(1, 0.34 + 0.4 * Math.max(0, (rpm - 900) / 5000) + 0.4 * load), now, 0.1);   // the loops are all baked to one peak: standing at a light was as loud as flat out
       for (let i = 0; i < layers.length; i++) {
         const g = layersNow.bands[i];
         const layer = layers[i];
@@ -551,7 +561,7 @@ export function createAudio() {
       const flats = Array.isArray(car.flat) ? car.flat.reduce((n, f) => n + (f ? 1 : 0), 0) : 0;
       if (flats > 0 && speed > 1.5) {
         flapOsc.frequency.setTargetAtTime(speed / (2 * Math.PI * WHEEL_R), now, 0.05);
-        flapGain.gain.setTargetAtTime(Math.min(0.09, 0.03 + flats * 0.022) * Math.min(1, speed / 8), now, 0.08);
+        flapGain.gain.setTargetAtTime(Math.min(0.75, 0.35 + flats * 0.12) * Math.min(1, speed / 8), now, 0.08);
       } else {
         flapGain.gain.setTargetAtTime(0, now, 0.12);
       }
@@ -575,30 +585,39 @@ export function createAudio() {
         o.connect(lp); lp.connect(g); g.connect(p); p.connect(master); o.start(now);
         sirenNode = { o, g, p, phase: now };
       }
-      const s = sirenNode;
+      const s = sirenNode; s.phase = Math.max(s.phase, now);             // after a gap (another tab, a long loading): from here, not every wail that was missed
       // schedule the sweep a cycle ahead of where we are, once per cycle
       while (s.phase < now + 1.3) { s.o.frequency.setValueAtTime(620, s.phase); s.o.frequency.linearRampToValueAtTime(880, s.phase + 0.65); s.o.frequency.linearRampToValueAtTime(620, s.phase + 1.3); s.phase += 1.3; }
       const k = Math.max(0, 1 - far);
-      s.g.gain.setTargetAtTime(0.09 * k * k, now, 0.08);
+      s.g.gain.setTargetAtTime(0.2 * k * k, now, 0.08);
       s.p.pan.setTargetAtTime(Math.max(-1, Math.min(1, pan)), now, 0.1);
     },
     /** The nearest train (world/tokyoRail.js): `near` 0..1, `v` m/s. One low
         noise bed whose pitch and level follow the speed; silent at a stand. */
-    train(near = 0, v = 0) {
+    train(near = 0, v = 0, kind = 'local', aboard = false) {
       if (!ready || !ctx || ctx.state !== 'running' || (!trainNode && near * v < 0.1)) return;
       const now = ctx.currentTime;
       if (!trainNode) {
-        const n = ctx.sampleRate * 2, buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
-        let brown = 0; for (let i = 0; i < n; i++) { brown = brown * 0.985 + (Math.random() * 2 - 1) * 0.12; const joint = (i / ctx.sampleRate) % 1; d[i] = brown * (1 + 1.6 * Math.exp(-joint * 26) + 1.2 * Math.exp(-((joint + 0.84) % 1) * 26)); }
+        /* two seconds of brown noise with a pair of rail joints a second; its
+           last quarter second is faded into what came before its first, or the
+           loop ticks where it closes */
+        const sr = ctx.sampleRate, n = sr * 2, x = sr >> 2, buf = ctx.createBuffer(1, n, sr), d = buf.getChannelData(0), raw = new Float32Array(n + x);
+        let brown = 0; for (let i = 0; i < n + x; i++) raw[i] = brown = brown * 0.985 + (Math.random() * 2 - 1) * 0.12;
+        const knock = (at) => (1 - Math.exp(-at * 400)) * Math.exp(-at * 26);
+        for (let i = 0; i < n; i++) { const e = i - (n - x), k = e > 0 ? e / x : 0, joint = (i / sr) % 1; d[i] = (raw[i + x] * Math.cos(k * Math.PI / 2) + (e > 0 ? raw[e] * Math.sin(k * Math.PI / 2) : 0)) * (1 + 1.6 * knock(joint) + 1.2 * knock((joint + 0.84) % 1)); }
         const o = ctx.createBufferSource(); o.buffer = buf; o.loop = true;
         const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 300;
         const g = ctx.createGain(); g.gain.value = 0; o.connect(lp); lp.connect(g); g.connect(master); o.start(now);
-        trainNode = { o, lp, g };
+        /* the motors: a thin note that climbs as it leaves and falls as it arrives */
+        const w = ctx.createOscillator(), wl = ctx.createBiquadFilter(), wg = ctx.createGain(); w.type = 'sawtooth'; w.frequency.value = 90; wl.type = 'lowpass'; wl.frequency.value = 1100; wg.gain.value = 0; w.connect(wl); wl.connect(wg); wg.connect(master); w.start(now);
+        trainNode = { o, lp, g, w, wg };
       }
-      const k = Math.min(1, v / 14);
-      trainNode.o.playbackRate.setTargetAtTime(0.5 + 0.7 * k, now, 0.2);
-      trainNode.lp.frequency.setTargetAtTime(180 + 700 * k * near, now, 0.2);
-      trainNode.g.gain.setTargetAtTime(0.34 * near * near * Math.min(1, k * 1.6), now, 0.15);
+      const k = Math.min(1, v / 14), metro = kind === 'metro', T = trainNode;
+      T.o.playbackRate.setTargetAtTime((metro ? 0.62 : 0.5) + 0.7 * k, now, 0.2);
+      T.lp.frequency.setTargetAtTime((metro ? 260 : 180) + (metro ? 1100 : 700) * k * near, now, 0.2);      // a tunnel throws the top of it back
+      T.g.gain.setTargetAtTime((aboard ? 0.24 : 0.34) * near * near * Math.min(1, k * 1.6), now, 0.15);
+      T.w.frequency.setTargetAtTime((metro ? 120 : 80) + v * (metro ? 38 : 26), now, 0.12);
+      T.wg.gain.setTargetAtTime((metro ? 0.02 : 0.014) * near * near * Math.min(1, v / 3) * (1 - 0.6 * k), now, 0.15);
     },
     /** A station's two falling notes: the train is in, or its doors are closing. */
     chime() {
@@ -641,8 +660,8 @@ export function createAudio() {
     doorShut() {
       if (!ctx || ctx.state !== 'running') return;
       const t = ctx.currentTime;
-      // Deep heavy chassis metal thump
-      thud(28);
+      // Deep heavy chassis metal thump (28 was a crash: louder than a gun)
+      thud(3);
       // Sharp mechanical striker latch click
       const o = ctx.createOscillator(); o.type = 'square'; o.frequency.setValueAtTime(850, t); o.frequency.exponentialRampToValueAtTime(220, t + 0.05);
       const g = ctx.createGain(); g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
