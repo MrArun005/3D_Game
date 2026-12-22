@@ -4,13 +4,22 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { loft } from '../core/geometry.js';
 import { sedanFit } from './cabin.js';
+import { doorLining } from './carRig.js';
+import { classics, drawn } from './bodySpecs.js';
 
 export const sedans = {
   ...coupes,
   'alpine-rs': {name:'AERON RS',color:0x126eda,trim:0x2b3d58,roof:1.39,width:.948,plate:'RS  630',rear:3.92},
   'alpine-s': {name:'AERON S8',color:0x49706b,trim:0x8a6f52,roof:1.47,width:.965,plate:'S8  850',rear:4.04},
-  'vela-gt': {name:'VELA GT',color:0xe42726,trim:0x5a2022,roof:1.46,width:.905,plate:'GT  160',rear:3.81}
+  'vela-gt': {name:'VELA GT',color:0xe42726,trim:0x5a2022,roof:1.46,width:.905,plate:'GT  160',rear:3.81},
+  ...classics
 };
+/** Is this body built here, in code, wheels and doors and all? */
+export const isBuilt = (id) => Object.hasOwn(sedans,id)||Object.hasOwn(drawn,id);
+/** Any built car by id. Those in bodySpecs.js are built by a file of their own, fetched when first needed. */
+export async function builtKit(id,u) {
+  return Object.hasOwn(drawn,id)?(await import('./bodies.js')).playerKit(id,u):sedanKit(id,u);
+}
 export function sedanKit(id,u) {
   const spec=sedans[id], gt=id==='vela-gt', sport=id==='alpine-rs';
   const {width:w,roof:h,rear:r}=spec;
@@ -84,11 +93,7 @@ export function sedanKit(id,u) {
   const hinge=key=>{
     const x=DOORS[key[4]][0], s=key[5]==='L'?1:-1, p=new T.Vector3(x+.012,0,s*(w-.07));
     const pivot=new T.Group();pivot.position.copy(p);group.add(pivot);
-    const outer=panels[key].translate(-p.x,0,-p.z), inner=outer.clone();
-    // the lining: the same panel, turned to face in and set 5 cm behind the paint
-    const a=inner.attributes.position.array,n=inner.attributes.normal.array;
-    for(let i=0;i<a.length;i+=3){a[i]=.03+a[i]*.955;a[i+1]=.03+a[i+1]*.965;a[i+2]-=s*.05;n[i]*=-1;n[i+1]*=-1;n[i+2]*=-1}
-    for(let i=0;i<a.length;i+=9)for(let k=0;k<3;k++){[a[i+3+k],a[i+6+k]]=[a[i+6+k],a[i+3+k]];[n[i+3+k],n[i+6+k]]=[n[i+6+k],n[i+3+k]]}
+    const outer=panels[key].translate(-p.x,0,-p.z), inner=doorLining(outer,s);
     doorMesh(pivot,outer,finish).castShadow=true;doorMesh(pivot,inner,black);
     if(panels[key+'g'])doorMesh(pivot,panels[key+'g'].translate(-p.x,0,-p.z),glass);
     doors[key]={pivot,target:0,open:-s*1.08,speed:5.5};

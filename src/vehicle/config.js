@@ -362,7 +362,21 @@ const touring = {
   'lumen-t': {...VEHICLE_PROFILES.street,name:'LUMEN · GT',mass:1420,sprungMass:1180,torqueMult:1.24,steerRateMult:1.16,gripMult:1.09},
   'alpine-rs': {...VEHICLE_PROFILES.street,name:'RS · SIX',torqueMult:1.36,steerRateMult:1.27,gripMult:1.12,brakeMax:12800},
   'alpine-s': {...VEHICLE_PROFILES.muscle,name:'S8 · V8',torqueMult:1.49,gripMult:1.09,brakeMax:13700},
-  'vela-gt': {...VEHICLE_PROFILES.street,name:'GT · TURBO',mass:1310,sprungMass:1070,inertia:1730,steerRateMult:1.1,final:3.85}
+  'vela-gt': {...VEHICLE_PROFILES.street,name:'GT · TURBO',mass:1310,sprungMass:1070,inertia:1730,steerRateMult:1.1,final:3.85},
+  /* Three with a feel of their own (2026-12-22). Springs keep the stock ratio
+     to the weight they carry, so each still sits at the height it is drawn at.
+     cgH, rearGrip and betaMax: see stepVehicle. Bands: test/newCars.test.js. */
+  // grippy, short-geared, tall: leans about twice as far as anything else
+  'bracken': {...VEHICLE_PROFILES.street,name:'BRACKEN · 4X4',mass:1720,sprungMass:1420,inertia:2300,Ipitch:2300,Iroll:760,
+    springK:52700,damperC:3000,damperR:4000,antiRollF:1500,antiRollR:1000,cgH:1.15,torqueMult:1.12,gripMult:1.12,rearGrip:1.05,downF:.2,
+    steerRateMult:1.05,steerMax:.64,brakeMax:12800,final:4.9,redline:5400,shiftUp:4900,shiftDown:2100},
+  // heavy: slow to turn in and to stop, and the empty bed goes light when you lift
+  'drayman': {...VEHICLE_PROFILES.muscle,name:'DRAYMAN · PICKUP',mass:2180,sprungMass:1820,inertia:3700,Ipitch:3700,Iroll:950,
+    springK:67500,damperC:4600,damperR:6000,antiRollF:13000,antiRollR:6000,cgH:.8,torqueMult:1.4,gripMult:.98,rearGrip:.82,betaMax:.2,downF:.2,
+    steerRateMult:.85,brakeMax:14500,final:4.3,redline:5800,shiftUp:5300,shiftDown:2100},
+  // all engine: the tail steps out on lock or a lift, and is let go twice as far before it is caught
+  'morrow-v8': {...VEHICLE_PROFILES.muscle,name:'MORROW · V8',mass:1590,sprungMass:1340,
+    springK:49700,torqueMult:1.75,gripMult:1.08,rearGrip:.8,betaMax:.36,steerRateMult:1.18,brakeMax:12500,launchRpm:2600}
 };
 
 /** Get the matching vehicle performance profile for a body style */

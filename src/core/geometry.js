@@ -220,7 +220,7 @@ export function loft(stations, classify = () => 'body', smoothAngle = 48, profil
       /* yc and zc are passed as well: a classifier that wants to cut DOORS out
          of the skin needs an absolute height (the sill is a metre, not a
          fraction of a station) and which SIDE of the car the quad is on. */
-      const name = classify(xm, heightFraction, widthFraction, yc, zc);
+      const name = classify(xm, heightFraction, widthFraction, yc, zc, k);   // k: which strip round the ring, for an edge that must follow one
       if (!name) continue;
 
       const fn = QN[i][k];

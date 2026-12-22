@@ -1,4 +1,4 @@
-import { sedanKit, sedans } from '../vehicle/sedans.js';
+import { builtKit, isBuilt } from '../vehicle/sedans.js';
 import { rigWheels, rigDoors } from '../vehicle/carRig.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -410,7 +410,7 @@ function buildKitFromObj(group, spec, { wheels: keepWheels = true } = {}) {
 
 // Share the parsed scene with fetchKit without cloning or fitting it twice.
 export async function preloadBody(id) {
-  if (Object.hasOwn(sedans,id)) return;
+  if (isBuilt(id)) return;
   if (HOSTED && id?.startsWith('s-')) id = 'q-sports';
   const def = BODIES[id] ?? BODIES['q-sports'];
   if (def.src === 'q') await fetchObj(def.file);
@@ -574,11 +574,11 @@ export async function loadHeroSkin(assets, hero, file = DEFAULT_BODY) {
   hull.geometry.computeBoundingBox();
   const bb = hull.geometry.boundingBox;                 // shell space: nose at 0, tail at +L
   const L = bb.max.x - bb.min.x, W = bb.max.z - bb.min.z;
-  const kit = Object.hasOwn(sedans,file) ? sedanKit(file,u) : await fetchKit(file, { L, wMax: W / 2 }, assets, { wheels: false, hero: true }).catch((e) => { console.warn('hero skin', file, e.message); return null; });
+  const kit = await (isBuilt(file) ? builtKit(file,u) : fetchKit(file, { L, wMax: W / 2 }, assets, { wheels: false, hero: true })).catch((e) => { console.warn('hero skin', file, e.message); return null; });
   if (u.skinGen !== gen) return null;                   // a newer fit landed while this one loaded (or failed: it is no longer the one being fitted): null, not false -- the garage leaves the flash to the newer fit
   if (!kit) return false;
-  if (u.skin && u.sedan) {
-    u.skin.traverse(o=>{
+  if (u.skin && u.sedan) for (const old of [u.skin, u.driveRig?.root]) {
+    old?.traverse(o=>{
       if(!o.isMesh)return;
       o.geometry.dispose();
       if (![u.headMat,u.tailMat,u.reverseMat].includes(o.material)) {
@@ -587,7 +587,7 @@ export async function loadHeroSkin(assets, hero, file = DEFAULT_BODY) {
       }
     });
   }
-  u.sedan = !!kit.standardWheels;
+  u.sedan = isBuilt(file);                 // built here, so ours to free
   if (u.skin) { u.skin.parent?.remove(u.skin); u.skin = null; }
 
   u.driveRig?.root.removeFromParent();

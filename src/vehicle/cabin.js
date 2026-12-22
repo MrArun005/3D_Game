@@ -22,7 +22,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 /** What a cabin is cut to. `cowl` and `head` are the foot and the top of the
     windscreen, [x, y]; `roof` and `half` the inside height and half-width at the
-    window line; `belt` the window line; `back` the rear window's foot. */
+    window line; `belt` the window line; `back` the rear window's foot; `floor`
+    (tall cars only) the height of the floor. */
 export function sedanFit({ roof, width, rear }, shift) {
   const at = (x) => shift - x;                                         // sedans.js counts from the front bumper back
   const h = Math.max(roof, 1.27);      // under the 1.18 m roof the road was a slit; nobody sees this roof from outside
@@ -134,7 +135,7 @@ export function buildCabin(f, trim = 0x3a3d44) {
     g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), B.clone().sub(A).divideScalar(L)));
     put(g.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2), col);
   };
-  const [cx, cy] = f.cowl, [hx, hy] = f.head, H = f.half, top = Math.max(f.roof, eye.y + 0.13), Ht = H - 0.13, floor = Math.min(0.36, eye.y - 0.7);
+  const [cx, cy] = f.cowl, [hx, hy] = f.head, H = f.half, top = Math.max(f.roof, eye.y + 0.13), Ht = H - 0.13, floor = f.floor ?? Math.min(0.36, eye.y - 0.7);
   const face = eye.x + 0.62, lip = cy - 0.035, back = Math.min(f.back, eye.x - 0.95), B = f.belt;
 
   // the dash: from the screen's foot to a rolled lip, down its face and away to the footwell

@@ -49,3 +49,11 @@ export function rigDoors(wrap, group) {
   }
   return Object.keys(doors).length ? doors : null;
 }
+
+/** The inside of a door cut from a loft: the same panel turned to face in and set 5 cm behind the paint. `s` is its side (+1 at z > 0). */
+export function doorLining(outer, s) {
+  const inner = outer.clone(), a = inner.attributes.position.array, n = inner.attributes.normal.array;
+  for (let i = 0; i < a.length; i += 3) { a[i] = 0.03 + a[i] * 0.955; a[i + 1] = 0.03 + a[i + 1] * 0.965; a[i + 2] -= s * 0.05; n[i] *= -1; n[i + 1] *= -1; n[i + 2] *= -1; }
+  for (let i = 0; i < a.length; i += 9) for (let k = 0; k < 3; k++) { [a[i + 3 + k], a[i + 6 + k]] = [a[i + 6 + k], a[i + 3 + k]]; [n[i + 3 + k], n[i + 6 + k]] = [n[i + 6 + k], n[i + 3 + k]]; }
+  return inner;
+}
