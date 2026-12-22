@@ -126,7 +126,11 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
     only somebody on the floor is reported, or they ring it in when you leave.
   - Shops and platforms: no fight there. Two punches scare, the third floors.
   - `main.js throwHands()` runs before `onFoot.update` and hands it the step as
-    `onFoot.push`: set on vx/vz the smoothing ate it and every punch fell short. A blow no longer kills anybody on a platform.
+    `onFoot.push`: set on vx/vz the smoothing ate it and every punch fell short.
+    A blow no longer kills anybody on a platform.
+  - Seen in the game on Low (WebGL, software, one man stood in front of you):
+    punches, stagger, guard, his hits, floor and one star, up for another go.
+    Not seen: running, hands up, a friend, a patrol, shops, platforms, a phone.
 - **Cars drawn as one skin (2026-12-22; Arun: "use only cars with proper
   detailing not a bunch of things sticking together").** Three for the garage
   (BRACKEN 4X4, DRAYMAN HD, MORROW V8) and the whole street: `h-saloon`,
