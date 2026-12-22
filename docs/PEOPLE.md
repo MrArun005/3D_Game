@@ -22,6 +22,15 @@ What `src/game/roadRage.js` (drivers you hit, people you walk into) is built on.
 A gun puts anybody's hands up; they run and leave the car. Drive off after a real
 hit and they ring the police with your plate. With stars on you, nobody gets out.
 
+## Hit out of nowhere
+
+Nobody was found who had measured this; all of it is tuned. Of a hundred strangers
+27 run, 26 put their hands up and back off, 21 cannot believe it and then fight,
+26 fight at once; Ruth and Walter never do. They take 2 to 5 punches, and the more
+they have just taken the likelier the arms come up, so nobody is kept reeling.
+Your own punch lands 0.22 s after the press (0.31 s for the hard third), theirs
+0.28-0.41 s after it starts, which is the time you have to raise your guard.
+
 ## Not there yet
 
 Faces do not move and hands have no separate fingers, so no scowl, no moving lips

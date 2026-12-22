@@ -14,7 +14,8 @@ test('choices are remembered, kept in range, and survive rubbish in storage', ()
   a.set('invert', true); a.set('sens', 99); a.set('volume', -4);
   const b = new Settings(s);
   assert.deepEqual([b.invert, b.sens, b.volume], [true, LIMITS.sens[1], 0]);
-  for (const bad of ['{', '7', 'null', '{"sens":"fast","volume":null,"invert":"yes"}']) assert.deepEqual({ ...tidy({}) }, (({ invert, sens, volume }) => ({ invert, sens, volume }))(new Settings(store({ 'hb.settings': bad }))));
+  for (const bad of ['{', '7', 'null', '{"sens":"fast","volume":null,"invert":"yes"}']) assert.deepEqual({ ...tidy({}) }, (({ invert, sens, volume, story }) => ({ invert, sens, volume, story }))(new Settings(store({ 'hb.settings': bad }))));
+  a.set('story', false); assert.equal(new Settings(s).story, false); assert.equal(new Settings(store({ 'hb.settings': '{"sens":1}' })).story, true, 'an old save has its story marker');
   assert.doesNotThrow(() => new Settings({ getItem() { throw Error('private'); }, setItem() { throw Error('private'); } }).set('sens', 2));
   let v = 1; for (let i = 0; i < 8; i++) v = b.set('sens', v - 0.1); assert.equal(v, 0.2);   // eight presses of - land on the stop, no 0.30000000004
 });

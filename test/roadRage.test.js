@@ -108,3 +108,56 @@ test('a passer-by you walk into turns round and says so, then goes on', () => {
   const W = street('timid'); W.run(12); const p = W.C.people[2]; Object.assign(p, { live: true, x: 20, z: 20, hx: 20, hz: 20, yaw: 0, speed: 1.2, down: 0, walls: [], look: 9, met: true, panic: 0 });
   W.said.length = 0; Object.assign(W.Y, { onFoot: true, x: 19.7, z: 20, speed: 1.6 }); W.run(0.2); assert.equal(p.scene?.kind, 'walk'); W.Y.speed = 0; W.Y.x = 17; W.run(12); assert.ok(W.said.length >= 1); assert.equal(p.scene, null); assert.ok(p.speed > 1);
 });
+
+/* ------------------------------------------------------------ fists on the pavement (game/fists.js) */
+const { Fists } = await import('../src/game/fists.js');
+const { streetTemper } = await import('../src/game/roadRage.js');
+/** A pavement with one passer-by of this temper 1.1 m in front of you, and your real fists. `mates`: others standing about. */
+function pavement(temper, { seed = 1, mates = [], pair = false } = {}) {
+  const W = street('timid', { seed, people: 12 }); W.run(12); const Y = W.Y; Object.assign(Y, { onFoot: true, x: 100, z: 50, yaw: 0, look: 0, speed: 0 });
+  const put = (i, x, z) => Object.assign(W.C.people[i], { live: true, x, z, hx: x, hz: z, yaw: Math.PI / 2, speed: 1.2, down: 0, dead: false, walls: [], look: 1e9, met: true, panic: 0, watch: 0, mate: null, scene: null, cross: null, j: null });
+  const p = put(4, 101.1, 50); mates.forEach(([x, z], i) => put(6 + i, x, z)); if (pair) { p.mate = W.C.people[6]; p.mate.mate = p; }
+  W.log.length = W.said.length = 0; W.ev.hurt = 0;
+  const F = new Fists(), res = [], io = { people: () => W.C.people.filter((q) => q.live && !q.down).map((q) => ({ x: q.x, z: q.z, who: q, ref: q })), play() {}, land: (o, k) => { const n = W.rage.scenes.length, r = W.rage.strike(o.who, k); if (r && n < W.rage.scenes.length && temper && o.who === p) { p.scene.temper = temper; p.scene.hp = 5; } res.push(r); } };
+  W.onTick = () => { Y.fists = F.up; const go = F.update(DT, Y, W.block, io); if (go) { Y.x += go.vx * DT; Y.z += go.vz * DT; Y.yaw = Y.look = go.yaw; } W.each?.(); };
+  return Object.assign(W, { F, p, res });
+}
+const faceThem = (W) => { W.Y.yaw = W.Y.look = Math.atan2(-(W.p.z - W.Y.z), W.p.x - W.Y.x); };
+
+test('hit a stranger: some run, some put their hands up, some hit back, and one punch puts nobody down', () => {
+  const n = {}; for (let i = 0; i < 1000; i++) { const t = streetTemper((i + 0.5) / 1000); n[t] = (n[t] ?? 0) + 1; assert.ok(['timid', 'shaken'].includes(streetTemper(i / 1000, true))); } assert.ok(n.timid > 200 && n.shaken > 200 && n.loud + n.fighter > 400 && n.loud + n.fighter < 550);
+  const T = pavement('timid'); T.F.press(); T.run(3); assert.deepEqual(T.res, ['hit']); assert.ok(!T.p.down && T.log.includes('runs')); assert.ok(Math.hypot(T.p.x - 100, T.p.z - 50) > 3);
+  const S = pavement('shaken'); let up = 0; S.each = () => { up = Math.max(up, S.p.up || 0); }; S.F.press(); S.run(12); assert.ok(up > 0.9 && S.log.includes('hands up') && S.log.includes('runs')); assert.equal(S.ev.hurt, 0); assert.equal(S.p.scene, null);
+  for (const t of ['loud', 'fighter']) { const W = pavement(t); W.F.press(); W.run(14); assert.ok(W.log.includes('fights'), t); assert.ok(W.ev.hurt >= 1, `${t} hits back: ${W.ev.hurt}`); }
+});
+
+test('a fight to the floor: it takes several, some meet a guard, they get up again, and at last go their way', () => {
+  let blocks = 0, rallies = 0; const need = [];
+  for (let seed = 1; seed <= 12; seed++) {
+    const W = pavement('fighter', { seed }); let next = 0, downs = 0, was = 0, jump = 0, last = null;
+    W.each = () => { faceThem(W); if (W.p.down && !was) { downs++; need.push(W.res.filter((r) => r).length); } was = W.p.down; if (W.p.scene && W.t > next && !W.p.down && !W.log.includes('beaten') && Math.hypot(W.p.x - W.Y.x, W.p.z - W.Y.z) < 1.6) { next = W.t + 0.5; W.F.press(); }
+      if (last && W.p.scene) jump = Math.max(jump, Math.hypot(W.p.x - last.x, W.p.z - last.z) / DT); last = { x: W.p.x, z: W.p.z }; };
+    W.F.press(); W.run(70); blocks += W.res.filter((r) => r === 'block').length; if (W.log.includes('rally')) rallies++;
+    assert.ok(downs >= 1 && downs <= 3, `seed ${seed}: ${downs} falls ${W.log.join()}`); assert.equal(W.p.dead, false); assert.equal(W.p.scene, null, W.log.join()); assert.ok(W.log.includes('beaten') && W.log.includes('goes')); assert.ok(W.p.speed > 1); assert.ok(jump < 5, `no jump: ${jump}`);
+  }
+  assert.ok(Math.min(...need) >= 3, `${need}`); assert.ok(blocks > 3, `${blocks} blocked`); assert.ok(rallies >= 2 && rallies <= 10, `${rallies} of 12 came back for more`);
+});
+
+test('walk away from a fight and it is over; they keep clear of you and are back on the pavement', () => {
+  const W = pavement('fighter'); W.F.press(); W.run(3); assert.ok(W.p.scene?.fighting); W.Y.x -= 12; W.run(30); assert.equal(W.p.scene, null); assert.equal(W.ev.call, 1, 'and they rang it in'); assert.ok(W.p.speed > 1);
+});
+
+test('bystanders: some watch, some run, now and then a friend joins, and two never swing at once', () => {
+  let ran = 0, watched = 0, joined = 0, gap = 9; const spots = [[104, 53], [96, 47], [105, 46], [101.8, 50.4]];
+  for (let seed = 1; seed <= 24; seed++) {
+    const W = pavement('fighter', { seed, mates: [[101.8, 50.4], ...spots.slice(0, 3)], pair: true }); W.F.press(); W.run(1); const by = W.C.people.slice(6, 10);
+    ran += by.filter((q) => q.panic > 0).length; watched += by.filter((q) => q.watch > 0).length;
+    let n = 0, at = -9; W.each = () => { if (W.ev.hurt > n) { n = W.ev.hurt; gap = Math.min(gap, W.t - at); at = W.t; } }; W.run(10); if (W.log.includes('friend')) { joined++; assert.ok(W.rage.scenes.length <= 5); }
+  }
+  assert.ok(ran > 8 && watched > 20, `${ran} ran, ${watched} watched`); assert.ok(joined >= 5 && joined <= 19, `${joined} of 24 friends`); assert.ok(gap > 0.6, `two landed ${gap.toFixed(2)} s apart`);
+});
+
+test('at most four fights at once, and one of the beach is one of the street once you hit them', () => {
+  const W = pavement('fighter', { mates: [[99, 50], [99, 51], [99, 49], [100, 48.5], [100, 51.5]] }), got = W.C.people.slice(4, 12).filter((q) => q.live).map((q) => W.rage.strike(q, 1)); assert.ok(got.includes(null)); assert.ok(W.rage.scenes.filter((s) => s.kind === 'brawl').length <= 4);
+  const B = pavement('loud'); let left = 0; B.p.scene = { want: 0, leave() { left++; B.p.scene = null; B.p.panic = 5; } }; Object.assign(B.p, { want: 0, dir: 0, lift: 0, headYaw: 0, headNod: 0, up: 0, lean: 0 }); B.F.press(); B.run(1); assert.equal(left, 1); assert.equal(B.p.scene?.kind, 'brawl'); assert.equal(B.p.panic, 0);
+});

@@ -116,7 +116,7 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   - **Riding** is a sub-mode of on foot: `onFoot.active` stays true and
     `onFoot.bike` is set, so police, maps, floors and walls needed nothing.
     `vehicle/bicycle.js` is the physics (pure), `game/cycling.js` on, off, thrown.
-    No shooting from it. F by a bike wins over F by a car.
+    No shooting or fists from it. F by a bike wins over F by a car; `coach.js` says RIDE.
   - **The body**: `game/rideBody.js`, inverse kinematics over the idle clip.
     Numbers: `node tools/sense/ride.mjs`. Pictures: `tools/bicycle/preview.mjs`.
   - **Parked**: `world/bikePark.js parkPlan`, 410 in Little Tokyo, pure and seeded.
@@ -128,6 +128,55 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
     36k triangles, ~0.25 ms of CPU; near and mid ones cast shadows as well where the
     preset has them. Seen: docs/shots/bicycle/. fps, WebGPU, sound, pad, thumb: not.
   - Not done: a rider you knock off walks away and leaves the bike; no police on bikes.
+- **Fist fights with anybody (2026-12-22; Arun: "people dont fight, i can throw
+  hands at people?").** `game/fists.js` is your side (pure), `game/roadRage.js`
+  theirs (`strike(p, power)`, scene kind `brawl`, four at most). Tests:
+  test/fists.test.js, test/roadRage.test.js.
+  - **You** (0 for fists): one press, one punch, left and right in turn; the third
+    of a quick three is slower and counts double. You turn to the nearest person
+    in front and step in; it is judged when the clip's arm is straight (`CLIPS`,
+    measured on motion.bin). Right button, L2 or the phone's BLOCK is a guard:
+    18% of a punch gets through from the front, none is stopped from behind.
+  - **They**, by `streetTemper`: run, back off with hands up, or (under half)
+    square up: guard, footwork, punches, a counter off the block. `TOUGH` is how
+    many they take. Down, up again, and one fighter in two has another go. The
+    old never fight. Only one of them swings at a time (`_turn`).
+  - **Round about**: a third run, most watch, a friend joins now and then.
+  - **Police**: a patrol within 50 m with a clear view is a star at once; else
+    only somebody on the floor is reported, or they ring it in when you leave.
+  - Shops and platforms: no fight there. Two punches scare, the third floors.
+  - `main.js throwHands()` runs before `onFoot.update` and hands it the step as
+    `onFoot.push`: set on vx/vz the smoothing ate it and every punch fell short.
+    A blow no longer kills anybody on a platform.
+  - Seen in the game on Low (WebGL, software, one man stood in front of you):
+    punches, stagger, guard, his hits, floor and one star, up for another go.
+    Not seen: running, hands up, a friend, a patrol, shops, platforms, a phone.
+- **One next story, a till that opens, and a line that says which key (2026-12-22;
+  Arun: "i dont see stories, i cant open drawer ... i am not even running").**
+  Tests: test/findTheStory.test.js.
+  - **Why no story showed** (read from the code; his save was not seen): the
+    first job came by itself only with an EMPTY `hb.story` and no `hb.first.off`,
+    THE CREW I-IV only from the phone, the campaign only after THE CREW IV. One
+    job done or one Backspace in an old save, and nothing was offered again.
+  - **`game/nextStory.js`** picks one story (`nextStory`) and a kerb-lane spot
+    near you (`spotFor`): S on both maps, a gold ring (`world/storyRing.js`, one
+    draw, 384 triangles), one HUD line. F in the ring, or stopping in it, starts
+    it. Nothing while a job, race, chase or fight is on. Backspace hides it until
+    you reload; the menu's "Story marker" is the lasting switch. A new story def
+    is offered by itself: `story.all` in order.
+  - **Till**: `game/grab.js Hands`. Only a key pressed AFTER your hands are in
+    breaks it off, held 0.12 s; sights already up do not either. Reach 2.4 m,
+    both sides of the counter; a brave clerk waits 3 s (`GRAB_DARE_S`).
+  - **`game/coach.js`** fills the bottom line (`hud.setPrompt`): what F does,
+    then Shift, 0 / 1, Tab, M, three at most, each gone after a few uses
+    (`hb.coach`). Desktop only; `phone/words.js` turns the same lines into taps.
+  - **Running** was a run already: 6.0 m/s, clip `sprint` (a walk is 3.2, clip
+    `jog`). C, the car's camera key, crouches on foot and slowed it to 0.55:
+    Shift with a movement key now stands you up.
+  - **Seen in the built game** (headless Chromium, software WebGL, Low, a save
+    with THE CREW I done): the S on both maps, the ring, starting by standing in
+    it, Backspace and the next offer, BAY MART's till with W held ($570), 3.2 ->
+    6.0 m/s with Shift. Not seen: fps, WebGPU, a phone, a pad.
 - **After Arun played the live build (2026-12-22): what stopped him.**
   - **The map could not be marked**: the pointer stayed locked, so there was no
     cursor. `screenUp` (main.js) frees it while the map or the phone is up and
@@ -428,7 +477,7 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   then THE CREW I is named). `game/firstTrain.js` is the job (pure: steps with
   `pass`, `line`, `back`), `storyMissions.js` runs it (`guided`), `main.js
   firstFacts()` is what it can see. It is only a marker and a line: Backspace
-  or SKIP on the phone ends it for good (`hb.first.off`; the phone still
+  or SKIP on the phone stops it coming by itself (`hb.first.off`; the ring and the phone still
   starts it), another job or race pauses it, and every step works on foot.
   Arrest or death goes back to the shop if the takings were lost, otherwise to
   the station; a reload does the same (`hb.first.step`); a missed train is the
@@ -584,7 +633,8 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   zero stars, away from the store; busted or dead loses it. F also empties the
   till by hand and smashes the jeweller's cases. Restocks after 5 minutes.
   `?nostores` is the switch. There is no title menu (see the opening, below):
-  the way in is the phone (M), THE CREW I, or walking through a shop door.
+  the way in is the ring on the street (`game/nextStory.js`), the phone (M), or
+  walking through a shop door.
   - **Hands at the till**: `robbery.js tillWork(u)` is the one timeline (drawer
     open, five handfuls across, drawer shut, zip run) and `handsAt` the two hand
     targets; body, drawer, notes, bag and money all read it, for the clerk

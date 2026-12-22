@@ -54,16 +54,17 @@ export class Hero extends HumanOfficer {
     if (this.dying && !M.busy) this.dying = false;
     I.speed = this.dying || m?.swim || seat || !grounded ? 0 : Math.abs(speed);
     I.dir = speed < 0 ? Math.PI : m?.aim > 0.05 && Math.abs(speed) > 0.2 ? Math.atan2(Math.sin(m.travel - yaw), Math.cos(m.travel - yaw)) : 0;
-    I.turn = 0; I.posture = m?.sit ? 'sit' : m?.crouch ? 'crouch' : armed && (m?.aim > 0.05 || raise) ? 'guard' : 'normal';
+    I.turn = 0; I.posture = m?.sit ? 'sit' : m?.crouch ? 'crouch' : armed && (m?.aim > 0.05 || raise) || m?.fists ? 'guard' : 'normal';
     M.update(dt, I);
     const up = armed && (m?.aim > 0.05 || raise);
     const work = this.busy > 0;
-    this.arms = this.swim > 0.4 ? 'swim' : work ? (this.job ? 'work' : 'bag') : 'gun';
-    if (work && this.job) this.handsTo(this.at3(x, y, z), this.job.cash, this.job.hold, false);       // facing the clerk's side, the till is on your left
+    this.arms = this.swim > 0.4 ? 'swim' : work ? (this.job ? 'work' : 'bag') : m?.block && !armed ? 'block' : 'gun';
+    this.fist = !!m?.fists;
+    if (work && this.job) this.handsTo(this.at3(x, y, z), this.job.cash, this.job.hold, !!this.job.right);       // facing the clerk's side, the till is on your left
     if (!work) this.job = null;
     this.stoop = ease(this.stoop, work ? 1 : 0, 8);
     /* A pistol comes down off the chest at a run: only the aim, the low ready and long guns take both arms. */
-    const hands = work ? 1 : m?.sit || this.dying || seat > 0.1 || (M.busy && !armed) ? 0 : m?.swim ? 1 : !armed ? 0 : up || this.long || Math.abs(speed) < 4.2 ? 1 : 0.35;
+    const hands = work || (this.arms === 'block' && !M.busy && !seat && !vault) ? 1 : m?.sit || this.dying || seat > 0.1 || (M.busy && !armed) ? 0 : m?.swim ? 1 : !armed ? 0 : up || this.long || Math.abs(speed) < 4.2 ? 1 : 0.35;
     this.hold = ease(this.hold, hands, 12); this.up = ease(this.up, up ? 1 : 0, 16);
     this.recoil = ease(this.recoil, 0, 9); this.hurt = Math.max(0, (this.hurt || 0) - dt * 3);
     const p = -(m?.pitch || 0), a = camYaw - yaw, c = Math.cos(p);
@@ -71,7 +72,7 @@ export class Hero extends HumanOfficer {
     if (work) this.dir.set(0.75, -0.65, 0);
     /* Left alone you fidget, like anybody: after six seconds of standing still with
        nothing in your hands. Any key, the sights or a knock takes the hand away. */
-    this.idle = !this.over && grounded && !armed && !up && !work && !seat && !vault && !m?.swim && !m?.sit && !m?.crouch && !(m?.aim > 0.05) && !M.busy && !this.dying && !this.pack && !this.hurt && Math.abs(speed) < 0.2;
+    this.idle = !this.over && grounded && !armed && !up && !work && !seat && !vault && !m?.swim && !m?.sit && !m?.crouch && !(m?.aim > 0.05) && !M.busy && !this.dying && !this.pack && !this.hurt && !m?.fists && Math.abs(speed) < 0.2;
     if (!this.idle && !this.habits.busy) this.habits.wait = Math.max(this.habits.wait, 6);
     this.habits.update(dt, this.idle, false, this.env);
     this.free = !up && !work; this.root.visible = !!this.pack; this.hand.visible = !m?.sit && !this.over;
@@ -90,7 +91,8 @@ export class Hero extends HumanOfficer {
     this.pack = new Mesh(geo, mat); this.pack.matrixAutoUpdate = false; this.pack.frustumCulled = false; this.pack.castShadow = true;
     this.root.add(this.pack);
   }
-  strike() { this.left = !this.left; this.motion.play(this.left ? 'punch' : 'punch_l', { fade: 0.07, rate: 1.5 }); return 620; }
+  /** A swing: game/fists.js says which arm and how fast; without a word it is left and right in turn. */
+  strike(clip, rate = 1.5) { if (!clip) { this.left = !this.left; clip = this.left ? 'punch' : 'punch_l'; } this.motion.play(clip, { fade: 0.06, rate, out: 0.16 }); return 620; }
   fall() { this.dying = true; this.motion.play('fall_back', { fade: 0.08, rate: 1.1, hold: true }); return 1900; }
   rise() { this.dying = false; this.motion.reset(0); }
 }

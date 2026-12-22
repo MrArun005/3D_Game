@@ -25,6 +25,10 @@ import { LightPool } from './game/lighting.js';
 import { Jobs, onPavementAtSpeed } from './game/jobs.js';
 import { Garage, CATALOGUE, CHOP_SHOP_COMPACT } from './game/garage.js';
 import { StoryManager } from './game/storyMissions.js';
+import { NextStory, storySpots, RING } from './game/nextStory.js';
+import { createStoryRing } from './world/storyRing.js';
+import { Hands } from './game/grab.js';
+import { Coach, useVerb } from './game/coach.js';
 import { campaign, CAST } from './game/campaign.js';
 import { Dialogue, lineSeconds } from './game/dialogue.js';
 import { createSubtitles } from './ui/subtitles.js';
@@ -98,7 +102,8 @@ import { StreetPeople } from './game/streetPeople.js';
 import { Helicopter } from './game/helicopter.js';
 import { OnFoot, makeSolver } from './game/onfoot.js';
 import { Bikes } from './game/bikes.js';
-import { RoadRage } from './game/roadRage.js';
+import { RoadRage, nearestOn } from './game/roadRage.js';
+import { Fists, GUARD_VIEW } from './game/fists.js';
 import { caption } from './ui/caption.js';
 import { BeachPeople } from './game/beachPeople.js';
 import { CHARACTERS, NAMED_CHARACTERS, shippedPersonas } from './game/character.js';
@@ -645,10 +650,10 @@ function damageVehicle(v, amount, isPolice) {
 }
 
 /** A fist, a fall off a bicycle: a share of your health, on foot. */
-function hurtYou(share) {
+function hurtYou(share, full = share) {
   if (!onFoot.active || wastedAnim !== 0 || dying > 0) return;
   const a = absorb(armour, share * Math.max(0.5, DIFF.hurtScale)); armour = Math.max(0, armour - a.toArmour); health = Math.max(0, health - a.toHealth); hud.setHealth(health);
-  onFoot.character?.flinch?.(); onFoot.kick(0.05); lastHurtAt = performance.now(); hurtPulse = Math.min(1, 0.5);
+  if (share === full) { onFoot.character?.flinch?.(); onFoot.kick(0.05); } lastHurtAt = performance.now(); hurtPulse = share === full ? 0.5 : 0.15;
   if (health <= 0) onDeath();
 }
 /** RoadRage's hands in the game: what a scene may do to it. */
@@ -666,7 +671,7 @@ function startRage(bodies) {
     honk: (x, z) => traffic.honk?.(x, z),
     door: (x, z, shut) => { const y = me(); if (Math.hypot(x - y.x, z - y.z) < 25) (shut ? audio.doorShut : audio.doorOpen)?.call(audio); },
     thud: (k) => audio.thud?.(k),
-    hurt: hurtYou,
+    hurt: (full, x, z) => hurtYou(held === 'fists' ? fists.taken(full, onFoot, x, z) : full, full),             // your guard was up
     dent: (x, z) => { damageModel.hit(2.6, { x, z }, DIFF.crashScale); chase.shake = Math.max(chase.shake || 0, 0.35); },
     call: (x, z, force) => traffic.reportCrime('traffic', force, { called: true }),
     blocked: (x, z) => (world.nearbyBuildings?.(x, z) ?? []).some((b) => !(b.baseY > 2) && inBox(b, x, z)),
@@ -684,7 +689,7 @@ function updateRage(dt) {
   if (!rage) return;
   const w = onFoot.active, o = w ? onFoot : car, Y = _rageYou;
   Y.x = o.x; Y.z = o.z; Y.yaw = o.yaw; Y.onFoot = w; Y.speed = w ? Math.hypot(onFoot.vx, onFoot.vz) : Math.abs(car.fwdSpeed || 0);
-  Y.gun = held === 'gun' && (aiming || (onFoot.ads || 0) > 0.3 || performance.now() - lastFiredAt < 900); Y.look = w ? onFoot.camYaw : undefined; Y.stars = traffic.wanted;
+  Y.gun = held === 'gun' && (aiming || (onFoot.ads || 0) > 0.3 || performance.now() - lastFiredAt < 900); Y.look = w ? onFoot.camYaw : undefined; Y.stars = traffic.wanted; Y.fists = w && fists.up;
   rage.update(dt, Y);
 }
 
@@ -906,7 +911,9 @@ const _me = {};
 const rideTrail = new RideTrail();           // what a train ride does to a chase (game/railPolice.js)
 let bathers = null, bikes = null, rage = null;                              // the people you run into, and what they do about it (game/roadRage.js)
 let railShot = false;                         // a shot from the railway's own police, which does reach you below ground
-let grabAt = null, grabT = 0;                 // hands in the till: your feet stay where they are
+const hands = new Hands();                    // in the till: your feet stay where they are (game/grab.js)
+let nextUp = null, storyRing = null;          // the next story, out in the street (game/nextStory.js)
+const coach = new Coach();                    // the keys worth knowing right now (game/coach.js)
 function updateStores(dt) {
   if (!robbery) return;
   const walk = onFoot.active, x = walk ? onFoot.x : car.x, z = walk ? onFoot.z : car.z;
@@ -914,13 +921,12 @@ function updateStores(dt) {
   _me.x = x; _me.z = z; _me.yaw = walk ? onFoot.camYaw : 0; _me.onFoot = walk; _me.armed = held === 'gun';
   _me.aiming = (onFoot.ads || 0) > 0.3; _me.fired = walk && performance.now() - lastFiredAt < 900;
   robbery.update(dt, _me);
-  grabT = Math.max(0, grabT - dt);
-  if (grabT <= 0) grabAt = null;
-  else if (grabAt) { const k = Math.min(1, dt * 7); onFoot.x += (grabAt.x - onFoot.x) * k; onFoot.z += (grabAt.z - onFoot.z) * k; }       // a step up to the till
-  onFoot.watch = grabAt?.view ?? null;
+  hands.settle(dt, onFoot);                    // a step up to the till
+  onFoot.watch = hands.at?.view ?? null;
   onFoot.holding = !!(robbery?.inside && aiming && ['handsup', 'bagging'].includes(robbery.store?.hold.state));
-  onFoot.character?.human?.carry(robbery.loot > 0 && grabT <= 0 ? stores.bagGeo : null, stores.own.prop);
-  const line = rail?.at ? rail.prompt(onFoot) : robbery.prompt() ?? rail?.prompt(onFoot) ?? bikes?.prompt() ?? null, aim = story?.objective() ?? null, all = robbery.inside && line ? line : line && aim && !/^(TAKE \$|NEXT TRAIN|WALK TO AN OPEN)/.test(line) && !aim.includes(line) ? `${aim}\n${line}` : aim ?? line;
+  onFoot.character?.human?.carry(robbery.loot > 0 && !hands.busy ? stores.bagGeo : null, stores.own.prop);
+  const top = (t) => (!TOUCH && t?.startsWith('F · ') ? null : t ?? null);      // what F does is said at the bottom (coach.js)
+  const line = top(rail?.at ? rail.prompt(onFoot) : robbery.prompt() ?? rail?.prompt(onFoot) ?? bikes?.prompt()), aim = top(story?.objective() ?? nextUp?.line(walk)), all = robbery.inside ? line : line && aim && !/^(TAKE \$|NEXT TRAIN|WALK TO AN OPEN)/.test(line) && !aim.includes(line) ? `${aim}\n${line}` : aim ?? line;
   if (all !== robbery.line && !jobs?.job && !modes?.active) { robbery.line = all; hud.setJob(all ?? ''); }
 }
 
@@ -930,6 +936,7 @@ function firstFacts(who) {
   const w = _facts, t = rail?.at === 'car' ? rail.ride : null, line = rail?.by?.local;
   story.guide ||= guideOn;
   w.free = started && !net && !film && !jobs?.job && !modes?.active && !traffic.racePath && (raceCircuit?.state ?? 'idle') === 'idle' && !(mission.active && !mission.isStory);
+  w.hot = performance.now() - lastFiredAt < 6000 || !!rage?.busy || dying > 0 || wastedAnim !== 0; w.aloft = !!flying && !flying.landed;
   w.onFoot = onFoot.active; w.x = who.x; w.z = who.z; w.speed = Math.hypot(who.vx || 0, who.vz || 0); w.wanted = traffic.wanted;
   w.inside = !!robbery?.inside; w.damage = damageModel.value; w.at = onFoot.active && rail ? rail.at : null; w.rolling = !!t && t.now.at < 0; w.to = t ? rail.bound : ''; w.wait = line?.table?.wait(line.clock, 0);
   return w;
@@ -982,7 +989,7 @@ const bloodDecals = new DecalPool(scene, { color: 0x4a0709, radius: 0.32, roughn
 const grenades = new Grenades(scene, weapon.light);   // shares the muzzle-flash light
 /* What is in your hands: 'fists' | 'gun' | 'grenade'. One value, so the
    three cannot disagree the way two booleans could after a pickup or a buy. */
-let held = 'fists', punchCool = 0;   // everybody starts with bare hands (a gun in hand makes the whole street give up): 1 draws the pistol
+let held = 'fists';   // everybody starts with bare hands (a gun in hand makes the whole street give up): 1 draws the pistol
 let wasReloading = false;
 let lastArsKey = '';
 let wastedTimer = 0;  // the clip's respawn timer, so a bust or a second death cannot double it
@@ -1131,31 +1138,57 @@ const damageModel = new Damage(scene);
 const _triggerDir = new THREE.Vector3();
 const _triggerTargets = [];
 const nadePress = new PressLatch();
+/* Bare hands: game/fists.js says when a punch arrives, this says who is there and what it does to them. */
+const fists = new Fists(), _fistAt = [], _fistMe = { x: 0, z: 0, yaw: 0, look: 0 };
+const fistIo = {
+  people() {
+    const at = _fistAt, near = (x, z) => Math.abs(x - onFoot.x) < 3 && Math.abs(z - onFoot.z) < 3; at.length = 0;
+    if (rail?.at) { rail.people?.targets(at, onFoot.y); return at; }
+    if (crowd) for (const p of crowd.people) if (p.live && !p.down && near(p.x, p.z)) at.push({ x: p.x, z: p.z, who: p, ref: p, kind: 'person' });
+    for (const v of traffic.police) if (v.live && v.deployed && !v.down && near(v.officer.position.x, v.officer.position.z)) at.push({ x: v.officer.position.x, z: v.officer.position.z, who: v.officer.position, ref: v, kind: 'officer' });
+    if (robbery?.inside) for (const p of robbery.people) if (!p.down && !(p.c?.gone > 0) && near(p.x, p.z)) at.push({ x: p.x, z: p.z, who: p, ref: p, kind: 'clerk' });
+    if (!at.length) for (const v of traffic.cars) if (v.live && Math.hypot(v.x - onFoot.x, v.z - onFoot.z) < 5) { const q = nearestOn({ x: v.x, z: v.z, yaw: v.yaw, hl: v.spec.L / 2, hw: v.spec.wMax }, onFoot.x, onFoot.z); at.push({ x: q.x, z: q.z, ref: v, kind: 'car' }); }
+    return at;
+  },
+  play: (clip, rate) => onFoot.character?.punch?.(clip, rate),
+  land({ kind, ref, x, z }, power) {
+    let down = false;
+    if (kind === 'person') {
+      const how = rage?.strike(ref, power) ?? null; down = how === 'down';
+      if (!how) { ref.down = 0.001; down = true; audio.thud?.(6); crowd.panic(onFoot.x, onFoot.z, 14); }      // no bodies to play it with (?figures, ?norage)
+      /* A fight is nobody's business until a policeman sees it, or somebody is on the floor. */
+      if (traffic.wanted < 1 && copSees()) { traffic.wanted = 1.2; traffic.cool = traffic.coldFor = 0; traffic.seenX = onFoot.x; traffic.seenZ = onFoot.z; hud.flash('ASSAULT · A PATROL SAW YOU'); }
+      else if (down) traffic.reportCrime('person', 1);
+      if (how === 'block') return;
+    } else {
+      audio.thud?.(power > 1 ? 9 : 6);
+      if (kind === 'rail') { const law = ref.kind === 'police'; if (law) rail.people.hit(ref, 18 * power); else down = rail.people.struck(ref, power, onFoot.x, onFoot.z); if (law || down) { traffic.reportCrime(law ? 'police' : 'person', 3); rail.people.alarm(onFoot.x, onFoot.y, onFoot.z, 10); } }
+      else if (kind === 'clerk') { down = robbery.struck(ref, power); if (down) traffic.reportCrime('person', 3); }
+      else if (kind === 'officer') { if (traffic.officerHit?.(ref, 18 * power)) hud.flash('OFFICER DOWN'); traffic.reportCrime('police', 4); }
+      else traffic.reportCrime('traffic', 1);
+    }
+    onFoot.kick(power > 1 ? 0.03 : 0.012);
+    if (down || power > 1) weapon.bloodAt?.(x, 1.2, z, Math.cos(onFoot.yaw), -Math.sin(onFoot.yaw));
+  },
+};
+/** Is there a cruiser or an officer near enough, with nothing in between, to have seen that? */
+function copSees() {
+  const near = world.nearbyBuildings?.(onFoot.x, onFoot.z) ?? [], y = (onFoot.y || 0) + 1.3;
+  return traffic.police.some((c) => c.live && !c.down && c.vhp !== 0 && Math.hypot(c.x - onFoot.x, c.z - onFoot.z) < 50 && hasLineOfSight(c.x, y, c.z, onFoot.x, y, onFoot.z, near));
+}
+/** Bare hands, once a frame, before your feet move: `block` is the right button, L2 or BLOCK. */
+function throwHands(dt, block) {
+  const M = onFoot.motion;
+  if (held !== 'fists' || onFoot.door || onFoot.vault || onFoot.swimming || onFoot.climb || onFoot.bike || onFoot.sit || hands.busy || dying > 0 || wastedAnim) { if (fists.up) fists.reset(); M.fists = M.block = false; return; }
+  const me = _fistMe; me.x = onFoot.x; me.z = onFoot.z; me.yaw = onFoot.yaw ?? 0; me.look = onFoot.camYaw;
+  const go = fists.update(dt, me, block, fistIo);
+  if (go) onFoot.push = go;
+  M.fists = fists.up; M.block = fists.blocking;
+}
 function pullTrigger() {
   if (!started || flying || photo.on || onFoot.door || onFoot.vault || onFoot.swimming || onFoot.climb || onFoot.bike || closet.open) return;
   if (held === 'fists' && onFoot.active) {
-    /* A swing: anyone within 1.7 m and 60 degrees of your facing takes 18. A
-       pedestrian goes down, an officer staggers or drops, a car gets a dent
-       and a very cross driver (a crime, quietly). */
-    if (punchCool > 0) return;
-    punchCool = 0.45;
-    onFoot.character?.punch?.();
-    const fx = Math.cos(onFoot.camYaw), fz = -Math.sin(onFoot.camYaw);
-    let best = null, bd = 1.7;
-    const consider = (x, z, kind, ref) => { const dx = x - onFoot.x, dz = z - onFoot.z, d = Math.hypot(dx, dz); if (d < bd && (dx * fx + dz * fz) / (d || 1) > 0.5) { bd = d; best = { kind, ref, x, z }; } };
-    if (crowd) for (const p of crowd.people) if (p.live && !p.down) consider(p.x, p.z, 'person', p);
-    for (const v of traffic.police) if (v.live && v.deployed && !v.down) consider(v.officer.position.x, v.officer.position.z, 'officer', v);
-    for (const v of traffic.cars) if (v.live) consider(v.x, v.z, 'car', v);
-    if (rail?.at) { best = null; bd = 1.7; const near = []; rail.people?.targets(near, onFoot.y); for (const t of near) consider(t.x, t.z, 'rail', t.ref); }
-    if (!best) return;
-    audio.thud?.(6);
-    if (best.kind === 'person') best.ref.scene?.leave?.();                       // somebody on the beach is hit like anybody else
-    if (best.kind === 'person' && best.ref.scene) { rage?.struck(best.ref); if (best.ref.down) traffic.reportCrime('person', 1); }
-    else if (best.kind === 'person') { best.ref.down = 0.001; crowd?.panic(onFoot.x, onFoot.z, 14); traffic.reportCrime('person', 3); }
-    else if (best.kind === 'rail') { traffic.reportCrime(rail.people.hit(best.ref, 18), 3); rail.people.alarm(onFoot.x, onFoot.y, onFoot.z, 10); }
-    else if (best.kind === 'officer') { if (traffic.officerHit?.(best.ref, 18)) hud.flash('OFFICER DOWN'); traffic.reportCrime('police', 4); }
-    else { traffic.reportCrime('traffic', 1); }
-    weapon.bloodAt?.(best.x, 1.2, best.z, fx, fz);
+    if (nadePress.pull()) fists.press();             // one press, one punch: game/fists.js has the arms, throwHands() above the rest
     return;
   }
   if (held === 'grenade') {
@@ -1815,10 +1848,10 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
     stores = new Stores(scene, district, world);
     robbery = new Robbery(stores, {
       flash: (t) => hud.flash(t), wanted: () => traffic.wanted, cash: (n, why) => garage?.addCash(n, why),
-      reach: (yaw, s) => { onFoot.character?.human?.reach(yaw, s); grabT = s; },
-      stand: (x, z, yaw, s, view) => { grabAt = { x, z, view }; grabT = s; onFoot.character?.human?.reach(yaw, s); },
+      reach: (yaw, s) => { onFoot.character?.human?.reach(yaw, s); hands.begin(s); },
+      stand: (x, z, yaw, s, view) => { hands.begin(s, { x, z, view }); onFoot.character?.human?.reach(yaw, s); },
       take: (block, n) => story?.onTake(block, n),
-      letGo: () => { grabT = 0; grabAt = null; const h = onFoot.character?.human; if (h) h.busy = 0; },
+      letGo: () => { hands.end(); const h = onFoot.character?.human; if (h) h.busy = 0; },
       shot: (x, y, z) => {                                 // the clerk's pistol: worse with distance, worse if you keep moving or stay low
         const px = onFoot.x, pz = onFoot.z, py = onFoot.y || 0, gap = Math.hypot(px - x, pz - z);
         const sees = hasLineOfSight(x, y, z, px, py + (onFoot.crouch ? 0.8 : 1.3), pz, world.nearbyBuildings?.(px, pz) ?? []);
@@ -1967,6 +2000,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
   const baseSpots = base?.plan?.spots ?? null;   // without the base (?nobase) its jobs run on Harbour Point streets
   story.useCampaign(campaign({ base: baseSpots, rail: rail?.frame && !RACE_MODE ? firstPlaces(district) : null }));
   story.talk = new Dialogue({ show: createSubtitles(), voice: (l) => chatter?.story(l.text, CAST[l.who], lineSeconds(l.text)), hush: () => chatter?.storyHush() });
+  if (!RACE_MODE) { nextUp = new NextStory(story, storySpots(district)); storyRing = createStoryRing(scene, RING, (x, z) => district.elevationAt?.(x, z) ?? 0); window._nextUp = nextUp; }
   dispatch = new DispatchService(scene, world, garage, traffic, debris, hud, audio, navigation);
   window._dispatch = dispatch;
   if (params.has('debug')) window.addCash = (amount = 50000) => {
@@ -2723,6 +2757,8 @@ const onInputAction = (action) => {
   if (photo.on && !photoAllows(action)) return;
   if (action === 'menu') { openMenu(); return; }
   if (menu.open) return;
+  coach.action(action);
+  if (action === 'use' && nextUp?.inRing) { startNext(); return; }
   // C: cycle the chase camera; on foot it is the crouch toggle. (The handler was lost in a headlight edit; the key still sent 'camera'.)
   if (action === 'camera') {
     if (onFoot.bike) onFoot.bike.camera();
@@ -2861,7 +2897,7 @@ const onInputAction = (action) => {
     muted = !muted; audio.mute(muted); if (!muted) unlockSound(); hud.flash(muted ? 'MUTED' : 'SOUND ON');
     try { localStorage.setItem('hb.muted', muted ? '1' : '0'); } catch { /* private mode */ }
   }
-  if (action === 'skip' && story?.active?.guided) story.abandon();
+  if (action === 'skip') { if (story?.active?.guided) story.abandon(); else if (nextUp?.hide()) hud.flash('STORY HIDDEN UNTIL NEXT TIME · JOBS ARE ON YOUR PHONE (M)'); }
   if (action === 'offline') saveOffline();
   if (action === 'use' && !(onFoot.bike ? onFoot.bike.use() : onFoot.active && !onFoot.door && (rail?.use(onFoot) || robbery?.use(onFoot.x, onFoot.z) || bikes?.use()))) useVehicle();
   if (action === 'room') joinRoom(roomFromUrl());
@@ -2914,13 +2950,13 @@ function touchLayout(dt) {
     mode: onFoot.bike ? 'bike' : foot ? 'foot' : v?.type === 'helicopter' ? 'heli' : v?.type === 'tank' ? 'tank' : 'drive',
     held, gun: weapon.spec.name, ammo: weapon.ammo, reserve: weapon.reserveNow, reloading: weapon.reloading, grenades: grenades.count, crouch,
     use: offer, buy: fit, canExit: onFoot.bike ? true : v ? v.type !== 'helicopter' || v.landed || v.altitudeAboveGround <= 3.5 : speed <= 4, stopped: speed < 1 && !touch.state.gas,
-    nos: !!onFoot.bike || !!garage?.hasNos, focus: !focusAllowed() ? null : focus.on ? 'on' : focus.meter >= FOCUS.minStart ? 'ready' : null, skip: !!story?.active?.guided,
+    nos: !!onFoot.bike || !!garage?.hasNos, focus: !focusAllowed() ? null : focus.on ? 'on' : focus.meter >= FOCUS.minStart ? 'ready' : null, skip: !!story?.active?.guided || !!nextUp?.shown,
   });
 }
 /** The verb for USE on foot, or null: the railway's and the shops' own line, else a car you can reach (useVehicle's distances). */
 function useOffer() {
-  if (onFoot.door || onFoot.vault || onFoot.swimming || onFoot.climb) return null;
-  const said = kit.useVerb(rail?.prompt(onFoot)) ?? kit.useVerb(robbery?.prompt());
+  if (onFoot.door || onFoot.vault || onFoot.swimming || onFoot.climb || onFoot.bike) return null;
+  const said = useVerb(nextUp?.line(true)) ?? useVerb(rail?.prompt(onFoot)) ?? useVerb(robbery?.prompt());
   if (said || rail?.at) return said;
   if (bikes?.prompt()) return 'RIDE';
   const by = (x, z) => Math.hypot(x - onFoot.x, z - onFoot.z);
@@ -2929,6 +2965,22 @@ function useOffer() {
   if (by(car.x, car.z) < other) return 'GET IN';
   if (other < 4.2) return 'TAKE CAR';
   return world.nearbyParked?.(onFoot.x, onFoot.z).some((p) => p.tag === 'parked' && p.index !== undefined && by(p.x, p.z) < 4.2) ? 'BREAK IN' : null;
+}
+/** The next story begins: F in its ring, or stopping there. */
+function startNext() { story.startMission(nextUp.begin(), onFoot.active ? onFoot : activeVehicle ?? car); }
+/** The keys at the bottom of the screen (game/coach.js). A thumb's buttons say it themselves. */
+const _doing = {};
+let verb = null, verbIn = 0;
+function coachLine(dt, c) {
+  const foot = onFoot.active, f = _doing, v = activeVehicle ?? car;
+  if ((verbIn -= dt) <= 0) {
+    verbIn = 0.15;
+    const own = /F · (.+)$/.exec((nextUp?.inRing ? nextUp.line(foot) : null) ?? (foot ? rail?.prompt(onFoot) ?? robbery?.prompt() : null) ?? '');
+    verb = own ? own[1] : onFoot.bike ? (onFoot.speed < 1 && onFoot.bike.phase === 'ride' ? 'GET OFF THE BIKE' : null) : foot ? useOffer() : Math.abs(v.fwdSpeed || 0) < 1 && !(flying && !flying.landed) ? 'GET OUT' : null;
+  }
+  f.quiet = !started || titleOn || photo.on || !!film || !!phone?.open || hud.mapOpen || menu.open || closet.open || dying > 0 || wastedAnim !== 0 || bustFlash > 0;
+  f.foot = foot; f.verb = verb; f.speed = onFoot.speed || 0; f.moving = !hands.busy && !!(c.throttle || c.brake || c.steer); f.run = !!c.hold; f.bike = !!onFoot.bike; f.armed = held === 'gun'; f.busy = traffic.wanted > 0 || aiming || hands.busy || !!robbery?.inside;
+  hud.setPrompt(coach.update(dt, f));
 }
 /* Aim help for a thumb (phone/aim.js): who is under the sights, and the view leaning to them. */
 let aimAt = null, aimSince = -1e9, aimTurned = -1e9;
@@ -3290,8 +3342,10 @@ function frameBody() {
   } else if (onFoot.active) {
     const below = rail?.at ?? null;                                          // on a platform or a train: the railway answers for floor, walls and lens
     onFoot.indoors = below ? rail.indoors : stores?.at(onFoot.x, onFoot.z) ?? null; onFoot.armed = held === 'gun'; onFoot.raise = performance.now() - lastFiredAt < 1100;
-    if (grabAt && (c.throttle || c.brake || c.steer || aiming)) { robbery.cancel(); grabT = 0; grabAt = null; const h = onFoot.character?.human; if (h) h.busy = 0; }     // you can always break off
-    onFoot.update(grabT > 0 ? {} : c, dt, photo.on ? null : camera, below ? (x, z, r) => rail.solid(x, z, r) : footSolid,
+    if (crouch && c.hold && !aiming && (c.throttle || c.brake || c.steer)) crouch = onFoot.crouch = false;                 // Shift always runs: C, the camera key in a car, had left you crouched at half speed
+    if (hands.broken(dt, c, aiming)) { robbery.cancel(); hands.end(); const h = onFoot.character?.human; if (h) h.busy = 0; }     // you can always break off
+    throwHands(dt, aiming || !!c.aim);
+    onFoot.update(hands.busy ? {} : c, dt, photo.on ? null : camera, below ? (x, z, r) => rail.solid(x, z, r) : footSolid,
       (x,z,y) => rail?.floor(x, z) ?? Math.max(world.district?.elevationAt?.(x,z,y) ?? 0,groundHeightAt(x,z,y)),   // y: under the expressway you stay under it
       (x,z) => !below && !!world.district?.inWater?.(x,z),
       (x, y, z, dx, dy, dz, r) => {
@@ -3522,7 +3576,12 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     raceCircuit.update(dt, car);
   }
   if (jobs) jobs.update(playerTarget, dt);
-  if (story) story.update(playerTarget, dt, firstFacts(playerTarget));
+  if (story) {
+    const w = firstFacts(playerTarget); story.update(playerTarget, dt, w);
+    if (nextUp?.update(dt, w, settings.story)) startNext();
+    storyRing?.show(nextUp?.shown ? nextUp.spot : null, dt); hud.storyAt = nextUp?.shown ? nextUp.spot : null;
+  }
+  if (!TOUCH) coachLine(dt, c ?? {});
   if (crowd && !onFoot.active && onPavementAtSpeed(car)) crowd.panic(car.x, car.z, 14);
   if (net) net.update(car, dt);
   if (weapon.reloading && !wasReloading) audio.reload?.(weapon.spec.reload);   // catches the automatic reload on an empty magazine
@@ -3575,7 +3634,6 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
       for (const side of [-1, 1]) { const wx = car.x - fx * 1.3 + sx * side * 0.8, wz = car.z - fz * 1.3 + sz * side * 0.8; puffs.puff(wx, groundHeightAt(wx, wz) + 0.15, wz, { r: 0.30, g: 0.30, b: 0.31, life: 0.9, vy: 0.5, vx: -fx * 1.5, vz: -fz * 1.5 }); }
     }
   }
-  if (punchCool > 0) punchCool -= dt;
   arsenalSaveT += dt; if (arsenalSaveT > 5) { arsenalSaveT = 0; saveArsenal(); try { localStorage.setItem('hb.clock', (titleClock ?? clock.hour).toFixed(3)); } catch { /* private mode */ } }
   /* The time of day persists (GTA does not reset to noon when you come back).
      Restored once, on the first frame, unless the URL pins a time (?night,
@@ -3614,7 +3672,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   ads += (adsTarget - ads) * Math.min(1, dt / ADS_BLEND_S);
   if (Math.abs(ads - adsTarget) < 0.01) ads = adsTarget;
   sinceShot += dt; if (sinceShot > 0.4) burst = 0;
-  const adsCfg = ADS[weapon.kind] ?? ADS.pistol;
+  const adsCfg = held === 'fists' ? GUARD_VIEW : ADS[weapon.kind] ?? ADS.pistol;
   onFoot.ads = ads; onFoot.adsFov = adsCfg.fov; onFoot.adsBack = adsCfg.back; onFoot.adsSpeed = adsCfg.speed;
   /* GTA's rule: in a car the gun HUD is not there until you use it. A
      crosshair over the bonnet and PISTOL 12 / 48 in the corner while you drive

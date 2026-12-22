@@ -40,7 +40,7 @@ export function firstTrain(places) {
         line: (w) => (near(w, STORE, 26) ? 'PULL UP OUTSIDE BAY MART' : w.onFoot ? 'F BY A CAR · GET IN AND DRIVE TO BAY MART' : 'DRIVE TO BAY MART · FOLLOW THE ROUTE ON THE MAP') },
       { key: 'rob', target: STORE, radius: 26, ring: 9, rob: STORE.block, take: 200, text: 'ROB BAY MART',
         pass: (w) => w.taken >= 200,
-        line: (w) => (near(w, STORE, 60) ? (w.onFoot ? 'WALK INTO BAY MART AND AIM AT THE CLERK' : 'F · GET OUT, THEN WALK INTO BAY MART') : 'GO BACK TO BAY MART') },
+        line: (w) => (near(w, STORE, 60) ? (w.onFoot ? 'WALK INTO BAY MART · OPEN THE TILL OR AIM AT THE CLERK' : 'F · GET OUT, THEN WALK INTO BAY MART') : 'GO BACK TO BAY MART') },
       { key: 'station', target: stairs, radius: 6, ring: 5, text: 'GET TO THE TRAIN · UP THE STAIRS BY THE SCRAMBLE', done: 'GOT IT',
         pass: (w) => w.at !== null,
         line: (w) => (near(w, stairs, 22) ? (w.onFoot ? 'UP THE STAIRS TO THE PLATFORM' : 'F · LEAVE THE CAR, THEN UP THE STAIRS') : `${stars(w) ? 'POLICE ON YOU · ' : ''}GET TO LITTLE TOKYO STATION`) },

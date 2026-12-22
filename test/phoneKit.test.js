@@ -15,7 +15,7 @@ const run = (l, ms, n, at = 0) => { let steps = 0; for (let i = 0; i < n; i++) i
 const ALL = SETTLE + WINDOW * 2;
 
 test('no key names on a phone: every line that names one is put another way', () => {
-  const lines = ['F BY A CAR · GET IN AND DRIVE TO BAY MART', 'F · TAKE THE BAG · $1,200', 'NEXT STOP KINGSWAY · 12 s · F · SIT DOWN', 'AIM AT THE CLERK, OR F · GRAB FROM THE TILL', 'F · GET OUT, THEN WALK INTO BAY MART',
+  const lines = ['F BY A CAR · GET IN AND DRIVE TO BAY MART', 'F · TAKE THE BAG · $1,200', 'NEXT STOP KINGSWAY · 12 s · F · SIT DOWN', 'F · OPEN THE TILL · OR 1 · PISTOL, AND AIM AT THE CLERK', 'F · START THE CREW I: FIRST TILL', 'STORY · ACT I · 120 m\nFOLLOW THE S ON THE MAP · BACKSPACE · NOT NOW', 'F · GET OUT, THEN WALK INTO BAY MART',
     'F · LEAVE THE CAR, THEN UP THE STAIRS', 'GO BACK TO BAY MART\nBACKSPACE · NOT NOW, JUST DRIVE', 'NO HURRY · IT IS ON YOUR PHONE (M)', '🛡️ 55T TANK DROPPED IN YOUR SECTOR · PRESS F TO ENTER',
     'RIVA SIX · $9,000 · N TO BUY', 'RIVA SIX · N TO DRIVE', 'GARAGE · RIVA SIX · OWNED · N TO FIT   (B next)', 'NIGHT · 22:30 · T for the next', 'NITROUS OXIDE INSTALLED! HOLD SHIFT TO BOOST',
     'TOO HIGH TO EXIT — DESCEND WITH SHIFT OR S TO LAND SAFELY', 'ROAD CLOSED · ?fullmap FOR THE WHOLE BAY', 'F TO STEP OUT · K TO CUSTOMIZE · SHIFT + K FOR CAST'];
@@ -28,7 +28,7 @@ test('the USE button says what it does', () => {
   assert.equal(useVerb('F · TAKE THE BAG · $1,200'), 'TAKE THE BAG');
   assert.equal(useVerb('NEXT STOP KINGSWAY · 12 s · F · SIT DOWN'), 'SIT DOWN');
   assert.equal(useVerb('F · BOARD FOR HALSTEAD SANDS'), 'BOARD');
-  assert.equal(useVerb('AIM AT THE CLERK, OR F · GRAB FROM THE TILL'), 'GRAB IT');
+  assert.equal(useVerb('F · OPEN THE TILL · OR AIM AT THE CLERK'), 'OPEN TILL');
   assert.equal(useVerb('NEXT TRAIN 40 s'), null);
   assert.equal(useVerb(null), null);
 });

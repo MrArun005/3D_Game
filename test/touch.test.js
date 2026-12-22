@@ -122,7 +122,8 @@ test('only the buttons that would do something', () => {
   const foot = { mode: 'foot', held: 'fists', gun: 'PISTOL', ammo: 12, reserve: 48 };
   let b = layoutFor(foot);
   assert.equal(b.fire, 'PUNCH');
-  for (const id of ['aim', 'reload', 'use', 'gas', 'brake', 'horn', 'buy', 'skip', 'focus']) assert.ok(!b[id], id);
+  assert.equal(b.aim, 'BLOCK', 'the guard, with bare hands');
+  for (const id of ['reload', 'use', 'gas', 'brake', 'horn', 'buy', 'skip', 'focus']) assert.ok(!b[id], id);
   b = layoutFor({ ...foot, held: 'gun', use: 'TAKE THE BAG', skip: true });
   assert.equal(b.fire, 'FIRE'); assert.equal(b.use, 'TAKE THE BAG'); assert.ok(b.aim && b.skip); assert.match(b.reload, /12/);
   assert.equal(layoutFor({ ...foot, held: 'grenade', grenades: 3 }).fire, 'THROW');
