@@ -108,6 +108,20 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **The railway reacts, and the police use it (2026-12-22).** `world/railPeople.js`:
+  your sights on somebody put their hands up, a shot or a raised gun sends a
+  platform down the stairs (or to its far end when you stand in the way), and
+  people in a train, on a seat or at a counter get down and run at the next
+  open door. They can be hit; they witness crimes. The two hand poses are
+  `world/scaredArms.js`, a fleet hook over the clip. The railway's own police
+  know you while the street's trail is under 8 s old, or from three stars.
+  Street officers come up (`game/railPolice.js RailEntry`; three of them, the
+  rest hold the stairs): `c.deck` says which floor an officer is on, because x
+  and z do not, and on a platform only somebody on it can arrest you. A train
+  under way is out of reach (`traffic.blind`). Boarding in sight of them holds
+  the stars for 20 s, or for the whole ride from three stars (`RideTrail`);
+  unseen, it is a corner turned. Tests: test/railReact.test.js. Not done:
+  police do not board trains.
 - **The first five minutes: FIRST TRAIN OUT (2026-12-22).** Four seconds after
   a plain free-roam start a player who has done no story job is given one:
   drive to BAY MART, rob the till, get up to the elevated station at Little
@@ -147,8 +161,7 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   - **People** `railPeople.js`: up to 34 crowd-fleet bodies (20 seen from the
     street) go to the nearest of ~200 passengers, shopkeepers and guests; six
     officer kits do staff, cleaners and police. `sit` puts the hips 0.44 m
-    behind the origin. Nobody here reacts to a gun or a wanted level, and
-    police cannot see you while `rail.hidden`.
+    behind the origin. Their reactions: the note above. police cannot see you while `rail.hidden`.
   - **Cost**: what lies on a viaduct (sleepers, clips) is not drawn when the
     lens is below it (`hooks.eye`), and `rail.sealed` leaves the city's chunks
     out of the picture in the halls and the tunnel (main.js round

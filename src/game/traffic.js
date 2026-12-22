@@ -178,7 +178,7 @@ export class Traffic {
        grenade, carjack or car theft in front of a pavement full of people was
        worth 0 stars on easy (it was 40% of hard's before; review 2026-09-23). */
     const peds = (crash && tag === 'traffic' && this.difficulty?.pedsReportCrashes === false) ? [] : (this.crowd?.people ?? []);
-    if (!crimeWitnessed(tag, px, pz, peds, this.police, this.wanted, reach)) return;   // nobody saw it (policeAi.crimeWitnessed)
+    if (!crimeWitnessed(tag, px, pz, peds, this.police, this.wanted, reach) && !(tag !== 'traffic' || !crash ? this.witness?.() : false)) return;   // nobody saw it (policeAi.crimeWitnessed)
     // one pedestrian is about two stars, not five: `force` is m/s, so the
     // multiplier has to be gentle or a single hit at speed maxes the meter
     const gain = worth * Math.min(1.4, 0.5 + force * 0.05);
@@ -1261,7 +1261,8 @@ export class Traffic {
        every cruiser, or break line of sight and stay unseen for ten seconds
        while they search where they last had you. `hot` is THIS frame's
        answer: update() resets it, #updateWanted's loop sets it, then this runs. */
-    if (this.blind) this.hot = false;            // underground (main.js, world/tokyoRail.js)
+    if (this.blind) this.hot = false;            // underground, or in a train under way (main.js, world/tokyoRail.js)
+    if (this.spotted) { this.hot = true; this.spotted = false; }      // the railway's own police (railPeople.js)
     if (this.hot) {
       if (this.coldFor > 6 && this.wanted > 0) this.chatter?.radioPool?.('regained');
       this.coldFor = 0; this.seenX = player.x; this.seenZ = player.z;
@@ -1282,6 +1283,7 @@ export class Traffic {
       let rate = evasionDecay({ hot: this.hot, eyesOn: this.eyesOn, coldFor: this.coldFor, nearest: this._nearest ?? Infinity, wanted: this.wanted, cool: this.cool });
       // Civic Priority (reputation >= 750): heat drops half again as fast. Listed as a perk since the phone shipped; consumed here since 2026-09-08.
       if (rate > 0 && typeof window !== 'undefined' && (window._reputation?.score ?? 0) >= 750) rate *= 1.5;
+      if (this.trail) rate = 0;                  // they know which train you are on (railPolice.js RideTrail)
       rate *= (this.difficulty ?? DIFFICULTY.hard).decayScale;   // easy: they give up two and a half times faster
       if (rate > 0) {
         const before = this.wanted;
@@ -1457,17 +1459,19 @@ export class Traffic {
        frame. The three lists are now module-lifetime arrays refilled in place
        and each officer keeps one `_mate` record that is updated, not rebuilt:
        zero steady-state allocations. Same membership, same order. */
+    const apart = !!player.onFoot && !!this.entry?.apart;       // up on a platform: whoever is in the street below has not got you
     const out = this._out ??= []; out.length = 0;
     let near = false;
     for (let i = 0; i < this.police.length; i++) {
       const c = this.police[i];
       if (!c.live || !c.deployed) continue;
       out.push(c);
-      if (!near && Math.hypot(c.x - player.x, c.z - player.z) < 13) near = true;
+      const o = c.officer.position;
+      if (!near && (apart ? this.entry.together(c) && !c.down && Math.hypot(o.x - player.x, o.z - player.z) < 4.5 && Math.abs(o.y - (player.y ?? 0)) < 2 : Math.hypot(c.x - player.x, c.z - player.z) < 13)) near = true;
     }
-    const enough = out.length >= Math.min(2, this.#wantedCars());
+    const enough = apart || out.length >= Math.min(2, this.#wantedCars());
     this.bustT = (enough && near && !this.blind) ? this.bustT + dt : Math.max(0, this.bustT - dt);
-    if (this.bustT > 5.5 && this.onBust) { this.bustT = 0; this.onBust(); return; }
+    if (this.bustT > (apart ? 4 : 5.5) && this.onBust) { this.bustT = 0; this.onBust(); return; }
 
     const want = this.#wantedCars();
     while (this.police.length < want) this.police.push(this.#makePolice());
@@ -1598,7 +1602,7 @@ export class Traffic {
       // a cruiser at speed scatters the pavement it passes: pedestrians within 10 m break into a run
       if (c.speed > 8) { c.panicT = (c.panicT ?? 0) - dt; if (c.panicT <= 0) { c.panicT = 0.5; this.crowd?.panic?.(c.x, c.z, 10); } }
       // a cruiser with a line on you inside 70 m has eyes on you as much as an officer on foot does
-      c.seesYou = !c.deployed && gap < 70 && hasLineOfSight(c.x, 1.2, c.z, player.x, (player.y ?? 0) + 1.0, player.z, this._bldg, [], null);
+      c.seesYou = !c.deployed && gap < 70 && !(apart && this.entry.blocks(c.x, 1.2, c.z, player.x, player.y ?? 0, player.z)) && hasLineOfSight(c.x, 1.2, c.z, player.x, (player.y ?? 0) + 1.0, player.z, this._bldg, [], null);
       if (c.seesYou) this.hot = true;
       /* From three stars the passenger leans out and fires on the move: a
          pistol from a swerving car, so the jitter is wide (1.6x). GTA's cops
@@ -1629,7 +1633,7 @@ export class Traffic {
       if ((c.mode === 'free' && stopped && close) || footContact || disabled) c.deployT += dt * (footContact ? 1.6 : 1);
       else c.deployT = Math.max(0, c.deployT - dt * 0.8);
       if (!c.deployed && c.deployT > 1.0 && this._deployed < MAX_DEPLOYED) {
-        c.deployed = true; this._deployed++; c.fireT = 0.5; c.state = 'cover'; c.stateT = 0; c.hp = 100; c.down = 0; c.quietFor = 999;   // fresh out of the car: nobody has shot at him, so a one-star officer holds fire (policeAi.shouldFire)
+        c.deployed = true; this._deployed++; c.fireT = 0.5; c.state = 'cover'; c.stateT = 0; c.hp = 100; c.down = 0; c.deck = null; c.quietFor = 999;   // fresh out of the car: nobody has shot at him, so a one-star officer holds fire (policeAi.shouldFire)
         // the response draws heavier guns as the stars climb; the mesh swaps geometry, not material
         c.gunKind = weaponForWanted(Math.floor(this.wanted), c.slot);
         const swat = Math.floor(this.wanted) >= 4;   // four stars: the tactical unit steps out (geometry swap, same material)
@@ -1682,7 +1686,8 @@ export class Traffic {
         const parked = this.world?.nearbyParked ? this.world.nearbyParked(player.x, player.z) : null;
         if (parked !== this._losParkedSrc) { this._losParkedSrc = parked; this._losBlockers = [...this.cars, ...((parked || []).filter((s) => s.tag === 'parked').map((s) => ({ x: s.x, z: s.z, r: (s.radius ?? 1) + 0.3, y: 0.8 })))]; }
         const blockers = this._losBlockers || this.cars;
-        const canSee = c.state === 'cover' ? hasLineOfSight(c.coverX, gunY, c.coverZ, player.x, ty, player.z, bldg, blockers, null) : hasLineOfSight(c.officer.position.x, gunY, c.officer.position.z, player.x, ty, player.z, bldg, blockers, null);
+        const mate = apart && this.entry.together(c), dgap = apart ? (mate ? Math.hypot(c.coverX - player.x, c.coverZ - player.z) : Math.max(gap, 30)) : gap;
+        const canSee = mate ? true : apart && this.entry.blocks(c.coverX, gunY, c.coverZ, player.x, player.y ?? 0, player.z) ? false : c.state === 'cover' ? hasLineOfSight(c.coverX, gunY, c.coverZ, player.x, ty, player.z, bldg, blockers, null) : hasLineOfSight(c.officer.position.x, gunY, c.officer.position.z, player.x, ty, player.z, bldg, blockers, null);
         if (canSee) this.hot = true;
         /* Four stars: a tactical officer who has had no line on you for four
            seconds, with you 10-28 m away and behind something, lobs a grenade
@@ -1703,7 +1708,7 @@ export class Traffic {
           const plan = rushPlan(c, { px: player.x, pz: player.z, covers: this._covers || [] });   // reads c.coverX/coverZ: no per-frame copy of the officer
           if (plan) { c.dest = plan; c.rushTime = plan.time; }
         }
-        const next = nextState({ state: c.state, hp: c.hp, gap, playerSpeed: player.speed ?? 0, quietFor: c.quietFor, canSee, burstLeft: c.burstLeft, t: c.stateT, playerOnFoot: !!player.onFoot,
+        const next = nextState({ state: c.state, hp: c.hp, gap: dgap, playerSpeed: player.speed ?? 0, quietFor: c.quietFor, canSee, burstLeft: c.burstLeft, t: c.stateT, playerOnFoot: !!player.onFoot,
           role: c.role, dest: c.dest, reloadLeft: c.reloadLeft, arrived: c.arrived, rushTime: c.rushTime });
         if (next !== c.state) {
           if (next === 'peek') {
@@ -1713,7 +1718,7 @@ export class Traffic {
           }
           if (next === 'advance') {
             // the next cover is up to 8 m closer; he WALKS there over the advance second (below), he does not appear there
-            const ang = Math.atan2(player.z - c.coverZ, player.x - c.coverX); const step = Math.min(8, Math.max(0, gap - 7));
+            const ang = Math.atan2(player.z - c.coverZ, player.x - c.coverX); const step = Math.min(8, Math.max(0, dgap - 7));
             c.fromX = c.coverX; c.fromZ = c.coverZ; c.toX = c.coverX + Math.cos(ang) * step; c.toZ = c.coverZ + Math.sin(ang) * step;
           }
           if (next === 'down') { c.down = 0.001; this.chatter?.radioPool?.('down'); this.#dropWeapon(c); this.blood?.stamp(c.officer.position.x, c.officer.position.y + 0.01, c.officer.position.z, 0, 1, 0, 1 + this.rand() * 0.6); }
@@ -1730,10 +1735,10 @@ export class Traffic {
            ~1.6 walking, 4.4+ running. */
         c.rushCool = Math.max(0, (c.rushCool ?? 0) - dt);   // WITHOUT this every officer rushes exactly once and then stands still for the rest of the fight: assignRoles gates movers on rushCool <= 0
         {
-          const door = this.entry && player.onFoot ? this.entry.step(c.coverX, c.coverZ, player.x, player.z, this._onDoor++) : null;      // a store's wall between you: he comes by the door (robbery.js StoreEntry)
+          const door = this.entry && player.onFoot ? this.entry.step(c.coverX, c.coverZ, player.x, player.z, this._onDoor++, c) : null;      // a store's wall between you: he comes by the door (robbery.js StoreEntry)
           const m = door ?? moveTarget(c, { px: player.x, pz: player.z });   // reads c.coverX/coverZ, not the cruiser's c.x/c.z
           const st = stepToward(c.coverX, c.coverZ, m.x, m.z, m.speed, dt);
-          const fl = (c.floor = this.entry?.floor(st.x, st.z) ?? null);
+          const fl = (c.floor = this.entry?.floor(st.x, st.z, c) ?? null);
           c.coverX = fl?.x ?? st.x; c.coverZ = fl?.z ?? st.z; c.arrived = door ? false : st.arrived;
           c.moveSpeed = dt > 0 ? st.moved / dt : 0;
         }
