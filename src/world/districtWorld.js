@@ -134,6 +134,22 @@ const GANTRIES = typeof location !== 'undefined' && new URLSearchParams(location
 const _gv = new THREE.Vector3(), _gq = new THREE.Quaternion();
 const _ge = new THREE.Euler(), _gs = new THREE.Vector3();
 
+/** A block's distant slab as rectangles { x, z, w, d }: whole, or in up to four pieces round the metro stairs. Pure. */
+export function slabPieces(bl, holes) {
+  const c = Math.cos(bl.angle), s = Math.sin(bl.angle), W = bl.w / 2, H = bl.h / 2;
+  let rects = [[-W, -H, W, H]];
+  for (const h of holes ?? []) {
+    const dx = h.x - bl.x, dz = h.z - bl.y, u = dx * c + dz * s, v = dz * c - dx * s, a = h.angle - bl.angle, ca = Math.abs(Math.cos(a)), sa = Math.abs(Math.sin(a));
+    const hu = h.hw * ca + h.hd * sa, hv = h.hw * sa + h.hd * ca, A = u - hu, B = v - hv, C = u + hu, E = v + hv;
+    rects = rects.flatMap(([x0, y0, x1, y1]) => {
+      if (C <= x0 || A >= x1 || E <= y0 || B >= y1) return [[x0, y0, x1, y1]];
+      const p = Math.max(y0, B), q = Math.min(y1, E);
+      return [[x0, y0, x1, p], [x0, q, x1, y1], [x0, p, Math.max(x0, A), q], [Math.min(x1, C), p, x1, q]].filter(([m, n, o, r]) => o - m > 0.01 && r - n > 0.01);
+    });
+  }
+  return rects.map(([x0, y0, x1, y1]) => { const m = (x0 + x1) / 2, n = (y0 + y1) / 2; return { x: bl.x + m * c - n * s, z: bl.y + m * s + n * c, w: x1 - x0, d: y1 - y0 }; });
+}
+
 export class DistrictWorld {
   constructor(scene, assets, district, opts = {}) {
     this.scene = scene;
@@ -434,7 +450,7 @@ export class DistrictWorld {
     const kept = [];
     const c = new THREE.Color();
     for (const bl of D.blocks) {
-      slabs.push(mat4(bl.x, 0, bl.y, bl.angle, bl.w, KERB_H * 0.9, bl.h));
+      for (const q of slabPieces(bl, D.railHoles)) slabs.push(mat4(q.x, 0, q.z, bl.angle, q.w, KERB_H * 0.9, q.d));
       const range = HEIGHT[bl.type];
       if (!range || !range[1]) continue;
       const blockKept = this.#cellKept(bl.x, bl.y);

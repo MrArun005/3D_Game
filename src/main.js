@@ -3009,7 +3009,7 @@ function frameBody() {
     if (wall && !rail?.at && holdInside(onFoot, wall, 0.5, dt)) hud.roadClosed();
     car.throttle = 0; car.brake = 1; car.steerTarget = 0;
     // on foot too: stand still for twenty seconds and the camera circles you; any input, aiming or firing ends it
-    idleCam = idleT > 20 && (onFoot.speed || 0) < 0.2 && !photo.on && !aiming && !firing;
+    idleCam = idleT > 20 && !rail?.at && (onFoot.speed || 0) < 0.2 && !photo.on && !aiming && !firing;
     if (idleCam) {
       const a = (performance.now() / 1000) * 0.11, r = 4.5 + Math.sin(a * 0.7) * 1.0, gy = onFoot.y || 0;
       camera.position.set(onFoot.x + Math.cos(a) * r, gy + 1.7 + Math.sin(a * 0.5) * 0.3, onFoot.z + Math.sin(a) * r);

@@ -127,3 +127,19 @@ test('F sits you on an empty seat, the seat rides with the train, and F or a ste
   r.use(me); assert.equal(me.sit, null); w.step(); const [x, z] = r.solid(me.x, me.z); assert.ok(Math.abs(P.into(q(), x, z)[1]) <= 0.43, 'back in the aisle');
   r.use(me); assert.ok(me.sit); w.until(() => r.offer(me)?.do === 'alight', 120); r.use(me); assert.equal(me.sit, null, 'getting off gets you up');
 });
+
+test('the distant pavement slab leaves the metro stairs open', async () => {
+  const { slabPieces } = await import('../src/world/districtWorld.js');
+  const D = d, holes = P.railHoles(D);
+  const inside = (q, bl, x, z) => { const c = Math.cos(bl.angle), s = Math.sin(bl.angle), dx = x - q.x, dz = z - q.z; return Math.abs(dx * c + dz * s) < q.w / 2 - 0.01 && Math.abs(dz * c - dx * s) < q.d / 2 - 0.01; };
+  let cut = 0;
+  for (const bl of D.blocks) {
+    const ps = slabPieces(bl, holes); if (ps.length === 1 && Math.abs(ps[0].w - bl.w) < 1e-9 && Math.abs(ps[0].d - bl.h) < 1e-9) continue; cut++;
+    assert.ok(ps.reduce((a, q) => a + q.w * q.d, 0) > bl.w * bl.h * 0.8, 'most of the block is still there');
+  }
+  assert.ok(cut >= 2, 'both stairs are in a block');
+  for (const h of holes) for (const i of [-0.9, 0, 0.9]) for (const j of [-0.9, 0, 0.9]) {
+    const c = Math.cos(h.angle), s = Math.sin(h.angle), x = h.x + c * i * h.hw - s * j * h.hd, z = h.z + s * i * h.hw + c * j * h.hd;
+    for (const bl of D.blocks) for (const q of slabPieces(bl, holes)) assert.ok(!inside(q, bl, x, z), `slab over the stairs of block ${h.block}`);
+  }
+});
