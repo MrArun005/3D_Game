@@ -192,6 +192,12 @@ export class Garage {
     this.hud.flash(`GARAGE · ${c.name} · ${tag}   (B next)`);
   }
 
+  /** What N would do with the car under the cursor, for a button (a phone's). */
+  offer() {
+    const c = CATALOGUE[this.cursor];
+    return !this.browsing || c.file === this.fitted ? null : this.owned.has(c.file) ? 'DRIVE IT' : `BUY · $${c.price.toLocaleString('en-US')}`;
+  }
+
   /** Standing at a car in the showroom (world/showroom.js): N now means this one. null walks away. */
   point(file) {
     const i = CATALOGUE.findIndex((c) => c.file === file);

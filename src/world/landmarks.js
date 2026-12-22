@@ -216,7 +216,7 @@ const SKYLINE = [
 ];
 
 export class Landmarks {
-  constructor(scene, district, world = null, { search = typeof location !== 'undefined' ? location.search : '', prepare = null } = {}) {
+  constructor(scene, district, world = null, { search = typeof location !== 'undefined' ? location.search : '', prepare = null, skip = null } = {}) {
     this.scene = scene; this.district = district; this.world = world; this.placed = [];
     /* `prepare(obj)`: a promise that compiles obj's pipelines (main.js hands in
        renderer.compileAsync). A lazy prop lands MID-DRIVE, long after the boot
@@ -238,6 +238,7 @@ export class Landmarks {
        their first await) -- so a lazy prop never lands on a lot a later one
        took. Only the fetch waits for distance. */
     this.picks = this.#pickLots();
+    if (skip) this.picks = this.picks.filter((p) => !skip(p.lm));      // the lot stays as it is before a lazy one lands
     for (const p of this.picks) if (this.eager || !p.lm.lazy) this.#load(p).catch((e) => this.#failed(p, e));
     if (q.has('statues')) this.#streetPeople();
   }

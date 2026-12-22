@@ -4,6 +4,7 @@ import { isTouchDevice } from '../core/device.js';
 const PHONE = (() => { try { return isTouchDevice(); } catch { return false; } })();
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { sharedKtx2 } from '../core/pbrTexture.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { anisotropyOf } from './textures.js';
@@ -237,7 +238,7 @@ export class Catalogue {
        the same way up as the flipped PNG and the normals keep their sign. */
     let ktx2 = null;
     if (typeof location !== 'undefined' && !new URLSearchParams(location.search).has('noktx')) {
-      try { ktx2 = new KTX2Loader().setTranscoderPath('/basis/').detectSupport(renderer); } catch (e) { console.warn('ktx2:', e.message); ktx2 = null; }
+      try { ktx2 = sharedKtx2() ?? new KTX2Loader().setTranscoderPath('/basis/').detectSupport(renderer); } catch (e) { console.warn('ktx2:', e.message); ktx2 = null; }
     }
     /* Returns a texture NOW (materials are cloned and copied before any file
        lands), and fills it in place when the KTX2 arrives: every clone shares

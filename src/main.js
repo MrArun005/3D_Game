@@ -53,8 +53,8 @@ import { BillboardSystem } from './world/billboards.js';
 import { StreetLife } from './world/streetLife.js';
 import { Airspace } from './world/airspace.js';
 import { Catalogue, dressCarMaterials, spawnEssential } from './world/catalogue.js';
-import { isTouchDevice } from './core/device.js';
-import { createTouch } from './game/touch.js';
+import { shareCompressed } from './core/pbrTexture.js';
+import { isHandheld, isTouchDevice } from './core/device.js';
 import { mergeDrive, driveSteer } from './game/input.js';
 import { createSkill } from './game/skill.js';
 import { offline } from './core/offline.js';
@@ -317,10 +317,11 @@ districtReady.catch(() => {});   // handled where it is awaited; this only stops
 }
 
 setBootProgress(35, 'Analyzing GPU architecture…');
+const TOUCH = isTouchDevice();   // core/device.js; ?mobile / ?desktop override
+const kitLoad = TOUCH ? import('./phone/kit.js') : null;   // the overlay, its styles and the rest of the phone's own: a desktop never downloads it
 const gpuInfo = await detectGpuInfo(renderer);
 const qualityChoice = resolveQualityMode(gpuInfo);
 const isLite = qualityChoice.isLite;
-const TOUCH = isTouchDevice();   // core/device.js; ?mobile / ?desktop override
 if (TOUCH) document.body.classList.add('touch');
 window.__gpuInfo = gpuInfo;
 window.__isLite = isLite;
@@ -329,6 +330,9 @@ window.__isLite = isLite;
    tier (isLite) still decides the FULL cascades and the light-pool count. */
 const quality = resolveQuality({ isLite, mobile: TOUCH });   // a phone gets the mobile preset (core/quality.js)
 const Q = quality.preset;
+const kit = await kitLoad;
+const pixels = kit?.createPixels(quality.name, isHandheld()) ?? null;   // a handheld draws what its panel can show (phone/pixels.js); null: renderScale, as ever
+const drawScale = (w = innerWidth, h = innerHeight) => pixels?.scale(w, h) ?? renderScale(w, h, isLite, Q.pixelBudget);
 cityPack?.prepare(9, 5, Q.streamRadius);
 window.__quality = quality;
 /* Easy by default (2026-09-23, game/difficulty.js): the owner asked for "easy
@@ -342,7 +346,7 @@ const crowdWanted = !new URLSearchParams(location.search).has('nocrowd') && !RAC
 console.info(describeQuality(quality.name, `${quality.source}, tier ${isLite ? 'LITE' : 'FULL'}: ${qualityChoice.reason}, gpu ${gpuInfo.gpuDesc || 'unknown'}`, Q, { traffic: RACE_MODE ? 0 : Q.traffic, crowd: crowdWanted ? Q.crowd : 0 }));
 
 // Apply initial render scale for the preset's pixel budget
-renderer.setPixelRatio(renderScale(innerWidth, innerHeight, isLite, Q.pixelBudget));
+renderer.setPixelRatio(drawScale());
 renderer.setSize(innerWidth, innerHeight, false);
 
 setBootProgress(45, 'Building the scene & lights…');
@@ -378,6 +382,7 @@ const grade = createGrade(renderer, scene, camera, {
 const initialBody = (() => { const b = localStorage.getItem('hb.body'); return b && !tooHeavy(b) ? b : DEFAULT_BODY; })();
 // Start the selected body while procedural textures are being painted.
 preloadBody(initialBody).catch(() => {}); // loadHeroSkin handles failure on the shared promise
+if (pixels) kit.shareTextures(renderer, shareCompressed);
 const assets = createAssets();
 const kitReady = new URLSearchParams(location.search).has('nokit') ? null : loadKitBuildings(assets).catch((e) => console.warn('kit buildings:', e.message));
 setBootProgress(75, 'Loading car fleet…');
@@ -688,7 +693,7 @@ function onShot(gap, landed = null, damage = 26, from = null, kind = 'pistol') {
      fallback for any caller that has not been given a line of sight. */
   if (rail?.at) rail.people?.alarm(onFoot.x, onFoot.y, onFoot.z, 20);
   const hit = landed === null ? Math.max(0, 1 - gap / 18) : (landed ? damage / 26 : 0);
-  if (hit > 0) { lastHurtAt = performance.now(); hurtPulse = Math.min(1, 0.45 + hit * 0.5); }
+  if (hit > 0) { lastHurtAt = performance.now(); hurtPulse = Math.min(1, 0.45 + hit * 0.5); kit?.buzz.play('hurt'); }
   if (landed === false) return;                    // a miss: the shot is heard, nothing else
   if (landed && from) {
     // where it landed, you see it: blood off you on foot, sparks off the bodywork in the car
@@ -1213,8 +1218,13 @@ function pullTrigger() {
   traffic.markTargets?.(_triggerTargets);
   // a pad gets GTA's soft lock; a mouse does not need it and would resent it
   if (padConnected()) aimAssist(_triggerDir, ox, oy, oz, _triggerTargets, ads > 0.5 ? 0.05 : 0.08, 0.55);   // padConnected is a function (input.js)
+  let ax = dx, ay = dy, az = dz;
+  if (kit && onFoot.active) {              // a round from a thumb bends to the officer or board it nearly points at; a bystander never draws one
+    const d = aimAssist(_triggerDir, ox, oy, oz, _triggerTargets.filter(kit.aim.fair), ads > 0.5 ? 0.045 : 0.075, 0.6);
+    ax = d.x; ay = d.y; az = d.z;
+  }
   weapon.spreadMul = (1 - ads * (1 - (ADS[weapon.kind]?.spread ?? 0.4))) * (onFoot.active ? movementSpread(onFoot.speed ?? 0, crouch) : 1.3);   // sights, feet and crouch shape THIS shot's cone; heat is untouched
-  const hit = weapon.fire(ox, oy, oz, dx, dy, dz, _triggerTargets);
+  const hit = weapon.fire(ox, oy, oz, ax, ay, az, _triggerTargets);
   if (hit === null && !weapon.ready && weapon.ammo === 0) { const t = performance.now(); if (t - dryAt > 900) audio.dryFire?.(); dryAt = t; return; }   // dry: reload started, no shot; one click however long it is held
   // recoil: a learnable path, indexed by shots in this burst; gentler on the sights
   const rc = recoilFor(weapon.kind, burst++);
@@ -1772,7 +1782,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
     return Promise.race([(grade.warmActor?.(renderer, obj) ?? renderer.compileAsync(obj, camera, scene)), new Promise((r) => setTimeout(r, 3000))])
       .finally(() => { for (const o of unculled) o.frustumCulled = true; });
   };
-  landmarks = RACE_MODE || HOSTED ? null : new Landmarks(scene, district, world, { prepare: prepareLandmark });   // Phase 6 skyline + gun shop, supermarket, street set (world/landmarks.js); none on the race run
+  landmarks = RACE_MODE || HOSTED ? null : new Landmarks(scene, district, world, { prepare: prepareLandmark, skip: pixels && kit.tooBig });   // Phase 6 skyline + gun shop, supermarket, street set (world/landmarks.js); none on the race run
   /* The garage building, after Landmarks (it replaces world.extraSolids) and
      before the first chunk (which reads them). The sedans plus the vendor cars
      this machine may wear; the rest of the catalogue stays on B. */
@@ -2403,7 +2413,7 @@ const saveOffline = () => offline.save();
 {
   let chip = null, faded = false;
   offline.on((o) => {
-    const tb = document.querySelector('#touch .tb.offline');
+    const tb = document.querySelector('#touch .tb[data-id=offline]');
     if (o.state === 'off') { tb?.remove(); chip?.remove(); return; }
     if (o.state === 'checking') return;
     const t = o.state === 'saving' ? `${o.pct}%` : o.state === 'failed' ? `${o.failed} failed · retry` : `${o.mb} MB`;
@@ -2853,18 +2863,64 @@ const input = createInput(onInputAction, { chatAllowed: () => !photo.on });
 /* Touch controls (game/touch.js): read each frame and merged over keyboard+pad
    the way the pad merges over the keyboard; look drags feed the same look()
    the pointer-lock mouse does. */
-const touch = TOUCH ? createTouch((a) => onInputAction(/^weapon\d$/.test(a) ? 'nextgun' : a), {      // its one WEAPON button steps through what you carry
-  onLook: (dx, dy) => { idleT = 0; look(dx, dy); },
-  onFire: (down) => { firing = down; },
-  onAim: (on) => { aiming = on; },
+const touch = kit?.createTouch(onInputAction, {
+  onLook: (dx, dy) => { idleT = 0; aimTurned = performance.now(); const k = kit.aim.drag(aimAt); look(dx * k, dy * k); },
+  onFire: (down) => { if (down && !firing) aimSince = performance.now(); firing = down; },
+  onAim: (on) => { if (on) { aimSince = performance.now(); raiseGun(); } aiming = on; },
   onInput: () => { idleT = 0; start(); },
-}) : null;
+  onTick: () => kit.buzz.play('tick'),
+}) ?? null;
+/* What the thumb's buttons should say right now (game/touch.js layoutFor). */
+let offer = null, offerIn = 0;
+function touchLayout(dt) {
+  const v = activeVehicle && activeVehicle !== carVehicle ? activeVehicle : null, foot = onFoot.active;
+  if ((offerIn -= dt) <= 0) { offerIn = 0.2; offer = foot ? useOffer() : null; }
+  const fit = garage?.browsing ? garage.offer() : null, speed = Math.abs((v ?? car).fwdSpeed || 0);
+  touch.set({
+    mode: foot ? 'foot' : v?.type === 'helicopter' ? 'heli' : v?.type === 'tank' ? 'tank' : 'drive',
+    held, gun: weapon.spec.name, ammo: weapon.ammo, reserve: weapon.reserveNow, reloading: weapon.reloading, grenades: grenades.count, crouch,
+    use: offer, buy: fit, canExit: v ? v.type !== 'helicopter' || v.landed || v.altitudeAboveGround <= 3.5 : speed <= 4, stopped: speed < 1 && !touch.state.gas,
+    nos: !!garage?.hasNos, focus: !focusAllowed() ? null : focus.on ? 'on' : focus.meter >= FOCUS.minStart ? 'ready' : null, skip: !!story?.active?.guided,
+  });
+}
+/** The verb for USE on foot, or null: the railway's and the shops' own line, else a car you can reach (useVehicle's distances). */
+function useOffer() {
+  if (onFoot.door || onFoot.vault || onFoot.swimming || onFoot.climb) return null;
+  const said = kit.useVerb(rail?.prompt(onFoot)) ?? kit.useVerb(robbery?.prompt());
+  if (said || rail?.at) return said;
+  const by = (x, z) => Math.hypot(x - onFoot.x, z - onFoot.z);
+  if (dispatch?.dispatchedVehicles?.some((v) => by(v.x, v.z) < (v.type === 'helicopter' ? 8.5 : 5.5)) || (heli?.landed && by(heli.pos.x, heli.pos.z) < 9)) return 'GET IN';
+  const other = Math.min(...[...traffic.cars, ...traffic.police].map((v) => (v.live ? by(v.x, v.z) : Infinity)), 4.2);
+  if (by(car.x, car.z) < other) return 'GET IN';
+  if (other < 4.2) return 'TAKE CAR';
+  return world.nearbyParked?.(onFoot.x, onFoot.z).some((p) => p.tag === 'parked' && p.index !== undefined && by(p.x, p.z) < 4.2) ? 'BREAK IN' : null;
+}
+/* Aim help for a thumb (phone/aim.js): who is under the sights, and the view leaning to them. */
+let aimAt = null, aimSince = -1e9, aimTurned = -1e9;
+const _aimList = [], _aimDir = new THREE.Vector3();
+function aimHelp(dt) {
+  aimAt = null;
+  if (!onFoot.active || held !== 'gun' || !(aiming || firing) || photo.on) return;
+  _aimList.length = 0;
+  for (const v of traffic.police) if (v.live && v.deployed && !v.down && v.officer?.visible) _aimList.push({ x: v.officer.position.x, y: v.officer.position.y + (v.pose === 'crouch' ? 0.75 : 1.15), z: v.officer.position.z, kind: 'officer' });
+  modes?.targets(_aimList); roadblock?.targets?.(_aimList); robbery?.targets(_aimList); traffic.markTargets?.(_aimList);
+  const off = onFoot.shoulder ?? 0, ox = onFoot.x + Math.sin(onFoot.camYaw) * off, oz = onFoot.z + Math.cos(onFoot.camYaw) * off, oy = (onFoot.y || 0) + 1.35, now = performance.now();   // where pullTrigger shoots from
+  camera.getWorldDirection(_aimDir);
+  const t = kit.aim.nearest(_aimList, ox, oy, oz, _aimDir);
+  if (!t) return;
+  const yaw = Math.atan2(-_aimDir.z, _aimDir.x) + t.yaw, up = Math.asin(_aimDir.y) + t.up, c = Math.cos(up);
+  if (!rail?.at && world.nearbyBuildings && firstBuildingHit(ox, oy, oz, Math.cos(yaw) * c, Math.sin(up), -Math.sin(yaw) * c, world.nearbyBuildings(ox, oz), t.d) < t.d - 0.5) return;   // not through a wall
+  aimAt = t;
+  const [dy, dp] = kit.aim.pull(t, (now - aimSince) / 1000, now - aimTurned < 90, dt);
+  onFoot.camYaw += dy; onFoot.camPitch -= dp;            // positive camPitch looks down
+}
 window.__touch = touch;   // the harness reads touch.state (a phone has no console)
 
 /* The pause menu (ui/menu.js). Alone, everything stops: no frame is simulated or
    drawn, performance.now() stands still (core/stopClock.js) and the sound is
    held. In a room the others drive on, so only your hands leave the controls. */
 const clockwork = stopClock();
+let buzzed = 0;
 let menuLock = false, lockLostAt = -1e9, pauseDraw = false;
 const menu = createMenu(settings, {
   onOpen() {
@@ -2875,11 +2931,12 @@ const menu = createMenu(settings, {
   },
   onClose() {
     clockwork.start(); audio.hold(false); letGo(); story?.talk?.hold(false);
-    lastTime = performance.now(); idleT = 0;
+    lastTime = performance.now(); idleT = 0; pixels?.reset();
     if (!TOUCH && menuLock) grabPointer();
   },
   changed: (name) => { if (name === 'volume') audio.volume(settings.volume); },
   live: () => !!net,
+  phone: kit,
   quality: { label: () => qualityChosen.toUpperCase() + (qualityChosen === 'auto' ? ` (${quality.name})` : ''), next: nextQuality,
     pending: () => (qualityChosen === 'auto' ? quality.source === 'saved' || quality.source === 'url' : qualityChosen !== quality.name), apply: reloadQuality },
 });
@@ -2894,6 +2951,15 @@ function openMenu() {
   const s = screenNow();
   if (!s.started || s.menu || s.dialog || s.film || s.bench || s.scripted) return;
   menu.show(flying ? 'HELICOPTER' : TOUCH ? 'TOUCH' : padSeen ? 'GAMEPAD' : onFoot.active ? 'ON FOOT' : 'CAR');
+}
+if (kit) {
+  kit.dressHud(hud);
+  /* Another app, a call, the lock button, or held upright: hands off, the menu up, silence. */
+  kit.keepAwakeAndTidy({
+    playing: () => started && !titleOn && !boot,
+    leave() { letGo(); openMenu(); audio.hold(true); },
+    back() { lastTime = performance.now(); pixels?.reset(); if (!menu.open || net) { audio.hold(false); if (started && !audio.muted) unlockSound(); } },
+  });
 }
 let padSeen = false;
 addEventListener('gamepadconnected', () => { padSeen = true; });
@@ -2950,9 +3016,13 @@ addEventListener('mouseup', (e) => { if (e.button === 0) firing = false; if (e.b
 addEventListener('mousedown', (e) => {
   if (document.pointerLockElement === canvas && e.button === 2 && !photo.on) {
     aiming = true;
-    if (onFoot.active && held === 'gun') { crowd?.panic(onFoot.x, onFoot.z, 9); if (crowd?.people.some((p) => p.live && !p.down && Math.hypot(p.x - onFoot.x, p.z - onFoot.z) < 9)) chatter?.civilian?.('gun'); }   // raising a gun clears the pavement around you, GTA-style
+    raiseGun();
   }
 });
+/** Raising a gun clears the pavement around you, GTA-style. */
+function raiseGun() {
+  if (onFoot.active && held === 'gun') { crowd?.panic(onFoot.x, onFoot.z, 9); if (crowd?.people.some((p) => p.live && !p.down && Math.hypot(p.x - onFoot.x, p.z - onFoot.z) < 9)) chatter?.civilian?.('gun'); }
+}
 addEventListener('contextmenu', (e) => { if (document.pointerLockElement === canvas) e.preventDefault(); });
 
 addEventListener('mousemove', () => { idleT = 0; });   // ANY mouse movement is input to the idle camera, locked pointer or not
@@ -2966,14 +3036,15 @@ addEventListener('mousemove', (e) => {
 addEventListener('orientationchange', () => setTimeout(() => dispatchEvent(new Event('resize')), 60));   // iOS reports the old size on the event itself
 window.visualViewport?.addEventListener('resize', () => dispatchEvent(new Event('resize')));
 addEventListener('resize', () => {
-  if (renderer.domElement.width===Math.floor(innerWidth*renderScale(innerWidth,innerHeight)) &&
-      renderer.domElement.height===Math.floor(innerHeight*renderScale(innerWidth,innerHeight)) && camera.aspect===innerWidth/innerHeight) return;
+  if (renderer.domElement.width===Math.floor(innerWidth*drawScale()) &&
+      renderer.domElement.height===Math.floor(innerHeight*drawScale()) && camera.aspect===innerWidth/innerHeight) return;
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(renderScale(innerWidth, innerHeight, isLite, Q.pixelBudget));
+  renderer.setPixelRatio(drawScale());
   renderer.setSize(innerWidth, innerHeight, false);
   grade.resize(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio());
   pauseDraw = true;
+  pixels?.reset();
 });
 
 // the physics step asks for solid things near the car each tick
@@ -3079,6 +3150,7 @@ function frameBody() {
   const now = performance.now();
   const rawDt = (now - lastTime) / 1000;
   if (bench) benchTick(rawDt);
+  if (pixels && started && !titleOn && pixels.frame(rawDt * 1000)) dispatchEvent(new Event('resize'));   // frames are late: one rung fewer pixels
   let dt = Math.min(rawDt, 8 * STEP);
   /* Hit-stop (2026-09-25): a big crash holds the world at a quarter speed
      for ~0.1 s, then eases back over 0.2 s -- the beat that makes an impact
@@ -3116,10 +3188,10 @@ function frameBody() {
   } else {
   c = input.read(onFoot.active, padNav.update(dt));
   if (touch) {
+    touchLayout(dt);
     const t = touch.read();
     if (t.active) c = mergeDrive(c, t);   // a finger down wins over keys, like a live pad
-    touch.setMode(onFoot.active ? 'foot' : 'drive');
-    touch.setWeapon(held !== 'fists');
+    aimHelp(dt);
   }
   if (closet.open || menu.open) c = { throttle: 0, brake: 0, steer: 0, handbrake: false, hold: false };
   if (c.lookX || c.lookY) {   // right stick: the mouse-look path at a rate, slower with sights up
@@ -3583,6 +3655,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
          second ease on top of it that also fought live mouse input. */
       chase.setLookBack(!!c?.lookBack && !(flying && input.keys.KeyQ));   // Q slides the helicopter left
       if ((targetVehicle.impact || 0) > 6.0) rumble(Math.min(1.0, targetVehicle.impact / 18.0), 120);
+      if (kit) { const v = targetVehicle.impact || 0; if (v > buzzed + 1) kit.buzz.impact(v); buzzed = v; }   // once a knock, not every frame it fades
       if (spawnSnap) { spawnSnap = false; chase.snap(targetVehicle); }
       targetVehicle.camera ? targetVehicle.camera(chase, dt) : chase.update(targetVehicle, dt);
       /* Parked and idle for twenty seconds: the camera drifts into a slow orbit

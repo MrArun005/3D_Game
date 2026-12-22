@@ -1,54 +1,57 @@
 /**
  * Touch controls -- the phone's keyboard and mouse.
  *
- * Two layers, on purpose:
- *   mapTouches(state, geometry, dt, ramp)   pure; unit-tested in test/touch.test.js
- *   createTouch(onAction, opts)             the DOM overlay that fills `state`
+ * Pure parts (test/touch.test.js) and one DOM overlay:
+ *   mapTouches(state, geometry, dt, ramp)   fingers -> the controls input.js returns
+ *   lookGain, dragStick, runLatch           how a thumb's travel is read
+ *   layoutFor(ctx)                          which buttons there are at this moment, and what they say
+ *   createTouch(onAction, opts)             the overlay; src/phone/phone.css places it
  *
- * `createTouch(...).read()` returns the SAME shape `createInput(...).read()`
- * does (throttle, brake, steer, handbrake, hold, nos, lookBack, analogue) plus
- * `active`, so main.js merges it with `mergeDrive(keyboardAndPad, touch)` the
- * way pad and keyboard already merge -- touch wins when a finger is down.
+ * `read()` returns the SAME shape `createInput(...).read()` does plus `active`,
+ * so main.js merges it with `mergeDrive(keyboardAndPad, touch)`.
  *
- * Layout (landscape):
- *   DRIVING  left half     steering strip: drag left/right from the touch-down
- *                          point, +-STEER_LOCK px is full lock, springs to 0
- *                          on release (what GTA mobile does).
- *            right side    GAS and BRAKE pedals (0/1 with a software ramp),
- *                          HANDBRAKE, FIRE when a weapon is held.
- *            top row       camera, horn, lights, exit (use), phone, map, radio.
- *   ON FOOT  left          virtual stick, radius STICK_R, deadzone STICK_DEAD
- *            right half    drag = look (fed to onfoot/chase via opts.onLook)
- *            buttons       RUN (toggle), JUMP, CROUCH, USE, FIRE (hold),
- *                          AIM (toggle), RELOAD, weapon cycle, phone, map.
+ * Layout v3 (2026-12-22), landscape. LEFT THUMB: the lower left is a stick, its
+ * middle is wherever the thumb lands and it follows a thumb that goes too far,
+ * so turning back answers at once. In the car it steers (up gas, down brake);
+ * on foot it walks, and past its rim it runs. RIGHT THUMB: the buttons for this
+ * moment and nothing else; all the free right side turns the view, in the car
+ * too, and a finger holding FIRE or AIM turns it as well. TOP LEFT: pause, phone
+ * and the drawer; the minimap opens the map. TOP RIGHT: what is used now and then.
  *
- * Every finger is tracked by pointerId, so pressing a pedal never steals the
- * steering finger, and `touch-action: none` + passive:false keeps the browser
- * from scrolling, zooming or long-press-selecting the overlay.
+ * Every finger is tracked by pointerId, so a pedal never steals the steering
+ * finger, and `touch-action: none` + passive:false keep the browser from
+ * scrolling, zooming or long-press-selecting the overlay.
  *
- * Sign conventions mirror input.js: keyboard A is steer +1, so a drag to the
- * RIGHT is steer -1; onfoot.js reads strafe = -steer, so the stick's +x maps
- * to steer -1 as well and the figure walks the way the thumb points.
+ * Signs mirror input.js: keyboard A is steer +1, so a thumb to the RIGHT is
+ * steer -1; onfoot.js reads strafe = -steer, so the same sign walks right.
  */
 
 export const GEOMETRY = {
-  steerLock: 90,    // px of drag for full lock (120 was most of a phone's half-width)
-  steerDead: 6,     // px before the wheel moves
-  stickR: 60,       // px, full deflection
-  stickDead: 12,    // px, no movement
+  stickR: 60,       // px, full deflection: about 1 cm on a phone
+  stickDead: 9,     // px, on foot: no movement
+  steerDead: 5,     // px sideways before the wheel moves
+  steerCurve: 1.45, // half the travel is 36% of the lock, so a small correction stays small
+  pedalDead: 22,    // px up or down before the stick is a pedal...
+  pedalSlant: 0.35, // ...and this much more per px of steering: a thumb swings in an arc
+  runOn: 1.3,       // x stickR: past here on foot you run...
+  runOff: 1.05,     // ...until you come back inside here
+  footLeash: 1.6,   // x stickR: how far the thumb may leave the middle before the stick follows
   rampUp: 4,        // pedal 0 -> 1 in 0.25 s
   rampDown: 9,      // pedal 1 -> 0 in 0.11 s
-  lookGain: 2.2,    // touch px -> mouse px; a thumb travels less than a mouse
+  lookSlow: 1.5,    // touch px -> mouse px for a thumb that creeps...
+  lookFast: 3.4,    // ...and for one that flicks (it was 2.2 for both)
+  lookFrom: 120, lookTo: 1100,   // px/s: where the first ends and the second is reached
+  aimLook: 0.5,     // the view turns at half speed with the sights up
 };
 
 export function emptyState() {
   return {
-    mode: 'drive',                              // 'drive' | 'foot'
-    steer: { active: false, dx: 0 },            // drag from touch-down, px
-    stick: { active: false, dx: 0, dy: 0 },     // drag from touch-down, px
-    gas: false, brake: false, handbrake: false, // pedals held
-    run: false,                                 // RUN toggle (hold gear when driving)
-    lookBack: false,
+    mode: 'drive',                              // 'drive' | 'foot' | 'heli' | 'tank'
+    stick: { active: false, dx: 0, dy: 0 },     // thumb from the stick's middle, px
+    gas: false, brake: false, handbrake: false, // held
+    down: false, nos: false,                    // helicopter DOWN, nitrous
+    run: false,                                 // the thumb is past the rim
+    aim: false,
   };
 }
 
@@ -62,16 +65,23 @@ export function ramp(v, target, dt, up, down) {
   return v + Math.sign(target - v) * step;
 }
 
-/** Drag offset in px -> steer in [-1, 1] with a deadzone; right is negative. */
-export function steerFromDrag(dx, g = GEOMETRY) {
+/** Sideways travel in px -> steer in [-1, 1]: dead zone, curve, right is negative. */
+export function steerFromStick(dx, g = GEOMETRY) {
   if (!Number.isFinite(dx)) return 0;
   const a = Math.abs(dx);
   if (a <= g.steerDead) return 0;
-  const s = Math.min(1, (a - g.steerDead) / (g.steerLock - g.steerDead));
-  return -Math.sign(dx) * s;
+  return -Math.sign(dx) * Math.pow(Math.min(1, (a - g.steerDead) / (g.stickR - g.steerDead)), g.steerCurve);
 }
 
-/** Stick drag in px -> unit-disc vector {x, y, mag} with a circular deadzone. */
+/** The driving stick up and down -> { gas, brake }, 0..1. Steering hard makes it less touchy. */
+export function pedalsFromStick(dx, dy, g = GEOMETRY) {
+  if (!Number.isFinite(dx) || !Number.isFinite(dy)) return { gas: 0, brake: 0 };
+  const dead = Math.min(g.stickR - 10, g.pedalDead + Math.abs(dx) * g.pedalSlant), a = Math.abs(dy);
+  const v = a <= dead ? 0 : Math.min(1, (a - dead) / (g.stickR - dead));
+  return dy < 0 ? { gas: v, brake: 0 } : { gas: 0, brake: v };
+}
+
+/** Stick drag in px -> unit-disc vector {x, y, mag} with a circular dead zone. */
 export function stickVector(dx, dy, g = GEOMETRY) {
   if (!Number.isFinite(dx) || !Number.isFinite(dy)) return { x: 0, y: 0, mag: 0 };
   const d = Math.hypot(dx, dy);
@@ -81,190 +91,201 @@ export function stickVector(dx, dy, g = GEOMETRY) {
 }
 
 /**
+ * Where the stick's middle goes when the thumb is at (x, y): it stays, until the
+ * thumb is further off than the leash. In a car each axis is on its own, or
+ * holding the wheel over would drag the gas along with it.
+ */
+export function dragStick(cx, cy, x, y, foot, g = GEOMETRY) {
+  if (foot) {
+    const d = Math.hypot(x - cx, y - cy), max = g.stickR * g.footLeash;
+    return d <= max ? [cx, cy] : [x - (x - cx) / d * max, y - (y - cy) / d * max];
+  }
+  const R = g.stickR, pull = (c, v) => (v - c > R ? v - R : c - v > R ? v + R : c);
+  return [pull(cx, x), pull(cy, y)];
+}
+
+/** Running, on foot: on past the rim, off again only well inside it. */
+export function runLatch(on, dx, dy, g = GEOMETRY) {
+  return Math.hypot(dx, dy) > g.stickR * (on ? g.runOff : g.runOn);
+}
+
+/** Touch px -> mouse px for one move of the look finger: slow is fine, fast goes far. */
+export function lookGain(dx, dy, ms, aiming = false, g = GEOMETRY) {
+  const v = Math.hypot(dx, dy) / Math.max(4, ms) * 1000;
+  const k = Math.max(0, Math.min(1, (v - g.lookFrom) / (g.lookTo - g.lookFrom)));
+  return (g.lookSlow + (g.lookFast - g.lookSlow) * k) * (aiming ? g.aimLook : 1);
+}
+
+/**
  * The whole mapping, pure. `prev` carries the pedal ramps between frames and
  * the returned `ramp` is what the caller keeps for the next call.
  */
 export function mapTouches(state, g = GEOMETRY, dt = 1 / 60, prev = { throttle: 0, brake: 0 }) {
   let throttle = 0, brake = 0, steer = 0, analogue = false;
-  const rampOut = { throttle: prev.throttle, brake: prev.brake };
+  const rampOut = { throttle: 0, brake: 0 }, { active, dx, dy } = state.stick;
 
   if (state.mode === 'foot') {
-    const v = state.stick.active ? stickVector(state.stick.dx, state.stick.dy, g) : { x: 0, y: 0, mag: 0 };
+    const v = active ? stickVector(dx, dy, g) : { x: 0, y: 0, mag: 0 };
     // screen y grows downward: thumb up is forward
     throttle = Math.max(0, -v.y);
     brake = Math.max(0, v.y);
     steer = clamp1(-v.x);
     analogue = v.mag > 0;
-    rampOut.throttle = 0; rampOut.brake = 0;
   } else {
     /* The car's left thumb is a JOYSTICK (2026-09-24, Arun: "add a joy stick
-       kind of"): sideways steers, up is gas, down is brake/reverse. The pedals
-       still work and the stronger of the two wins. */
-    const v = state.stick.active ? stickVector(state.stick.dx, state.stick.dy, g) : { x: 0, y: 0, mag: 0 };
-    steer = state.stick.active ? clamp1(-v.x * 1.25)
-      : state.steer.active ? steerFromDrag(state.steer.dx, g) : 0;
+       kind of"): sideways steers, up is gas, down is brake/reverse. With a
+       finger on a pedal the stick only steers. */
+    if (active) steer = steerFromStick(dx, g);
     rampOut.throttle = ramp(prev.throttle, state.gas ? 1 : 0, dt, g.rampUp, g.rampDown);
     rampOut.brake = ramp(prev.brake, state.brake ? 1 : 0, dt, g.rampUp, g.rampDown);
-    throttle = Math.max(rampOut.throttle, Math.min(1, Math.max(0, -v.y) * 1.4));
-    brake = Math.max(rampOut.brake, Math.min(1, Math.max(0, v.y) * 1.4));
+    const s = active && !state.gas && !state.brake ? pedalsFromStick(dx, dy, g) : { gas: 0, brake: 0 };
+    throttle = Math.max(rampOut.throttle, s.gas);
+    brake = Math.max(rampOut.brake, s.brake);
     analogue = throttle > 0.02 || brake > 0.02 || Math.abs(steer) > 0.02;
   }
 
-  const handbrake = state.handbrake ? 1 : 0;
-  const active = analogue || state.handbrake || state.run || state.lookBack
-    || state.steer.active || state.stick.active || state.gas || state.brake;
+  const hold = state.mode === 'foot' ? state.run : state.mode === 'heli' && state.down;
+  const live = analogue || active || state.handbrake || hold || state.nos || state.gas || state.brake;
   return {
     controls: {
-      throttle, brake, steer, handbrake,
-      hold: !!state.run,        // RUN on foot; hold gear in the car (the pad's LB does the same)
-      nos: false,
-      lookBack: !!state.lookBack,
+      throttle, brake, steer, handbrake: state.handbrake ? 1 : 0,
+      hold: !!hold,             // on foot: run. In the helicopter: down (flight.js)
+      nos: !!state.nos,
+      lookBack: false,
       analogue,
-      active: !!active,
+      active: !!live,
     },
     ramp: rampOut,
   };
+}
+
+/**
+ * The buttons of this moment: { id: label }. A button that would do nothing is
+ * not there. The driving ids are input.js's action names.
+ * @param {object} c
+ *   mode, held ('fists'|'gun'|'grenade'), gun (its name), ammo, mag, reloading,
+ *   grenades, use and buy (their words, or null), canExit, stopped, nos, focus (null|'ready'|'on'), crouch, skip
+ */
+export function layoutFor(c) {
+  const b = { menu: '&#10074;&#10074;', phone: 'PHONE', more: '&#9776;', map: 'MAP', radio: 'RADIO', time: 'TIME OF DAY', mute: 'SOUND', offline: 'SAVE OFFLINE' };
+  if (c.skip) b.skip = 'SKIP THIS JOB';
+  if (c.focus) b.focus = 'FOCUS';
+  if (c.mode === 'foot') {
+    b.fire = c.held === 'gun' ? 'FIRE' : c.held === 'grenade' ? 'THROW' : 'PUNCH';
+    b.jump = 'JUMP'; b.crouch = c.crouch ? 'STAND' : 'CROUCH'; b.wardrobe = 'CLOTHES';
+    b.nextgun = c.held === 'gun' ? c.gun : c.held === 'grenade' ? `GRENADES<b>${c.grenades}</b>` : 'FISTS';
+    if (c.held === 'gun') { b.aim = 'AIM'; b.reload = c.reloading ? 'LOADING' : `<b>${c.ammo}</b><i>${c.reserve ?? ''}</i>`; }
+    if (c.use) b.use = c.use;
+    if (c.buy) b.buy = c.buy;
+    return b;
+  }
+  if (c.buy) b.buy = c.buy;
+  if (c.canExit) b.use = 'EXIT';
+  if (c.mode === 'heli') return Object.assign(b, { handbrake: 'UP', down: 'DOWN' });
+  b.gas = 'GAS'; b.brake = c.stopped ? 'REVERSE' : 'BRAKE';
+  if (c.mode === 'tank') { b.fire = 'FIRE'; return b; }
+  Object.assign(b, { handbrake: 'DRIFT', camera: 'CAM', horn: 'HORN', lights: 'LIGHTS', sedan: 'NEXT CAR', pass: 'KESAR PASS', reset: 'BACK TO THE ROAD' });
+  if (c.held === 'gun') b.fire = 'FIRE';
+  if (c.nos) b.nos = 'NITRO';
+  return b;
 }
 
 /* ------------------------------------------------------------------------ */
 /* DOM overlay                                                                */
 /* ------------------------------------------------------------------------ */
 
-const BTN = (id, label, cls = '') => `<button class="tb ${cls}" data-id="${id}" type="button">${label}</button>`;
+const BTN = (id, cls = '') => `<button class="tb ${cls}" data-id="${id}" type="button" hidden></button>`;
+const all = (ids, cls) => ids.split(' ').map((id) => BTN(id, cls)).join('');
 
-/* Layout v2 (2026-09-24, Arun on an iPhone 15: "very difficult to navigate").
-   The old overlay had a 110 px steering strip floating mid-screen, nine small
-   buttons in one top row and the pedals stacked in a column. Now, as on GTA /
-   Asphalt mobile: the WHOLE lower-left is the wheel (touch anywhere, drag),
-   the pedals sit side by side under the right thumb, the top keeps four
-   buttons (EXIT/USE, CAM, MAP, MORE) and MORE opens a drawer with the rest. */
 const MARKUP = `
-  <div class="t-top t-top-l">
-    ${BTN('menu', '&#10074;&#10074;')}${BTN('map', 'MAP')}${BTN('more', '&#9776;', 'more')}
-  </div>
-  <div class="t-top t-top-r">
-    ${BTN('camera', 'CAM', 'drive')}${BTN('use', 'EXIT', 'drive exit')}${BTN('use', 'ENTER', 'foot exit')}
-  </div>
-  <div class="t-drawer" hidden>
-    ${BTN('sedan','CAR','drive')}${BTN('pass','PASS','drive')}${BTN('phone', 'PHONE')}${BTN('offline', 'SAVE OFFLINE', 'offline')}${BTN('horn', 'HORN', 'drive')}${BTN('lights', 'LIGHTS', 'drive')}${BTN('radio', 'RADIO', 'drive')}${BTN('focus', 'FOCUS')}
-    ${BTN('weaponNext', 'WEAPON', 'foot')}${BTN('reload', 'RELOAD', 'foot')}${BTN('crouch', 'CROUCH', 'foot')}
-  </div>
-  <div class="t-stick foot drive" data-zone="stick"><span class="t-stick-hint drive">JOYSTICK · UP GAS · DOWN BRAKE</span><div class="t-stick-base"><div class="t-stick-knob"></div></div></div>
-  <div class="t-look foot" data-zone="look"></div>
-  <div class="t-pads drive">
-    ${BTN('handbrake', 'DRIFT', 'hand hold')}
-    ${BTN('fire', 'FIRE', 'big fire hold')}
-    ${BTN('brake', 'BRAKE<small>REV</small>', 'pedal brake hold')}
-    ${BTN('gas', 'GAS', 'pedal gas hold')}
-  </div>
-  <div class="t-pads foot">
-    ${BTN('aim', 'AIM', 'toggle')}
-    ${BTN('run', 'RUN', 'toggle')}
-    ${BTN('jump', 'JUMP', 'hold')}
-    ${BTN('fire', 'FIRE', 'big fire hold')}
-  </div>
+  <div class="t-stick" data-zone="stick"><div class="t-stick-base"><div class="t-stick-knob"></div></div></div>
+  <div class="t-look" data-zone="look"></div>
+  <div class="t-top t-top-l">${all('menu phone more')}</div>
+  <div class="t-top t-top-r">${all('horn camera nextgun reload')}</div>
+  <div class="t-offer">${all('buy use')}</div>
+  ${BTN('map')}
+  <div class="t-pads">${all('focus nos fire handbrake brake gas aim jump crouch down')}</div>
+  <div class="t-drawer" hidden>${all('radio lights sedan pass reset wardrobe time mute offline skip')}</div>
 `;
+const HELD = { gas: 'gas', brake: 'brake', handbrake: 'handbrake', jump: 'handbrake', down: 'down', nos: 'nos' };   // button -> state; onfoot.js jumps on c.handbrake
+const PEDALS = new Set(['gas', 'brake', 'handbrake']);                 // one finger slides between these (heel and toe by thumb)
 
 /**
  * @param {(action: string) => void} onAction   same action names input.js sends
  * @param {object} opts
- *   onLook(dx, dy)      look delta in mouse px (already multiplied by lookGain)
- *   onFire(down)        FIRE button held / released (auto-fire while held)
+ *   onLook(dx, dy)      look delta in mouse px (lookGain is in it)
+ *   onFire(down)        FIRE held / released (auto-fire while held)
  *   onAim(on)           AIM toggle
+ *   onInput()           any touch at all
+ *   onTick()            something was pressed: a short buzz
  *   root                element to append #touch to (document.body)
  */
 export function createTouch(onAction, opts = {}) {
   const state = emptyState();
   let rampState = { throttle: 0, brake: 0 };
-  let lastT = typeof performance !== 'undefined' ? performance.now() : 0;
-  let weaponIdx = 0;                     // WEAPON button cycles 0..6 (0 fists, 5 grenades, 6 sniper)
+  let lastT = performance.now();
   const g = { ...GEOMETRY, ...(opts.geometry || {}) };
 
   const el = document.createElement('div');
   el.id = 'touch';
-  el.className = 'mode-drive';
   el.innerHTML = MARKUP;
   (opts.root || document.body).appendChild(el);
+  const $ = (s) => el.querySelector(s);
+  const stickZone = $('[data-zone=stick]'), stickBase = $('.t-stick-base'), stickKnob = $('.t-stick-knob'), drawer = $('.t-drawer');
+  const buttons = Object.fromEntries([...el.querySelectorAll('.tb')].map((b) => [b.dataset.id, b]));
 
-  const steerZone = el.querySelector('[data-zone=steer]');
-  const steerKnob = el.querySelector('.t-steer-knob');
-  const stickZone = el.querySelector('[data-zone=stick]');
-  const stickBase = el.querySelector('.t-stick-base');
-  const stickKnob = el.querySelector('.t-stick-knob');
-  const lookZone = el.querySelector('[data-zone=look]');
-
-  // pointerId -> { kind: 'steer'|'stick'|'look'|'button', x0, y0, lx, ly, btn }
+  // pointerId -> { kind: 'stick'|'look'|'button', cx, cy, lx, ly, t, btn, pedals }
   const fingers = new Map();
   const prevent = (e) => { if (e.cancelable) e.preventDefault(); };
-
-  const setPressed = (btn, on) => btn.classList.toggle('on', on);
+  const openDrawer = (on) => { drawer.hidden = !on; el.classList.toggle('drawn', on); buttons.more.classList.toggle('on', on); };
+  function setAim(on) {
+    if (state.aim === on) return;
+    state.aim = on; buttons.aim.classList.toggle('on', on); opts.onAim?.(on);
+  }
 
   function buttonDown(btn) {
     const id = btn.dataset.id;
-    setPressed(btn, true);
-    switch (id) {
-      case 'gas': state.gas = true; return;
-      case 'brake': state.brake = true; return;
-      case 'handbrake': state.handbrake = true; return;
-      case 'jump': state.handbrake = true; return;       // onfoot.js jumps on c.handbrake
-      case 'run': state.run = !state.run; setPressed(btn, state.run); return;
-      case 'aim': {
-        const on = !btn.classList.contains('on-toggle');
-        btn.classList.toggle('on-toggle', on); setPressed(btn, on);
-        opts.onAim?.(on); return;
-      }
-      case 'fire': opts.onFire?.(true); onAction('fire'); return;
-      case 'crouch': onAction('camera'); return;          // main.js: 'camera' on foot is the crouch toggle
-      case 'more': { const d = el.querySelector('.t-drawer'); d.hidden = !d.hidden; setPressed(btn, !d.hidden); return; }
-      case 'weaponNext': weaponIdx = (weaponIdx + 1) % 7; onAction(`weapon${weaponIdx}`); return;
-      default: onAction(id);
-    }
+    opts.onTick?.();
+    if (id === 'more') { openDrawer(drawer.hidden); return; }
+    if (id === 'aim') { setAim(!state.aim); return; }
+    btn.classList.add('on');
+    if (HELD[id]) state[HELD[id]] = true;
+    else if (id === 'fire') { opts.onFire?.(true); onAction('fire'); }
+    else onAction(id === 'crouch' ? 'camera' : id);                    // main.js: 'camera' on foot is the crouch toggle
   }
   function buttonUp(btn) {
     const id = btn.dataset.id;
-    if (id === 'run' || id === 'aim' || id === 'more') return;   // toggles keep their own light
-    if (btn.closest('.t-drawer')) { el.querySelector('.t-drawer').hidden = true; el.querySelector('.tb.more')?.classList.remove('on'); }   // a drawer button closes the drawer
-    setPressed(btn, false);
-    switch (id) {
-      case 'gas': state.gas = false; break;
-      case 'brake': state.brake = false; break;
-      case 'handbrake': case 'jump': state.handbrake = false; break;
-      case 'fire': opts.onFire?.(false); break;
-    }
+    if (id === 'more' || id === 'aim') return;                          // these keep their own light
+    btn.classList.remove('on');
+    if (HELD[id]) state[HELD[id]] = false;
+    else if (id === 'fire') opts.onFire?.(false);
+    if (drawer.contains(btn)) openDrawer(false);
   }
 
-  function zoneOf(target) {
-    const btn = target.closest?.('.tb');
-    if (btn) return { kind: 'button', btn };
-    if (steerZone?.contains(target)) return { kind: 'steer' };
-    if (stickZone.contains(target)) return { kind: 'stick' };
-    if (lookZone.contains(target)) return { kind: 'look' };
-    return null;
+  function placeStick(f) {
+    const r = stickZone.getBoundingClientRect(), v = stickVector(state.stick.dx, state.stick.dy, { ...g, stickDead: 0 });
+    stickBase.style.left = `${f.cx - r.left}px`; stickBase.style.top = `${f.cy - r.top}px`;
+    stickKnob.style.transform = `translate(${v.x * g.stickR}px, ${v.y * g.stickR}px)`;
   }
-
-  function place(base, knob, x, y) {
-    if (!base || !knob) return;
-    knob.style.transform = `translate(${x}px, ${y}px)`;
+  function restStick() {
+    state.stick.active = state.run = false; state.stick.dx = state.stick.dy = 0;
+    stickKnob.style.transform = stickBase.style.left = stickBase.style.top = '';
+    stickZone.classList.remove('on', 'run');
   }
 
   el.addEventListener('pointerdown', (e) => {
-    const z = zoneOf(e.target);
-    if (!z) return;
+    const btn = e.target.closest?.('.tb'), kind = btn ? 'button' : e.target.closest?.('[data-zone]')?.dataset.zone;
+    if (!kind) return;
     prevent(e);
-    if (z.kind === 'steer' && state.steer.active) return;   // one finger steers
-    if (z.kind === 'stick' && state.stick.active) return;
-    const f = { ...z, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY };
+    if (!drawer.hidden && !drawer.contains(e.target) && btn !== buttons.more) openDrawer(false);   // a tap beside the drawer puts it away
+    if (kind === 'stick' && state.stick.active) return;
+    const f = { kind, btn, cx: e.clientX, cy: e.clientY, lx: e.clientX, ly: e.clientY, t: e.timeStamp };
     fingers.set(e.pointerId, f);
     try { el.setPointerCapture(e.pointerId); } catch { /* not all browsers */ }
-    if (z.kind === 'button') buttonDown(z.btn);
-    else if (z.kind === 'steer') { state.steer.active = true; state.steer.dx = 0; steerZone?.classList.add('on'); }
-    else if (z.kind === 'stick') {
-      state.stick.active = true; state.stick.dx = 0; state.stick.dy = 0;
-      // the stick base jumps under the thumb: the whole zone is the stick
-      const r = stickZone.getBoundingClientRect();
-      stickBase.style.left = `${e.clientX - r.left}px`; stickBase.style.top = `${e.clientY - r.top}px`;
-      stickZone.classList.add('on');
-    }
+    if (kind === 'button') {
+      if (PEDALS.has(btn.dataset.id)) f.pedals = [...PEDALS].map((id) => buttons[id]).filter((b) => !b.hidden).map((b) => [b, b.getBoundingClientRect()]);
+      buttonDown(btn);
+    } else if (kind === 'stick') { state.stick.active = true; stickZone.classList.add('on'); placeStick(f); }   // the whole zone is the stick: its base jumps under the thumb
     opts.onInput?.();
   }, { passive: false });
 
@@ -272,21 +293,21 @@ export function createTouch(onAction, opts = {}) {
     const f = fingers.get(e.pointerId);
     if (!f) return;
     prevent(e);
-    if (f.kind === 'steer') {
-      state.steer.dx = e.clientX - f.x0;
-      place(null, steerKnob, Math.max(-g.steerLock, Math.min(g.steerLock, state.steer.dx)), 0);
-    } else if (f.kind === 'stick') {
-      state.stick.dx = e.clientX - f.x0; state.stick.dy = e.clientY - f.y0;
-      const v = stickVector(state.stick.dx, state.stick.dy, g);
-      place(stickBase, stickKnob, v.x * g.stickR, v.y * g.stickR);
-    } else if (f.kind === 'look') {
-      opts.onLook?.((e.clientX - f.lx) * g.lookGain, (e.clientY - f.ly) * g.lookGain);
-    } else if (f.kind === 'button') {
-      // sliding off a held pedal releases it; sliding onto GAS from BRAKE swaps (heel-and-toe by thumb)
-      const over = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.tb.hold');
+    const x = e.clientX, y = e.clientY, foot = state.mode === 'foot';
+    if (f.kind === 'stick') {
+      [f.cx, f.cy] = dragStick(f.cx, f.cy, x, y, foot, g);
+      state.stick.dx = x - f.cx; state.stick.dy = y - f.cy;
+      const run = foot && runLatch(state.run, state.stick.dx, state.stick.dy, g);
+      if (run !== state.run) { state.run = run; stickZone.classList.toggle('run', run); if (run) opts.onTick?.(); }
+      placeStick(f);
+    } else if (f.kind === 'look' || f.btn?.dataset.id === 'fire' || f.btn?.dataset.id === 'aim') {
+      const dx = x - f.lx, dy = y - f.ly, k = lookGain(dx, dy, e.timeStamp - f.t, state.aim, g);
+      if (dx || dy) opts.onLook?.(dx * k, dy * k);
+    } else if (f.pedals) {
+      const over = f.pedals.find(([, r]) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom)?.[0];
       if (over && over !== f.btn) { buttonUp(f.btn); f.btn = over; buttonDown(over); }
     }
-    f.lx = e.clientX; f.ly = e.clientY;
+    f.lx = x; f.ly = y; f.t = e.timeStamp;
     opts.onInput?.();
   }, { passive: false });
 
@@ -295,8 +316,7 @@ export function createTouch(onAction, opts = {}) {
     if (!f) return;
     prevent(e);
     fingers.delete(e.pointerId);
-    if (f.kind === 'steer') { state.steer.active = false; state.steer.dx = 0; place(null, steerKnob, 0, 0); steerZone?.classList.remove('on'); }
-    else if (f.kind === 'stick') { state.stick.active = false; state.stick.dx = 0; state.stick.dy = 0; place(stickBase, stickKnob, 0, 0); stickZone.classList.remove('on'); }
+    if (f.kind === 'stick') restStick();
     else if (f.kind === 'button') buttonUp(f.btn);
   };
   el.addEventListener('pointerup', release, { passive: false });
@@ -309,31 +329,37 @@ export function createTouch(onAction, opts = {}) {
   el.addEventListener('lostpointercapture', (e) => { if (e.target === el) release(e); });
   el.addEventListener('contextmenu', prevent);
 
-  function setMode(mode) {
-    if (mode === state.mode) return;
-    letGo();   // a pedal must not stay down when you step out
-    state.mode = mode;
-    el.classList.toggle('mode-drive', mode === 'drive');
-    el.classList.toggle('mode-foot', mode === 'foot');
-  }
-  /* Drop everything held. */
+  /* Drop everything held: another mode, a menu, the phone locked, a call. */
   function letGo() {
     for (const [id, f] of fingers) { if (f.kind === 'button') buttonUp(f.btn); fingers.delete(id); }
-    state.gas = state.brake = state.handbrake = false;
-    state.steer.active = false; state.steer.dx = 0;
-    state.stick.active = false; state.stick.dx = state.stick.dy = 0;
+    state.gas = state.brake = state.handbrake = state.down = state.nos = false;
+    restStick(); setAim(false); openDrawer(false);
     rampState = { throttle: 0, brake: 0 };
     opts.onFire?.(false);
   }
 
+  let shown = '';
   return {
-    el, state,
-    setMode, release: letGo,
-    /** show the FIRE pedal while driving only when a gun is held */
-    setWeapon(has) { el.classList.toggle('armed', !!has); },
+    el, state, release: letGo,
+    /** What is going on (layoutFor's ctx), every frame: the DOM is touched only when a button changes. */
+    set(c) {
+      if (c.mode !== state.mode) { letGo(); state.mode = c.mode; }     // a pedal must not stay down when you step out
+      const b = layoutFor(c), key = JSON.stringify(b);
+      if (key === shown) return;
+      shown = key;
+      el.className = `mode-${c.mode}`;
+      if (!b.aim) setAim(false);
+      for (const [id, btn] of Object.entries(buttons)) {
+        const label = b[id];
+        if (!label && !btn.hidden) for (const [p, f] of fingers) if (f.btn === btn) { buttonUp(btn); fingers.delete(p); }   // it went from under the finger
+        btn.hidden = !label;
+        if (label && btn.dataset.label !== label) { btn.dataset.label = label; if (id !== 'offline' || !btn.textContent) btn.innerHTML = label; }   // main.js writes the saving into that one
+      }
+      buttons.focus.classList.toggle('lit', c.focus === 'on');
+    },
     setVisible(v) { el.hidden = !v; },
     read() {
-      const now = typeof performance !== 'undefined' ? performance.now() : lastT + 16;
+      const now = performance.now();
       const dt = Math.min(0.1, Math.max(0, (now - lastT) / 1000));
       lastT = now;
       const r = mapTouches(state, g, dt, rampState);

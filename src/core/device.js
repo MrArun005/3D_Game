@@ -39,3 +39,12 @@ export function isMobile(env = defaultEnv()) {
   const short = Math.min(env.innerWidth || 0, env.innerHeight || 0);
   return (short > 0 && short < 900) || PHONE_UA.test(env.userAgent || '');
 }
+
+/**
+ * A phone or a tablet: the finger is what it is MADE for. A laptop with a touch
+ * screen has a mouse or trackpad as its first pointer, so it is not one.
+ */
+export function isHandheld(env = defaultEnv()) {
+  if (!isTouchDevice(env)) return false;
+  return flag(env, 'mobile') || !!env.coarse || PHONE_UA.test(env.userAgent || '');
+}
