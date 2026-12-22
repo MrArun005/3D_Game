@@ -2565,7 +2565,7 @@ const start = () => {
     reloadQuality();   // apply an explicit menu change once
     return;
   }
-  if (!started) { started = true; hud.dismiss(); guideOn = menuMode === 'free'; if (MENU_MODES[menuMode]) setTimeout(MENU_MODES[menuMode], 500); }
+  if (!started) { if (!TOUCH) grabPointer(); started = true; hud.dismiss(); guideOn = menuMode === 'free'; if (MENU_MODES[menuMode]) setTimeout(MENU_MODES[menuMode], 500); }
   unlockSound();
 };
 hud.overlay.addEventListener('click', start);
@@ -3131,7 +3131,8 @@ addEventListener('mousemove', () => { idleT = 0; });   // ANY mouse movement is 
 addEventListener('keydown', () => { idleT = 0; });
 addEventListener('mousedown', () => { idleT = 0; });
 addEventListener('mousemove', (e) => {
-  if (document.pointerLockElement !== canvas) return;
+  /* Not caught (a pad or a key started it, or the browser said no): the mouse still looks round while nothing is open. It used to do nothing until a second click, and nothing said so. */
+  if (document.pointerLockElement !== canvas && (TOUCH || escapeTo(screenNow()) !== 'menu')) return;
   look(e.movementX, e.movementY);
 });
 
@@ -3770,6 +3771,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
       /* The free look eases home inside ChaseCamera.update (1 s after the last
          input, only while moving, never on a holdLook rig). This block ran a
          second ease on top of it that also fought live mouse input. */
+      chase.glanceTo = c?.glance || 0;
       chase.setLookBack(!!c?.lookBack && !(flying && input.keys.KeyQ));   // Q slides the helicopter left
       if ((targetVehicle.impact || 0) > 6.0) rumble(Math.min(1.0, targetVehicle.impact / 18.0), 120);
       if (kit) { const v = targetVehicle.impact || 0; if (v > buzzed + 1) kit.buzz.impact(v); buzzed = v; }   // once a knock, not every frame it fades

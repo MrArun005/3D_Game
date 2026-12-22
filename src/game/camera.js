@@ -271,7 +271,7 @@ export class ChaseCamera {
     if (this.looking && snapping) this.recentre();
     else if (this.looking) {
       this.mouseIdle += dt;
-      const moving = Math.abs(car.fwdSpeed ?? car.speed ?? 0) > 6;
+      const moving = Math.abs(car.fwdSpeed ?? car.speed ?? 0) > 2;
       if (this.mouseIdle > 1.0 && moving && !rig.holdLook) {
         const d = 1 - Math.exp(-2.5 * dt);
         this.lookYaw = wrap(this.lookYaw);
@@ -284,7 +284,8 @@ export class ChaseCamera {
     /* The look offset orbits the rig around the car rather than just turning
        the camera, so you can see the flank of your own car, the road behind,
        and the sky above it. */
-    let ly = this.lookYaw;
+    this.glance = (this.glance ?? 0) + ((this.glanceTo ?? 0) * 1.5 - (this.glance ?? 0)) * (1 - Math.exp(-dt * 7));   // , and .: a look out of the side, held
+    let ly = this.lookYaw - (rig.holdLook ? 0 : this.glance);
     const behind = !!(this.lookBehind || rig.lookBack);   // the look-back key, or a rig that is a reverse shot by design (video.js HERO REVERSE)
     if (behind) ly += Math.PI;
     /* Looking back is a CUT, as in GTA. Eased, the lens swung through the car
@@ -407,7 +408,8 @@ export class ChaseCamera {
        the aim from 6.2 m to 2 m in one frame -- a 4.4 deg jump and a pitch pop
        from -8.2 to -12.5 deg. A snap, a look-back cut and the rigid cockpit
        still set it outright. */
-    const aimWant = (this.looking || this.lookBehind) ? 2.0 : rig.aim * aimAhead;
+    const glancing = Math.abs(this.glance) > 0.05;
+    const aimWant = (this.looking || this.lookBehind || glancing) ? 2.0 : rig.aim * aimAhead;
     if (snapping || cut || rig.rigid || this.aimDSm === null) this.aimDSm = aimWant;
     else this.aimDSm += (aimWant - this.aimDSm) * (1 - Math.exp(-6 * dt));
     const aimD = this.aimDSm;
@@ -419,7 +421,7 @@ export class ChaseCamera {
        anchor: following velocity outright makes the camera jump the moment
        you leave the ground. */
     let slipX = 0, slipZ = 0;
-    if (!this.looking && !this.lookBehind) {
+    if (!this.looking && !this.lookBehind && !glancing) {
       const vx2 = car.vx || 0, vz2 = car.vz || 0, sp = Math.hypot(vx2, vz2);
       if (sp > 4) {
         const fx = Math.cos(carYaw), fz = -Math.sin(carYaw);   // the CAR's own forward, not the lagged camera heading
@@ -436,7 +438,7 @@ export class ChaseCamera {
     /* A lens ON the car (bonnet, bumper, cockpit) turns its head where it sits.
        Orbited like a chase camera it swung round the car's middle, and looking
        up pointed it at its own bonnet. */
-    if (onboard && (this.looking || behind)) {
+    if (onboard && (this.looking || behind || glancing)) {
       const a = yaw - ly, p = Math.atan2((rig.aimUp ?? 0.95) - rig.up, rig.aim + rig.back) - this.lookPitch * 0.75, d = 10 * Math.cos(p);
       this.aim.set(this.camera.position.x + Math.cos(a) * d, this.camera.position.y + 10 * Math.sin(p), this.camera.position.z - Math.sin(a) * d);
     }

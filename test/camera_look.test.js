@@ -239,3 +239,11 @@ test('mouse right looks right in the car, as it does on foot', () => {
   cam.camera.getWorldDirection(b);
   assert.ok(a.x * b.z - a.z * b.x > 0.1, 'the view turns clockwise seen from above (+x forward, +z right)');
 });
+
+test('a glance to the side while you drive: out of that side, and home by itself', () => {
+  const { cam } = drive(16.7, 0), face = () => { cam.camera.updateMatrixWorld(); const d = cam.camera.getWorldDirection(new THREE.Vector3()); return Math.atan2(-d.z, d.x); };
+  const on = (n) => { for (let i = 0; i < n; i++) cam.update(carAt(16.7, 4 + i / 60), 1 / 60); };
+  cam.glanceTo = 1; on(60); assert.ok(face() > 1.2 && face() < 1.8, `left: ${face()}`);
+  cam.glanceTo = -1; on(60); assert.ok(face() < -1.2, `right: ${face()}`);
+  cam.glanceTo = 0; on(90); assert.ok(Math.abs(face()) < 0.1);
+});

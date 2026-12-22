@@ -127,6 +127,7 @@ export function mergeDrive(kb, pad) {
     aim: !!(kb.aim || pad.aim),           // touch merges as mergeDrive(c, t) over the pad's result
     lookX: (kb.lookX || 0) + (pad.lookX || 0),   // right stick, mouse pixels per second
     lookY: (kb.lookY || 0) + (pad.lookY || 0),
+    glance: kb.glance || pad.glance || 0,
   };
 }
 
@@ -315,6 +316,7 @@ export function createInput(onAction, { chatAllowed = () => true } = {}) {
         hold: !!(keys.ShiftLeft || keys.ShiftRight),
         nos: !!(keys.ShiftLeft || keys.ShiftRight),
         lookBack: !!keys.KeyQ,
+        glance: (keys.Comma ? 1 : 0) - (keys.Period ? 1 : 0),   // look to the side and keep going: held, it comes back by itself
       };
       jumpQueued = false;
       const pad = readPad(foot);

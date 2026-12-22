@@ -108,6 +108,16 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **The camera goes where you go (2026-12-22; Arun: "pov should be as he moves").**
+  On foot `camYaw` comes round to your travel at 0.55/s once the mouse has been still 1 s
+  (never backing up, armed, aiming or fists up); in the car a mouse look comes home above
+  2 m/s (was 6). `,` / `.` hold a glance to the side (`glance`, foot and car: lens only, your
+  path does not bend). Starting the game takes the pointer, and if the browser refuses, the
+  bare mouse still looks: before, the mouse did nothing until a second click.
+- **Shaders built late need their targets** (`keepTargets`, core/grade.js): compileAsync
+  builds after `warmActor` has put the live targets back, so medium/high got one-output
+  shaders for a several-output pass; WebGPU refused them and three skipped those objects.
+  Test: test/warmTargets.test.js.
 - **Black screen on WebGPU (2026-12-22; Arun: "just black screeeen").** `geometry.clone()`
   SHARES `userData` with the original, so `clone.userData.owned = true` marked
   `A.geo.box` as a block's own, `useCityAttributes` wrote each block's matrices into

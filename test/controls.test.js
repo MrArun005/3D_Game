@@ -111,3 +111,21 @@ test('in the air every key does what the help says', () => {
   assert.ok(fly({}, { KeyE: true }).z > 1 && fly({}, { KeyQ: true }).z < -1, 'E is right, Q is left');
   assert.equal(says.SPACE, 'Up'); assert.equal(says.SHIFT, 'Down');
 });
+
+test('on foot the camera comes round behind you as you walk, and only then', () => {
+  const off = (f) => Math.abs(Math.atan2(Math.sin(f.yaw - f.camYaw), Math.cos(f.yaw - f.camYaw)));
+  const go = (c, o = {}, n = 180) => { const f = Object.assign(walker(), o); for (let i = 0; i < n; i++) f.update({ ...still, ...c }, 1 / 60, lens(), null, () => 0); return f; };
+  assert.ok(go({ steer: 1 }).camYaw > 1, 'walking left turns the view left');
+  assert.ok(go({ steer: -1 }).camYaw < -1);
+  assert.equal(go({ throttle: 1 }).camYaw, 0, 'straight on is straight on'); assert.ok(off(go({ throttle: 1 })) < 0.01);
+  for (const [c, o] of [[{ brake: 1 }], [{ brake: 1, steer: 1 }], [{ steer: 1 }, { ads: 1 }], [{ steer: 1 }, { armed: true }]]) assert.equal(go(c, o).camYaw, 0, JSON.stringify([c, o]));
+  const f = walker(); for (let i = 0; i < 50; i++) { f.look(0.001, 0); f.update({ ...still, steer: 1 }, 1 / 60, lens(), null, () => 0); }
+  assert.ok(Math.abs(f.camYaw) < 0.01, 'your hand on the mouse wins');
+});
+
+test('a glance turns the lens and not your path, and comes home', () => {
+  const f = walker(), cam = lens(), face = () => { cam.updateMatrixWorld(); const d = cam.getWorldDirection(new THREE.Vector3()); return Math.atan2(-d.z, d.x); };
+  const run = (c, n) => { for (let i = 0; i < n; i++) f.update({ ...still, throttle: 1, ...c }, 1 / 60, cam, null, () => 0); };
+  run({ glance: 1 }, 60); assert.ok(face() > 1.3, `${face()}`); assert.ok(Math.abs(f.z) < 0.01 && f.x > 2);
+  run({}, 90); assert.ok(Math.abs(face()) < 0.1);
+});

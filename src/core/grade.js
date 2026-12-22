@@ -278,6 +278,29 @@ export function sceneTargets(scene, camera, { msaa, ao, ssr, bloom }) {
   return { scenePass, beauty, normalTex, depthTex, emissiveTex };
 }
 
+/**
+ * Three r185's compileAsync only LISTS the work while the scene pass's targets are
+ * set, and builds each shader later, a step at a time, when the live frame has put
+ * them back: a shader with one output for a pass with several. WebGPU refuses that
+ * pipeline, three then skips the object in silence, and the bad shader stays in the
+ * cache for everything like it: clothes and car paint gone on the presets with
+ * several targets (2026-12-22). Each build gets the targets it was listed with.
+ */
+export function keepTargets(renderer, pass) {
+  const nodes = renderer._nodes;
+  if (!nodes?.getForRender || nodes.keepsTargets) return;
+  nodes.keepsTargets = true;
+  const later = nodes.getForRenderAsync;
+  nodes.getForRenderAsync = function (renderObject) {
+    const mrt = renderObject.context?.mrt;
+    if (!mrt || mrt !== pass.getMRT()) return later.call(this, renderObject);
+    const target = renderer._renderTarget, was = renderer._mrt;
+    renderer._renderTarget = pass.renderTarget; renderer._mrt = mrt;
+    try { return Promise.resolve(this.getForRender(renderObject)); }       // in one go: a build that yields would lose them again
+    finally { renderer._renderTarget = target; renderer._mrt = was; }
+  };
+}
+
 export function createGrade(renderer, scene, camera, {
   bloomScale = 0.5, ao: withAO = true, bloom: withBloom = true, aa: withAA = true, post: withPost = true, blur: withBlur = true,
   ssr: withSSR = false, msaa = true,
@@ -639,6 +662,7 @@ export function createGrade(renderer, scene, camera, {
     // gameplay. Three r185 captures the target synchronously on an initialized
     // renderer. Restore it before yielding so the live scene keeps drawing.
     warmActor(renderer,root) {
+      keepTargets(renderer, scenePass);
       const target=renderer.getRenderTarget(), mrt=renderer.getMRT(), visible=root.visible;
       try {
         root.visible=true;

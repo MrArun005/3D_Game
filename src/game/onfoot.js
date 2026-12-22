@@ -350,6 +350,16 @@ export class OnFoot {
       this.yaw += diff * Math.min(1, dt * 14);
     }
     if (this.ads > 0.05 && speed <= 0.2) this.yaw = this.camYaw;
+    /* The camera comes round behind you as you walk off to a side, once the
+       mouse has been still a second (Arun, 2026-12-22: "pov should be as he
+       moves"). Slowly: movement is camera-relative, so its turn bends your path
+       (a 7 m circle at a run). Never while you back up, the trap above, nor
+       with a gun or your fists up, when a sidestep has to stay one. */
+    this.lookT += dt;
+    if (this.lookT > 1 && fwd > -0.05 && speed > 0.8 && !this.backing && this.ads < 0.05 && !this.armed && !this.holding && !this.motion.fists && !push) {
+      const d = Math.atan2(-this.vz, this.vx) - this.camYaw, ease = Math.min(1, this.lookT - 1);
+      this.camYaw += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 0.55 * ease));
+    }
     if (push) { this.yaw = push.yaw; this.backing = false; }
     this.bob += dt * speed * 2.1;
 
@@ -386,6 +396,9 @@ export class OnFoot {
 
     // Camera: over the shoulder, smoothly tracking position and elevation
     if (camera) {
+      /* A glance to the side (, and .): only the lens goes round, you walk on. */
+      this.glance = (this.glance ?? 0) + ((this.ads > 0.05 ? 0 : (c.glance || 0) * 1.7) - (this.glance ?? 0)) * (1 - Math.exp(-dt * 7));
+      const view = this.camYaw + this.glance;
       // Q leans you out to the right: camera and aim origin slide half a metre,
       // which is what lets you fire round a corner without stepping into the road
       this.lean += (((c.lookBack ? 1 : 0) - this.lean)) * Math.min(1, dt * 10);
@@ -401,9 +414,9 @@ export class OnFoot {
       this.spar = Math.max(0, Math.min(1, (this.spar ?? 0) + (this.motion.fists ? dt : -dt) * 1.8));       // fists up: further out, or you stand in front of whoever you are fighting
       const side = this.shoulder = SHOULDER + 0.15 * this.ads + 0.45 * this.lean + 0.42 * near + 0.5 * this.spar;
       const back = (hipBack + (this.adsBack - hipBack) * this.ads) * (1 - 0.42 * near);   // over the shoulder when aiming
-      const lx = Math.sin(this.camYaw) * side, lz = Math.cos(this.camYaw) * side;
-      const tx = this.x - Math.cos(this.camYaw) * back * flat + lx;
-      const tz = this.z + Math.sin(this.camYaw) * back * flat + lz;
+      const lx = Math.sin(view) * side, lz = Math.cos(view) * side;
+      const tx = this.x - Math.cos(view) * back * flat + lx;
+      const tz = this.z + Math.sin(view) * back * flat + lz;
       const ty = this.y + up + Math.sin(this.camPitch) * back;
       if (this.camSnap) { this.camPos.set(tx, ty, tz); this.camSnap = false; }
       const k = 1 - Math.pow(0.002, dt);
@@ -424,9 +437,9 @@ export class OnFoot {
       const lift = Math.max(0, this.y + 0.3 - camera.position.y);
       camera.position.y += lift;
       camera.lookAt(
-        this.x + lx + Math.cos(this.camYaw) * 6 * flat,
+        this.x + lx + Math.cos(view) * 6 * flat,
         this.y + 1.35 - Math.sin(this.camPitch) * 3 + lift,
-        this.z + lz - Math.sin(this.camYaw) * 6 * flat,
+        this.z + lz - Math.sin(view) * 6 * flat,
       );
       /* Your hands at work are in front of you, so the lens goes round to see them (main.js sets `watch`: { from, at }). */
       const w = this.watch; this.watching = Math.max(0, Math.min(1, (this.watching ?? 0) + (w ? dt : -dt) * 2.2));
