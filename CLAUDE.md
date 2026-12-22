@@ -128,6 +128,16 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
     on easy too: he asked for it. U and `?novoice` still silence it.
   - Not done: faces, fingers, being dragged out, a driver who chases by car.
   - Tests: test/roadRage.test.js.
+  - Seen in the game on Low (WebGL, software): getting out, inspecting, shouting,
+    the fight. Not seen: surrender, phoning, getting back in, a walked-into person.
+  - A headless run that skips drawing at boot bakes a BLACK sky reflection (water
+    turns black): only the harness, not the game.
+- **Real people on the beach (2026-12-22; `game/beachPeople.js`).** Whoever is
+  within 70 m of you on the sand borrows an idle body of the street crowd, 60 at
+  most; beach.js still says where they are and draws the far ones as figures.
+  Tests: test/beachPeople.test.js.
+- **Every name in src/ must exist: test/names.test.js (2026-12-22).** main.js runs
+  in no test; a `params` from another function had switched the street people off.
 - **The game in numbers (2026-12-22): docs/SENSES.md, `node tools/sense/play.mjs
   drive|drift|chase|walk --tell`.** Its first two finds are fixed: cruisers drove
   into a stopped player, and the chase camera jammed off the road.
