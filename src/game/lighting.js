@@ -173,13 +173,19 @@ export class LightPool {
     const nearest = [c0, c1, c2, c3];
     for (let i = 0; i < 4; i++) {
       const sp = this.spots[i];
+      const b = i === 3 && this.bike?.();                                  // the last of the four is your bicycle's lamp while it burns (game/bikes.js)
+      if (b) {
+        const fx = Math.cos(b.yaw + b.steer * 0.7), fz = -Math.sin(b.yaw + b.steer * 0.7);
+        sp.position.set(b.x + fx * 0.75, b.y + 0.72, b.z + fz * 0.75); sp.target.position.set(b.x + fx * 9, b.y - 0.1, b.z + fz * 9); sp.target.updateMatrixWorld();
+        sp.color.setHex(0xfff0d8); sp.intensity = 26; continue;
+      }
       const c = nearest[i];
       if (!c) { sp.intensity = 0; continue; }
       const fx = Math.cos(c.yaw), fz = -Math.sin(c.yaw), y = c.mesh.position.y;
       sp.position.set(c.x + fx * (c.spec.L * 0.5), y + 0.8, c.z + fz * (c.spec.L * 0.5));
       sp.target.position.set(c.x + fx * 26, y - 0.4, c.z + fz * 26);
       sp.target.updateMatrixWorld();
-      sp.intensity = 38;
+      sp.color.setHex(0xdce8ff); sp.intensity = 38;
     }
   }
 

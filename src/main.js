@@ -1859,6 +1859,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
   debris.catalogue = catalogue;
   if (!RACE_MODE && !new URLSearchParams(location.search).has('nobikes')) window._bikes = bikes = new Bikes({ scene, district, world, onFoot, audio, stores, solid: footSolid, lite: isLite, touch: !!kit,
     flash: (t) => hud.flash(t), hurt: hurtYou, dead: () => wastedAnim !== 0 || dying > 0, crime: (v) => traffic.reportCrime('person', v), rage: (p) => rage?.struck(p), wet: () => car.wet ?? 0 });
+  if (bikes) lightPool.bike = bikes.lamp;
   world.onBreakables = (k, tracked, solids, pools) => { debris.registerChunk(k, tracked, solids, pools); bikes?.park.arrive(k, tracked, solids); };
   world.onBreakablesGone = (k) => { debris.dropChunk(k); bikes?.park.leave(k); };
   /* buildCar CLONES mats.paint so each car keeps its own colour, so dressing
@@ -3821,7 +3822,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     }
     if (stars && car.wet > 0.05) stars.visible = false;   // no stars through cloud (the clock re-decides every frame)
   }
-  lightPool?.update(dt, photo?.on ? camera.position.x : currentVehicle.x, photo?.on ? camera.position.z : currentVehicle.z, traffic);
+  { const at = photo?.on ? camera.position : onFoot.active ? onFoot : currentVehicle; lightPool?.update(dt, at.x, at.z, traffic); }      // on foot too: the lamps used to stay lit round the car you had left
   (streaks ??= new HeadlightStreaks(scene)).update(camera, traffic, car);   // GTA anamorphic streaks on oncoming headlights (world/streaks.js)
   reputation?.update(dt, playerTarget.x, playerTarget.z, traffic, car, damageModel);
   intelScanner?.update(dt, camera, playerTarget, traffic, reputation?.safehouses);

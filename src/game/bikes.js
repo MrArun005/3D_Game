@@ -26,6 +26,8 @@ export class Bikes {
       knock: (p, vx, vz, v) => { g.crime(v); if (p.scene && p.scene.kind !== 'ride' && p.scene.kind !== 'beach' && g.rage(p)) return; p.vx = vx; p.vz = vz; p.dead = false; p.down = 0.001; },
     } });
   }
+  /** Your bike while its lamp is worth a light: after dark, switched on. */
+  lamp = () => { const b = this.ride.bike; return b?.lamps && this.dark > 0.25 && !this.ride.phase?.startsWith('crash') ? b : null; };
   get riding() { return this.ride.riding; }
   use() { return this.ride.use(); }
   prompt() { return this.ride.prompt(); }
@@ -43,7 +45,7 @@ export class Bikes {
     this.riders?.update(dt, Y, signal); this.ride.update(dt, Y, C, this.g.solid, this.riders && ((f) => this.riders.put(f)));
   }
   draw(camera) { this.fleet.draw(camera); }
-  night(k) { setBikeNight(k); }
+  night(k) { this.dark = k; setBikeNight(k); }
   /** One brought to you (the phone): a step ahead, on its stand. */
   bring(kind = 'city') {
     const o = this.g.onFoot; if (!o.active || this.riding) return false; const a = o.camYaw, r = this.g.solid(o.x + Math.cos(a) * 1.25, o.z - Math.sin(a) * 1.25, 0.4, null, o.y), p = PAINT[kind]; this.n = (this.n ?? -1) + 1;

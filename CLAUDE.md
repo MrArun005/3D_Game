@@ -108,6 +108,23 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **Bicycles (2026-12-22; Arun: ride one, as good as GTA's).** `game/bikes.js` is
+  the one thing main.js knows; `?nobikes` leaves them out. Tests: test/bicycle.test.js.
+  - **The bikes**: `vehicle/bikeSpecs.js` (mamachari, road, trail, in metres),
+    `world/bikeModel.js` (one material; a draw per kind and level, 9 at most;
+    9-10k / 2.8-3.3k / 1-1.2k triangles; wheels, cranks and bars turn in the vertex stage).
+  - **Riding** is a sub-mode of on foot: `onFoot.active` stays true and
+    `onFoot.bike` is set, so police, maps, floors and walls needed nothing.
+    `vehicle/bicycle.js` is the physics (pure), `game/cycling.js` on, off, thrown.
+    No shooting from it. F by a bike wins over F by a car.
+  - **The body**: `game/rideBody.js`, inverse kinematics over the idle clip.
+    Numbers: `node tools/sense/ride.mjs`. Pictures: `tools/bicycle/preview.mjs`.
+  - **Parked**: `world/bikePark.js parkPlan`, 410 in Little Tokyo, pure and seeded.
+  - **The street's riders**: `game/cyclists.js`, five at most, on the crowd's idle
+    bodies (`p.scene.kind` 'ride'), on the pavement; a wait at red, a bell, a fall.
+  - The lamp is the fourth of LightPool's lent spots, no light added. That pool
+    used to follow the car you had left; on foot it follows you now.
+  - Not done: a rider you knock off walks away and leaves the bike; no police on bikes.
 - **After Arun played the live build (2026-12-22): what stopped him.**
   - **The map could not be marked**: the pointer stayed locked, so there was no
     cursor. `screenUp` (main.js) frees it while the map or the phone is up and
