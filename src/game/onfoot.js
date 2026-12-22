@@ -372,6 +372,14 @@ export class OnFoot {
         this.y + 1.35 - Math.sin(this.camPitch) * 3,
         this.z + lz - Math.sin(this.camYaw) * 6 * flat,
       );
+      /* Your hands at work are in front of you, so the lens goes round to see them (main.js sets `watch`: { from, at }). */
+      const w = this.watch; this.watching = Math.max(0, Math.min(1, (this.watching ?? 0) + (w ? dt : -dt) * 2.2));
+      if (w) this.seen = w;
+      if (this.watching > 0 && this.seen) {
+        const k = this.watching * this.watching * (3 - 2 * this.watching), q = camera.quaternion.clone();
+        camera.position.lerp(camera.position.clone().fromArray(this.seen.from), k);
+        camera.lookAt(...this.seen.at); camera.quaternion.slerp(q, 1 - k);
+      }
       const hipFov = c.hold && speed > 4.8 ? 66 : 60;
       const targetFov = hipFov + (this.adsFov - hipFov) * this.ads;
       if (camera.fov !== undefined && Math.abs(camera.fov - targetFov) > 0.05) {

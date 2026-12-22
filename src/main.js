@@ -823,6 +823,7 @@ function onDeath() {
 
 /* The stores, once a frame (game/robbery.js). */
 const _me = {};
+let grabAt = null, grabT = 0;                 // hands in the till: your feet stay where they are
 function updateStores(dt) {
   if (!robbery) return;
   const walk = onFoot.active, x = walk ? onFoot.x : car.x, z = walk ? onFoot.z : car.z;
@@ -830,6 +831,11 @@ function updateStores(dt) {
   _me.x = x; _me.z = z; _me.yaw = walk ? onFoot.camYaw : 0; _me.onFoot = walk; _me.armed = held === 'gun';
   _me.aiming = (onFoot.ads || 0) > 0.3; _me.fired = walk && performance.now() - lastFiredAt < 900;
   robbery.update(dt, _me);
+  grabT = Math.max(0, grabT - dt);
+  if (grabT <= 0) grabAt = null;
+  onFoot.watch = grabAt?.view ?? null;
+  else if (grabAt) { const k = Math.min(1, dt * 7); onFoot.x += (grabAt.x - onFoot.x) * k; onFoot.z += (grabAt.z - onFoot.z) * k; }       // a step up to the till
+  onFoot.character?.human?.carry(robbery.loot > 0 && grabT <= 0 ? stores.bagGeo : null, stores.own.prop);
   const line = robbery.prompt();
   if (line !== robbery.line && !jobs?.job && !modes?.active) { robbery.line = line; hud.setJob(line ?? ''); }
 }
@@ -989,7 +995,7 @@ function placeHeldGun() {
   const me = onFoot.character?.human;
   if (me) {                                          // two hands on it: the body says where the weapon is
     me.grip(heldGun); heldGun.position.copy(me.hand.position); heldGun.quaternion.copy(me.hand.quaternion); heldGun.rotateZ(-rl.tilt * 0.6);
-    heldGun.visible = held === 'gun' && me.hold > 0.05; return;
+    heldGun.visible = held === 'gun' && me.hold > 0.05 && me.arms === 'gun'; return;
   }
   heldGun.rotation.set(sw.roll, yaw, -rl.tilt);
   heldGun.visible = held === 'gun';   // the one place that decides it
@@ -1647,6 +1653,9 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
     stores = new Stores(scene, district, world);
     robbery = new Robbery(stores, {
       flash: (t) => hud.flash(t), wanted: () => traffic.wanted, cash: (n, why) => garage?.addCash(n, why),
+      reach: (yaw, s) => { onFoot.character?.human?.reach(yaw, s); grabT = s; },
+      stand: (x, z, yaw, s, view) => { grabAt = { x, z, view }; grabT = s; onFoot.character?.human?.reach(yaw, s); },
+      work: (w) => { const h = onFoot.character?.human; if (h) h.job = w; },
       sound: (n) => audio[n]?.(), shatter: (x, y, z) => debris.shatter(x, y, z),
       alarm: (x, z) => { traffic.wanted = Math.max(traffic.wanted, 2.4); traffic.cool = traffic.coldFor = 0; traffic.seenX = x; traffic.seenZ = z; crowd?.panic(x, z, 22); chatter?.radio?.('Two-eleven in progress. Store robbery, suspect armed.'); },
     });
@@ -2893,7 +2902,8 @@ function frameBody() {
     car.throttle = 0; car.brake = 1; car.steerTarget = 0; car.vx = 0; car.vz = 0;
   } else if (onFoot.active) {
     onFoot.indoors = stores?.at(onFoot.x, onFoot.z) ?? null; onFoot.armed = held === 'gun'; onFoot.raise = performance.now() - lastFiredAt < 1100;
-    onFoot.update(c, dt, camera, walkSolid,
+    if (grabAt && (c.throttle || c.brake || c.steer || aiming)) { robbery.cancel(); grabT = 0; grabAt = null; const h = onFoot.character?.human; if (h) h.busy = 0; }     // you can always break off
+    onFoot.update(grabT > 0 ? {} : c, dt, camera, walkSolid,
       (x,z) => Math.max(world.district?.elevationAt?.(x,z) ?? 0,groundHeightAt(x,z)),
       (x,z) => !!world.district?.inWater?.(x,z),
       (x, y, z, dx, dy, dz, r) => {

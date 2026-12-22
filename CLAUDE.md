@@ -108,6 +108,40 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **Stores you can rob, a real player body, police who face you (2026-12-22;
+  Arun: "go inside buildings stores to get money from the cashier table").**
+  `world/stores.js`: five shops on free frontage (BAY MART 2289,1583; KOBAYASHI
+  GOLD; HARBOUR LIQUOR; NIGHT OWL 24; KINGSWAY WINES), procedural, no download.
+  `game/robbery.js`: aim at the clerk -> hands up -> the bag fills while the gun
+  stays on them -> F takes it -> alarm (2.4 stars). The money is banked only at
+  zero stars, away from the store; busted or dead loses it. F also empties the
+  till by hand and smashes the jeweller's cases. Restocks after 5 minutes.
+  Title card "Stick-up" starts you at a door. `?nostores` is the switch.
+  - **Hands at the till**: `robbery.js tillWork(u)` is the one timeline (drawer
+    open, five handfuls across, drawer shut, zip run) and `handsAt` the two hand
+    targets; body, drawer, notes, bag and money all read it, for the clerk
+    (side -1) and for you (+1). Move or aim to break off: you keep what is in
+    the bag. The camera goes round to see your hands (`onFoot.watch`).
+  - `world/robberyProps.js` (till, notes, holdall, counter) and
+    `world/storeDressing.js` (walls, ceiling, fixtures, neon; `STANDS` is their
+    collision) share one 1024x2048 canvas atlas and one mesh per store. Walls
+    and floors per kind: tile/vinyl, boards/planks, damask/marble.
+  - Cost, counted: 16-17 draws and 44-62k triangles for a store in view; stock
+    and props inside 75 m only. fps NOT measured: no GPU here. F3 it.
+  - The inside carries its own light (`roomMaterial`, emissive by height): no
+    lamp is added to the scene.
+  - `world/officerHuman.js`: police, clerks, shoppers and you share the crowd's
+    HumanFleet (+12 slots). Two-bone arms in the fleet's hook; the weapon sits
+    on the hand the bones really give. `game/hero.js` is the player; `?oldhero`
+    keeps the old rig, which also stands in until the bodies load. Faces and
+    sunglasses from the wardrobe do not carry over; colours and body do.
+  - **Officers were turned wrong**: `-face + PI/2` where a +X-facing body needs
+    `face`. Fixed in traffic.js and roadblock.js, pinned in robbery.test.js.
+  - On foot the lens sits over the right shoulder, comes in front of walls
+    (firstBuildingHit) and shots leave from under the crosshair.
+  - Light: day and golden fill up, contrast and vignette down, a rose band
+    between the amber and the blue (`dome.userData.blush`). The dials shrink on
+    windows under 1300 px.
 - **Real people on the pavements (2026-12-22; Arun: "create Humans and their
   body movements identical to human").**
   - **Bodies** `world/humans.js` `HumanFleet`: twelve MakeHuman people (CC0;

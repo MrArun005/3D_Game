@@ -6,7 +6,7 @@ const APRON = { market: '#1c7a41', jewel: '#1d2129', liquor: '#6b2430' };
 
 export class StoreBody extends HumanOfficer {
   /** pose: 'idle' | 'up' | 'bag' | 'cower' | 'fall'. `p` is { x, y, z, yaw }; (ax, az) is what they look at. */
-  act(dt, p, pose, ax, az) {
+  act(dt, p, pose, ax, az, work = null) {
     const m = this.motion, I = this.input, down = pose === 'fall', near = (a, b, s) => a + (b - a) * Math.min(1, dt / s);
     if (this.yaw === null) this.yaw = p.yaw;
     if (!down) this.yaw += Math.atan2(Math.sin(p.yaw - this.yaw), Math.cos(p.yaw - this.yaw)) * (1 - Math.exp(-7 * dt));
@@ -14,10 +14,12 @@ export class StoreBody extends HumanOfficer {
     I.speed = 0; I.dir = 0; I.turn = 0; I.posture = pose === 'cower' ? 'crouch' : 'normal';
     m.update(dt, I);
     if (pose === 'up' || pose === 'bag' || pose === 'cower') this.arms = pose;
+    if (work) { this.arms = 'work'; this.handsTo(p, work.cash, work.hold, true); }
+    this.stoop = near(this.stoop, work ? 0.7 : 0, 0.2);
     this.hold = near(this.hold, !down && pose !== 'idle' ? 1 : 0, 0.16);
     this.beat += dt; this.up = 0; this.free = pose === 'idle';
     const dx = ax - p.x, dz = az - p.z, c = Math.cos(this.yaw), s = Math.sin(this.yaw), d = Math.hypot(dx, dz) || 1;
-    this.dir.set((dx * c - dz * s) / d, pose === 'bag' ? -0.6 : 0, (dx * s + dz * c) / d);
+    this.dir.set((dx * c - dz * s) / d, pose === 'bag' ? -0.75 : 0, (dx * s + dz * c) / d);
     this.root.visible = false;
     this.show(p);
   }
