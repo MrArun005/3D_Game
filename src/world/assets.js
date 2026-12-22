@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { loadTexture } from '../core/pbrTexture.js';
 import { treeGrille } from './boulevard.js';
 import { additive } from '../core/additive.js';
 import { texAsphalt, texWalk, texPool, anisotropyOf } from './textures.js';
@@ -75,9 +76,8 @@ export function createAssets() {
     stunt: buildStuntGeometries(),      // keyed by body style
   };
 
-  const texLoader = new THREE.TextureLoader();
   const loadPBR = (path, srgb = true, tile = 1) => {
-    const t = texLoader.load(path);
+    const t = loadTexture(path);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(tile, tile);
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;

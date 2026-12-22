@@ -108,6 +108,21 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **On a phone (2026-12-22; docs/MOBILE.md).** Tests: touch, phoneKit. Seen in
+  headless Chromium with touch emulation only; no frame rate, no real thumb.
+  - **`src/phone/kit.js` is a chunk only a touch screen imports** (JS + CSS). A
+    static import of it, or `#touch` rules in style.css, would land on desktops:
+    tested. Desktop pixels, textures and controls are unchanged.
+  - **FIRE, AIM, JUMP and RUN could not be tapped at all**: the look area lay over
+    them. `layoutFor(ctx)` (touch.js) now decides which buttons exist and what
+    they say; main.js `touchLayout()` tells it. Lower middle: free for subtitles.
+  - **Pixels**: a handheld draws 1.8 MP, not 6.8 (`phone/pixels.js`; four rungs,
+    `?px=N`). Go through `drawScale()` in main.js, never `renderScale` directly.
+  - **Textures**: `core/pbrTexture.js loadTexture` is the way to load a library
+    PNG by hand: a handheld gets the KTX2 twin (23 PNGs, 6.2 MB not fetched).
+  - **Aim help** for a thumb (`phone/aim.js`); `fair()` is who it may lean to.
+  - **Left**: the gamepad's aim assist has no effect (`pullTrigger` copies the
+    direction before `aimAssist` bends it). Not touched: it changes desktop play.
 - **The phone, the shop and the text on screen (2026-12-22).** Tests:
   publicShop, garageText, jobText, mapNames, startArms, chatFade.
   - **Cars**: `garage.js inGarage` is the one list of what an edition has.

@@ -92,111 +92,10 @@ body.cinematic::before, body.cinematic::after{content:'';position:fixed;left:0;r
 body.cinematic::before{top:0}
 body.cinematic::after{bottom:0}
 
-/* ---------------------------------------------------------------------------
-   Touch layout (body.touch, set by main.js when core/device.js sees a touch
-   screen). The overlay is game/touch.js; these rules only place it and shrink
-   the instruments so a phone screen is not all HUD. Nothing here is verified
-   on a device yet -- see docs/MOBILE.md.
-   --------------------------------------------------------------------------- */
+/* Touch layout: src/phone/phone.css, fetched on a touch screen only. Here is
+   just what must hold before it lands, or keep its parts away on a desktop. */
 body.touch{touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-body.touch{--hud-scale:.62;--sa-b:env(safe-area-inset-bottom,0px);--sa-l:env(safe-area-inset-left,0px);--sa-r:env(safe-area-inset-right,0px);--sa-t:env(safe-area-inset-top,0px)}
-body.touch #minimap{transform:scale(var(--hud-scale));transform-origin:bottom left;left:calc(12px + var(--sa-l));bottom:calc(12px + var(--sa-b))}
-body.touch #dials{display:none}
-body.touch #cluster{right:auto;left:calc(160px + var(--sa-l));bottom:calc(14px + var(--sa-b));pointer-events:none}
-body.touch #kph{font-size:30px}
-body.touch #gear{margin-top:4px;font-size:11px}
-body.touch #stats{top:calc(8px + var(--sa-t))}
-body.touch #hud .keys{display:none}
-body.touch #hud details{display:none}   /* ALL CONTROLS wraps .keys.all, hidden above: on touch it opened onto nothing */
-body.touch #hud .touchkeys{display:block;margin-top:22px;font-size:13px;letter-spacing:.14em;color:#78859a;line-height:2}
-#hud .touchkeys{display:none}
-body.touch #hud .go .mouse{display:none}
-#hud .go .tap{display:none}
-body.touch #hud .go .tap{display:inline}
-
-#touch{position:fixed;inset:0;z-index:25;pointer-events:none;font-family:inherit;color:#dbe4f0;
-  padding:var(--sa-t) var(--sa-r) var(--sa-b) var(--sa-l)}
-#touch[hidden]{display:none}
-#touch .tb,#touch [data-zone]{pointer-events:auto}
-/* One mode's controls at a time, whatever else sets display (2026-09-24): the
-   later '#touch .tb{display:flex}' had the same specificity and won, so on an
-   iPhone the car's EXIT and the foot set's USE / WEAPON / RELOAD all showed
-   together -- and in the car there was no GAS to press. */
-#touch .drive,#touch .foot{display:none !important}
-#touch.mode-drive .drive:not(.fire){display:flex !important}
-#touch.mode-drive.armed .drive.fire{display:flex !important}
-#touch.mode-foot .foot{display:flex !important}
-#touch .t-pads.drive,#touch .t-pads.foot{display:none !important}
-#touch.mode-drive .t-pads.drive,#touch.mode-foot .t-pads.foot{display:grid !important}
-#touch .t-top{position:absolute;top:calc(8px + var(--sa-t));display:flex;gap:8px;pointer-events:none}
-#touch .t-top-l{left:calc(10px + var(--sa-l))}
-#touch .t-top-r{right:calc(10px + var(--sa-r))}
-#touch .tb{appearance:none;border:1px solid rgba(160,180,210,.30);border-radius:14px;background:rgba(8,11,18,.58);
-  color:#e6edf6;font:700 12px/1.1 inherit;letter-spacing:.08em;min-width:56px;height:44px;padding:0 10px;
-  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);box-shadow:0 4px 14px rgba(0,0,0,.35);touch-action:none}
-#touch .tb.on{background:rgba(57,255,176,.30);border-color:rgba(57,255,176,.75);color:#fff}
-#touch .tb.on-toggle{border-color:#e6c489;color:#e6c489}
-#touch .tb small{display:block;font-size:9px;opacity:.7;letter-spacing:.1em;margin-top:2px}
-#touch .tb.exit{min-width:78px;background:rgba(230,196,137,.22);border-color:rgba(230,196,137,.7);color:#f3dcae}
-#touch .t-drawer{position:absolute;top:calc(60px + var(--sa-t));left:calc(10px + var(--sa-l));display:grid;grid-template-columns:repeat(2,auto);gap:8px;pointer-events:auto}
-#touch .t-drawer[hidden]{display:none}
-#touch .t-drawer .tb{min-width:88px;height:48px}
-/* the wheel: the whole lower-left, touch anywhere and drag */
-#touch .t-steer{position:absolute;left:0;width:46%;top:22%;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
-  padding-bottom:calc(26px + var(--sa-b));border:none;background:none}
-#touch .t-steer.on{background:radial-gradient(ellipse at 50% 85%,rgba(120,160,220,.10),transparent 70%)}
-#touch .t-steer span{font-size:10px;letter-spacing:.3em;color:rgba(200,215,235,.55);margin-top:10px}
-#touch .t-steer-track{width:200px;max-width:80%;height:6px;border-radius:3px;background:rgba(150,170,200,.28);position:relative}
-#touch .t-steer-knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;
-  background:rgba(220,232,248,.22);border:2px solid rgba(220,232,248,.6)}
-#touch .t-stick{position:absolute;left:0;width:46%;top:22%;bottom:0}
-#touch .t-stick-base{position:absolute;left:35%;top:65%;width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;
-  border:2px solid rgba(200,215,235,.35);background:rgba(8,11,18,.25);opacity:.55}
-#touch .t-stick.on .t-stick-base{opacity:1}
-#touch .t-stick-knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(220,232,248,.35)}
-#touch .t-look{position:absolute;left:46%;right:0;top:18%;bottom:0}
-/* pedals and action buttons under the right thumb, side by side */
-#touch .t-pads{position:absolute;right:calc(14px + var(--sa-r));bottom:calc(14px + var(--sa-b));display:grid;
-  grid-template-columns:auto auto;grid-template-rows:auto auto;gap:12px;align-items:end;justify-items:end}
-#touch .t-pads.drive .hand{grid-column:1;grid-row:1;width:76px;height:76px;border-radius:50%}
-#touch .t-pads.drive .fire{grid-column:2;grid-row:1}
-#touch .t-pads.drive .brake{grid-column:1;grid-row:2;width:92px;height:108px;border-radius:18px}
-#touch .t-pads.drive .gas{grid-column:2;grid-row:2;width:104px;height:150px;border-radius:20px;font-size:16px;
-  border-color:rgba(57,255,176,.5)}   /* dark like BRAKE: it looked held down before you touched it */
-#touch .t-pads.foot .tb{width:76px;height:64px}
-#touch .t-pads.foot .fire{width:92px;height:92px}
-#touch .tb.big{border-radius:50%;width:84px;height:84px;background:rgba(255,80,80,.28);border-color:rgba(255,120,120,.6)}
-#touch.mode-drive .tb.fire{display:none}
-#touch.mode-drive.armed .tb.fire{display:flex}
-/* the minimap moves out from under the steering thumb: top-left, under MAP */
-body.touch #minimap{transform:scale(.5);transform-origin:top left;left:calc(10px + var(--sa-l));top:calc(60px + var(--sa-t));bottom:auto}
-/* Keep the chase camera and the lower pedal area unobstructed. */
-body.touch #cluster{left:auto;right:calc(12px + var(--sa-r));top:calc(63px + var(--sa-t));bottom:auto}
-body.touch #readout{display:flex;gap:10px;align-items:baseline;margin:0;padding:7px 11px;border:1px solid #ffffff38;border-radius:12px;background:#07111ccc}
-body.touch #vehicle-tag,body.touch #trip{display:none}
-body.touch #kph{font-size:22px}
-body.touch #kph small{font-size:10px;letter-spacing:.06em;margin-left:4px;color:#ffc45d}
-body.touch #gear{font-size:0;margin:0}
-body.touch #gear b{font-size:16px;letter-spacing:0;margin:0}
-#touch .t-drawer{max-height:calc(100dvh - 72px - var(--sa-t));overflow-y:auto}
-#touch .tb{display:flex;align-items:center;justify-content:center;text-align:center}
-/* portrait: the game is landscape */
-#rotate{display:none}
-body.touch #rotate{position:fixed;inset:0;z-index:98;display:none;align-items:center;justify-content:center;
-  background:#080b11;color:#cfe0f5;font:600 16px/1.6 inherit;letter-spacing:.22em;text-align:center;padding:32px}
-@media (orientation: portrait){body.touch #rotate{display:flex}}
-/* photo / film / idle hide the overlay too */
-body.photo #touch,body.filming #touch,body.idlecam #touch{opacity:0;pointer-events:none}
-/* the desktop weapon slots (keys 0-6) mean nothing on a phone: the drawer's WEAPON button cycles */
-body.touch #arsenal{display:none!important}
-/* the car's joystick (2026-09-24): always shown, so the thumb knows where it is */
-#touch.mode-drive .t-stick .t-stick-base{opacity:.75}
-#touch .t-stick-hint{position:absolute;left:35%;top:65%;transform:translate(-50%,78px);white-space:nowrap;font-size:9px;letter-spacing:.22em;color:rgba(200,215,235,.55);pointer-events:none}
-#touch.mode-foot .t-stick-hint{display:none !important}
-body:has(#hud:not(.gone)) #touch{display:none}   /* the title card owns the screen until you enter */
-/* the top rows and the drawer sit ABOVE the joystick zone (2026-09-24): the zone covers the lower-left 46% from 22% down and, later in the DOM, swallowed every drawer tap */
-#touch .t-top,#touch .t-drawer{z-index:5}
-#touch .t-stick,#touch .t-steer,#touch .t-look{z-index:1}
+#hud .touchkeys,#hud .go .tap,#rotate{display:none}
 /* street skill (ui/skillHud.js): GTA's bold italic, under the place line */
 #skill{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:22;pointer-events:none;text-align:center;font-family:inherit}
 #skill .sk-live{opacity:0;transition:opacity .25s;display:flex;gap:10px;align-items:baseline;justify-content:center;
@@ -212,7 +111,6 @@ body:has(#hud:not(.gone)) #touch{display:none}   /* the title card owns the scre
 #skill .sk-pop.bank{color:#fff}#skill .sk-pop.bank b{color:#7dff6a;margin-left:8px}
 #skill .sk-pop.lost{color:#ff4a4a}
 #skill .sk-pop small{display:block;font-size:11px;letter-spacing:.2em;color:#c9d3e2;margin-top:3px;font-style:normal}
-body.touch #skill{top:14px;transform:translateX(-50%) scale(.8)}
 
 /* Focus bar (ui/focusHud.js): under the minimap (the stars own the space above it), gold when it can be used */
 #focus{position:fixed;left:22px;bottom:9px;width:210px;height:5px;z-index:20;border-radius:3px;
@@ -222,7 +120,7 @@ body.touch #skill{top:14px;transform:translateX(-50%) scale(.8)}
 #focus.ready i{background:#ffd24a}
 #focus.on i{background:#7fd4ff;box-shadow:0 0 10px #7fd4ff}
 #focus span{position:absolute;left:218px;top:-3px;white-space:nowrap;font-size:9px;letter-spacing:.24em;color:#8fa0b5}
-body.filming #focus,body.idlecam #focus,body.touch #focus{opacity:0}
+body.filming #focus,body.idlecam #focus{opacity:0}
 
 #wardrobe {
   position: fixed; inset: 0 auto 0 3vw; margin: auto 0; width: min(290px, 36vw);

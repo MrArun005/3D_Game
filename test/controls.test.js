@@ -64,7 +64,8 @@ test('photo mode, a pad stick and a finger agree with the mouse', () => {
   const pad = { mapping: 'standard', axes: [0, 0, 0, -1], buttons: Array.from({ length: 18 }, () => ({ pressed: false, value: 0 })) };
   assert.ok(padControls(pad, true).lookY < 0 && padControls(pad, false).lookY < 0, 'stick up is mouse up');
   const touch = fs.readFileSync(new URL('../src/game/touch.js', import.meta.url), 'utf8');
-  assert.match(touch, /\(e\.clientY - f\.ly\) \* g\.lookGain/, 'a finger going up is mouse up');
+  assert.match(touch, /dy = y - f\.ly/, 'a finger going up...');
+  assert.match(touch, /onLook\?\.\(dx \* k, dy \* k\)/, '...is mouse up');
 });
 
 import { photoAllows } from '../src/game/photo.js';
