@@ -112,19 +112,26 @@ export function buildRiverside(scene, district, day = true, catalogue = null, fo
       const ox = f.nx * HALF * side, oz = f.nz * HALF * side;
       const mx = (f.x0 + f.x1) / 2 + ox, mz = (f.z0 + f.z1) / 2 + oz;
       if (!inMap(mx, mz)) continue;
-      const len = Math.hypot(f.x1 - f.x0, f.z1 - f.z0) + 0.05;   // overlap: no hairline seams
-      const yaw = Math.atan2(f.dx, f.dz);
-
-      // wall face: waterline to the land plate
-      const h = BANK_Y - WALL_FOOT;
-      const g = new THREE.BoxGeometry(0.9, h, len);
-      g.applyMatrix4(M4(mx, WALL_FOOT + h / 2, mz, 0, yaw, 0, 1, 1, 1));
-      wallParts.push(g);
-
-      // coping: a proud stone lip, the line that reads as an embankment at distance
-      const c = new THREE.BoxGeometry(1.25, COPING, len);
-      c.applyMatrix4(M4(mx, BANK_Y + COPING / 2, mz, 0, yaw, 0, 1, 1, 1));
-      copeParts.push(c);
+      const whole = Math.hypot(f.x1 - f.x0, f.z1 - f.z0), yaw = Math.atan2(f.dx, f.dz);
+      /* Under a carriageway the wall stops below the tarmac and has no coping
+         (2026-12-22): it stood 0.6 m up across the end of every street the bank
+         cuts, drawn and not solid. Such a panel is made of metre pieces. */
+      const road = (d) => !!district.onCarriageway?.(mx + f.dx * d, mz + f.dz * d, 0.3);
+      const cut = [-0.5, -0.25, 0, 0.25, 0.5].some((k) => road(k * whole)), n = cut ? Math.ceil(whole) : 1;
+      for (let k = 0; k < n; k++) {
+        const d = ((k + 0.5) / n - 0.5) * whole, under = cut && road(d), len = whole / n + 0.05;   // overlap: no hairline seams
+        const x = mx + f.dx * d, z = mz + f.dz * d;
+        // wall face: waterline to the land plate
+        const h = (under ? -0.12 : BANK_Y) - WALL_FOOT;
+        const g = new THREE.BoxGeometry(0.9, h, len);
+        g.applyMatrix4(M4(x, WALL_FOOT + h / 2, z, 0, yaw, 0, 1, 1, 1));
+        wallParts.push(g);
+        if (under) continue;
+        // coping: a proud stone lip, the line that reads as an embankment at distance
+        const c = new THREE.BoxGeometry(1.25, COPING, len);
+        c.applyMatrix4(M4(x, BANK_Y + COPING / 2, z, 0, yaw, 0, 1, 1, 1));
+        copeParts.push(c);
+      }
     }
   }
   solid(wallParts, lib('concrete_precast', 0x8e8a82));

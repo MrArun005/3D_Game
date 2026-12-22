@@ -37,7 +37,7 @@ import { loadKitBuildings } from './world/kitBuildings.js';
 import { Metro } from './world/metro.js';
 import { Landmarks } from './world/landmarks.js';
 import { Showroom } from './world/showroom.js';
-import { Stores, toWorld as storeSpot } from './world/stores.js';
+import { GETAWAY, Stores, toWorld as storeSpot } from './world/stores.js';
 import { Robbery, doorstep, StoreEntry } from './game/robbery.js';
 import { TokyoRail } from './world/tokyoRail.js';
 import { RailPeople } from './world/railPeople.js';
@@ -124,7 +124,7 @@ import { signalState } from './world/signals.js';
 import { Hud } from './ui/hud.js';
 import { Chat } from './ui/chat.js';
 import { CommandEngine, LANDMARKS } from './game/commands.js';
-import { ChatterEngine } from './game/chatter.js';
+import { ChatterEngine, spoken } from './game/chatter.js';
 import { Stats } from './ui/stats.js';
 import { Photo } from './game/photo.js';
 import { buildRoute, Autopilot, useGraphForRoutes } from './game/autopilot.js';
@@ -2381,7 +2381,7 @@ const MENU_MODES = {
     const d = doorstep(at);
     if (!onFoot.active) exitCarOnFoot(activeVehicle || car);
     onFoot.x = d.x; onFoot.z = d.z; onFoot.yaw = onFoot.camYaw = d.yaw; onFoot.camSnap = true; held = 'gun'; refreshHeldGun();
-    const [cx, cz] = storeSpot(at, 7, 10.8); car.x = cx; car.z = cz; car.yaw = at.yaw(0); resetCar(car);      // the getaway car, at the kerb
+    const [cx, cz] = storeSpot(at, GETAWAY.x, GETAWAY.z); car.x = cx; car.z = cz; car.yaw = at.yaw(0); resetCar(car);      // the getaway car, at the kerb
     hud.flash(`${at.name} · GO IN AND AIM AT THE CLERK`);
   },
   range: () => { cityLife(); if (!onFoot.active) useVehicle(); if (onFoot.active) modes.startRange(onFoot.x, onFoot.z, onFoot.camYaw); },
@@ -3212,7 +3212,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     if (said === 'seen') chatter?.radio?.('Suspect has boarded a train. All stations, watch the platforms.');
   }
   traffic.update(quarry, dt, worldTime);
-  if (chatter) chatter.updateWanted(traffic.wanted);
+  if (chatter) chatter.updateWanted(traffic.wanted, onFoot.active ? 'foot' : Math.abs(car.fwdSpeed || 0) < 3 ? 'still' : 'car');
   if (world.updateSignals) world.updateSignals(worldTime);
   if (heli && !flying) { heli.update(quarry, traffic, dt); traffic.eyesOn = heli.eyesOn && !traffic.blind; }
   const playerTarget = onFoot.active ? quarry : currentVehicle;
@@ -3458,12 +3458,12 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     landmarks?.update(camera.position.x, camera.position.z);   // the Sketchfab props load inside 900 m and hide past 1200 m (world/landmarks.js); the camera, so photo presets see what they frame
     const here = placeAt(districtRef, rail, onFoot.active ? onFoot.x : car.x, onFoot.active ? onFoot.z : car.z);
     // the first star: dispatch puts out the description -- on foot or in a vehicle, and where
-    if (traffic.wanted >= 1 && wantedWas < 1) chatter?.radio?.(`All units: suspect ${onFoot.active ? 'on foot' : 'in a ' + paintName() + ' vehicle'}${here ? ', ' + here.charAt(0) + here.slice(1).toLowerCase() : ''}. Respond.`);
+    if (traffic.wanted >= 1 && wantedWas < 1) chatter?.radio?.(`All units: suspect ${onFoot.active ? 'on foot' : 'in a ' + paintName() + ' vehicle'}${here ? ', ' + spoken(here) : ''}. Respond.`);
     // three stars makes the news: the station you are listening to breaks in
-    if (traffic.wanted >= 3 && wantedWas < 3) radio?.news?.(`Police are pursuing an armed suspect${here ? ' through ' + here.charAt(0) + here.slice(1).toLowerCase() : ' across the city'}. Residents are asked to stay indoors.`);
+    if (traffic.wanted >= 3 && wantedWas < 3) radio?.news?.(`Police are pursuing an armed suspect${here ? ' through ' + spoken(here) : ' across the city'}. Residents are asked to stay indoors.`);
     wantedWas = traffic.wanted;
     if (here && here !== lastDistrict) {
-      if (lastDistrict !== null) { hud.flash(here); if (traffic.wanted >= 1) chatter?.radio?.(`Suspect heading into ${here.charAt(0) + here.slice(1).toLowerCase()}. Units in the area respond.`); }
+      if (lastDistrict !== null) { hud.flash(here); if (traffic.wanted >= 1) chatter?.radio?.(`Suspect heading into ${spoken(here)}. Units in the area respond.`); }
       lastDistrict = here;
     }
   }

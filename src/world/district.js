@@ -137,7 +137,7 @@ export class District {
          profile (#liftSystem, round 2 of the same day). */
       // the lift bridge and DOCK ROAD are one system, profiled below
       if (br.signature || crossesSignature(br, data.bridges)) continue;
-      const sp = makeSpan(br.points, br.width, 0, 0, false, 'bridge');
+      const sp = makeSpan(this.#roadOver(br), br.width, 0, 0, false, 'bridge');
       sp.arch = Math.min(ARCH_R, sp.length / 2);
       sp.height = Math.min(7.6, ARCH_GRADE * sp.arch / 1.5);
       this.spans.push(sp);
@@ -158,6 +158,10 @@ export class District {
          junction's streets as a ghost ramp (measured on the arterial at
          (3176,1251): 0.39 m climbing under the car). */
       sp.rampEnds = [e.a, e.b].map((n) => !(inc.get(n) ?? []).some((x) => x !== e && x.class === 'freeway'));
+      /* ...nor where it stops over the river (2026-12-22, node 1782 at
+         (2200,2930)): the approach was 105 m of invisible deck down to the
+         water. The stub ends level, with a parapet across it (spans.js). */
+      for (const k of [0, 1]) { const p = e.points[k ? e.points.length - 1 : 0]; if (this.inOpenWater(p[0], p[1])) sp.rampEnds[k] = false; }
       this.spans.push(sp);
     }
     /* Ramps climb between the heights of the NODES they join (2026-09-25):
@@ -722,7 +726,126 @@ export class District {
        the deck started drowning. */
     const ls = this.liftSystem;
     if (ls && withinPolyline([ls.a, ls.b], x, z, ls.width / 2 + 2.5)) return false;
-    return this.inOpenWater(x, z);
+    /* ...and so is every other road (2026-12-22). The plan runs 1.6 km of
+       carriageway over the river and the bay that it does not list as bridges
+       (the Embankment south of the lift bridge, the boundary road round the
+       bay) and cuts the corner off 50 streets that end at the quay. The car
+       rode the tarmac there and drowned on it. world/spans.js gives those
+       stretches a deck and a parapet. */
+    return this.inOpenWater(x, z) && !this.onCarriageway(x, z, 0.3);
+  }
+
+  /** A bridge's line as the ROAD on it runs. MARROW ROAD bows 1.9 m off the straight line of the plan, and one footway hung out over the deck's edge. */
+  #roadOver(br) {
+    if (br.points.length !== 2) return br.points;
+    const [a, b] = br.points, L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, mid = [];
+    for (const r of this.data.roads) {
+      if (r.width !== br.width) continue;
+      for (const [x, z] of r.points) { const k = (x - a[0]) * ux + (z - a[1]) * uz, o = Math.abs((z - a[1]) * ux - (x - a[0]) * uz); if (k > 4 && k < L - 4 && o > 0.6 && o < 4) mid.push([k, [x, z]]); }
+    }
+    return [a, ...mid.sort((p, q) => p[0] - q[0]).map((m) => m[1]), b];
+  }
+
+  /**
+   * On the tarmac as it is DRAWN: a rectangle, square at a dead end. tarmacDepth
+   * is a capsule and calls half a road's width past the last node road, which is
+   * over the water at a quay. Where another road carries on from the end the
+   * corner between the two counts as well.
+   */
+  onCarriageway(x, z, pad = 0) {
+    const ids = this.grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL)));
+    if (!ids) return false;
+    for (let n = 0; n < ids.length; n++) {
+      const s = this.segments[ids[n]], vx = s.bx - s.ax, vz = s.bz - s.az, L = Math.hypot(vx, vz);
+      if (!L) continue;
+      const rx = x - s.ax, rz = z - s.az, r = s.half + pad;
+      if (Math.abs(rx * vz - rz * vx) > r * L) continue;
+      const t = (rx * vx + rz * vz) / L;
+      if (t >= -pad && t <= L + pad) return true;
+      const over = t < 0 ? -t : t - L;
+      if (over < JOIN && Math.hypot(over, (rx * vz - rz * vx) / L) <= r && !this.deadEnds(s)[t < 0 ? 0 : 1]) return true;
+    }
+    return false;
+  }
+
+  /**
+   * The boundary road runs on to the raceway island, whose ground is up to
+   * 1.2 m higher: a cliff across both lanes at (4200, 2420). Each road that
+   * enters the island climbs to it over its last metres before the edge, at
+   * under 7% (2026-12-22; raceTrack.js calls this once the island is there).
+   */
+  meetIsland() {
+    for (const s of [...this.segments]) {
+      const L = Math.hypot(s.bx - s.ax, s.bz - s.az), ux = (s.bx - s.ax) / L, uz = (s.bz - s.az) / L, on = (t) => this.isRacewayLand(s.ax + ux * t, s.az + uz * t);
+      for (let t = 1, was = on(0); t <= L; t++) {
+        const now = on(t);
+        if (now === was) continue;
+        was = now;
+        const dir = now ? -1 : 1, edge = now ? t : t - 1, h = this.racewayElevationAt(s.ax + ux * edge, s.az + uz * edge) ?? 0;
+        const len = Math.min(h / 0.055 + 6, now ? edge : L - edge);
+        if (h < 0.1 || len < 6) continue;
+        const at = (q) => [s.ax + ux * q, s.az + uz * q], sp = makeSpan([at(edge + dir * len), at(edge)], s.half * 2, h, 0, false, 'bridge');
+        sp.profAt = (q) => h * vl(q, len, Math.min(6, len / 3));
+        this.spans.push(sp);
+      }
+    }
+    this._prof = null; this._quays = null;
+  }
+
+  /**
+   * [a, b]: does the road stop at this end of the segment? True unless another
+   * carries on there within 50 degrees: the outer corner of a sharp bend and
+   * the head of a T are ends too, open wherever a carriageway lies across them.
+   * Cached.
+   */
+  deadEnds(s) {
+    const hit = (this._dead ??= new WeakMap()).get(s);
+    if (hit) return hit;
+    const L = Math.hypot(s.bx - s.ax, s.bz - s.az) || 1, ux = (s.bx - s.ax) / L, uz = (s.bz - s.az) / L;
+    const stops = (x, z) => {
+      const ids = this.grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))) ?? [];
+      return !ids.some((i) => { const o = this.segments[i]; if (o === s || segGap(o, x, z) >= o.half) return false; const l = Math.hypot(o.bx - o.ax, o.bz - o.az) || 1; return Math.abs(((o.bx - o.ax) * ux + (o.bz - o.az) * uz) / l) > 0.64; });
+    };
+    const r = [stops(s.ax - ux * 0.6, s.az - uz * 0.6), stops(s.bx + ux * 0.6, s.bz + uz * 0.6)];
+    this._dead.set(s, r);
+    return r;
+  }
+
+  /** Open water with nothing built over it: no bridge, no footway, and beside a low deck, not on it. Where no tree, lamp or pavement may stand. */
+  afloat(x, z) { return this.inOpenWater(x, z) && !this.onCarriageway(x, z) && this.elevationAt(x, z) < 0.12; }
+
+  /** Metres from (x, z) to the nearest open water, 0 or less on it. The raceway island is not looked at. */
+  waterGap(x, z) {
+    const W = this.data.water, bay = W.bay;
+    let d = this.bounds.w + COAST - x;
+    d = Math.min(d, polyDist(W.river.points, x, z) - W.river.width / 2);
+    return pointInPoly(bay, x, z) ? Math.min(d, 0) : Math.min(d, polyDist(this._shore ??= [...bay, bay[0]], x, z));
+  }
+
+  /**
+   * The stretches [[t0, t1], ...] of a road segment with open water under any
+   * part of the carriageway, metres from its start: what world/spans.js decks.
+   * Walks by the distance to the water, so a street in the middle of the city
+   * costs a handful of looks. Cached.
+   */
+  wetRuns(s) {
+    const hit = (this._wet ??= new WeakMap()).get(s);
+    if (hit) return hit;
+    const L = Math.hypot(s.bx - s.ax, s.bz - s.az), out = [];
+    this._wet.set(s, out);
+    if (!(L > 0)) return out;
+    const ux = (s.bx - s.ax) / L, uz = (s.bz - s.az) / L;
+    let from = null, t = 0;
+    for (;;) {
+      const x = s.ax + ux * t, z = s.az + uz * t, gap = this.waterGap(x, z) - s.half - 0.5;
+      const wet = gap <= 0 && [-1, -0.5, 0, 0.5, 1].some((k) => this.inOpenWater(x - uz * s.half * k, z + ux * s.half * k));
+      if (wet && from === null) from = t;
+      if (!wet && from !== null) { out.push([from, t]); from = null; }
+      if (t >= L) break;
+      t = Math.min(L, t + Math.max(1, gap));
+    }
+    if (from !== null) out.push([from, L]);
+    return out;
   }
 
   /**
@@ -734,7 +857,7 @@ export class District {
   inOpenWater(x, z) {
     if (this.isRacewayLand && this.isRacewayLand(x, z)) return false;
     const W = this.data.water;
-    if (x > this.bounds.w + 20) return true;
+    if (x > this.bounds.w + COAST) return true;
     if (withinPolyline(W.river.points, x, z, W.river.width / 2)) return true;
     return pointInPoly(W.bay, x, z);
   }
@@ -1045,6 +1168,7 @@ export class District {
     const tW = td - across - VC, tE = td + across + VC;                         // DOCK ROAD flat over all of it, curves outside
     const HJ = g * Math.min(tW, LD - tE) - g * VC;
     const dockHalf = DK.width / 2 + 3;
+    const cosD = Math.abs(nx * dx + nz * dz), skew = (ux * dx + uz * dz) / (nx * dx + nz * dz), dockGap = DK.width / 2 / cosD + 0.4;
     const towers = [L / 2 - 50, L / 2 + 50];                                    // liftBridge: towers 84 m apart, caissons +-7.8
     const HL = Math.min(7.6, HJ + g * (towers[0] - (tl + dockHalf)) - g * VC, g * (L - towers[1]) - g * VC);
     const lift = makeSpan(pts, 2 * half, HL, 0, false, 'bridge');
@@ -1056,7 +1180,11 @@ export class District {
     dock.profAt = (t) => vcAt(dock.prof, t);
     this.spans.push(lift, dock);
     return { a: pts[0], b: pts[1], width: 2 * half, deckY: HL, junctionY: HJ, offset: mid,
-      gaps: [[tl - dockHalf, tl + dockHalf]],
+      /* The parapet opens for DOCK ROAD's own carriageway at each edge. The
+         roads cross at 80 degrees, so the opening lies `skew` further on at the
+         +n edge and as much back at the other; one 36 m gap for both left 4 m
+         open beside DOCK ROAD's parapet, into the river (2026-12-22). */
+      gaps: [[tl - dockGap, tl + dockGap, half * skew]],
       deckAt: (t) => vcAt(lift.prof, t) };
   }
 
@@ -1072,7 +1200,7 @@ export class District {
         const ax = s.pts[i][0], az = s.pts[i][1], vx = s.pts[i + 1][0] - ax, vz = s.pts[i + 1][1] - az;
         const l2 = vx * vx + vz * vz;
         let t = l2 ? ((x - ax) * vx + (z - az) * vz) / l2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
-        if (Math.hypot(x - ax - vx * t, z - az - vz * t) <= (s.band ?? s.half + 5.5)) return true;
+        if (Math.hypot(x - ax - vx * t, z - az - vz * t) <= (s.band ?? s.half + FOOTWAY + 0.3)) return true;
       }
     }
     return false;
@@ -1198,6 +1326,20 @@ function makeSpan(points, width, height, ramp, taper = false, kind = 'bridge') {
     length: cum[cum.length - 1],
     minX: minX - pad, maxX: maxX + pad, minZ: minZ - pad, maxZ: maxZ + pad,
   };
+}
+
+/** The sea off the map's east edge starts this far past it: where water.js ends the land (it was 20 here and 30 there, so the last 10 m of ground drowned you). */
+export const COAST = 30;
+/** Width of the pavement beside a carriageway (districtWorld #streetFurniture lays it). */
+export const FOOTWAY = 4.8;
+/** How far past a joint two carriageways' shared corner reaches. */
+const JOIN = 3;
+
+/** Metres from (x, z) to a segment's centreline. */
+function segGap(s, x, z) {
+  const vx = s.bx - s.ax, vz = s.bz - s.az, l2 = vx * vx + vz * vz;
+  let t = l2 ? ((x - s.ax) * vx + (z - s.az) * vz) / l2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
+  return Math.hypot(x - s.ax - vx * t, z - s.az - vz * t);
 }
 
 const smooth = (t) => t * t * (3 - 2 * t);
@@ -1358,10 +1500,13 @@ function spanHeight(s, x, z) {
     if (d < bestD) { bestD = d; along = s.cum[i] + tc * Math.sqrt(l2); }
   }
 
-  /* The lifted band covers the PAVEMENT, not just the carriageway.
-     half + 5.5 clears the 4.8m pavement's outer edge with room for a railing. */
-  if (s.profAt) return bestD <= (s.band ?? s.half + 5.5) ? s.profAt(Math.max(0, Math.min(s.length, along))) : 0;
-  if (bestD <= s.half + 5.5) {
+  /* The lifted band covers what is drawn: the pavement beside a bridge (4.8 m
+     and its railing), the carriageway alone on the expressway and its ramps
+     (2026-12-22). They had 5.5 m of deck beyond their parapet that nobody
+     sees, and its edge threw a car on the ground beside it a metre up. */
+  const band = s.band ?? s.half + (s.isBridge ? FOOTWAY + 0.3 : 0.6);
+  if (s.profAt) return bestD <= band ? s.profAt(Math.max(0, Math.min(s.length, along))) : 0;
+  if (bestD <= band) {
     if (s.arch) {
       // the river bridge's arch: 0 at both end nodes, never past them
       const k = Math.min(along, s.length - along) / s.arch;

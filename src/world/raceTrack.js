@@ -617,6 +617,8 @@ export function registerRaceTrackPhysics(district) {
   district.isRacewayLand = isRacewayArea;
   district.racewayElevationAt = racewayElevationAt;
 
+  district.meetIsland?.();          // the bay road climbs to the island's level (district.js); before the circuit joins the segments
+
   const samples = getSampledTrack(10);
   const M = samples.length;
 

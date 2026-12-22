@@ -38,6 +38,26 @@ const DISPATCH_LINES = {
   ]
 };
 
+/** The same calls for a suspect who is not driving fast: on foot, or in a car that has stopped. */
+const FOOT_LINES = {
+  1: ['All units, we are looking for a suspect on foot.', 'Notice to patrol: suspect on foot, keep your eyes open.'],
+  2: ['Suspect is on foot. Units close in.', 'Suspect on foot, second unit to assist.', 'All cars, watch the pavements and the doorways.'],
+  3: ['Air Support has the suspect on foot. Units close in.', 'Suspect on foot and armed. Box in the block.'],
+  4: ['All units, suspect on foot is extremely dangerous. Tactical authorized!', 'Full district alert! Suspect on foot, seal the streets.'],
+  5: ['Code Red! Lethal force authorized. Suspect is on foot!', 'State Tactical units entering Halstead Bay on foot.'],
+};
+const STILL_LINES = {
+  1: ['Patrol, suspect vehicle has stopped. Check it out.'],
+  2: ['Suspect vehicle has stopped. Units close in.', 'Vehicle is stationary. Approach with care.'],
+  3: ['Suspect vehicle has stopped. Box it in!', 'Air Support has the vehicle, it is not moving.'],
+  4: ['Suspect vehicle is stationary. Tactical, move in!'],
+  5: ['Code Red! The vehicle has stopped. Do not let it leave!'],
+};
+/** The dispatcher's lines for a wanted level and what the suspect is doing: 'car' | 'still' | 'foot'. */
+export const dispatchLines = (lvl, how = 'car') => (how === 'foot' ? FOOT_LINES : how === 'still' ? STILL_LINES : DISPATCH_LINES)[lvl] ?? DISPATCH_LINES[lvl] ?? DISPATCH_LINES[0];
+/** A place name as the radio says it: LITTLE TOKYO -> Little Tokyo. */
+export const spoken = (name) => name.toLowerCase().replace(/(^|[\s-])\p{L}/gu, (m) => m.toUpperCase());
+
 const PED_SHOUTS = [
   'Watch the road, lunatic!',
   'Hey! I’m walking here!',
@@ -121,7 +141,7 @@ export class ChatterEngine {
   radioPool(key) {
     const SHOUTED = new Set(['arrest', 'pinned', 'reload', 'frag']);
     const POOLS = {
-      deploy: ['Unit on scene, suspect stopped. Stepping out.', 'Contact. Going on foot.', 'Suspect vehicle stationary, moving in.'],
+      deploy: ['Unit on scene, suspect stopped. Stepping out.', 'Contact. Going on foot.', 'Suspect has stopped, moving in.'],
       deployHot: ['Shots fired, officers on foot, requesting backup.', 'Taking fire! Send everything you have.', 'Officer needs assistance, shots fired!'],
       down: ['Officer down! Officer down!', 'Man down, we need a medic!', 'We have an officer hit, repeat, officer hit!'],
       advance: ['Suspect has gone quiet. Moving up.', 'Closing in, cover me.', 'Advancing on the last known position.'],
@@ -195,12 +215,12 @@ export class ChatterEngine {
     } catch { /* a browser that lists the API but refuses it */ }
   }
 
-  updateWanted(wantedLevel) {
+  updateWanted(wantedLevel, how = 'car') {
     const lvl = Math.floor(Math.max(0, Math.min(5, wantedLevel || 0)));
     const now = performance.now();
 
     if (lvl !== this.lastWanted) {
-      const lines = DISPATCH_LINES[lvl] || DISPATCH_LINES[0];
+      const lines = dispatchLines(lvl, how);
       const line = lines[Math.floor(Math.random() * lines.length)];
 
       this.#playSquelch();
@@ -210,7 +230,7 @@ export class ChatterEngine {
       this.lastDispatchTime = now;
     } else if (lvl > 0 && now - this.lastDispatchTime > 16000) {
       // Repeat situational updates during sustained pursuits
-      const lines = DISPATCH_LINES[lvl] || [];
+      const lines = dispatchLines(lvl, how);
       if (lines.length) {
         const line = lines[Math.floor(Math.random() * lines.length)];
         this.#playSquelch();

@@ -331,7 +331,7 @@ test('traffic on the expressway rides the deck, not the street under it; the cro
 test('off the side of a bridge is the river: the drowning test sees it', () => {
   // main.js starts drowning on district.inWater(car.x, car.z); a deck is land, the water beside it is not
   for (const s of full.spans.filter((q) => q.arch)) {
-    const [a, b] = s.pts, L = s.length, ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
+    const a = s.pts[0], b = s.pts.at(-1), L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
     const mx = a[0] + ux * L / 2, mz = a[1] + uz * L / 2;
     assert.equal(full.inWater(mx, mz), false, 'on the deck');
     assert.equal(full.inWater(mx - uz * (s.half + 12), mz + ux * (s.half + 12)), true, 'over the side');
@@ -344,9 +344,10 @@ test('the lift bridge on the lift system: parapets both sides, open only where D
   const L = Math.hypot(sys.b[0] - sys.a[0], sys.b[1] - sys.a[1]), ux = (sys.b[0] - sys.a[0]) / L, uz = (sys.b[1] - sys.a[1]) / L;
   const tOf = (b) => (b.x - sys.a[0]) * ux + (b.z - sys.a[1]) * uz;
   const sideOf = (b) => Math.sign(-(b.x - sys.a[0]) * uz + (b.z - sys.a[1]) * ux);
-  const [g0, g1] = sys.gaps[0];
+  const [e0, e1, skew] = sys.gaps[0];
   for (const side of [-1, 1]) {
     const run = lb.edgeSolids.filter((b) => sideOf(b) === side);
+    const g0 = e0 + skew * side, g1 = e1 + skew * side;      // the roads cross at 80 degrees
     assert.ok(run.length > 40, `${run.length} parapet boxes on side ${side}`);
     for (const b of run) {
       const t = tOf(b);

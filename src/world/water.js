@@ -7,7 +7,8 @@ import {
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { toTex } from './textures.js';
 import { mulberry32 } from '../core/rng.js';
-import { buildSpan, signatureBridge } from './spans.js';
+import { buildSpan, builtElsewhere } from './spans.js';
+import { COAST } from './district.js';
 
 /**
  * The bay, the river, and the ten bridges that cross them.
@@ -116,7 +117,7 @@ export function buildWater(scene, district, day = true, { pave = null } = {}) {
      on an ocean; running the ground plate 1000m past the map on that side is
      what turned the sea into a lake with a mountain behind it. */
   const outline = new THREE.Shape(toV2([
-    [-pad, -pad], [b.w + 30, -pad], [b.w + 30, b.h + pad], [-pad, b.h + pad],
+    [-pad, -pad], [b.w + COAST, -pad], [b.w + COAST, b.h + pad], [-pad, b.h + pad],
   ]));
   const outerSign = Math.sign(area(outline.getPoints(1)));
   const stairs = (district.railHoles ?? []).map((h) => {                      // the way down to the metro (world/railPlan.js)
@@ -456,12 +457,11 @@ const hexVec = (h) => { const c = new THREE.Color(h); return vec3(c.r, c.g, c.b)
  * span over water, so a caller can slice the work across frames.
  */
 export function* pierColumns(district) {
-  if (!district?.segments || !district.inOpenWater) return;
+  if (!district?.segments || !district.wetRuns) return;
   for (const s of district.segments) {
-    const mx = (s.ax + s.bx) / 2, mz = (s.az + s.bz) / 2;
-    if (!district.inOpenWater(mx, mz) && !district.inOpenWater(s.ax, s.az) && !district.inOpenWater(s.bx, s.bz)) continue;
+    if (!district.wetRuns(s).length) continue;
     let sp;
-    try { if (signatureBridge(s, district)) continue; sp = buildSpan(s, district); } catch { continue; }
+    try { if (builtElsewhere(s, district)) continue; sp = buildSpan(s, district); } catch { continue; }
     for (const p of sp.parts) p.geo?.dispose?.();
     const out = [];
     for (const pr of sp.piers) for (const [x, z] of pr.cols || [[pr.x, pr.z]]) {

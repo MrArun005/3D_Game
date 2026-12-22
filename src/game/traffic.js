@@ -1,3 +1,4 @@
+import { spoken } from './chatter.js';
 import * as THREE from 'three';
 import { addHeat, DIFFICULTY, fireFromFor } from './difficulty.js';
 import { CELL, LANE, ROAD_HALF } from '../world/metrics.js';
@@ -1278,7 +1279,7 @@ export class Traffic {
           this._searchT = 9 + this.rand() * 5;
           // half the calls name the district they last had you in; the rest are the pool
           const dn = this.seenX !== undefined && this.world?.district?.districtAt?.(this.seenX, this.seenZ);
-          if (dn && this.rand() < 0.5) this.chatter?.radio?.(`Last seen in ${dn.charAt(0) + dn.slice(1).toLowerCase()}. Units sweep the area.`); else this.chatter?.radioPool?.('search');
+          if (dn && this.rand() < 0.5) this.chatter?.radio?.(`Last seen in ${spoken(dn)}. Units sweep the area.`); else this.chatter?.radioPool?.('search');
         }
       }
     }

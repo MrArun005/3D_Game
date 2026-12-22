@@ -33,6 +33,11 @@ test('on foot you go under a deck, over the railway bank on one, and not up the 
   // put down in a hollow you can still turn round
   const back = walk([], (x) => (x > 3 ? 3 : 0)), solid = makeSolver(() => [], () => []); back.camYaw = Math.PI; for (let i = 0; i < 120; i++) back.update({ throttle: 1 }, 1 / 60, null, solid, (x) => (x > 3 ? 3 : 0), () => false); assert.ok(back.x < -2);
 });
+test('out of the water over a quay\'s parapet, not into it and back', () => {
+  const rail = { ...box(0.3, 0, 0.32, 20), baseY: 0 }, m = foot(), solid = makeSolver(() => [rail], () => []), wet = (x) => x < 0; m.active = true; m.camYaw = 0; m.x = -4; m.y = -3; m.swimming = true;
+  for (let i = 0; i < 600; i++) m.update({ throttle: 1 }, 1 / 60, null, solid, () => 0, wet);
+  assert.ok(m.x > 1.2 && !m.swimming && m.y > -0.01, `${m.x.toFixed(2)}, ${m.y.toFixed(2)}`);
+});
 test('a yard plotted over a street gives the street back, and no more', async () => {
   const { offTheRoad } = await import('../src/world/districtWorld.js'), b = box(100, 50, 60, 40, 0.4), same = offTheRoad(b, () => 5); assert.deepEqual(same, b);
   const c = Math.cos(0.4), s = Math.sin(0.4), u = (x, z) => (x - 100) * c + (z - 50) * s, cut = offTheRoad(b, (x, z) => 48 - u(x, z));      // a road from u 48 on
@@ -55,6 +60,9 @@ test('the robot finds what is planted for it, says where, and finds nothing in t
     let n = 0; for (const b of all.filter((q) => q.district === 'VELLERY ROW' && q.art)) for (const k of city.district.blocks) { const c = Math.cos(k.angle), s = Math.sin(k.angle); if (Math.hypot(k.x - b.x, k.y - b.z) > 200) continue;
       for (const g of city.district.buildingsOf(k.id)) { const u = g.x + g.w / 2, v = g.y + g.d / 2; if (Math.hypot(k.x + u * c - v * s - b.x, k.y + u * s + v * c - b.z) > 0.01) continue; n++; assert.ok(Math.abs(b.hw - g.w / 2) < 1e-9 && Math.abs(b.hd - g.d / 2) < 1e-9, `${g.w} x ${g.d} drawn, ${2 * b.hw} x ${2 * b.hd} solid at ${b.x.toFixed(0)}, ${b.z.toFixed(0)}`); } }
     assert.ok(n > 0);
+  });
+  await t.test('nobody is parked where the getaway car waits', () => {
+    for (const s of city.stores.list) { const [x, z] = S.toWorld(s, S.GETAWAY.x, S.GETAWAY.z); for (const p of world.nearbyParked(x, z)) assert.ok(p.tag !== 'parked' || Math.hypot(p.x - x, p.z - z) > 5, `${s.name}: a car ${Math.hypot(p.x - x, p.z - z).toFixed(1)} m away`); }
   });
   await t.test('a cage: stuck, and stuck again when replayed', () => {
     const b = new Robot(city); plant(() => { b.walker.put(yard.x, yard.z); assert.equal(b.go(yard.x + 20, yard.z), null); assert.equal(b.places.length, 1); assert.equal(b.places[0].kind, 'stuck'); assert.ok(Math.hypot(b.places[0].x - yard.x, b.places[0].z - yard.z) < 1); assert.equal(b.confirm().length, 1); }, ...cage);

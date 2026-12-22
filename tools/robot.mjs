@@ -119,7 +119,7 @@ export class Driver {
   }
   save() { const o = {}; for (const [k, v] of Object.entries(this.car)) if (typeof v === 'number' || typeof v === 'boolean') o[k] = v; else if (Array.isArray(v)) o[k] = [...v]; return o; }
   load(o) { for (const [k, v] of Object.entries(o)) this.car[k] = Array.isArray(v) ? [...v] : v; }
-  put(x, z, yaw) { const c = this.car; resetCar(c); Object.assign(c, { x, z, yaw, prevX: x, prevZ: z, prevYaw: yaw, vx: 0, vz: 0 }); c.y = this.city.groundHeightAt(x, z) + 0.62; this.keys = []; }
+  put(x, z, yaw) { const c = this.car; resetCar(c); Object.assign(c, { x, z, yaw, prevX: x, prevZ: z, prevYaw: yaw, vx: 0, vz: 0 }); c.y = this.city.groundHeightAt(x, z) + 0.62; this.keys = []; this.ground = undefined; }
   /** A frame at 60: pedals, breakables, two physics steps, the wall. `c`: { throttle, brake, steer }. */
   step(c, dt = 1 / 60) {
     this.frames++; const car = this.car, wall = this.city.district.wall;
@@ -439,7 +439,7 @@ export class Robot {
     for (const p of D.places) { if (!['hosp', 'police'].includes(p.type) || !this.inside(p.x, p.y)) continue; again(p.x, p.y + 12); this.spawn(`waking at ${p.name}`, 0, 0, null); }
     for (const [k, l] of Object.entries(LANDMARKS)) if (!D.wall || D.wall.contains(l.x, l.z)) this.spawn(`/tp ${k}`, l.x, l.z, l.yaw);
     let k = 0; for (const n of D.graph.nodes) { if (!['cross', 'tee'].includes(n.kind) || k++ % every) continue; again(n.x, n.y); this.spawn('respawn at a junction', 0, 0, null); }
-    for (const s of this.city.stores.list) { const [x, z] = S.toWorld(s, 7, 10.8); this.spawn(`the getaway car at ${s.name}`, x, z, s.yaw(0)); }
+    for (const s of this.city.stores.list) { const [x, z] = S.toWorld(s, S.GETAWAY.x, S.GETAWAY.z); this.spawn(`the getaway car at ${s.name}`, x, z, s.yaw(0)); }
   }
 
   /* ------------------------------------------------------------------ the end */
