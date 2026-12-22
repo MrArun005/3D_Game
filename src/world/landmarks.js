@@ -122,6 +122,7 @@ const LANDMARKS = [
     minW: 20,
     targetW: 20,
     name: 'Harbour Point Turbine & Signal',
+    shift: { 498: [-74, 0] },   // metres along and across the lot: its east is the army base (militaryBase.js)
   },
   /* A FRONTAGE, not a prop (2026-09-10): Poly Haven's CC0 modular tenement
      facade (James Ray Cock), 51.5 x 17 m assembled, detail on its +Z face,
@@ -467,6 +468,7 @@ export class Landmarks {
       wrap.scale.setScalar(k);
       wrap.position.set(lot.x, 0.15, lot.y);
       wrap.rotation.y = lot.angle;
+      { const [a, b] = lm.shift?.[lot.id] ?? [0, 0], c = Math.cos(lot.angle), s = Math.sin(lot.angle); wrap.position.x += a * c - b * s; wrap.position.z += a * s + b * c; }
       if (lm.frontage) {
         /* Face the road. Four candidate yaws; the facade's +Z normal probes
            8 m past the lot edge and the most-on-tarmac one wins

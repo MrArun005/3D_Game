@@ -20,6 +20,7 @@ export const LANDMARKS = {
   tokyo:    { x: 2160, z: 1564, yaw: -0.03, name: 'Little Tokyo Neon Boulevard' },
   track:    { x: 3560, z: 2457, yaw: 0, name: 'Halstead International Raceway' },
   garage:   { x: 2505, z: 1597.5, yaw: -0.03, name: 'Halstead Garage' },            // on the apron, facing down the aisle (world/showroom.js)
+  base:     { x: 2621.4, z: 2038.6, yaw: -1.991, name: 'Fort Halstead' },              // on the apron, facing the gate (world/militaryBase.js)
   // London (2026-09-24): in the kerb lane (traffic keeps right: +Z heading east, -Z heading west)
   regent:   { x: 2300, z: 1770.5, yaw: 0, name: 'Regent Street' },                 // heading east down its 973 m
   quadrant: { x: 2150, z: 1762.5, yaw: Math.PI, name: 'Regent Street · The Quadrant' }, // heading west into the curve
@@ -68,7 +69,7 @@ export class CommandEngine {
         chat.post('SYSTEM', '· /wanted <0-5> or /clearheat — Police pursuit level');
         chat.post('SYSTEM', '· /nos — Equip & refill Nitrous Oxide');
         chat.post('SYSTEM', '· /repair — Fix all bodywork & damage');
-        chat.post('SYSTEM', '· /tp <downtown|tokyo|regent|quadrant|track> — Teleport');
+        chat.post('SYSTEM', '· /tp <downtown|tokyo|regent|quadrant|track|base> — Teleport');
         chat.post('SYSTEM', '· /time <0-23|day|night|dusk> — Set city clock');
         chat.post('SYSTEM', '· /weather <clear|rain> — Set road precipitation');
         chat.post('SYSTEM', `· /car <${CAR_LIST}> — Spawn vehicle`);

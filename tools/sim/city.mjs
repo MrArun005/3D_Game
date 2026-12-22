@@ -58,6 +58,7 @@ const { useDistrict, groundHeightAt } = await src('world/metrics.js');
 const { createAssets } = await src('world/assets.js');
 const { Landmarks } = await src('world/landmarks.js');
 const { Showroom } = await src('world/showroom.js');
+const { MilitaryBase } = await src('world/militaryBase.js');
 const { Stores } = await src('world/stores.js');
 const { TokyoRail } = await src('world/tokyoRail.js');
 const { railHoles } = await src('world/railPlan.js');
@@ -109,6 +110,7 @@ export async function buildCity({ full = false, onChunk = null, quiet = true } =
     await 0; await 0;
     const landmarks = new Landmarks(scene, district, world);
     const showroom = new Showroom(scene, district, world, CATALOGUE.filter((c) => c.file in sedans || c.file.startsWith('s-')));
+    const base = new MilitaryBase(scene, district, world);
     const stores = new Stores(scene, district, world);
     rail = new TokyoRail({ add() {} }, district, world);
     /* main.js builds DistrictWorld before the rail exists, so its kept cells are
@@ -134,6 +136,6 @@ export async function buildCity({ full = false, onChunk = null, quiet = true } =
     }
     for (let was = -1; was !== debris.byChunk.size;) { was = debris.byChunk.size; await new Promise((r) => setTimeout(r, 60)); }     // the props land a few tasks after their chunk
     scene.clear();
-    return { THREE, district, world, landmarks, showroom, stores, rail, debris, scene, groundHeightAt };
+    return { THREE, district, world, landmarks, showroom, base, stores, rail, debris, scene, groundHeightAt };
   } finally { Object.assign(console, say); }
 }

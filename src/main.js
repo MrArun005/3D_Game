@@ -37,6 +37,7 @@ import { loadKitBuildings } from './world/kitBuildings.js';
 import { Metro } from './world/metro.js';
 import { Landmarks } from './world/landmarks.js';
 import { Showroom } from './world/showroom.js';
+import { MilitaryBase } from './world/militaryBase.js';
 import { GETAWAY, Stores, toWorld as storeSpot } from './world/stores.js';
 import { Robbery, doorstep, StoreEntry } from './game/robbery.js';
 import { TokyoRail } from './world/tokyoRail.js';
@@ -542,7 +543,7 @@ addEventListener('keydown', (e) => {
 });
 window.runBenchmark = runBenchmark;   // seconds of hit-stop left (the frame loop, below the dt clamp)
 let warming = false;
-let roadblock = null, metro = null, landmarks = null, showroom = null, stores = null, robbery = null, rail = null;
+let roadblock = null, metro = null, landmarks = null, showroom = null, base = null, stores = null, robbery = null, rail = null;
 let billboards = null, streetLife = null, airspace = null;
 let photo = null;
 let radio = null;                           // generative car radio (game/radio.js), built once audio exists
@@ -1730,6 +1731,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
     const player = CATALOGUE.filter((c) => (c.file in sedans || c.file.startsWith('s-')) && !tooHeavy(c.file));
     showroom = new Showroom(scene, district, world, player, { prepare: prepareLandmark });
   }
+  if (!RACE_MODE && !new URLSearchParams(location.search).has('nobase')) window._base = base = new MilitaryBase(scene, district, world, { prepare: prepareLandmark, lite: quality.name === 'mobile' || quality.name === 'low' });   // the army base (world/militaryBase.js)
   if (!RACE_MODE && !new URLSearchParams(location.search).has('nostores')) {       // shops you can walk into, and rob (world/stores.js)
     stores = new Stores(scene, district, world);
     robbery = new Robbery(stores, {
@@ -3556,6 +3558,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   }
   updateStores(dt);
   showroom?.update(onFoot.active ? onFoot.x : currentVehicle.x, onFoot.active ? onFoot.z : currentVehicle.z, onFoot.active);
+  base?.update(onFoot.active ? onFoot.x : currentVehicle.x, onFoot.active ? onFoot.z : currentVehicle.z, dt);
   // the rain audio follows the weather's breathing, and rain is grip: the physics reads car.wet
   // crossing into a district: the area name, GTA-style, and dispatch tracks you if you are wanted
   distT -= dt;
