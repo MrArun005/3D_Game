@@ -1785,7 +1785,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
     else {
       const bodies = new StreetPeople(scene, crowd.people.length, { shadows: true, officers: 12 + (rail ? 40 : 0) });   // eight police, three in a store, you; and the railway's (world/railPeople.js)
       bodies.load(renderer).then(() => bodies.warm(prepareLandmark)).then(() => { 
-          crowd.wear(bodies);
+          crowd.wear(bodies); bodies.fleet.eye = camera;            // drawn where the lens ends up: bodies.fleet.draw() before the render
           const cast = new HumanOfficers(scene, bodies), shop = storeBodies(cast);
           useHumanOfficers(cast); robbery?.useBodies(shop.make, shop.free);
           if (rail?.frame) rail.people = new RailPeople(rail, cast);
@@ -3348,7 +3348,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   focusHud.update(focus.state, focusAllowed(), FOCUS.minStart);
   grade.setFocus?.(focus.state.k);
   heroBrake.value += (((car.brake || 0) > 0.1 ? 1 : 0) - heroBrake.value) * Math.min(1, dt * 20);   // vendorCars.decodeLampMasks: the brake lens
-  if (beach) { if (districtRef?.railEnd) { const q = onFoot.active ? onFoot : car, [ex, ez] = districtRef.railEnd[0]; beach.group.visible = Math.hypot(q.x - ex, q.z - ez) < 1000 && !rail?.hidden; } if (beach.group.visible) beach.update(dt); }
+  if (beach) { if (districtRef?.railEnd) { const q = onFoot.active ? onFoot : car, [ex, ez] = districtRef.railEnd[0]; beach.group.visible = Math.hypot(q.x - ex, q.z - ez) < 1000 && !rail?.hidden; } if (beach.group.visible) beach.update(dt, camera); }
   if (water) water.update(dt);
   if (birds) birds.update(dt, onFoot.active ? onFoot.x : car.x, onFoot.active ? onFoot.z : car.z, onFoot.active ? (onFoot.speed || 0) : Math.abs(car.speed || 0));
 
@@ -3514,6 +3514,8 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
      sit this one picture out, and are as they were straight after it. */
   const above = rail?.sealed && world.chunks ? [...world.chunks.values(), world.far].filter((g) => g?.visible) : null;
   if (above) for (const g of above) g.visible = false;
+  camera.updateMatrixWorld();
+  crowd?.bodies?.fleet.draw();                 // who is in the picture, now that everybody has moved and the lens has settled
   grade.render(renderer, now / 1000);
   if (above) for (const g of above) g.visible = true;
   gate.submitted();

@@ -108,6 +108,24 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **A third fewer triangles, same picture (2026-12-22).** Spawn 4.18M -> 2.42M,
+  Little Tokyo platform 5.42M (both trains in) -> 3.08M, riding 3.15M -> 1.50M;
+  counted headless at Medium on WebGL. WebGPU merges the street kit per chunk
+  and was NOT counted. What had been spending them, and the rule each left:
+  - **Never draw what is behind you to get its shadow.** `SHADOW_ONLY_LAYER`
+    (renderer.js, layer 4) is seen by the sun's near shadow camera only. Trees
+    (`forest.js`), people (`humans.js`) and train cars (`tokyoRail.js`) cast
+    from meshes on it, one level of detail below what is drawn.
+  - **Trees thin with distance**: `TREE_STEPS` 45 / 110 m, half the sprays,
+    then a quarter, each grown so that the crown stays as full.
+  - **People are culled by `core/viewCone.js`** just before the render
+    (`fleet.eye`, `fleet.draw()`); the beach crowd also stops at 450 m. It was
+    530k triangles, drawn from 1.5 km away on the full map.
+  - **The Himalaya range** was 262k from anywhere: `thinRelief` (khumbu.js)
+    within 0.002 of its distance, in four strips; the full mesh from z < 620.
+  - The balustrade by the sea: square balusters past 60 m, in 96 m stretches.
+  - Left alone: parked cars' trim (~330k at the spawn), the Tokyo fronts.
+  Pinned by `test/viewBudget.test.js`.
 - **Sit on the train (2026-12-22).** Aboard, F near an empty seat sits you down
   (`me.sit`, kept on the seat by `tokyoRail.js #hold`; posture 'sit' in
   `hero.js`); F, a step, a jump or the sights get you up. Trains only: the
@@ -140,12 +158,10 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   - **Cost**: what lies on a viaduct (sleepers, clips) is not drawn when the
     lens is below it (`hooks.eye`), and `rail.sealed` leaves the city's chunks
     out of the picture in the halls and the tunnel (main.js round
-    `grade.render`). Counted at
-    Medium, whole picture / without the railway: spawn with a train in 486
-    draws 4.23M / 458, 3.81M; on the platform 451, 4.15M / 423, 3.60M; riding
-    238, 2.74M / 221, 2.46M; metro hall 257, 2.33M / 241, 2.16M. Draws are
-    inside 1400; the first two are OVER the 4.0M triangles, and the city alone
-    leaves the railway only 0.2-0.4M there. fps NOT measured: no GPU here.
+    `grade.render`). Counted
+    at Medium after the cuts of the entry above (WebGL backend, whole
+    picture): spawn with a train in 455 draws / 2.42M triangles, platform with
+    both trains 476 / 3.08M, riding 239 / 1.50M. fps NOT measured: no GPU here.
   - `?norail` is the switch; `test/tokyoRail.test.js` pins clearances, the
     timetable, a walk and ride through all of it, and triangle ceilings.
 

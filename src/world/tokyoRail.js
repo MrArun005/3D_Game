@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { KERB_H } from './metrics.js';
+import { SHADOW_ONLY_LAYER } from '../core/renderer.js';
 import * as P from './railPlan.js';
 import { railRoute, services, trench, ACROSS, PIERS, BANK, GROUND } from './railRoute.js';
 import { railPlaces, hold, holdAboard } from './railPlaces.js';
@@ -101,7 +102,9 @@ export class TokyoRail {
     for (const fam of ['commuter', 'metro']) for (const head of [true, false]) { const L = [true, 'mid', false].map((l) => { const b = buildCar(fam, head, l); this.own.push(b.body); if (b.pane) this.own.push(b.pane); return b; }); this.shapes[fam + head] = L; }
     for (const t of this.trains) t.meshes = t.formation.map((c) => {
       const L = this.shapes[t.family + c.end], u = { doors: new THREE.Vector2(), lamps: 0, under: 0 }, g = new THREE.Group(); g.rotation.order = 'YXZ'; g.name = `rail_${t.id}`; g.visible = false; root.add(g);
-      const body = new THREE.Mesh(L[2].body, this.carMat), pane = new THREE.Mesh(L[0].pane, this.paneMat); body.userData = pane.userData = u; body.receiveShadow = body.castShadow = true; g.add(body, pane); return { g, body, pane, u, L, lod: 2, turn: c.turn };
+      const body = new THREE.Mesh(L[2].body, this.carMat), pane = new THREE.Mesh(L[0].pane, this.paneMat); body.userData = pane.userData = u; body.receiveShadow = true;
+      const cast = new THREE.Mesh(L[2].body, this.carMat); cast.userData = u; cast.castShadow = true; cast.layers.set(SHADOW_ONLY_LAYER); cast.name = 'rail_cast';      // what it casts, a level below what you see
+      g.add(body, pane, cast); return { g, body, pane, cast, u, L, lod: 2, turn: c.turn };
     });
     /* the roof that keeps the street's sun off whoever is below */
     const lid = (this.lid = new THREE.Mesh(new THREE.BoxGeometry(110, 0.4, 26), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }))); lid.castShadow = true; lid.visible = false; root.add(lid); this.own.push(lid.geometry, lid.material);
@@ -314,7 +317,7 @@ export class TokyoRail {
     for (const t of this.trains) t.meshes.forEach((m, i) => {
       const q = t.poses[i], below = q.y < -4.4, d = Math.hypot(q.x - x, q.z - z), vis = d < 1300 && !(t.id !== 'metro' && q.at < 9.4) && (below ? seeUnder || mouth < 150 : seeDay); m.g.visible = vis; if (!vis) return;
       m.g.position.set(q.x, q.y, q.z); m.g.rotation.set(0, -q.angle + (m.turn < 0 ? Math.PI : 0), Math.atan(q.g) * m.turn);
-      const dd = d - 9, lod = dd < FINE * (eye < q.y - 1 ? 0.3 : 1) * (m.lod === 0 ? 1.15 : 1) ? 0 : dd < MID * (m.lod <= 1 ? 1.08 : 1) * (eye < q.y - 1 ? 0.3 : 1) ? 1 : 2; if (lod !== m.lod) { m.lod = lod; m.body.geometry = m.L[lod].body; if (m.L[lod].pane) m.pane.geometry = m.L[lod].pane; } m.pane.visible = lod < 2; m.body.castShadow = lod < 2;
+      const dd = d - 9, lod = dd < FINE * (eye < q.y - 1 ? 0.3 : 1) * (m.lod === 0 ? 1.15 : 1) ? 0 : dd < MID * (m.lod <= 1 ? 1.08 : 1) * (eye < q.y - 1 ? 0.3 : 1) ? 1 : 2; if (lod !== m.lod) { m.lod = lod; m.body.geometry = m.L[lod].body; if (m.L[lod].pane) m.pane.geometry = m.L[lod].pane; } m.pane.visible = lod < 2; m.cast.visible = lod < 2; const by = m.L[dd < MID / 2 ? 1 : 2].body; if (m.cast.geometry !== by) m.cast.geometry = by;
       m.u.doors.set(m.turn > 0 ? t.now.doors : 0, m.turn > 0 ? 0 : t.now.doors); m.u.lamps = t.formation[i].end ? m.turn * (t.now.dir || 1) : 0; m.u.under = clamp((-2.4 - q.y) / 2.4, 0, 1);
     });
   }

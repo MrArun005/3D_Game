@@ -4,6 +4,7 @@ import { FigureFleet, FOOT_DROP } from './figure.js';
 import { buildSpecies } from './props.js';
 import { InstanceBatch } from './catalogue.js';
 import { SHADOW_FAR_LAYER } from '../core/renderer.js';
+import { ViewCone } from '../core/viewCone.js';
 
 /**
  * Halstead Sands, and the people on it.
@@ -36,6 +37,28 @@ const hash = (x, z) => {
   const n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
   return n - Math.floor(n);
 };
+
+/** Metres from the lens past which nobody on the sand is drawn (a person is 6 px of a 4K picture there), and where the balustrade's turned balusters become square ones. */
+export const PEOPLE_REACH = 450, RAIL_NEAR = 60;
+
+/**
+ * props/stone_balustrade_section from further off: the same plinth, coping,
+ * pier and six balusters in the same places, square instead of turned. 78
+ * triangles for the authored 708; the ends, which the next section covers, are
+ * left open.
+ */
+export function plainBalustrade() {
+  const parts = [], box = (x, y0, y1, hx, hz, faces) => {
+    const g = new THREE.BoxGeometry(hx * 2, y1 - y0, hz * 2).translate(x, (y0 + y1) / 2, 0), P = g.attributes.position, N = g.attributes.normal, uv = g.attributes.uv;
+    for (let i = 0; i < P.count; i++) uv.setXY(i, Math.abs(N.getX(i)) > 0.5 ? P.getZ(i) : P.getX(i), Math.abs(N.getY(i)) > 0.5 ? P.getZ(i) : P.getY(i));      // metres, like the kit
+    const ix = []; for (const f of faces) for (let i = f * 6; i < f * 6 + 6; i++) ix.push(g.index.getX(i));     // +x -x +y -y +z -z
+    g.setIndex(ix); parts.push(g.toNonIndexed());
+  };
+  box(0, 0, 0.15, 1.5, 0.2, [2, 4, 5]); box(0, 0.15, 0.25, 1.5, 0.17, [2, 4, 5]); box(0, 0.92, 1.1, 1.5, 0.19, [2, 3, 4, 5]);
+  box(0, 0.25, 1.1, 0.18, 0.2, [0, 1, 2, 4, 5]);
+  for (const x of [-1.15, -0.783, -0.417, 0.417, 0.783, 1.15]) box(x, 0.25, 0.92, 0.065, 0.065, [0, 1, 4, 5]);
+  return mergeGeos(parts);
+}
 
 export function buildBeach(scene, district, day = true, catalogue = null) {
   const group = new THREE.Group();
@@ -400,6 +423,7 @@ export function buildBeach(scene, district, day = true, catalogue = null) {
      of draws however many pieces it places. Without a catalogue (the argument
      is optional and main.js passed nothing for a year) this block is skipped
      rather than falling back to boxes -- these are authored assets or nothing. */
+  const rails = [];
   if (catalogue) {
     group.name = 'beach';
     const batch = new InstanceBatch(catalogue);
@@ -417,7 +441,22 @@ export function buildBeach(scene, district, day = true, catalogue = null) {
        verified identical in YZ at x = +/-1.500), so step it at 3 m and the run
        is seamless. Local +X runs along its length, and seawardYaw puts +X on
        the seaward normal, so it needs a quarter turn to lie ALONG the coast. */
-    for (let t = 4; t < total - 4; t += 3) put('props/stone_balustrade_section', t, DRY + 1.2, Math.PI / 2);
+    /* In stretches of 96 m, each drawn once: the authored section beside you,
+       the plain one from RAIL_NEAR on. 1.3 km of it at 708 triangles a section
+       was a quarter of a million triangles seen from the train. */
+    const NAME = 'props/stone_balustrade_section', runs = new Map();
+    for (let t = 4; t < total - 4; t += 3) {
+      const r = frameAt(t), [x, z] = at(t, DRY + 1.2); if (taken(x, z, 0.8)) continue;
+      const k = Math.floor(t / 96); if (!runs.has(k)) runs.set(k, []);
+      runs.get(k).push(M4(x, 0.22, z, 0, seawardYaw(r) + Math.PI / 2, 0, 1, 1, 1));
+    }
+    catalogue.fetchLevel(NAME, 0).then((parts) => {
+      const p = parts?.[0]; if (!p) return; const plain = plainBalustrade();
+      for (const list of runs.values()) {
+        const [near, far] = [p.geometry, plain].map((g) => { const m = new THREE.InstancedMesh(g, p.material, list.length); list.forEach((q, i) => m.setMatrixAt(i, q)); m.castShadow = m.receiveShadow = true; m.name = 'balustrade'; m.computeBoundingSphere(); group.add(m); return m; });
+        near.visible = false; rails.push({ near, far, ball: near.boundingSphere });
+      }
+    });
 
     // classical lamps down the middle of the band, offset from the palms at DRY+6
     for (let t = 20; t < total - 20; t += 26) put('props/double_lantern_lamp', t, DRY + 3.2);
@@ -543,10 +582,16 @@ export function buildBeach(scene, district, day = true, catalogue = null) {
 
   scene.add(group);
   let clock = 0;
+  const view = { cone: new ViewCone(0.2), reach: PEOPLE_REACH };          // read before the camera moves: a wide margin
   return {
     group,
-    update(dt) {
+    /** `camera`: who is looking. Without it everybody is drawn. */
+    update(dt, camera = null) {
       clock += dt;
+      if (camera) {
+        fleet.focus = camera.position; fleet.view = view; view.cone.from(camera);
+        for (const r of rails) { const d = r.ball.center.distanceTo(camera.position) - r.ball.radius; r.near.visible = d < RAIL_NEAR; r.far.visible = !r.near.visible; }
+      }
       // waves run along the beach, and the whole wash breathes up and back
       surfTex.offset.x = clock * 0.028;
       surfTex.offset.y = -0.16 + Math.sin(clock * 0.55) * 0.14;

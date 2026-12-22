@@ -525,6 +525,7 @@ export class FigureFleet {
     this.anim = new Float32Array(count * 4);
     this.col = new Float32Array(count * 12);      // top, bottom, skin, hair
     this.focus = null;
+    this.view = null;                             // { cone: ViewCone, reach }: nobody outside the cone or beyond `reach` metres is drawn
     this.near = makeLayer(scene, Math.min(NEAR_CAP, count), 0, opts.shadows);
     this.far = makeLayer(scene, count, 1, opts.shadows);
     this.meshes = [this.near.mesh, this.far.mesh];   // old consumers counted .meshes
@@ -570,9 +571,11 @@ export class FigureFleet {
     if (this.bodiless) { this.umbrellas?.update(r, a, n, this.rain); return; }
     const fx = this.focus?.x, fz = this.focus?.z, hasFocus = Number.isFinite(fx);
     // who is visible, and how far from the focus
+    const V = this.view;
     let live = 0;
     for (let i = 0; i < n; i++) {
       if (a[i * 4 + 2] <= 0) continue;
+      if (V && ((r[i * 4] - V.cone.x) ** 2 + (r[i * 4 + 2] - V.cone.z) ** 2 > V.reach * V.reach || !V.cone.sees(r[i * 4], r[i * 4 + 1] + 0.9, r[i * 4 + 2], 9))) continue;   // 9 m: a long shadow still falls into the picture
       this._order[live] = i;
       this._d[live] = hasFocus ? Math.hypot(r[i * 4] - fx, r[i * 4 + 2] - fz) : 0;
       live++;
@@ -591,6 +594,8 @@ export class FigureFleet {
       }
     }
     near.mesh.count = nn; far.mesh.count = nf;
+    near.mesh.visible = nn > 0; far.mesh.visible = nf > 0;
+    if (!live) { this.umbrellas?.update(r, a, n, this.rain); return; }
     for (const L of [near, far]) for (const at of Object.values(L.attrs)) at.needsUpdate = true;
     this.umbrellas?.update(r, a, n, this.rain);
   }
