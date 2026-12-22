@@ -647,7 +647,7 @@ function onShot(gap, landed = null, damage = 26, from = null, kind = 'pistol') {
   if (onFoot.active && landed) {
     onFoot.character?.flinch?.();   // the body reacts before the number does
     // and so does the camera: a pitch kick scaled by the round, recovering with the usual look damping
-    onFoot.camPitch = Math.min(0.9, onFoot.camPitch + 0.035 * Math.min(2, damage / 26));
+    onFoot.kick(0.035 * Math.min(2, damage / 26));
     onFoot.camYaw += (Math.random() - 0.5) * 0.05;
   }
   if (wastedAnim !== 0 || dying > 0) return;   // already dying: the clip plays out, nothing lands on the body
@@ -941,7 +941,7 @@ grenades.onBlast = (bx, by, bz) => {
   const px = onFoot.active ? onFoot.x : car.x, pz = onFoot.active ? onFoot.z : car.z;
   const dp = Math.hypot(px - bx, pz - bz);
   if (dp < HURT_R) onShot(dp, true, 26 * 3.5 * blastFalloff(dp, HURT_R), { x: bx, z: bz });
-  if (onFoot.active) onFoot.camPitch = Math.min(0.9, onFoot.camPitch + 0.08 * blastFalloff(dp, 14)); else chase.shake += 0.8 * blastFalloff(dp, 20);
+  if (onFoot.active) onFoot.kick(0.08 * blastFalloff(dp, 14)); else chase.shake += 0.8 * blastFalloff(dp, 20);
   crowd?.panic(bx, bz, 34); rail?.people?.alarm(bx, by, bz, 34);
   const dc = Math.hypot(car.x - bx, car.z - bz);
   if (dc < 9) damageModel?.hit?.(4 + 14 * blastFalloff(dc, 9), { x: bx, z: bz });   // your own car takes the blast, dents included
@@ -1163,7 +1163,7 @@ function pullTrigger() {
   const rc = recoilFor(weapon.kind, burst++);
   sinceShot = 0;
   lastFiredAt = performance.now();
-  if (onFoot.active) { onFoot.camPitch = Math.min(0.9, onFoot.camPitch + rc.pitch * (1 - ads * 0.4)); onFoot.camYaw -= rc.yaw * (1 - ads * 0.4); }
+  if (onFoot.active) { onFoot.kick(rc.pitch * (1 - ads * 0.4)); onFoot.camYaw -= rc.yaw * (1 - ads * 0.4); }
   else chase.shake += weapon.spec.shake * 0.02;
   modes?.onShot(hit, hit ? oy + dy * ((hit.x - ox) * dx + (hit.z - oz) * dz) : 0);
   if (hit?.kind === 'clerk') { robbery.hit(hit.ref); traffic.reportCrime('person', 9); }
@@ -2239,6 +2239,7 @@ const warpTo = (x, z, yaw = 0) => {
 };
 window.__warp = warpTo;
 const video = new VideoMode({ car, chase, hero, hud, clock, warpTo });
+chase.groundAt = (x, z, y) => Math.max(world.district?.elevationAt?.(x, z, y) ?? 0, groundHeightAt(x, z, y));
 chase.hero = hero;   // the cockpit rig reads the worn body's driver's-eye from hero.userData.cockpit
 
 commands = new CommandEngine({

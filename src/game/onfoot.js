@@ -145,12 +145,17 @@ export class OnFoot {
     return true;
   }
 
-  /** Mouse delta, in pixels -- the same free look the chase camera has. */
+  /** Mouse delta, in pixels, as the browser gives it: +x right, +y DOWN. A
+      positive camPitch looks down (the lens rises behind you), so mouse up
+      (dy < 0) lowers it. Pad and touch arrive with the same sign. */
   look(dx, dy) {
     if (dx || dy) this.lookT = 0;        // the player is steering the camera: auto-follow stands down
     this.camYaw -= dx * 0.0032;
-    this.camPitch = Math.max(-0.6, Math.min(0.9, this.camPitch - dy * 0.0026));
+    this.camPitch = Math.max(-0.6, Math.min(0.9, this.camPitch + dy * 0.0026));
   }
+
+  /** Recoil, a hit, a blast: the view jumps UP by `rad`. */
+  kick(rad) { this.camPitch = Math.max(-0.6, this.camPitch - rad); }
 
   resetMotion() {
     this.swimming = this.jumpHeld = false;
@@ -397,9 +402,13 @@ export class OnFoot {
         this.boom = Math.min(free, (this.boom ?? L) + dt * 6);         // in at once, out gently
         camera.position.set(hx + (vx / L) * this.boom, hy + (vy / L) * this.boom, hz + (vz / L) * this.boom);
       }
+      /* Looking up puts the lens low behind you: it stops above the ground, and
+         what it looks at rises with it, so the view still goes on up. */
+      const lift = Math.max(0, this.y + 0.3 - camera.position.y);
+      camera.position.y += lift;
       camera.lookAt(
         this.x + lx + Math.cos(this.camYaw) * 6 * flat,
-        this.y + 1.35 - Math.sin(this.camPitch) * 3,
+        this.y + 1.35 - Math.sin(this.camPitch) * 3 + lift,
         this.z + lz - Math.sin(this.camYaw) * 6 * flat,
       );
       /* Your hands at work are in front of you, so the lens goes round to see them (main.js sets `watch`: { from, at }). */
