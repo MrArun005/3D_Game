@@ -639,7 +639,7 @@ function damageVehicle(v, amount, isPolice) {
 /** RoadRage's hands in the game: what a scene may do to it. */
 const _rageCars = [], _rageYou = {};
 function startRage(bodies) {
-  if (params.has('norage')) return;
+  if (new URLSearchParams(location.search).has('norage')) return;
   const dark = assets.mat.parked.clone(); dark.color.setHex(0x17181b); dark.metalness = 0; dark.roughness = 0.9;
   const me = () => (onFoot.active ? onFoot : car), box = (o, hl, hw, you = false) => _rageCars.push({ x: o.x, z: o.z, yaw: o.yaw, hl, hw, you });
   rage = new RoadRage({ crowd, traffic, dark,
@@ -2621,12 +2621,12 @@ const featureTour = new FeatureTour({
     held = 'gun';
     if (heldGun) heldGun.visible = true;
     weapon.ammo = Math.max(weapon.ammo, 1);
-    fire();
+    pullTrigger();
   },
   throwGrenade: () => {
     held = 'grenade';
     grenades.count = Math.max(grenades.count, 5);
-    fire();
+    pullTrigger();
   },
   spawnAndEnterTank: () => {
     if (onFoot.active) onFoot.enter();
