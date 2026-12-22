@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildOfficer, PoseBlender, lookAt } from '../world/officer.js';
+import { officerPool } from '../world/officerSkinned.js';
 import { buildWeaponMesh } from './weapons.js';
 import { muzzleFlashMesh } from './traffic.js';
 import { roadblockPosts, burstFor, hasLineOfSight, targetProfile } from './policeAi.js';
@@ -93,8 +94,8 @@ export class Roadblock {
     this.block = { qx, qz, ux, uz, half, y, t: 0, key, solids, spiked: false };
     roadblockPosts(qx, qz, ux, uz, half).forEach((pt, i) => {
       const p = this.posts[i];
-      p.group.position.set(pt.x, y, pt.z); p.group.rotation.y = -pt.yaw + Math.PI / 2;
-      p.group.visible = true; p.hp = 100; p.down = 0; p.fireT = 1 + i; p.burst = 0; p.pose = 'crouch'; p.gun.visible = true;
+      p.group.position.set(pt.x, y, pt.z); p.group.rotation.y = pt.yaw;
+      p.group.visible = true; p.sk = officerPool()?.acquire(70 + i, true) ?? null; p.sk?.takeOver(p.joints, p.gun); p.hp = 100; p.down = 0; p.fireT = 1 + i; p.burst = 0; p.pose = 'crouch'; p.gun.visible = true;
     });
     this.traffic.hud?.flash?.('ROADBLOCK AHEAD');
   }
@@ -102,7 +103,7 @@ export class Roadblock {
   #lower() {
     const b = this.block; if (!b) return;
     for (const g of this.cars) g.visible = false; this.strip.visible = false;
-    for (const p of this.posts) p.group.visible = false;
+    for (const p of this.posts) { p.group.visible = false; if (p.sk) p.sk = officerPool().release(p.sk); }
     const list = this.world.parkedByChunk.get(b.key);
     if (list) for (const s of b.solids) { const i = list.indexOf(s); if (i >= 0) list.splice(i, 1); }
     this.block = null; this.cooldown = COOLDOWN;
@@ -131,7 +132,7 @@ export class Roadblock {
     const ty = (tgt.y ?? 0) + prof.y;
     for (const p of this.posts) {
       p.poseT += dt;
-      if (p.down > 0) { p.down += dt; p.blender.apply(p.joints, 'fall', Math.min(1, p.down / 0.6), dt, 0.1); p.gun.visible = false; continue; }
+      if (p.down > 0) { p.down += dt; p.blender.apply(p.joints, 'fall', Math.min(1, p.down / 0.6), dt, 0.1); p.gun.visible = false; p.sk?.sync(dt, p.group, 'fall', 0, 0, 0); continue; }
       const gx = p.group.position.x, gz = p.group.position.z, gy = p.group.position.y + 1.0;
       const gap = Math.hypot(tgt.x - gx, tgt.z - gz);
       const face = Math.atan2(-(tgt.z - gz), tgt.x - gx);
@@ -143,12 +144,13 @@ export class Roadblock {
         p.burst--;
         p.fireT = p.burst > 0 ? burstFor('rifle').gap : 1.2 + this.traffic.rand() * 1.0;   // seeded: same fight, same seed
         p.pose = 'peek';
-        this.traffic.fireAt(gx, gy, gz, tgt, 'rifle', lvl);   // the one place a police round is rolled: profile, jitter, report, tracer
+        p.sk?.kick(); this.traffic.fireAt(gx, gy, gz, tgt, 'rifle', lvl);   // the one place a police round is rolled: profile, jitter, report, tracer
         p.flashT = 0.07;
       } else if (p.burst <= 0 && p.fireT < 0.6) p.pose = 'crouch';
       p.blender.apply(p.joints, p.pose, p.poseT, dt, 0.15);
       p.flashT -= dt; p.flash.visible = p.flashT > 0;
-      lookAt(p.joints, face - (-p.group.rotation.y + Math.PI / 2));
+      lookAt(p.joints, Math.atan2(Math.sin(face - p.group.rotation.y), Math.cos(face - p.group.rotation.y)));
+      if (p.sk) { p.group.rotation.y = face; p.sk.sync(dt, p.group, p.pose, tgt.x, ty, tgt.z); }
     }
     const past = along > 60 || Math.hypot(rx, rz) > 250;
     if (b.t > LIFE || (past && b.t > 6) || stars === 0) this.#lower();

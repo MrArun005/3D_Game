@@ -1169,7 +1169,7 @@ export class Traffic {
       }
       const gx = m.group.position.x, gz = m.group.position.z, gy = m.group.position.y + 1.3;
       const face = Math.atan2(-(player.z - gz), player.x - gx);
-      m.group.rotation.y = -face + Math.PI / 2;
+      m.group.rotation.y = face;
       m.poseT += dt;
       m.blender.apply(m.joints, 'aim', m.poseT, dt, 0.3);
       if (m.flash) { m.flashT -= dt; m.flash.visible = m.flashT > 0; }
@@ -1741,7 +1741,7 @@ export class Traffic {
         const face = Math.atan2(-(fz - sz), fx - sx);
         // stand ON the road, not at sea level -- officers deploy on bridges too
         c.officer.position.set(sx, groundHeightAt(sx, sz), sz);
-        c.officer.rotation.y = -face + Math.PI / 2;
+        c.officer.rotation.y = face;             // was -face + 90 deg: he looked at you from one bearing only, and away from every other
         c.officer.visible = true;
         c.speed = 0;
 

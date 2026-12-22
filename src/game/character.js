@@ -427,6 +427,7 @@ export class Character {
    * person camera actually shows. Returns false when there is no rig yet.
    */
   handWorldPosition(out) {
+    if (this.human) { out.copy(this.human.hand.position); return true; }
     const b = this.bone('PalmR') || this.bone('LowerArmR');
     if (!b) return false;
     b.getWorldPosition(out);
@@ -443,6 +444,7 @@ export class Character {
        playing it on every landed round made her die four times a firefight.
        A flinch is now a 0.25 s pause in locomotion; the camera kick and the
        health bar carry the message. The clip is kept for die(). */
+    if (this.human) { this.human.hurt = 1; return true; }
     if (!this.ready) return false;
     this.busyUntil = performance.now() + 250;
     return true;
@@ -450,6 +452,7 @@ export class Character {
 
   /** A punch: the Punch clip if the rig has one, else a 0.4 s pause. Returns the swing time in ms. */
   punch() {
+    if (this.human) return this.human.strike();
     if (!this.ready) return 0;
     const a = this.actions.punch;
     if (a) { this.play('punch', 0.06); const ms = Math.min(700, (a.getClip().duration * 1000) | 0); this.busyUntil = performance.now() + ms; return ms; }
@@ -458,6 +461,7 @@ export class Character {
 
   /** Wasted: the Death clip, held on its last frame. Returns its length in ms so the caller can wait. */
   die() {
+    if (this.human) return this.human.fall();
     const a = this.actions.hit;
     if (!a || !this.ready) return 0;
     this.play('hit', 0.1);
@@ -470,6 +474,11 @@ export class Character {
      and we play the walk clip in reverse, which is what a backpedal is. Every
      decision below reads the magnitude. */
   update(dt, x, y, z, yaw, speed, isGrounded = true, rollLean = 0, pitchLean = 0, motion = null) {
+    if (this.human) {
+      this.root.visible = false; this.root.position.set(x, y, z);
+      if (this.human.wearStyle(this.#look())) this.human.drive(dt, x, y, z, yaw, speed, isGrounded, motion, motion?.look ?? yaw, !!motion?.armed, !!motion?.raise);
+      return;
+    }
     const backing = speed < 0;
     speed = Math.abs(speed);
     if (!this.ready) return;
@@ -519,5 +528,13 @@ export class Character {
     if (motion && this.state !== 'hit') this.pose.apply(this,dt,motion);
   }
 
-  show(on) { this.root.visible = on; }
+  show(on) {
+    if (this.human) { this.root.visible = false; if (on) this.human.rise(); else this.human.pool.fleet.hide(this.human.id); return; }
+    this.root.visible = on;
+  }
+
+  #look() { const n = STYLES.length; this.style.body = this.index >= STREET_START ? this.index - STREET_START : this.index % n; return this.style; }
+
+  /** The crowd's bodies are in: be one of them (game/hero.js). */
+  become(human) { const on = this.root.visible; this.human = human; if (!human.wearStyle(this.#look())) { this.human = null; return; } this.show(on); }
 }

@@ -1,0 +1,198 @@
+import { mulberry32 } from '../core/rng.js';
+import { TILL, CLERK, SHOPPERS, CASES, HD, toWorld, toLocal } from '../world/stores.js';
+
+/**
+ * Robbing a store (2026-12-22). Walk in, put a gun on the clerk: hands up,
+ * then the till goes into a bag for as long as you keep the gun on them. Look
+ * away too long and they hit the alarm. The bag lands on the counter; take it
+ * and get out. The money is only yours once the police have lost you.
+ *
+ *   calm -> handsup -> bagging -> ready -> done
+ *             \___ gun off them 2.5 s ___/  -> alarm
+ *
+ * Holdup is the rules alone (tested in node). Robbery puts them in the world.
+ */
+export const HANDS_S = 1.1, BAG_S = 7, NERVE_S = 2.5, GRAB_S = 2.6, SMASH_S = 1.0, REOPEN_S = 300, ALARM_AFTER = 5;
+const TAKE = { market: [420, 940], liquor: [650, 1400], jewel: [900, 1800] };
+
+export class Holdup {
+  constructor(kind, seed = 1) {
+    this.kind = kind; this.rand = mulberry32(seed * 7919 + 3);
+    this.restock();
+  }
+  restock() {
+    const [a, b] = TAKE[this.kind];
+    this.till = Math.round((a + this.rand() * (b - a)) / 10) * 10;
+    this.cases = this.kind === 'jewel' ? CASES.map(() => Math.round((450 + this.rand() * 700) / 10) * 10) : [];
+    this.state = 'calm'; this.t = 0; this.bag = 0; this.nerve = 0; this.alarm = false; this.alarmIn = Infinity; this.dead = false; this.since = 0; this.grab = null;
+  }
+  get touched() { return this.state !== 'calm' || this.alarm || this.dead; }
+
+  /** What F would do here: 'bag', 'till', a case's index, or null. `lx, lz` in the store's frame. */
+  reach(lx, lz) {
+    const near = (o, r) => Math.hypot(o.x - lx, o.z - lz) < r;
+    if (near(TILL, 1.75)) { if (this.state === 'ready' && this.bag > 0) return 'bag'; if (this.till > 0 && (this.state === 'calm' || this.state === 'fled')) return 'till'; }
+    let best = null, bd = 1.55;
+    CASES.forEach((c, i) => { if (!(this.cases[i] > 0)) return; const d = Math.hypot(Math.max(0, Math.abs(c.x - lx) - 0.9), c.z - lz); if (d < bd) { bd = d; best = i; } });
+    return best;
+  }
+
+  /** F pressed. Returns money in hand at once, or 0 (a grab that takes time has started). */
+  use(lx, lz) {
+    const what = this.reach(lx, lz);
+    if (what === null || this.grab) return 0;
+    if (what === 'bag') { const n = this.bag; this.bag = 0; this.state = 'done'; this.alarmIn = Math.min(this.alarmIn, ALARM_AFTER); return n; }
+    this.grab = { what, t: 0, need: what === 'till' ? GRAB_S : SMASH_S };
+    if (!this.dead) { this.#raise(); if (this.state === 'calm') this.state = 'fled'; }       // hands in the till, glass breaking: they saw that
+    return 0;
+  }
+  #raise() { this.alarmIn = Math.min(this.alarmIn, 0.8); }
+
+  /** The clerk is down: nobody bags it for you now. */
+  kill() { this.dead = true; if (this.state !== 'done') { this.till += this.bag; this.bag = 0; this.state = 'fled'; } this.#raise(); }
+
+  /** `threat`: a gun is on the clerk. `inside`: you are in the store. Returns events: { say, cash, alarm }. */
+  tick(dt, { threat = false, inside = true, lx = 0, lz = 0 } = {}) {
+    const out = {};
+    if (this.touched) this.since += dt;
+    if (this.state === 'calm' && threat) { this.state = 'handsup'; this.t = 0; this.nerve = 0; out.say = 'hands'; }
+    else if (this.state === 'handsup' || this.state === 'bagging') {
+      this.nerve = threat ? 0 : this.nerve + dt;
+      if (this.nerve > NERVE_S || !inside) { this.state = 'fled'; this.till += this.bag; this.bag = 0; this.#raise(); out.say = 'nerve'; }
+      else if (threat) {
+        this.t += dt;
+        if (this.state === 'handsup' && this.t > HANDS_S) { this.state = 'bagging'; this.t = 0; this.full = this.till; out.say = 'bagging'; }
+        else if (this.state === 'bagging') {
+          const n = Math.min(this.till, Math.max(0, Math.round(this.full * Math.min(1, this.t / BAG_S)) - this.bag));
+          this.bag += n; this.till -= n;
+          if (this.till <= 0) { this.state = 'ready'; this.alarmIn = 12; out.say = 'ready'; }
+        }
+      }
+    }
+    if (this.grab) {
+      if (this.reach(lx, lz) !== this.grab.what && !(this.grab.what === 'till' && Math.hypot(TILL.x - lx, TILL.z - lz) < 1.75)) this.grab = null;
+      else if ((this.grab.t += dt) >= this.grab.need) {
+        const w = this.grab.what;
+        if (w === 'till') { out.cash = this.till; this.till = 0; } else { out.cash = this.cases[w]; this.cases[w] = 0; out.smashed = w; }
+        this.grab = null;
+      }
+    }
+    if (!this.alarm && this.alarmIn < Infinity && (this.alarmIn -= dt) <= 0) { this.alarm = true; out.alarm = true; }
+    if (this.touched && !inside && this.since > REOPEN_S) this.restock();
+    return out;
+  }
+}
+
+/** Is `yaw` (a look) on the point, from (x, z), within the cone and the range? */
+export function gunOn(x, z, yaw, tx, tz, range = 10, cone = 0.24) {
+  const d = Math.hypot(tx - x, tz - z);
+  if (d > range) return false;
+  const a = Math.atan2(-(tz - z), tx - x) - yaw;
+  return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < Math.max(cone, Math.atan2(0.45, d));
+}
+
+const SAY = {
+  hands: "CLERK: DON'T SHOOT! PLEASE!", bagging: 'KEEP THE GUN ON THEM', ready: 'CLERK: TAKE IT AND GO!', nerve: 'THE CLERK HIT THE ALARM',
+};
+
+export class Robbery {
+  /** io: { flash, cash(amount, why), alarm(x, z), sound(name), shatter(x, y, z), wanted() } */
+  constructor(stores, io) {
+    this.stores = stores; this.io = io; this.loot = 0; this.store = null; this.cast = null; this.people = [];
+    stores.list.forEach((s, i) => { s.hold = new Holdup(s.kind, s.block + i); });
+  }
+
+  /** The crowd's bodies are in: `make(role, seed)` hands out a StoreBody (world/storePeople.js). */
+  useBodies(make, free) { this.make = make; this.free = free; }
+
+  /** F on foot. True when it did something here (so it does not also look for a car). */
+  use(x, z) {
+    const s = this.stores.at(x, z);
+    if (!s) return false;
+    const [lx, lz] = toLocal(s, x, z), what = s.hold.reach(lx, lz);
+    if (what === null) return false;
+    const n = s.hold.use(lx, lz);
+    if (n) this.#pocket(n);
+    return true;
+  }
+  #pocket(n) { this.loot += n; this.io.sound('cash'); this.io.flash(`+$${n.toLocaleString('en-US')} IN THE BAG`); }
+
+  /** Busted or dead: the bag stays with them. */
+  lose() { if (this.loot) this.io.flash(`THE TAKE IS GONE · $${this.loot.toLocaleString('en-US')}`); this.loot = 0; }
+
+  /** Rounds find the people in here too (main.js pullTrigger). */
+  targets(out) { for (const p of this.people) if (!p.down) out.push({ x: p.x, z: p.z, y: p.y + 1.15, r: 0.36, kind: 'clerk', ref: p }, { x: p.x, z: p.z, y: p.y + 1.6, r: 0.14, kind: 'clerk', head: true, ref: p }); }
+  hit(p) { if (p.down) return; p.down = true; if (p.role === 'clerk') this.store.hold.kill(); else this.store.hold.alarmIn = Math.min(this.store.hold.alarmIn, 0.8); }
+
+  prompt() {
+    const s = this.store, h = s?.hold;
+    if (!s || !this.inside) return this.loot ? (this.io.wanted() > 0 ? `TAKE $${this.loot.toLocaleString('en-US')} · LOSE THE POLICE` : `TAKE $${this.loot.toLocaleString('en-US')} · GET CLEAR OF THE STORE`) : null;
+    if (h.grab) return `${h.grab.what === 'till' ? 'EMPTYING THE TILL' : 'SMASH AND GRAB'} ${Math.round((h.grab.t / h.grab.need) * 100)}%`;
+    const what = h.reach(this.lx, this.lz);
+    if (what === 'bag') return `F · TAKE THE BAG · $${h.bag.toLocaleString('en-US')}`;
+    if (typeof what === 'number') return 'F · SMASH THE CASE';
+    if (what === 'till') return h.dead || h.state === 'fled' ? 'F · EMPTY THE TILL' : 'AIM AT THE CLERK, OR F · GRAB FROM THE TILL';
+    if (h.state === 'handsup') return 'HANDS UP · KEEP THE GUN ON THEM';
+    if (h.state === 'bagging') return `KEEP THE GUN ON THEM · $${h.bag.toLocaleString('en-US')}`;
+    if (h.state === 'ready') return 'THE BAG IS ON THE COUNTER';
+    if (h.state === 'calm') return `${s.name} · AIM AT THE CLERK TO ROB IT`;
+    if (this.loot) return h.alarm ? 'ALARM · GET OUT' : 'GET OUT';
+    return null;
+  }
+
+  /** `me`: { x, z, yaw, onFoot, armed, aiming, fired }. */
+  update(dt, me) {
+    const near = this.stores.nearest(me.x, me.z), s = near && near.d < 45 ? near.store : null;
+    if (s !== this.store) this.#people(s);
+    if (s && !this.people.length && this.make) this.#people(s);
+    if (this.loot && !this.io.wanted() && (!near || near.d > 22)) { const n = this.loot; this.loot = 0; this.io.cash(n, 'STICK-UP'); this.io.sound('cash'); this.io.flash(`CLEAN GETAWAY · +$${n.toLocaleString('en-US')}`); }
+    for (const q of this.stores.list) if (q !== s && q.hold.touched) this.#events(q, q.hold.tick(dt, { inside: false }));
+    this.inside = false;
+    if (!s) return;
+    const [lx, lz] = toLocal(s, me.x, me.z), h = s.hold;
+    this.lx = lx; this.lz = lz; this.inside = me.onFoot && this.stores.at(me.x, me.z) === s;
+    const clerk = this.people.find((p) => p.role === 'clerk') ?? { ...CLERK, x: toWorld(s, CLERK.x, CLERK.z)[0], z: toWorld(s, CLERK.x, CLERK.z)[1] };
+    const threat = this.inside && me.armed && !h.dead && (me.aiming || me.fired) && (gunOn(me.x, me.z, me.yaw, clerk.x, clerk.z) || me.fired);
+    this.#events(s, h.tick(dt, { threat, inside: this.inside, lx, lz }));
+    s.bag.visible = h.bag > 0;
+    for (const p of this.people) this.#act(dt, p, s, me);
+  }
+
+  #events(s, e) {
+    if (e.say) this.io.flash(SAY[e.say]);
+    if (e.smashed !== undefined) { const c = CASES[e.smashed], [x, z] = toWorld(s, c.x, c.z); this.io.shatter(x, s.y + 0.9, z); }
+    if (e.cash) this.#pocket(e.cash);
+    if (e.alarm) { this.io.alarm(s.x, s.z); this.io.flash('SILENT ALARM · POLICE ON THE WAY'); }
+  }
+
+  #people(s) {
+    for (const p of this.people) this.free?.(p.body);
+    this.people = []; this.store = s;
+    if (!s || !this.make) return;
+    const put = (role, at, seed) => {
+      const body = this.make(role, seed, s.kind); if (!body) return;
+      const [x, z] = toWorld(s, at.x, at.z);
+      this.people.push({ role, body, x, z, y: s.y, yaw: s.yaw(at.yaw), home: s.yaw(at.yaw), down: role === 'clerk' && s.hold.dead });
+    };
+    put('clerk', CLERK, s.block);
+    SHOPPERS.forEach((q, i) => put('shopper', q, s.block * 3 + i));
+  }
+
+  #act(dt, p, s, me) {
+    const h = s.hold, scared = h.touched || (this.inside && me.fired);
+    let pose = 'idle';
+    if (p.down) pose = 'fall';
+    else if (p.role === 'clerk') {
+      if (h.dead) { if (!h.touched) p.down = false; pose = 'idle'; }
+      else if (h.state === 'handsup' || h.state === 'ready') pose = 'up';
+      else if (h.state === 'bagging') pose = 'bag';
+      else if (h.state === 'fled' || h.state === 'done') pose = 'cower';
+      if (pose !== 'idle' || this.inside) p.yaw = pose === 'bag' ? p.home : Math.atan2(-(me.z - p.z), me.x - p.x);
+    } else if (scared) pose = 'cower';
+    else p.yaw = p.home;
+    const [tx, tz] = toWorld(s, TILL.x, TILL.z);
+    p.body.act(dt, p, pose, pose === 'bag' ? tx : me.x, pose === 'bag' ? tz : me.z);
+  }
+}
+/** Where a player starting the stick-up mode stands: outside the door, looking in. */
+export function doorstep(s) { const [x, z] = toWorld(s, 0, HD + 3.2); return { x, z, yaw: s.yaw(Math.PI / 2) }; }

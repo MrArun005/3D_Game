@@ -22,6 +22,7 @@ const WALK = 3.2;
 const RUN = 6.0;        // 21.6 km/h: still a clear sprint, and the run clip plays at ~1.15x instead of 1.35x (character.js)
 const ACCEL = 32;
 const RADIUS = 0.42;
+export const SHOULDER = 0.5;
 const GRAVITY = 18.0;
 const JUMP_VELOCITY = 5.6;
 
@@ -165,7 +166,7 @@ export class OnFoot {
    * Space triggers jump.
    * Shift sprints.
    */
-  update(c, dt, camera, solid, elevationAt = null, wet = null) {
+  update(c, dt, camera, solid, elevationAt = null, wet = null, clear = null) {
     if (!this.active) return;
 
     if (this.door) {
@@ -327,7 +328,7 @@ export class OnFoot {
       }
       const swim = this.swimming && this.y < WATER_Y+.2;
       Object.assign(this.motion,{seat,vault,swim,fast:c.hold,land:this.land,
-        aim:this.ads,pitch:this.camPitch,crouch:this.crouch && this.isGrounded});
+        aim:this.ads,pitch:this.camPitch,look:this.camYaw,travel:Math.atan2(-this.vz,this.vx),armed:this.armed,raise:this.raise,crouch:this.crouch && this.isGrounded});
       this.character.update(dt,x,this.y,z,yaw,this.backing ? -speed : speed,this.isGrounded,this.rollLean,this.pitchLean,this.motion);
     } else {
       this.group.visible = true;   // no rigged body right now (still loading after a K swap, or failed): the block figure stands in, never nothing
@@ -341,11 +342,14 @@ export class OnFoot {
       // Q leans you out to the right: camera and aim origin slide half a metre,
       // which is what lets you fire round a corner without stepping into the road
       this.lean += (((c.lookBack ? 1 : 0) - this.lean)) * Math.min(1, dt * 10);
-      const hipBack = c.hold ? 5.2 : 4.6;
+      const hipBack = this.indoors ? 2.7 : c.hold ? 4.5 : 3.7;
       const back = hipBack + (this.adsBack - hipBack) * this.ads;   // over the shoulder when aiming
-      const up = (2.15 - (this.crouch ? 0.45 : 0)) - 0.35 * this.ads;
+      const up = ((this.indoors ? 1.85 : 1.98) - (this.crouch ? 0.45 : 0)) - 0.35 * this.ads;
       const flat = Math.cos(this.camPitch);
-      const lx = Math.sin(this.camYaw) * 0.55 * this.lean, lz = Math.cos(this.camYaw) * 0.55 * this.lean;   // right of the look
+      /* Over the right shoulder, and what the lens looks at slides with it, so
+         the crosshair is clear of your own head (main.js fires from here too). */
+      const side = this.shoulder = SHOULDER + 0.15 * this.ads + 0.45 * this.lean;
+      const lx = Math.sin(this.camYaw) * side, lz = Math.cos(this.camYaw) * side;
       const tx = this.x - Math.cos(this.camYaw) * back * flat + lx;
       const tz = this.z + Math.sin(this.camYaw) * back * flat + lz;
       const ty = this.y + up + Math.sin(this.camPitch) * back;
@@ -355,10 +359,18 @@ export class OnFoot {
       this.camPos.y += (ty - this.camPos.y) * k;
       this.camPos.z += (tz - this.camPos.z) * k;
       camera.position.copy(this.camPos);
+      /* A wall between you and the lens brings the lens in front of the wall. */
+      if (clear) {
+        const hx = this.x, hy = this.y + 1.55, hz = this.z;
+        const vx = camera.position.x - hx, vy = camera.position.y - hy, vz = camera.position.z - hz, L = Math.hypot(vx, vy, vz);
+        const free = Math.min(L, Math.max(0.55, clear(hx, hy, hz, vx / L, vy / L, vz / L, L + 0.3) - 0.3));
+        this.boom = Math.min(free, (this.boom ?? L) + dt * 6);         // in at once, out gently
+        camera.position.set(hx + (vx / L) * this.boom, hy + (vy / L) * this.boom, hz + (vz / L) * this.boom);
+      }
       camera.lookAt(
-        this.x + Math.cos(this.camYaw) * 6 * flat,
+        this.x + lx + Math.cos(this.camYaw) * 6 * flat,
         this.y + 1.35 - Math.sin(this.camPitch) * 3,
-        this.z - Math.sin(this.camYaw) * 6 * flat,
+        this.z + lz - Math.sin(this.camYaw) * 6 * flat,
       );
       const hipFov = c.hold && speed > 4.8 ? 66 : 60;
       const targetFov = hipFov + (this.adsFov - hipFov) * this.ads;

@@ -296,6 +296,9 @@ export class HumanFleet {
   /** hook(q, hips): edit the 24 local quaternions / hips (metres) after the clips and before skinning. */
   setHook(id, fn) { this.pose[id].hook = fn; }
 
+  /** How much bigger or smaller than their variant `id` is. */
+  sizeOf(id) { return this.data[(id * TEX_W + ROOT) * 4 + 5]; }
+
   hide(id) { if (this.live[id]) this.live[id] = 1; }
   release(id) { this.live[id] = 0; }
 

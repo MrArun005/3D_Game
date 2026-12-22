@@ -60,7 +60,7 @@ export const umbrellaArm = (q) => {
 
 export class StreetPeople {
   constructor(scene, count, opts = {}) {
-    this.fleet = new HumanFleet(scene, count, opts);
+    this.fleet = new HumanFleet(scene, count + (opts.officers ?? 0), opts);   // the police stand in the same draws (world/officerHuman.js)
     this.count = count; this.ready = false;
     this.ids = new Int16Array(count).fill(-1);
     this.motion = new Array(count).fill(null);

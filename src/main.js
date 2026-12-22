@@ -34,6 +34,10 @@ import { loadKitBuildings } from './world/kitBuildings.js';
 import { Metro } from './world/metro.js';
 import { Landmarks } from './world/landmarks.js';
 import { Showroom } from './world/showroom.js';
+import { Stores, toWorld as storeSpot } from './world/stores.js';
+import { Robbery, doorstep } from './game/robbery.js';
+import { storeBodies } from './world/storePeople.js';
+import { Hero } from './game/hero.js';
 import { sedans } from './vehicle/sedans.js';
 import { BillboardSystem } from './world/billboards.js';
 import { StreetLife } from './world/streetLife.js';
@@ -90,7 +94,8 @@ import { Multiplayer, roomFromUrl, createRoom } from './game/multiplayer.js';
 import { Weapon } from './game/weapon.js';
 import { ARSENAL, WEAPON_KINDS, buildWeaponMesh, weaponMaterial } from './game/weapons.js';
 import { officerMaterial } from './world/officer.js';
-import { officerPool } from './world/officerSkinned.js';
+import { officerPool, useHumanOfficers } from './world/officerSkinned.js';
+import { HumanOfficers } from './world/officerHuman.js';
 import { Modes } from './game/modes.js';
 import { Grenades, BLAST_R, KILL_R, HURT_R, blastFalloff } from './game/grenade.js';
 import { Crosshair, DecalPool, ADS, ADS_BLEND_S, spreadToPixels, spreadFor, recoilFor, firstBuildingHit, swayFor, swayPhaseStep, reloadPose, movementSpread, aimAssist } from './game/shooting.js';
@@ -522,7 +527,7 @@ addEventListener('keydown', (e) => {
 });
 window.runBenchmark = runBenchmark;   // seconds of hit-stop left (the frame loop, below the dt clamp)
 let warming = false;
-let roadblock = null, metro = null, landmarks = null, showroom = null;
+let roadblock = null, metro = null, landmarks = null, showroom = null, stores = null, robbery = null;
 let billboards = null, streetLife = null, airspace = null;
 let photo = null;
 let radio = null;                           // generative car radio (game/radio.js), built once audio exists
@@ -788,7 +793,7 @@ function onDeath() {
   /* The hospital bills you: GTA's rule, and the reason a death costs something
      when the ammo comes back with you. Never more than you have. */
   if (garage && garage.cash > 0) { const fee = Math.min(garage.cash, 500); garage.addCash(-fee, 'HOSPITAL'); hud.flash(`HOSPITAL FEE · -$${fee}`); }
-  jobs?.fail('WASTED · JOB LOST');
+  jobs?.fail('WASTED · JOB LOST'); robbery?.lose();
   hud.setDead(true);
   traffic.standDown();
   if (mission && mission.active) mission.stop('WASTED');
@@ -816,6 +821,19 @@ function onDeath() {
   chase.shake = 0;
 }
 
+/* The stores, once a frame (game/robbery.js). */
+const _me = {};
+function updateStores(dt) {
+  if (!robbery) return;
+  const walk = onFoot.active, x = walk ? onFoot.x : car.x, z = walk ? onFoot.z : car.z;
+  stores.update(x, z);
+  _me.x = x; _me.z = z; _me.yaw = walk ? onFoot.camYaw : 0; _me.onFoot = walk; _me.armed = held === 'gun';
+  _me.aiming = (onFoot.ads || 0) > 0.3; _me.fired = walk && performance.now() - lastFiredAt < 900;
+  robbery.update(dt, _me);
+  const line = robbery.prompt();
+  if (line !== robbery.line && !jobs?.job && !modes?.active) { robbery.line = line; hud.setJob(line ?? ''); }
+}
+
 function onBust() {
   if (wastedAnim !== 0 || dying > 0) return;   // you are dying, not surrendering: the WASTED path owns this respawn
   if (story?.active) { story.abandon?.(); hud.flash('MISSION FAILED'); }
@@ -826,7 +844,7 @@ function onBust() {
   weapon.mags.pistol = ARSENAL.pistol.mag; weapon.switchTo('pistol'); held = 'gun';
   grenades.count = 0; armour = 0; refreshHeldGun(); saveArsenal();
   hud.flash('BUSTED · WEAPONS CONFISCATED');
-  jobs?.fail('BUSTED · JOB LOST');
+  jobs?.fail('BUSTED · JOB LOST'); robbery?.lose();
   bustFlash = 2.6;
   traffic.standDown();
   if (heli) heli.update(car, traffic, 0);
@@ -968,6 +986,11 @@ function placeHeldGun() {
       onFoot.x + fx * (0.26 + 0.06 * ads) + sx * (0.20 - inward + sw.dx), (onFoot.y || 0) + 1.14 + lift + sw.dy + rl.dy - drop,
       onFoot.z + fz * (0.26 + 0.06 * ads) + sz * (0.20 - inward + sw.dx));
   }
+  const me = onFoot.character?.human;
+  if (me) {                                          // two hands on it: the body says where the weapon is
+    me.grip(heldGun); heldGun.position.copy(me.hand.position); heldGun.quaternion.copy(me.hand.quaternion); heldGun.rotateZ(-rl.tilt * 0.6);
+    heldGun.visible = held === 'gun' && me.hold > 0.05; return;
+  }
   heldGun.rotation.set(sw.roll, yaw, -rl.tilt);
   heldGun.visible = held === 'gun';   // the one place that decides it
 }
@@ -1015,9 +1038,11 @@ function pullTrigger() {
   }
   if (!weapon.ready) return;
   camera.getWorldDirection(_triggerDir);
-  const ox = onFoot.active ? onFoot.x : car.x;
-  const oz = onFoot.active ? onFoot.z : car.z;
+  const off = onFoot.active ? onFoot.shoulder ?? 0 : 0;          // the lens is over the shoulder: the round goes where the crosshair is
+  const ox = onFoot.active ? onFoot.x + Math.sin(onFoot.camYaw) * off : car.x;
+  const oz = onFoot.active ? onFoot.z + Math.cos(onFoot.camYaw) * off : car.z;
   const oy = onFoot.active ? ((onFoot.y || 0) + 1.35) : 1.0;
+  if (onFoot.active) onFoot.character?.human?.kick(0.1);
 
   _triggerTargets.length = 0;
   if (crowd) {
@@ -1067,6 +1092,7 @@ function pullTrigger() {
   }
   modes?.targets(_triggerTargets);
   roadblock?.targets?.(_triggerTargets);
+  robbery?.targets(_triggerTargets);
   traffic.markTargets?.(_triggerTargets);
   // a pad gets GTA's soft lock; a mouse does not need it and would resent it
   if (padConnected()) aimAssist(_triggerDir, ox, oy, oz, _triggerTargets, ads > 0.5 ? 0.05 : 0.08, 0.55);   // padConnected is a function (input.js)
@@ -1080,7 +1106,8 @@ function pullTrigger() {
   if (onFoot.active) { onFoot.camPitch = Math.min(0.9, onFoot.camPitch + rc.pitch * (1 - ads * 0.4)); onFoot.camYaw -= rc.yaw * (1 - ads * 0.4); }
   else chase.shake += weapon.spec.shake * 0.02;
   modes?.onShot(hit, hit ? oy + dy * ((hit.x - ox) * dx + (hit.z - oz) * dz) : 0);
-  if (hit && (hit.kind === 'person' || hit.kind === 'officer')) {
+  if (hit?.kind === 'clerk') { robbery.hit(hit.ref); traffic.reportCrime('person', 9); }
+  if (hit && (hit.kind === 'person' || hit.kind === 'officer' || hit.kind === 'clerk')) {
     // where the round met the body, along the ray
     const along = (hit.x - ox) * dx + ((hit.y ?? 0.9) - oy) * dy + (hit.z - oz) * dz;
     weapon.bloodAt(ox + dx * along, oy + dy * along, oz + dz * along, dx, dz);
@@ -1616,6 +1643,15 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
     const player = CATALOGUE.filter((c) => (c.file in sedans || c.file.startsWith('s-')) && !tooHeavy(c.file));
     showroom = new Showroom(scene, district, world, player, { prepare: prepareLandmark });
   }
+  if (!RACE_MODE && !new URLSearchParams(location.search).has('nostores')) {       // shops you can walk into, and rob (world/stores.js)
+    stores = new Stores(scene, district, world);
+    robbery = new Robbery(stores, {
+      flash: (t) => hud.flash(t), wanted: () => traffic.wanted, cash: (n, why) => garage?.addCash(n, why),
+      sound: (n) => audio[n]?.(), shatter: (x, y, z) => debris.shatter(x, y, z),
+      alarm: (x, z) => { traffic.wanted = Math.max(traffic.wanted, 2.4); traffic.cool = traffic.coldFor = 0; traffic.seenX = x; traffic.seenZ = z; crowd?.panic(x, z, 22); chatter?.radio?.('Two-eleven in progress. Store robbery, suspect armed.'); },
+    });
+    window._robbery = robbery; hud.stores = stores.list;
+  }
   /* Always, not `if (!DAY)`. The pool was built only for a ?night boot, so a
      normal session -- which boots at 16.85 and runs a full day in 24 real
      minutes -- reached midnight with no pool: 2 lights alive, parked at the
@@ -1681,15 +1717,20 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
   if (crowdWanted) {
     crowd = new Crowd(scene, district, Q.crowd);   // preset: 80 / 110 / 160 / 320; the fleet is sized at construction, so boot-time
     window._crowd = crowd;
-    crowd.solids = (x, z) => world?.nearbyBuildings?.(x, z) ?? [];   // so nobody walks into a wall
+    crowd.solids = (x, z) => { const b = world?.nearbyBuildings?.(x, z) ?? [], s = stores?.at(x, z, 8); return s ? [...b, s.whole] : b; };   // so nobody walks into a wall, or strolls through a shop
     crowd.onNear = () => { if (DIFF.pedVoices) chatter?.civilian?.('near'); };   // just drive: no spoken shouts (difficulty.js pedVoices)
     /* Real bodies, captured movement (game/streetPeople.js). They take over
        when they are in and compiled; the built figures stand in until then,
        and stay if the files never come. `?figures` keeps them. */
     if (params.has('figures')) crowd.startCast();
     else {
-      const bodies = new StreetPeople(scene, crowd.people.length, { shadows: true });
-      bodies.load(renderer).then(() => bodies.warm(prepareLandmark)).then(() => crowd.wear(bodies))
+      const bodies = new StreetPeople(scene, crowd.people.length, { shadows: true, officers: 12 });   // eight police, three in a store, you
+      bodies.load(renderer).then(() => bodies.warm(prepareLandmark)).then(() => { 
+          crowd.wear(bodies);
+          const cast = new HumanOfficers(scene, bodies), shop = storeBodies(cast);
+          useHumanOfficers(cast); robbery?.useBodies(shop.make, shop.free);
+          if (!params.has('oldhero')) onFoot.character.become(new Hero(cast, 0, true));
+        })
         .catch((e) => { console.warn('street people', e.message); bodies.dispose(); crowd.startCast(); });
     }
     if (params.has('people')) people = new People(scene, +(params.get('people') || 16));
@@ -2231,6 +2272,16 @@ const MENU_MODES = {
   climb: () => onInputAction('pass'),
   jobs: () => { cityLife(); jobs?.toggle(car); },
   story: () => { cityLife(); phone?.toggle(true); },   // the phone opens on HEISTS
+  stickup: () => {                                      // on the pavement outside the nearest shop, pistol in hand
+    cityLife();
+    const at = stores?.nearest(car.x, car.z)?.store;
+    if (!at) return;
+    const d = doorstep(at);
+    if (!onFoot.active) exitCarOnFoot(activeVehicle || car);
+    onFoot.x = d.x; onFoot.z = d.z; onFoot.yaw = onFoot.camYaw = d.yaw; onFoot.camSnap = true; held = 'gun'; refreshHeldGun();
+    const [cx, cz] = storeSpot(at, 7, 10.8); car.x = cx; car.z = cz; car.yaw = at.yaw(0); resetCar(car);      // the getaway car, at the kerb
+    hud.flash(`${at.name} · GO IN AND AIM AT THE CLERK`);
+  },
   range: () => { cityLife(); if (!onFoot.active) useVehicle(); if (onFoot.active) modes.startRange(onFoot.x, onFoot.z, onFoot.camYaw); },
   holdout: () => { cityLife(); modes.startHoldout(); },
 };
@@ -2574,7 +2625,7 @@ const onInputAction = (action) => {
     try { localStorage.setItem('hb.muted', muted ? '1' : '0'); } catch { /* private mode */ }
   }
   if (action === 'offline') saveOffline();
-  if (action === 'use') useVehicle();
+  if (action === 'use' && !(onFoot.active && !onFoot.door && robbery?.use(onFoot.x, onFoot.z))) useVehicle();
   if (action === 'room') joinRoom(roomFromUrl());
   if (action === 'fire') pullTrigger();
   if (action === 'run' && isRacewayArea(car.x, car.z)) { startCircuitRace(); return; }
@@ -2841,9 +2892,14 @@ function frameBody() {
     }
     car.throttle = 0; car.brake = 1; car.steerTarget = 0; car.vx = 0; car.vz = 0;
   } else if (onFoot.active) {
+    onFoot.indoors = stores?.at(onFoot.x, onFoot.z) ?? null; onFoot.armed = held === 'gun'; onFoot.raise = performance.now() - lastFiredAt < 1100;
     onFoot.update(c, dt, camera, walkSolid,
       (x,z) => Math.max(world.district?.elevationAt?.(x,z) ?? 0,groundHeightAt(x,z)),
-      (x,z) => !!world.district?.inWater?.(x,z));
+      (x,z) => !!world.district?.inWater?.(x,z),
+      (x, y, z, dx, dy, dz, r) => {
+        const s = onFoot.indoors, t = world.nearbyBuildings ? firstBuildingHit(x, y - (onFoot.y || 0), z, dx, dy, dz, world.nearbyBuildings(x, z), r) : Infinity;
+        return s && dy > 0 ? Math.min(t, (s.y + 3.3 - y) / dy) : t;          // and the ceiling
+      });
     if (wall && holdInside(onFoot, wall, 0.5, dt)) hud.roadClosed();
     car.throttle = 0; car.brake = 1; car.steerTarget = 0;
     // on foot too: stand still for twenty seconds and the camera circles you; any input, aiming or firing ends it
@@ -3270,6 +3326,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     frame.envNight = on;
     if (on && k > 0.6) scene.environmentIntensity = 0.32;
   }
+  updateStores(dt);
   showroom?.update(onFoot.active ? onFoot.x : currentVehicle.x, onFoot.active ? onFoot.z : currentVehicle.z, onFoot.active);
   // the rain audio follows the weather's breathing, and rain is grip: the physics reads car.wet
   // crossing into a district: the area name, GTA-style, and dispatch tracks you if you are wanted

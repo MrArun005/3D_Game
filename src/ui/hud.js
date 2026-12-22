@@ -422,6 +422,11 @@ export class Hud {
         g.fillText(hosp ? '+' : 'P', px, pz + 0.5);
       }
     }
+    for (const s of this.stores ?? []) {               // shops you can walk into
+      const px = X(s.x), pz = Z(s.z);
+      g.fillStyle = '#e0a526'; g.beginPath(); g.arc(px, pz, 7, 0, 7); g.fill();
+      g.fillStyle = '#17130a'; g.font = '800 11px ui-monospace,Menlo,monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', px, pz + 0.5);
+    }
 
     /* The compact city (world/playArea.js): everything past its wall is dimmed
        and the wall itself is a dashed amber line -- the barriers and hoarding
@@ -561,6 +566,7 @@ export class Hud {
       ['#2fbf6a', 'dot', 'Hospital'],
       ['#3f7dff', 'dot', 'Police station'],
       ['#ff6b6b', 'dot', 'Police cruiser'],
+      ['#e0a526', 'dot', 'Store'],
       ['rgba(255,255,255,0.7)', 'line', 'Police search area'],
       ['rgba(255,64,180,0.6)', 'dot', 'Little Tokyo'],
     ];

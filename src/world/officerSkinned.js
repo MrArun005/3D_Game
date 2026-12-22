@@ -585,6 +585,8 @@ export class SkinnedOfficerPool {
 
   /** A rig for this officer, or null while the model is loading / the pool is full. */
   acquire(seed = 1, swat = false) {
+    const human = HUMANS?.acquire(seed, swat);
+    if (human) return human;
     if (!this.ready) { this.#load(); return null; }
     let i = this.roster.take();
     if (i < 0) i = this.#stale();
@@ -598,6 +600,7 @@ export class SkinnedOfficerPool {
   /** Give a rig back. Returns null so the caller can write `c.sk = pool.release(c.sk)`. */
   release(sk) {
     if (!sk) return null;
+    if (sk.pool) return sk.pool.release(sk);      // officerHuman.js
     sk.giveBack();
     this.roster.free(sk.slot);
     return null;
@@ -619,7 +622,10 @@ export class SkinnedOfficerPool {
 }
 
 /* One pool for the game. traffic.js asks for it by scene; nothing else should. */
-let POOL = null;
+let POOL = null, HUMANS = null;
+
+/** The crowd's bodies are in (main.js): deal officers from them first (officerHuman.js). */
+export function useHumanOfficers(humans) { HUMANS = humans; }
 
 /** `?skinnedcops=N` overrides the pool size; 0 keeps every officer primitive. */
 function capFromQuery(fallback) {
