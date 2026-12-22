@@ -1271,6 +1271,18 @@ const walkSolid = makeSolver(
   getObstacles,
 );
 
+/* The same for your feet, with your own car in it: it is there to be walked round
+   now that it shows. Not while a door sequence plays, and not from a deck above. */
+const _ownBody = { x: 0, z: 0, yaw: 0, offsets: [-1.45, 0, 1.45], radius: 0.98, reach: 2.9, tag: 'own' };
+const footSolid = makeSolver(
+  (x, z) => (world.nearbyBuildings ? world.nearbyBuildings(x, z) : null),
+  (x, z) => {
+    const out = getObstacles(x, z);
+    if (!onFoot.door && Math.abs((onFoot.y || 0) - (car.y - 0.62)) < 1.5) { _ownBody.x = car.x; _ownBody.z = car.z; _ownBody.yaw = car.yaw; out.push(_ownBody); }
+    return out;
+  },
+);
+
 /** Supply OnFoot's safe-exit chooser with the live collision world. */
 function exitCarOnFoot(vehicle = car) {
   return onFoot.exit(
@@ -2094,6 +2106,14 @@ const lensGlowTex = (() => {
   return tex;
 })();
 
+/* The two lamps ride on their own group, never on `hero` (2026-12-22). three
+   keys every lit material's program on the list of VISIBLE lights, so hiding the
+   car -- on foot, in a helicopter, in a tank -- took two lights off the list and
+   recompiled everything on screen in one frame: the game froze as you got out,
+   for longer the further you had driven. Turn a light off with intensity. */
+const headlightRig = new THREE.Group();
+headlightRig.name = 'headlights';
+scene.add(headlightRig);
 const headlightBeams = [];
 const lensSprites = [];
 
@@ -2105,7 +2125,7 @@ for (const s of [-1, 1]) {
   const spot = new THREE.SpotLight(0xf2f8ff, 1800, 110, 0.50, 0.65, 1.2);
   spot.position.set(NOSE_X - 0.25, 0.76, s * 0.55);
   spot.target.position.set(NOSE_X + 45, -0.30, s * 1.5);
-  hero.add(spot, spot.target);
+  headlightRig.add(spot, spot.target);
   headlightBeams.push(spot);
 
   // Front projector lens glare sprite
@@ -3084,7 +3104,7 @@ function frameBody() {
     const below = rail?.at ?? null;                                          // on a platform or a train: the railway answers for floor, walls and lens
     onFoot.indoors = below ? rail.indoors : stores?.at(onFoot.x, onFoot.z) ?? null; onFoot.armed = held === 'gun'; onFoot.raise = performance.now() - lastFiredAt < 1100;
     if (grabAt && (c.throttle || c.brake || c.steer || aiming)) { robbery.cancel(); grabT = 0; grabAt = null; const h = onFoot.character?.human; if (h) h.busy = 0; }     // you can always break off
-    onFoot.update(grabT > 0 ? {} : c, dt, photo.on ? null : camera, below ? (x, z, r) => rail.solid(x, z, r) : walkSolid,
+    onFoot.update(grabT > 0 ? {} : c, dt, photo.on ? null : camera, below ? (x, z, r) => rail.solid(x, z, r) : footSolid,
       (x,z,y) => rail?.floor(x, z) ?? Math.max(world.district?.elevationAt?.(x,z,y) ?? 0,groundHeightAt(x,z,y)),   // y: under the expressway you stay under it
       (x,z) => !below && !!world.district?.inWater?.(x,z),
       (x, y, z, dx, dy, dz, r) => {
@@ -3196,13 +3216,15 @@ function frameBody() {
   // ---- pose ----
   // group carries x/y/z and yaw; the body carries the sprung motion; the wheels ride the road
   if (!activeVehicle || activeVehicle === carVehicle) {
-    hero.visible = !onFoot.active;
+    hero.visible = true;                     // on foot too: it stands where you left it
+    hero.userData.driver?.layers.set(onFoot.active ? 31 : 0);   // nobody at the wheel: a layer no camera draws, for skins and seatView own `visible`
     const gy = (world.district?.elevationAt?.(renderX, renderZ) ?? groundHeightAt(renderX, renderZ));
     hero.position.set(renderX, gy, renderZ);
     hero.rotation.set(0, renderYaw, 0);
   } else {
     hero.visible = false;
   }
+  headlightRig.position.copy(hero.position); headlightRig.quaternion.copy(hero.quaternion);
   const body = hero.userData.body;
   /* A flat tyre drops the CAR, not just the wheel. Lowering the hub alone
      pushed the tyre through the tarmac and left the shell at full ride
@@ -3247,7 +3269,7 @@ function frameBody() {
     headMat.emissive.setHex(car.headlights ? (isHighBeam ? 0xffffff : 0xeef6ff) : 0x000000);
   }
   for (const b of headlightBeams) {
-    b.intensity = car.headlights ? (isHighBeam ? 3600 : 1800) : 0;
+    b.intensity = car.headlights && hero.visible ? (isHighBeam ? 3600 : 1800) : 0;
     b.target.position.y = isHighBeam ? -0.30 : -9;   // dipped: 11 degrees down, so a bridge or a sign overhead keeps its own colour
     b.distance = isHighBeam ? 150 : 95;
   }
