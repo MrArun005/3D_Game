@@ -1,3 +1,4 @@
+import { FLIGHT_KEYS, FLIGHT_TOUCH } from '../game/flight.js';
 import { RACEWAY_POLY } from '../world/playArea.js';
 import { V } from '../vehicle/config.js';
 import { searchRadius } from '../game/policeAi.js';
@@ -79,11 +80,9 @@ export class Hud {
         + 'border-radius:24px;padding:8px 20px;color:#cfe0f5;font:600 12px/1.4 system-ui,-apple-system,sans-serif;'
         + 'letter-spacing:.06em;box-shadow:0 8px 32px rgba(0,0,0,0.65),0 0 16px rgba(57,255,176,0.22);'
         + 'display:none;align-items:center;gap:12px;pointer-events:none;';
-      b.innerHTML = '<span style="color:#39ffb0;font-size:15px">🚁</span> '
-        + '<span><b style="color:#fff;background:rgba(255,255,255,0.18);padding:2px 7px;border-radius:4px">W</b> / <b style="color:#fff;background:rgba(255,255,255,0.18);padding:2px 7px;border-radius:4px">SPACE</b> Fly Up</span> · '
-        + '<span><b style="color:#fff;background:rgba(255,255,255,0.18);padding:2px 7px;border-radius:4px">SHIFT</b> / <b style="color:#fff;background:rgba(255,255,255,0.18);padding:2px 7px;border-radius:4px">S</b> Descend</span> · '
-        + '<span><b style="color:#fff;background:rgba(255,255,255,0.18);padding:2px 7px;border-radius:4px">A/D</b> Turn</span> · '
-        + '<span><b style="color:#fff;background:rgba(255,255,255,0.18);padding:2px 7px;border-radius:4px">F</b> Exit</span>';
+      const keys = document.body.classList.contains('touch') ? FLIGHT_TOUCH : FLIGHT_KEYS;
+      b.innerHTML = '<span style="color:#39ffb0;font-size:15px">🚁</span> ' + keys.map(([k, t]) =>
+        `<span style="white-space:nowrap"><b style="color:#fff;background:rgba(255,255,255,0.18);padding:2px 7px;border-radius:4px">${k}</b> ${t}</span>`).join(' · ');
       document.body.appendChild(b);
       this.flightBanner = b;
     }

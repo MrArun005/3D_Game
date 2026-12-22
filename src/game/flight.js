@@ -2,6 +2,14 @@ import * as THREE from 'three';
 import { Vehicle } from './vehicle.js';
 import { buildHeliModel } from '../world/heliModel.js';
 
+/** What the keys do in the air, in one place: the bar in the HUD, the line you
+    get on boarding and the pause menu all read this. */
+export const FLIGHT_KEYS = [
+  ['SPACE', 'Up'], ['SHIFT', 'Down'], ['W / S', 'Forward / back'], ['A / D', 'Turn'], ['Q / E', 'Sideways'], ['F', 'Get out'],
+];
+export const FLIGHT_TOUCH = [['DRIFT', 'Up'], ['STICK UP', 'Forward'], ['STICK DOWN', 'Slow, then down'], ['STICK LEFT / RIGHT', 'Turn']];
+export const FLIGHT_HELP = '🚁 ' + FLIGHT_KEYS.map(([k, t]) => `${k} ${t.toLowerCase()}`).join(' · ');
+
 /**
  * Arcade Helicopter Flight Model.
  *
@@ -196,7 +204,7 @@ export class HelicopterVehicle extends Vehicle {
 
     if (input && this.rotorRpm > 0.25) {
       throttleFwd = (input.throttle || 0) - (input.brake || 0); // W/S or ArrowUp/ArrowDown
-      pedalYaw = -(input.steer || 0);                           // A/D or ArrowLeft/ArrowRight
+      pedalYaw = input.steer || 0;                              // A/D or ArrowLeft/ArrowRight: A is +1 and +yaw is to the left, as in the car
       boost = !!input.nos;
 
       // Secondary strafe roll with Q / E
@@ -245,7 +253,7 @@ export class HelicopterVehicle extends Vehicle {
       this.pitch += (0 - this.pitch) * Math.min(1, dt * this.autoLevelRate);
     }
 
-    // Roll attitude: rudder yaw and strafe bank into turns
+    // Roll attitude (+ is right side down): rudder yaw and strafe bank into turns
     const targetRoll = -this.yawRate * 0.22 + strafeRoll * 0.28 * pwr;
     if (pedalYaw !== 0 || strafeRoll !== 0) {
       this.roll += (targetRoll - this.roll) * Math.min(1, dt * 4.2);
@@ -284,7 +292,7 @@ export class HelicopterVehicle extends Vehicle {
     // plus a direct forward impulse when W is held for snappy response.
     const directFwd = (input?.throttle || 0) > 0.08 && !this.landed ? 8.0 : 0;
     const fwdForce = -this.pitch * 48.0 * pwr * fwdThrustMult + directFwd * pwr;
-    const rgtForce = -this.roll * 38.0 * pwr;
+    const rgtForce = this.roll * 38.0 * pwr;
 
     const ax = fwdX * fwdForce + rgtX * rgtForce - this.vx * 0.55;
     const az = fwdZ * fwdForce + rgtZ * rgtForce - this.vz * 0.55;
@@ -307,8 +315,8 @@ export class HelicopterVehicle extends Vehicle {
     if (this.mesh) {
       this.mesh.position.set(this.x, this.y, this.z);
       this.mesh.rotation.set(0, this.yaw, 0);
-      this.mesh.rotateZ(-this.roll);
-      this.mesh.rotateX(this.pitch);
+      this.mesh.rotateZ(this.pitch);   // the nose is on +X: pitch turns about Z, roll about X
+      this.mesh.rotateX(this.roll);
     }
 
     // 9. Nav beacon strobe (uses rotor angle as clock, zero allocations)

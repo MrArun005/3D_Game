@@ -72,7 +72,7 @@ import { useDistrict } from './world/metrics.js';
 import { buildCar } from './vehicle/model.js';
 import { createCarState, resetCar, stepVehicle } from './vehicle/dynamics.js';
 import { Vehicle, CarVehicle } from './game/vehicle.js';
-import { HelicopterVehicle } from './game/flight.js';
+import { HelicopterVehicle, FLIGHT_HELP } from './game/flight.js';
 import { TankVehicle } from './game/tank.js';
 import { buildTankModel } from './world/tankModel.js';
 import { pickDifficulty, DIFFICULTY_KEY, withCity, fireFromFor } from './game/difficulty.js';
@@ -1488,7 +1488,7 @@ function useVehicle() {
           hero.visible = false;
           car.throttle = 0; car.brake = 1; car.hand = 1; car.vx = 0; car.vz = 0;
           if (v.type === 'helicopter') {
-            hud.flash('🚁 W fly forward · S brake · SPACE climb · SHIFT descend · A/D turn · F exit');
+            hud.flash(FLIGHT_HELP);
           } else if (v.type === 'tank') {
             hud.flash('HEAVY ARMOR — W/S drive, A/D pivot steer, MOUSE AIM cannon');
           }
@@ -1514,7 +1514,7 @@ function useVehicle() {
       car.type = 'helicopter';
       hero.visible = false;
       car.throttle = 0; car.brake = 1; car.hand = 1; car.vx = 0; car.vz = 0;
-      hud.flash('🚁 W fly forward · S brake · SPACE climb · SHIFT descend · A/D turn · F exit');
+      hud.flash(FLIGHT_HELP);
       return;
     }
     // 3. Nearest vehicle within reach: your own car, or somebody else's
@@ -1564,7 +1564,7 @@ function useVehicle() {
           hero.visible = false;
           car.throttle = 0; car.brake = 1; car.hand = 1; car.vx = 0; car.vz = 0;
           if (v.type === 'helicopter') {
-            hud.flash('🚁 W fly forward · S brake · SPACE climb · SHIFT descend · A/D turn · F exit');
+            hud.flash(FLIGHT_HELP);
           } else if (v.type === 'tank') {
             hud.flash('HEAVY ARMOR — W/S drive, A/D pivot steer, MOUSE AIM cannon');
           }
@@ -2602,7 +2602,7 @@ const onInputAction = (action) => {
   // C: cycle the chase camera; on foot it is the crouch toggle. (The handler was lost in a headlight edit; the key still sent 'camera'.)
   if (action === 'camera') {
     if (onFoot.active) { crouch = !crouch; onFoot.crouch = crouch; hud.flash(crouch ? 'CROUCH' : 'STAND'); }
-    else {
+    else if (!activeVehicle?.customRig) {   // the helicopter (C is down there) and the tank bring their own
       chase.cycle();
       /* The cockpit rig puts the eye where the modelled driver's head is, so he
          has to go -- otherwise you are looking at the inside of your own skull.
@@ -3419,7 +3419,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
       /* The free look eases home inside ChaseCamera.update (1 s after the last
          input, only while moving, never on a holdLook rig). This block ran a
          second ease on top of it that also fought live mouse input. */
-      chase.setLookBack(!!c?.lookBack);
+      chase.setLookBack(!!c?.lookBack && !(flying && input.keys.KeyQ));   // Q slides the helicopter left
       if ((targetVehicle.impact || 0) > 6.0) rumble(Math.min(1.0, targetVehicle.impact / 18.0), 120);
       if (spawnSnap) { spawnSnap = false; chase.snap(targetVehicle); }
       targetVehicle.camera ? targetVehicle.camera(chase, dt) : chase.update(targetVehicle, dt);
