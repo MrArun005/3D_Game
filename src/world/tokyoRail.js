@@ -4,7 +4,7 @@ import * as P from './railPlan.js';
 import { railRoute, services, trench, ACROSS, PIERS, BANK, GROUND } from './railRoute.js';
 import { railPlaces, railRoofs, hold, holdAboard } from './railPlaces.js';
 import { buildCar } from './railCars.js';
-import { carMaterial, paneMaterial, dropLook } from './railLook.js';
+import { carMaterial, paneMaterial, boardOf, goingOf, dropLook } from './railLook.js';
 import { siteMaterial, glassMaterial, dropSite } from './railSiteLook.js';
 import { CHUNK, SLEEPER_GAP, lineChunk, tunnelChunk, metroChunk, westBox, sleeperGeometry, clipGeometry } from './railWay.js';
 import { buildElevated, buildWay, buildHall, buildSands } from './railStations.js';
@@ -328,7 +328,7 @@ export class TokyoRail {
       const q = t.poses[i], below = q.y < -4.4, d = Math.hypot(q.x - x, q.z - z), vis = d < 1300 && !(t.id !== 'metro' && q.at < 9.4) && (below ? seeUnder || mouth < 150 : seeDay); m.g.visible = vis; if (!vis) return;
       m.g.position.set(q.x, q.y, q.z); m.g.rotation.set(0, -q.angle + (m.turn < 0 ? Math.PI : 0), Math.atan(q.g) * m.turn);
       const dd = d - 9, lod = dd < FINE * (eye < q.y - 1 ? 0.3 : 1) * (m.lod === 0 ? 1.15 : 1) ? 0 : dd < MID * (m.lod <= 1 ? 1.08 : 1) * (eye < q.y - 1 ? 0.3 : 1) ? 1 : 2; if (lod !== m.lod) { m.lod = lod; m.body.geometry = m.L[lod].body; if (m.L[lod].pane) m.pane.geometry = m.L[lod].pane; } m.pane.visible = lod < 2; m.body.castShadow = lod < 2;
-      m.u.doors.set(m.turn > 0 ? t.now.doors : 0, m.turn > 0 ? 0 : t.now.doors); m.u.lamps = t.formation[i].end ? m.turn * (t.now.dir || 1) : 0; m.u.under = clamp((-2.4 - q.y) / 2.4, 0, 1);
+      m.u.doors.set(m.turn > 0 ? t.now.doors : 0, m.turn > 0 ? 0 : t.now.doors); m.u.lamps = t.formation[i].end ? m.turn * (t.now.dir || 1) : 0; m.u.under = clamp((-2.4 - q.y) / 2.4, 0, 1); m.u.board = boardOf(t.family, goingOf(t.id, t.now.dir));
     });
   }
 

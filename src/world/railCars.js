@@ -236,7 +236,7 @@ export function buildCar(family, head, fine = true) {
       }
       s.box(h.d + 0.02, d1 + 0.14, q * (W(d1 + 0.14) - 0.005), 0.06, 0.05, 0.05, 0.015, { c: 0xff7a1a, g: 0.25, r: 0.3 });               // door lamp
     }
-    const mid = V.find((h) => h.x1 - h.x0 > 1.6), lb = V.filter((h) => h.x1 - h.x0 > 1.6).at(-1); A.pane({ x0: mid.x0 + 0.1, x1: mid.x1 - 0.1, y0: w1 - 0.2, y1: w1 - 0.02, r: 0.01 }, 0.028, { t: T.side, g: 1.1, r: 0.2 }); s.box((mid.x0 + mid.x1) / 2, w1 - 0.11, q * (W(w1 - 0.11) - 0.07), mid.x1 - mid.x0 - 0.16, 0.2, 0.06, 0.01, inside(0x2c3132));
+    const mid = V.find((h) => h.x1 - h.x0 > 1.6), lb = V.filter((h) => h.x1 - h.x0 > 1.6).at(-1); A.pane({ x0: mid.x0 + 0.1, x1: mid.x1 - 0.1, y0: w1 - 0.2, y1: w1 - 0.02, r: 0.01 }, 0.028, { t: T.side, g: 1.1, r: 0.2, w: K.sign }); s.box((mid.x0 + mid.x1) / 2, w1 - 0.11, q * (W(w1 - 0.11) - 0.07), mid.x1 - mid.x0 - 0.16, 0.2, 0.06, 0.01, inside(0x2c3132));
     const lx = (lb.x0 + lb.x1) / 2; A.pane({ x0: lx - 0.52, x1: lx + 0.52, y0: metro ? 1.5 : 1.43, y1: metro ? 1.68 : 1.61, r: 0.01 }, -0.004, { t: T.logo, r: 0.3 }); A.pane({ x0: x0 + 0.12, x1: x0 + 0.72, y0: metro ? 1.52 : 1.45, y1: metro ? 1.64 : 1.57, r: 0.005 }, -0.004, { t: T.num, r: 0.3 });
     if (!head || q) { const p = V[0]; if (p.x1 - p.x0 < 1) S.s.pane({ x0: p.x0 + 0.02, x1: p.x0 + 0.34, y0: p.y0 + 0.03, y1: p.y0 + 0.14, r: 0.01 }, 0.043, { t: 'prio', r: 0.3 }); }
   }

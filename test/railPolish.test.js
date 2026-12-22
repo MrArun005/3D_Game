@@ -8,6 +8,7 @@ const P = await import('../src/world/railPlan.js');
 const { District } = await import('../src/world/district.js');
 const { TokyoRail } = await import('../src/world/tokyoRail.js');
 const { buildCar } = await import('../src/world/railCars.js');
+const { boardOf, goingOf, goingText, cell, sheetRoom, KIND } = await import('../src/world/railLook.js');
 const { shelter } = await import('../src/world/weather.js');
 const d = new District(JSON.parse(readFileSync(new URL('../public/halstead-bay.district.json', import.meta.url), 'utf8')));
 
@@ -36,4 +37,19 @@ test('rain stops at the roofs of the railway and falls beside them', () => {
   assert.equal(at(f, 70, -10, 1.6), true, 'the pavement beside the stairs'); assert.equal(at(f, 70, -7, 16), true, 'over the canopy'); assert.equal(at(S, 24, 3, 1.6), true, 'the forecourt'); assert.equal(at(S, -40, -14, 1.6), true, 'beyond the wall');
   const q = r.by.metro.poses[1]; assert.equal(at(q, 3, 0.5, q.y + 2.4), false, 'in a car'); const t = r.by.local; t.clock = t.table.calls(0)[0].t + 60; r.update(0.02, 0, 0, null); const c = t.poses[2];
   assert.equal(at(c, 3, 0.5, c.y + 2.4), false, 'in a car on the way'); assert.equal(at(c, 3, 3, c.y + 2.4), true, 'outside its window'); assert.equal(r.roofs(1000, 1000).length, 0);
+});
+
+test('the boards of a train say where it is going, and turn round with it', () => {
+  const r = new TokyoRail({ add() {} }, Object.create(d), {}), ends = { local: ['Little Tokyo', 'Halstead Sands'], metro: ['Kingsway North', 'Halstead Sands'] };
+  for (const [id, names] of Object.entries(ends)) {
+    const t = r.by[id], n = t.table.stops.length; const said = (i) => goingText(t.family, goingOf(id, t.table.at(i).dir))[0];
+    for (const [stop, name] of [[0, names[1]], [n - 1, names[0]]]) { const c = t.table.calls(stop)[0]; assert.match(said(c.t + 5), new RegExp(`for ${name}$`), `${id} standing at stop ${stop}`); assert.match(said(c.t + t.table.dwell + 20), new RegExp(`for ${name}$`)); }
+  }
+  /* what the shader looks up: the other sign, whole, and nothing of a neighbour */
+  assert.ok(sheetRoom() >= 0, 'the sheet is full'); const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
+  for (const [fam, side, front, n] of [['commuter', 'sideC', 'frontC', 4], ['metro', 'sideM', 'frontM', 2]]) for (let i = 1; i < n; i++) {
+    const { move, at } = boardOf(fam, i), a = cell(side), b = cell(`side_${fam}${i}`), f = cell(front), g = cell(`front_${fam}${i}`), h = 0.5 / 2048;
+    near(a[0] + move.x, b[0]); near(a[1] + move.y, b[1]); near(a[2] + move.x, b[2]); near(at.x + move.z, g[0] - h); near(at.y + move.w, g[1] - h); near(at.z + move.z, g[2] + h); near(at.w + move.w, g[3] + h); assert.ok(at.x > f[0] && at.z < f[2] && at.y > f[1] && at.w < f[3]);
+  }
+  for (const fam of ['commuter', 'metro']) for (const head of [true, false]) { const fx = buildCar(fam, head).body.attributes.fx; let n = 0; for (let i = 0; i < fx.count; i++) if (fx.getW(i) === KIND.sign) n++; assert.ok(n > 0, 'a sign on the side'); }
 });
