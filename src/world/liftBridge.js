@@ -242,8 +242,9 @@ export function buildLiftBridge(a, b, width = 26, opts = {}) {
 
   /* ---------- the approaches: piers, railings, lamp standards ---------- */
   const yAt = opts.deckAt ?? (() => DY);
-  const gaps = opts.gaps ?? [];                      // [t0, t1]: a road crosses the deck edge here (DOCK ROAD)
-  const open = (t) => gaps.some(([g0, g1]) => t > g0 && t < g1);
+  const gaps = opts.gaps ?? [];                      // [t0, t1, skew]: a road crosses the deck edge here (DOCK ROAD), `skew` m further on at the +z edge, as much back at the other
+  const gapsAt = (sz) => gaps.map(([g0, g1, k = 0]) => [g0 + k * sz, g1 + k * sz]);
+  const open = (t, sz) => gapsAt(sz).some(([g0, g1]) => t > g0 && t < g1);
   const STEP = 16;
   const knots = [];
   for (let i = 0, n = Math.ceil(L / STEP); i <= n; i++) knots.push(L * i / n);
@@ -272,10 +273,10 @@ export function buildLiftBridge(a, b, width = 26, opts = {}) {
   }
   for (const sz of [-1, 1]) {
     // intervals of the edge with no gap, cut at the profile knots
-    const cuts = [...new Set([...knots, ...gaps.flat()])].filter((t) => t >= 0 && t <= L).sort((p, q) => p - q);
+    const cuts = [...new Set([...knots, ...gapsAt(sz).flat()])].filter((t) => t >= 0 && t <= L).sort((p, q) => p - q);
     for (let i = 0; i < cuts.length - 1; i++) {
       const t0 = cuts[i], t1 = cuts[i + 1];
-      if (t1 - t0 < 0.3 || open((t0 + t1) / 2)) continue;
+      if (t1 - t0 < 0.3 || open((t0 + t1) / 2, sz)) continue;
       const y0 = yAt(t0), y1 = yAt(t1);
       strut(P, 'concrete', t0, y0 + 0.5, t1, y1 + 0.5, sz * (halfW - 0.19), 0.38, CONCRETE);   // 0.38 square: the upstand...
       strut(P, 'concrete', t0, y0 + 0.19, t1, y1 + 0.19, sz * (halfW - 0.19), 0.38, CONCRETE); // ...two courses, 1.0 m cap would read as a wall
@@ -285,7 +286,7 @@ export function buildLiftBridge(a, b, width = 26, opts = {}) {
         edgeSolids.push({ x: (a0 + a1) / 2, z: sz * RZ, hw: (a1 - a0) / 2, hd: 0.34, baseY: Math.min(yAt(a0), yAt(a1), yAt((a0 + a1) / 2)), height: 1.0 });
       }
     }
-    for (let t = 3; t < L; t += 6) if (!open(t)) post(P, 'metal', t, yAt(t) + 0.7, yAt(t) + 2.0, sz * RZ, 0.09, STEEL);
+    for (let t = 3; t < L; t += 6) if (!open(t, sz)) post(P, 'metal', t, yAt(t) + 0.7, yAt(t) + 2.0, sz * RZ, 0.09, STEEL);
   }
   /* Lamp standards, alternating sides, off the channel. The column stands on
      the parapet cap with the railing (there is no footway on this deck -- the
@@ -294,7 +295,7 @@ export function buildLiftBridge(a, b, width = 26, opts = {}) {
   let side = 1;
   for (let t = 24; t < L - 12; t += 44, side = -side) {
     if (t > tA - 10 && t < tB + 10) continue;
-    if (open(t)) continue;
+    if (open(t, side)) continue;
     const y = yAt(t);
     const lz = side * RZ, hz = lz - side * 3.0;
     post(P, 'metal', t, y + 1.0, y + 9.0, lz, 0.26, STEEL);

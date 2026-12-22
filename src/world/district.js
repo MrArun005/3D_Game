@@ -1056,7 +1056,11 @@ export class District {
     dock.profAt = (t) => vcAt(dock.prof, t);
     this.spans.push(lift, dock);
     return { a: pts[0], b: pts[1], width: 2 * half, deckY: HL, junctionY: HJ, offset: mid,
-      gaps: [[tl - dockHalf, tl + dockHalf]],
+      /* The parapet opens for DOCK ROAD's own carriageway at each edge. The
+         roads cross at 80 degrees, so the opening lies `skew` further on at the
+         +n edge and as much back at the other; one 36 m gap for both left 4 m
+         open beside DOCK ROAD's parapet, into the river (2026-12-22). */
+      gaps: [[tl - dockGap, tl + dockGap, half * skew]],
       deckAt: (t) => vcAt(lift.prof, t) };
   }
 
@@ -1168,6 +1172,7 @@ export class District {
           const y = -span / 2 + step * (i + 0.5);
           tryPlace(-hw + MARGIN + depth / 2, y, depth, step, bl.id + 100 + i, 3);
           tryPlace( hw - MARGIN - depth / 2, y, depth, step, bl.id + 100 + i, 4);
+    const cosD = Math.abs(nx * dx + nz * dz), skew = (ux * dx + uz * dz) / (nx * dx + nz * dz), dockGap = DK.width / 2 / cosD + 0.4;
         }
       }
       if (!this.buildingsByBlock.has(bl.id) && list.length) this.buildingsByBlock.set(bl.id, list);
