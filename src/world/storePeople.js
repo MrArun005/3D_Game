@@ -11,8 +11,10 @@ export class StoreBody extends HumanOfficer {
     if (on) { this.gun = buildWeaponMesh('pistol'); this.hand.add(this.gun); this.up = 0; } else { this.gun.removeFromParent(); this.gun = null; }
   }
   disarm() { this.#draw(false); }
+  /** Gone for now, and not to be seen. */
+  away() { this.root.visible = false; this.yaw = null; this.pool.fleet.hide(this.id); this.motion.reset(0); }
 
-  /** pose: 'gun' | 'idle' | 'up' | 'bag' | 'cower' | 'fall'. `p` is { x, y, z, yaw }; (ax, az) is what they look at. `speed` is asked for, the one they really go at comes back. */
+  /** pose: 'gun' | 'idle' | 'pick' (with `work`) | 'up' | 'bag' | 'cower' | 'fall'. `p` is { x, y, z, yaw }; (ax, az) is what they look at. `speed` is asked for, the one they really go at comes back. */
   act(dt, p, pose, ax, az, work = null, speed = 0) {
     const m = this.motion, I = this.input, down = pose === 'fall', near = (a, b, s) => a + (b - a) * Math.min(1, dt / s);
     if (this.yaw === null) this.yaw = p.yaw;
@@ -24,7 +26,7 @@ export class StoreBody extends HumanOfficer {
     this.#draw(pose === 'gun');
     if (pose === 'gun') this.arms = 'gun';
     if (work) { this.arms = 'work'; this.handsTo(p, work.cash, work.hold, true); }
-    this.stoop = near(this.stoop, work ? 0.7 : 0, 0.2);
+    this.stoop = near(this.stoop, work ? work.stoop ?? 0.7 : 0, 0.2);
     this.hold = near(this.hold, !down && pose !== 'idle' ? 1 : 0, 0.16);
     this.beat += dt; this.recoil = near(this.recoil, 0, 0.12); this.up = pose === 'gun' ? near(this.up, 1, 0.3) : 0; this.free = pose === 'idle';
     const dx = ax - p.x, dz = az - p.z, c = Math.cos(this.yaw), s = Math.sin(this.yaw), d = Math.hypot(dx, dz) || 1;
@@ -36,9 +38,11 @@ export class StoreBody extends HumanOfficer {
 }
 
 /** `make` and `free` for Robbery.useBodies. */
-export function storeBodies(officers, max = 3) {
+export function storeBodies(officers, max = 3) {        // the clerk and two customers of its own; the rest are lent (main.js)
   const slots = Array.from({ length: max }, () => null);
   return {
+    /** How many may be out at once from now on. */
+    grow(n) { while (slots.length < n) slots.push(null); },
     make(role, seed, kind = 'market') {
       const i = slots.indexOf(null);
       if (i < 0) return null;

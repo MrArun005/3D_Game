@@ -1,5 +1,6 @@
 import { mulberry32 } from '../core/rng.js';
-import { TILL, CLERK, SHOPPERS, CASES, HW, HD, furniture, REG, BAG, TOP_Y, bagX, toWorld, toLocal } from '../world/stores.js';
+import { Customers } from './customers.js';
+import { TILL, CLERK, CASES, HW, HD, furniture, REG, BAG, TOP_Y, bagX, toWorld, toLocal } from '../world/stores.js';
 
 /**
  * Robbing a store (2026-12-22). Walk in, put a gun on the clerk: hands up,
@@ -164,6 +165,9 @@ const SAY = {
   button: 'THE CLERK PRESSED THE BUTTON · STAND CLOSER NEXT TIME', draws: 'THE CLERK HAS A GUN!', drops: 'CLERK: OKAY! OKAY! I DROPPED IT!',
 };
 
+/** How many customers a shop has at most, by kind. */
+export const CROWD = { market: 6, liquor: 5, jewel: 4 };
+
 export class Robbery {
   /** io: { flash, cash(amount, why), alarm(x, z), sound(name), shatter(x, y, z), wanted() } */
   constructor(stores, io) {
@@ -172,7 +176,8 @@ export class Robbery {
   }
 
   /** The crowd's bodies are in: `make(role, seed)` hands out a StoreBody (world/storePeople.js). */
-  useBodies(make, free) { this.make = make; this.free = free; }
+  /** `room(n)`: how many customers may have a body; the fleet is shared (main.js). */
+  useBodies(make, free, room = () => 2) { this.make = make; this.free = free; this.room = room; }
 
   /** F on foot. True when it did something here (so it does not also look for a car). */
   use(x, z) {
@@ -204,8 +209,8 @@ export class Robbery {
   lose() { if (this.loot) this.io.flash(`THE TAKE IS GONE · $${this.loot.toLocaleString('en-US')}`); this.loot = 0; }
 
   /** Rounds find the people in here too (main.js pullTrigger). */
-  targets(out) { for (const p of this.people) if (!p.down) out.push({ x: p.x, z: p.z, y: p.y + 1.15, r: 0.36, kind: 'clerk', ref: p }, { x: p.x, z: p.z, y: p.y + 1.6, r: 0.14, kind: 'clerk', head: true, ref: p }); }
-  hit(p) { if (p.down) return; p.down = true; if (p.role === 'clerk') this.store.hold.kill(); else this.store.hold.alarmIn = Math.min(this.store.hold.alarmIn, 0.8); }
+  targets(out) { for (const p of this.people) if (!p.down && !(p.c?.gone > 0)) out.push({ x: p.x, z: p.z, y: p.y + 1.15, r: 0.36, kind: 'clerk', ref: p }, { x: p.x, z: p.z, y: p.y + 1.6, r: 0.14, kind: 'clerk', head: true, ref: p }); }
+  hit(p) { if (p.down) return; p.down = true; if (p.c) p.c.down = true; if (p.role === 'clerk') this.store.hold.kill(); else this.store.hold.alarmIn = Math.min(this.store.hold.alarmIn, 0.8); }
 
   prompt() {
     const s = this.store, h = s?.hold;
@@ -257,6 +262,7 @@ export class Robbery {
       s.was = null; s.bag.visible = h.bag > 0;
       if (h.bag > 0) { s.bagX += (bagX(1) + 0.06 - s.bagX) * Math.min(1, dt * 4); this.stores.pose(s, SHUT, 1); } else this.stores.pose(s, null, 0);   // pushed across to you
     }
+    this.#shop(dt, s, me);
     for (const p of this.people) this.#act(dt, p, s, me);
   }
 
@@ -269,19 +275,28 @@ export class Robbery {
 
   #people(s) {
     for (const p of this.people) this.free?.(p.body);
-    this.people = []; this.store = s;
-    if (!s || !this.make) return;
+    this.people = []; this.store = s; this.shop = null;
+    if (!s || !this.make) { this.room?.(0); return; }
     const put = (role, at, seed) => {
       const body = this.make(role, seed, s.kind); if (!body) return;
       const [x, z] = toWorld(s, at.x, at.z);
       this.people.push({ role, body, x, z, y: s.y, yaw: s.yaw(at.yaw), home: s.yaw(at.yaw), down: role === 'clerk' && s.hold.dead });
     };
     put('clerk', CLERK, s.block);
-    SHOPPERS.forEach((q, i) => put('shopper', q, s.block * 3 + i));
+    this.shop = new Customers(s.kind, s.block + Math.floor(this.day = (this.day ?? 0) + 1), this.room?.(CROWD[s.kind]) ?? 2);
+    for (const c of this.shop.list) { put('shopper', c, c.seed); const p = this.people.at(-1); if (p?.role === 'shopper' && !p.c) { p.c = c; c.body = p; } }
+    this.shop.list = this.shop.list.filter((c) => c.body);          // nobody without a body holds a place in the queue
+  }
+
+  /** Where the customers want to be, and at what speed they really go. */
+  #shop(dt, s, me) {
+    if (!this.shop) return; const h = s.hold, on = this.inside && me.armed && me.aiming;
+    this.shop.update(dt, { x: this.lx, z: this.lz, inside: this.inside, scared: h.touched || (this.inside && me.fired), on: (c) => on && gunOn(me.x, me.z, me.yaw, ...toWorld(s, c.x, c.z)) });
+    for (const p of this.people) if (p.c) { [p.x, p.z] = toWorld(s, p.c.x, p.c.z); p.yaw = s.yaw(p.c.yaw); }
   }
 
   #act(dt, p, s, me) {
-    const h = s.hold, scared = h.touched || (this.inside && me.fired);
+    const h = s.hold;
     let pose = 'idle';
     if (p.down) pose = 'fall';
     else if (p.role === 'clerk') {
@@ -291,8 +306,13 @@ export class Robbery {
       else if (h.state === 'bagging') pose = 'bag';
       else if (h.state === 'fled' || h.state === 'done') pose = 'cower';
       if (pose !== 'idle' || this.inside) p.yaw = pose === 'bag' ? p.home : Math.atan2(-(me.z - p.z), me.x - p.x);
-    } else if (scared) pose = 'cower';
-    else p.yaw = p.home;
+    } else if (p.c) {
+      if (p.c.gone > 0) { p.body.away(); return; }
+      const c = p.c, hand = c.pose === 'pick' ? c.pick : null, f = hand && toWorld(s, hand[0], hand[2]);
+      const near = hand && toWorld(s, c.x + (hand[0] - c.x) * 0.55, c.z + (hand[2] - c.z) * 0.55);
+      c.v = p.body.act(dt, p, c.pose, f ? f[0] : me.x, f ? f[1] : me.z, hand ? { cash: [f[0], s.y + hand[1], f[1]], hold: [near[0], s.y + 1.02, near[1]], stoop: 0.15 } : null, c.want);
+      return;
+    }
     const [tx, tz] = toWorld(s, TILL.x, TILL.z);
     p.body.act(dt, p, pose, pose === 'bag' ? tx : me.x, pose === 'bag' ? tz : me.z, p.role === 'clerk' && h.state === 'bagging' ? s.work : null);
   }

@@ -197,6 +197,17 @@ export class RailPeople {
   }
   /** Is there anybody about who would tell? */
   get witnessed() { const mine = this.#mine; return !!mine && (this.folk.some((p) => p.body >= 0 && !p.down && this.#room(p) === mine) || this.posts.some((p) => p.crew && !p.down && p.place === mine)); }
+  /**
+   * Bodies for somebody else, out of those nobody here can be wearing: away
+   * from the railway only STREET of the BODIES are ever used. `n` is how many
+   * they are to have from now on; returns how many they have got.
+   */
+  lend(n) {
+    n = Math.min(n, BODIES - STREET); this.lent ??= 0;
+    while (this.lent < n && this.free.length) { const id = this.free.pop(); this.ids.splice(this.ids.indexOf(id), 1); this.fleet.release(id); this.lent++; }
+    while (this.lent > n) { const id = this.fleet.spawn(this.lent % 12, this.lent + 40); if (id < 0) break; this.ids.push(id); this.free.push(id); this.lent--; }
+    return this.lent;
+  }
   #drop(p) { if (p.body >= 0) { this.fleet.setHook?.(p.body, null); this.fleet.hide(p.body); this.free.push(p.body); p.body = -1; } }
   /** The bodies go to whoever is nearest. */
   #cast(x, y, z) {

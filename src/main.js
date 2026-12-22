@@ -1816,8 +1816,9 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
       bodies.load(renderer).then(() => bodies.warm(prepareLandmark)).then(() => { 
           crowd.wear(bodies);
           const cast = new HumanOfficers(scene, bodies), shop = storeBodies(cast);
-          useHumanOfficers(cast); robbery?.useBodies(shop.make, shop.free);
+          useHumanOfficers(cast);
           if (rail?.frame) rail.people = new RailPeople(rail, cast);
+          robbery?.useBodies(shop.make, shop.free, (n) => { const more = rail?.people?.lend(Math.max(0, n - 2)) ?? 0; shop.grow(3 + more); return Math.min(n, 2 + more); });      // two customers of the shop's own, the others on bodies the railway has to spare
           if (!params.has('oldhero')) onFoot.character.become(new Hero(cast, 0, true));
         })
         .catch((e) => { console.warn('street people', e.message); bodies.dispose(); crowd.startCast(); });

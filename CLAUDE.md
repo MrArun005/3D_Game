@@ -108,6 +108,16 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **Customers in the shops (2026-12-22).** `game/customers.js` (pure, in the
+  store's frame): up to six in a market, five in a liquor store, four at the
+  jeweller's come in, look along the shelves, pick things up, queue at the
+  till, pay and leave, round the furniture (a 0.3 m grid, pulled tight). In a
+  robbery whoever has a clear way runs out, somebody under your sights puts
+  their hands up, the rest get down and may bolt later. The fleet did not
+  grow: two bodies are the shop's own, the others are lent by the railway,
+  which away from its platforms never uses more than 20 of its 34
+  (`RailPeople.lend`). A brave clerk's pistol was never drawn (a missing
+  import in `storePeople.js` threw); fixed. Tests: test/customers.test.js.
 - **The railway reacts, and the police use it (2026-12-22).** `world/railPeople.js`:
   your sights on somebody put their hands up, a shot or a raised gun sends a
   platform down the stairs (or to its far end when you stand in the way), and
@@ -161,7 +171,7 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   - **People** `railPeople.js`: up to 34 crowd-fleet bodies (20 seen from the
     street) go to the nearest of ~200 passengers, shopkeepers and guests; six
     officer kits do staff, cleaners and police. `sit` puts the hips 0.44 m
-    behind the origin. Their reactions: the note above. police cannot see you while `rail.hidden`.
+    behind the origin. Their reactions: the note above. Police cannot see you while `rail.hidden`.
   - **Cost**: what lies on a viaduct (sleepers, clips) is not drawn when the
     lens is below it (`hooks.eye`), and `rail.sealed` leaves the city's chunks
     out of the picture in the halls and the tunnel (main.js round
