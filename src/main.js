@@ -37,7 +37,9 @@ import { Showroom } from './world/showroom.js';
 import { Stores, toWorld as storeSpot } from './world/stores.js';
 import { Robbery, doorstep } from './game/robbery.js';
 import { TokyoRail } from './world/tokyoRail.js';
+import { RailPeople } from './world/railPeople.js';
 import { railHoles } from './world/railPlan.js';
+import { railRoute, trenchHole, sandsPoly } from './world/railRoute.js';
 import { storeBodies } from './world/storePeople.js';
 import { Hero } from './game/hero.js';
 import { sedans } from './vehicle/sedans.js';
@@ -57,7 +59,7 @@ import { createFocusHud } from './ui/focusHud.js';
 import { City, releaseCell } from './world/city.js';
 import { DistrictWorld } from './world/districtWorld.js';
 import { loadDistrict } from './world/district.js';
-import { pickMapMode, MAP_KEY, COMPACT_POLY, holdInside, heliInset } from './world/playArea.js';
+import { pickMapMode, MAP_KEY, COMPACT_POLY, RACEWAY_POLY, makePlayArea, holdInside, heliInset } from './world/playArea.js';
 import { buildSurrounds } from './world/surrounds.js';
 import { buildWater } from './world/water.js';
 import { buildPlaces } from './world/places.js';
@@ -1543,7 +1545,11 @@ const catalogueReady = new Catalogue().load(renderer)
 Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async ([district, catalogue]) => {
   registerRaceTrackPhysics(district);
   useDistrict(district);                  // roadDepth() now answers from the file
-  if (!RACE_MODE && !new URLSearchParams(location.search).has('norail')) district.railHoles = railHoles(district);   // the metro stairs: cut out of the pavement slab and the ground (districtWorld.js, water.js)
+  if (!RACE_MODE && !new URLSearchParams(location.search).has('norail')) {
+    const route = railRoute(district);
+    district.railHoles = [...railHoles(district), ...(route ? [trenchHole(route)] : [])];   // the metro's stairs and its cutting: out of the pavement slab and the ground (districtWorld.js, water.js)
+    if (route && district.wall) { district.railEnd = sandsPoly(route); district.wall = makePlayArea([COMPACT_POLY, RACEWAY_POLY, district.railEnd]); }   // the terminus is a third island you may stand on
+  }
   traffic.useGraph(district);
   useGraphForRoutes(district);             // and the fleet drives the real streets
   hud.useDistrict(district);              // minimap draws real streets, not a lattice
@@ -1617,7 +1623,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
     pack: cityPack,
     cityInstances: renderer.backend.isWebGPUBackend && !new URLSearchParams(location.search).has('legacyinstances') && installCityInstances(),
     day: DAY, catalogue, lite: Q.streamRadius < 2, radius: Q.streamRadius, only: RACE_MODE ? isRacewayArea : null,
-    keep: district.wall ? (x, z) => district.wall.probe(x, z).d < 128 : null,
+    keep: district.wall ? (x, z) => district.wall.probe(x, z).d < 128 || !!rail?.nearLine(x, z, 140) : null,
     liftClip: () => !!photo?.on,
   });
   if (district.play) console.info(`map: COMPACT (${district.graph.nodes.length} of ${district.fullGraph.nodes.length} nodes, ${world.keptCells?.size ?? 0} chunk cells, ${district.places.length} places) · ?fullmap for the whole bay`);
@@ -1717,7 +1723,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
      argument all along and never received it, so it could not place a single
      authored asset -- which is why the eight Riviera props had nowhere to go. */
   // not in the compact city: Halstead Sands is on the bay behind Harbour Point, past the wall (?beach brings it anyway)
-  if (!params.has('nobeach') && !RACE_MODE && (!district.play || params.has('beach'))) beach = buildBeach(scene, district, DAY, catalogue);
+  if (!params.has('nobeach') && !RACE_MODE && (!district.play || district.railEnd || params.has('beach'))) beach = buildBeach(scene, district, DAY, catalogue);
   /* The river's two banks: wall, coping, plane trees, lamps, benches. Until
      now water.js cut the river out of the ground plate and nothing put an edge
      on it, so THE EMBANKMENT -- 1,281 m of arterial following the river, and
@@ -1741,11 +1747,12 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
        and stay if the files never come. `?figures` keeps them. */
     if (params.has('figures')) crowd.startCast();
     else {
-      const bodies = new StreetPeople(scene, crowd.people.length, { shadows: true, officers: 12 });   // eight police, three in a store, you
+      const bodies = new StreetPeople(scene, crowd.people.length, { shadows: true, officers: 12 + (rail ? 40 : 0) });   // eight police, three in a store, you; and the railway's (world/railPeople.js)
       bodies.load(renderer).then(() => bodies.warm(prepareLandmark)).then(() => { 
           crowd.wear(bodies);
           const cast = new HumanOfficers(scene, bodies), shop = storeBodies(cast);
           useHumanOfficers(cast); robbery?.useBodies(shop.make, shop.free);
+          if (rail?.frame) rail.people = new RailPeople(rail, cast);
           if (!params.has('oldhero')) onFoot.character.become(new Hero(cast, 0, true));
         })
         .catch((e) => { console.warn('street people', e.message); bodies.dispose(); crowd.startCast(); });
@@ -2911,7 +2918,7 @@ function frameBody() {
     car.throttle = 0; car.brake = 1; car.steerTarget = 0; car.vx = 0; car.vz = 0;
   } else if (onFoot.active) {
     const below = rail?.at ?? null;                                          // on a platform or a train: the railway answers for floor, walls and lens
-    onFoot.indoors = below ? below !== 'deck' : stores?.at(onFoot.x, onFoot.z) ?? null; onFoot.armed = held === 'gun'; onFoot.raise = performance.now() - lastFiredAt < 1100;
+    onFoot.indoors = below ? rail.indoors : stores?.at(onFoot.x, onFoot.z) ?? null; onFoot.armed = held === 'gun'; onFoot.raise = performance.now() - lastFiredAt < 1100;
     if (grabAt && (c.throttle || c.brake || c.steer || aiming)) { robbery.cancel(); grabT = 0; grabAt = null; const h = onFoot.character?.human; if (h) h.busy = 0; }     // you can always break off
     onFoot.update(grabT > 0 ? {} : c, dt, camera, below ? (x, z, r) => rail.solid(x, z, r) : walkSolid,
       (x,z) => rail?.floor(x, z) ?? Math.max(world.district?.elevationAt?.(x,z) ?? 0,groundHeightAt(x,z)),
@@ -2921,7 +2928,7 @@ function frameBody() {
         const s = onFoot.indoors, t = world.nearbyBuildings ? firstBuildingHit(x, y - (onFoot.y || 0), z, dx, dy, dz, world.nearbyBuildings(x, z), r) : Infinity;
         return s && dy > 0 ? Math.min(t, (s.y + 3.3 - y) / dy) : t;          // and the ceiling
       });
-    if (wall && holdInside(onFoot, wall, 0.5, dt)) hud.roadClosed();
+    if (wall && !rail?.at && holdInside(onFoot, wall, 0.5, dt)) hud.roadClosed();
     car.throttle = 0; car.brake = 1; car.steerTarget = 0;
     // on foot too: stand still for twenty seconds and the camera circles you; any input, aiming or firing ends it
     idleCam = idleT > 20 && (onFoot.speed || 0) < 0.2 && !photo.on && !aiming && !firing;
@@ -3298,7 +3305,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   focusHud.update(focus.state, focusAllowed(), FOCUS.minStart);
   grade.setFocus?.(focus.state.k);
   heroBrake.value += (((car.brake || 0) > 0.1 ? 1 : 0) - heroBrake.value) * Math.min(1, dt * 20);   // vendorCars.decodeLampMasks: the brake lens
-  if (beach) beach.update(dt);
+  if (beach) { if (districtRef?.railEnd) { const q = onFoot.active ? onFoot : car, [ex, ez] = districtRef.railEnd[0]; beach.group.visible = Math.hypot(q.x - ex, q.z - ez) < 1000 && !rail?.hidden; } if (beach.group.visible) beach.update(dt); }
   if (water) water.update(dt);
   if (birds) birds.update(dt, onFoot.active ? onFoot.x : car.x, onFoot.active ? onFoot.z : car.z, onFoot.active ? (onFoot.speed || 0) : Math.abs(car.speed || 0));
 

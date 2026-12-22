@@ -423,12 +423,12 @@ export class Hud {
       }
     }
     if (this.rail?.frame) {                            // the railway over Little Tokyo, and the metro stations (world/tokyoRail.js)
-      g.strokeStyle = 'rgba(94,214,140,0.9)'; g.lineWidth = 3; g.setLineDash([7, 4]); g.beginPath();
-      this.rail.ends.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.stroke(); g.setLineDash([]);
-      for (const s of this.rail.stations) {
+      for (const [k, c, dash] of [['metro', 'rgba(64,132,255,0.8)', [3, 5]], ['rail', 'rgba(94,214,140,0.9)', [7, 4]]]) { g.strokeStyle = c; g.lineWidth = 3; g.setLineDash(dash); g.beginPath(); this.rail.lines[k].forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.stroke(); }
+      g.setLineDash([]);
+      for (const s of this.rail.marks) {
         const px = X(s.x), pz = Z(s.z);
-        g.fillStyle = '#1268d8'; g.beginPath(); g.arc(px, pz, 7, 0, 7); g.fill();
-        g.fillStyle = '#ffffff'; g.font = '800 10px ui-monospace,Menlo,monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('M', px, pz + 0.5);
+        g.fillStyle = s.m ? '#1268d8' : '#1d8a5a'; g.beginPath(); g.arc(px, pz, 7, 0, 7); g.fill();
+        g.fillStyle = '#ffffff'; g.font = '800 10px ui-monospace,Menlo,monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s.m ? 'M' : 'T', px, pz + 0.5);
       }
     }
     for (const s of this.stores ?? []) {               // shops you can walk into
@@ -579,7 +579,7 @@ export class Hud {
       ['rgba(255,255,255,0.7)', 'line', 'Police search area'],
       ['rgba(255,64,180,0.6)', 'dot', 'Little Tokyo'],
     ];
-    if (this.rail?.frame) items.push(['#1268d8', 'dot', 'Metro'], ['rgba(94,214,140,0.9)', 'line', 'Railway']);
+    if (this.rail?.frame) items.push(['#1268d8', 'dot', 'Metro'], ['rgba(64,132,255,0.8)', 'line', 'Metro line'], ['rgba(94,214,140,0.9)', 'line', 'Railway']);
     if (this.district?.play) items.push(['rgba(255,176,32,0.9)', 'line', 'City boundary']);
     g.textAlign = 'left'; g.textBaseline = 'middle';
     g.font = '500 15px system-ui,sans-serif';

@@ -1,250 +1,304 @@
 import * as THREE from 'three';
-import { artMaterial } from './artBuildings.js';
 import { KERB_H } from './metrics.js';
 import * as P from './railPlan.js';
-import { Mesher, outdoor, underground, trainGlass, hallMaps, dropAtlas } from './railKit.js';
-import { buildTrain, buildViaduct, buildWay, buildHall } from './railModels.js';
+import { railRoute, services, trench, ACROSS, PIERS, BANK, GROUND } from './railRoute.js';
+import { railPlaces, hold, holdAboard } from './railPlaces.js';
+import { buildCar } from './railCars.js';
+import { carMaterial, paneMaterial, dropLook } from './railLook.js';
+import { siteMaterial, glassMaterial, dropSite } from './railSiteLook.js';
+import { CHUNK, SLEEPER_GAP, lineChunk, tunnelChunk, metroChunk, westBox, sleeperGeometry, clipGeometry } from './railWay.js';
+import { buildElevated, buildWay, buildHall, buildSands } from './railStations.js';
 
 /**
- * The Little Tokyo railway (2026-12-22): a viaduct over the street you start
- * on, with a station, shops under it and two commuter trains, and a metro
- * below: two stations you walk down to and one train you can ride between them.
+ * The railway (2026-12-22). Two lines from the street you start on out to the
+ * beach: the Harbour Line over Little Tokyo's flyover, and the Bay Metro below
+ * it, which comes up into daylight on the way. Both can be ridden there and back.
  *
- *   railPlan.js    where everything stands, the timetables, the rules (pure)
- *   railKit.js     mesh builder, sign atlas, materials
- *   railModels.js  the geometry
- *   here           the scene objects, and you: down, aboard, out, up
+ *   railPlan.js, railRoute.js   where everything lies, and the timetables (pure)
+ *   railPlaces.js               where you can walk and what the lens may see (pure)
+ *   railMesh / railParts        builders;  railLook / railSiteLook  materials and signs
+ *   railCars.js                 the two trains;  railWay.js  the track;  railStations.js
+ *   railPeople.js               passengers, staff, police
+ *   here                        what is built and drawn when, and you
  *
- * Draws from the street: viaduct 3, the two trains 4. A hall is built when you
- * come within PREP of a way down and drawn only while you are in it: 6. The hall is
- * its own small world (`at` is not null): floor, walls and camera come from here,
- * not from the street, which keeps running above.
+ * `at` is where you are: null (the street's world), 'el' or 'sands' (platforms
+ * you walk up to), 'hall0' / 'hall1' (the metro halls; a blackout on the
+ * stairs), or 'car'. While it is not null, floor, walls and lens come from here.
+ * Pieces are built one at a time, nearest first, and drawn by distance:
+ * structure 950 m, fittings 330 m, furniture 110 m, saloons 32 m.
  */
-const FAR = 750, TRAINS = 520, PREP = 45;
-const X = P.HALL.hx, C = P.CAR;
-const clampTo = (v, a, b) => Math.max(a, Math.min(b, v));
+const FAR = 950, FIT = 330, TRIM = 110, FINE = 32, MID = 130, C = P.CAR, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const M4 = new THREE.Matrix4();
+export { KERB_H };
 
 export class TokyoRail {
   /** hooks: flash(text), blackout(fn), prepare(group), sound(name, ...args) */
   constructor(scene, district, world, hooks = {}) {
-    this.scene = scene; this.hooks = hooks; this.frame = P.railFrame(district);
-    this.stations = P.railStations(district).map((s) => ({ ...s, x: s.way.x, z: s.way.z }));
-    this.time = 28; this.clock = 0; this.at = null; this.id = 0; this.car = 0; this.halls = []; this.own = []; this.busy = false;
+    this.scene = scene; this.hooks = hooks; this.at = null; this.busy = false; this.car = 0; this.own = []; this.jobs = []; this.items = []; this.tick = 0; this.time = 0;
+    this.stations = P.railStations(district).map((s) => ({ ...s, x: s.way.x, z: s.way.z })); this.route = this.stations.length ? railRoute(district) : null; this.frame = this.route?.frame ?? null;
     if (!this.frame) return;
-    const f = this.frame, mask = [f, ...P.MASK];
-    this.ends = [P.LINE.u0, P.LINE.u1].map((u) => P.out(f, u, P.LINE.v));              // for the big map
-    this.mats = { kit: outdoor(), train: outdoor({ train: true, mask }), glass: trainGlass({ mask }), pane: new THREE.MeshStandardMaterial({ color: 0xb9d2d6, roughness: 0.06, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.3 }) };
-    const v = buildViaduct({ local: { x: 84.2, z: -6.3, turn: 0 } });
-    this.group = new THREE.Group(); this.group.name = 'tokyo_rail'; this.group.position.set(f.x, 0, f.z); this.group.rotation.y = -f.angle;
-    this.#mesh(this.group, v.struct, artMaterial('concrete'), 'rail_concrete', true);
-    this.#mesh(this.group, v.kit, this.mats.kit, 'rail_kit', true);
-    this.#mesh(this.group, v.glass, this.mats.pane, 'rail_glass');
-    const t = buildTrain('commuter'); this.trainGeo = { body: t.body.geometry(true), glass: t.glass.geometry(true) };
-    this.trains = P.TRACK_V.map((z) => { const g = this.#train(this.trainGeo, this.mats.train, this.mats.glass); g.position.set(0, P.LINE.rail, z); this.group.add(g); return g; });
-    scene.add(this.group);
-    // the other way down, on its own corner
-    const b = this.stations[1].way;
-    this.way = this.#mesh(scene, buildWay(new Mesher(), 1), this.mats.kit, 'rail_way', true); this.way.position.set(b.x, 0, b.z); this.way.rotation.y = -b.angle;
+    const R = this.route; this.places = railPlaces(R); this.trains = services(R); this.by = Object.fromEntries(this.trains.map((t) => [t.id, t])); this.trench = trench(R.metro);
+    this.by.local.clock = this.by.local.table.T - 14; this.by.through.clock = 8; this.by.metro.clock = 0;
+    for (const t of this.trains) { t.formation = P.consist(t.cars); t.doors = P.doorsOf(t.cars); t.now = t.table.at(t.clock); t.poses = t.formation.map(() => ({})); this.#pose(t); }
+    /* for the big map */
+    const pts = (p) => { const o = []; for (let s = 0; s < p.length; s += 20) { const q = p.at(s); o.push([q.x, q.z]); } const e = p.at(p.length); return [...o, [e.x, e.z]]; };
+    this.lines = { rail: pts(R.line), metro: pts(R.metro) }; const st = P.out(R.frame, P.EL.stop, -3); this.marks = [...this.stations.map((s) => ({ x: s.x, z: s.z, m: true })), { x: st[0], z: st[1] }, { x: R.sands.x, z: R.sands.z, m: true }];
+    this.#street(district, world);
+    if (scene.isScene) this.#build();
+  }
 
-    for (const s of P.railSolids(district)) (world.extraSolids ??= []).push({ ...s, landmark: true, rail: true });
-    const keep = P.railKeepOut(district), before = district.landmarkKeepOut;
-    district.landmarkKeepOut = (x, z, pad = 1.5) => keep(x, z, pad) || (before?.(x, z, pad) ?? false);
-    district.railKeepOut = keep;                                            // the lamps, signs and bins along a kerb ask this one (dressing.js)
+  /* ------------------------------------------------------------- the street */
+  #street(district, world) {
+    const R = this.route, solids = (world.extraSolids ??= []), put = (x, z, hw, hd, angle, height, what) => solids.push({ x, z, hw, hd, angle, height, landmark: true, rail: true, what });
+    for (const s of railSolidsAll(district, R)) put(s.x, s.z, s.hw, s.hd, s.angle, s.height, s.what);
+    const near = P.railKeepOut(district), cells = new Map(), key = (x, z) => `${Math.floor(x / 16)},${Math.floor(z / 16)}`, add = (x, z, r) => { const k = key(x, z); if (!cells.has(k)) cells.set(k, []); cells.get(k).push([x, z, r]); };
+    for (let s = 380; s < R.line.length; s += 5) { const p = R.line.at(s); add(p.x, p.z, s > BANK ? 7.5 + Math.max(0, p.y) * 1.6 : 5.6); }
+    for (let s = this.trench.a - 4; s < R.metro.length; s += 5) { const p = R.metro.at(s); add(p.x, p.z, 4.5); }
+    const [sx, sz] = P.out(R.sands, -40, 3), keep = (x, z, pad = 1.5) => {
+      if (near(x, z, pad)) return true; const [u, v] = P.into(R.sands, x, z); if (u > -110 && u < 48 && v > -20 && v < 26) return true;
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const [a, b, r] of cells.get(key(x + i * 16, z + j * 16)) ?? []) if ((a - x) ** 2 + (b - z) ** 2 < (r + pad) ** 2) return true;
+      return false;
+    }; void sx; void sz;
+    const before = district.landmarkKeepOut; district.landmarkKeepOut = (x, z, pad = 1.5) => keep(x, z, pad) || (before?.(x, z, pad) ?? false); district.railKeepOut = keep;
     this.lights = (world.heroLightsByChunk ??= new Map());
-    const lamp = (u, v2, y, colour = 0xffe2b4) => { const [x, z] = P.out(f, u, v2); return { x, z, y, colour }; };
-    this.lights.set('rail', [lamp(23, -1.5, 3), lamp(33, -1.5, 3, 0xd8b0ff), lamp(43, -1.5, 3), lamp(57, -1.5, 3, 0xe8f2ff), lamp(83, -6.3, 2.6, 0xe8f2ff), lamp(0, 2.5, 6.6, 0xfff1d6)]);
+    const lamp = (fr, u, v, y, colour = 0xffe2b4) => { const [x, z] = P.out(fr, u, v); return { x, z, y, colour }; }, f = this.frame;
+    this.lights.set('rail', [lamp(f, 20, -4.5, 2.9), lamp(f, 26.5, -4.5, 2.9, 0xfff0d8), lamp(f, 33, -4.5, 2.9), lamp(f, 39, -4.5, 2.9, 0xffc890), lamp(f, 57, -3, 2.8, 0xe8f2ff), lamp(f, 84.2, -6.3, 2.6, 0xe8f2ff), lamp(f, 0, 2.5, 6.6, 0xfff1d6), ...[-80, -52, -24].flatMap((u) => [lamp(R.sands, u, -6.6, 5.5, 0xf4f6ff), lamp(R.sands, u, 7, 5.5, 0xf4f6ff)]), lamp(R.sands, 5, 2, 5.6, 0xf4f6ff)]);
+    this.held = [0, 1, 2].map(() => ({ x: 0, z: 0, y: 0, colour: 0xf6f3ea, range: 20, intensity: 24 }));
+  }
+  /** True within `d` metres of the line or the terminus: main.js keeps the city's chunks built there. */
+  nearLine(x, z, d) { for (const [a, b] of (this.coarse ??= this.lines.rail.filter((_, i) => i % 3 === 0))) if ((a - x) ** 2 + (b - z) ** 2 < d * d) return true; return false; }
+
+  /* --------------------------------------------------------- building pieces */
+  #mesh(geo, mat, name, into, { cast = false, matrix = null } = {}) { const m = new THREE.Mesh(geo, mat); m.name = name; m.castShadow = cast; m.receiveShadow = true; if (matrix) { m.applyMatrix4(matrix); m.updateMatrix(); } m.matrixAutoUpdate = false; m.visible = false; into.add(m); this.own.push(geo); return m; }
+  /** A piece: drawn within `parts[i].range` of (x, z); `under`: only seen from below ground. */
+  #piece(x, z, r, under, make, first = false) { const it = { x, z, r, under, make, parts: null, first }; this.items.push(it); this.jobs.push(it); return it; }
+  #build() {
+    const R = this.route, root = (this.root = new THREE.Group()), day = (this.day = siteMaterial('day')), glass = (this.glass = glassMaterial()), hallM = (this.hallMat = siteMaterial('hall', { tubes: [1.95, 6.0], top: 3.7 })), tun = (this.tunMat = siteMaterial('tunnel'));
+    root.name = 'tokyo_rail'; this.scene.add(root); this.sleeper = sleeperGeometry(); this.own.push(this.sleeper);
+    const at = (fr, y = 0) => M4.clone().makeRotationY(-fr.angle).setPosition(fr.x, y, fr.z), kits = (b, fr, y, mat, name, cast, ranges) => { const o = [{ mesh: this.#mesh(b.kit.geometry(), mat, name, root, { cast, matrix: at(fr, y) }), range: ranges[0] }]; if (b.trim) o.push({ mesh: this.#mesh(b.trim.geometry(), mat, name + '_trim', root, { matrix: at(fr, y) }), range: ranges[1] }); if (b.glass?.tris) o.push({ mesh: this.#mesh(b.glass.geometry(), glass, name + '_glass', root, { matrix: at(fr, y) }), range: ranges[1] * 2 }); return o; };
+    const chunk = (path, s0, s1, make, under) => { const p = path.at((s0 + s1) / 2), o = [p.x, p.z]; this.#piece(p.x, p.z, (s1 - s0) / 2, under, () => {
+      const c = make(s0, s1, o), m = M4.clone().makeTranslation(p.x, 0, p.z), parts = [];
+      if (c.struct?.tris) parts.push({ mesh: this.#mesh(c.struct.geometry(), under ? tun : day, 'rail_way', root, { cast: true, matrix: m }), range: FAR });
+      if (c.kit?.tris) parts.push({ mesh: this.#mesh(c.kit.geometry(), day, 'rail_fittings', root, { matrix: m }), range: FIT });
+      if (c.sleepers?.length) { const q = new THREE.InstancedMesh(this.sleeper, day, c.sleepers.length); c.sleepers.forEach((x, i) => q.setMatrixAt(i, x)); q.name = 'rail_sleepers'; q.receiveShadow = true; q.applyMatrix4(m); q.updateMatrix(); q.matrixAutoUpdate = false; q.visible = false; q.computeBoundingSphere(); root.add(q); (this.inst ??= []).push(q); parts.push({ mesh: q, range: 200 }); }
+      return parts;
+    }); };
+    for (let s = 0; s < R.line.length; s += CHUNK) chunk(R.line, s, Math.min(R.line.length, s + CHUNK), (a, b, o) => lineChunk(R, a, b, o), false);
+    for (let s = 0; s < this.trench.a; s += CHUNK) chunk(R.metro, s, Math.min(this.trench.a, s + CHUNK), (a, b, o) => ({ struct: tunnelChunk(R, a, b, o, { stub: a === 0 ? 0.5 : null }) }), true);
+    for (let s = this.trench.a; s < R.metro.length; s += CHUNK) chunk(R.metro, s, Math.min(R.metro.length, s + CHUNK), (a, b, o) => metroChunk(R, a, b, o), false);
+    { const p = R.line.at(10); this.#piece(p.x, p.z, 12, false, () => [{ mesh: this.#mesh(westBox(R.line, [p.x, p.z]).geometry(), day, 'rail_west', root, { cast: true, matrix: M4.clone().makeTranslation(p.x, 0, p.z) }), range: FAR }]); }
+    const f = this.places.el.frame, [ex, ez] = P.out(f, 67, -4); this.#piece(ex, ez, 50, false, () => kits(buildElevated(), f, 0, day, 'rail_little_tokyo', true, [700, TRIM]));
+    const q = this.places.sands.frame, [tx, tz] = P.out(q, -30, 2); this.#piece(tx, tz, 80, false, () => kits(buildSands(), q, 0, day, 'rail_sands', true, [FAR, TRIM + 30]));
+    for (const s of this.stations) this.#piece(s.x, s.z, 6, false, () => kits(buildWay(s.id), s.way, 0, day, 'rail_way_down', true, [320, 160]));
+    for (const id of [0, 1]) { const pl = this.places[`hall${id}`]; const [hx, hz] = P.out(pl.frame, 0, 5); pl.piece = this.#piece(hx, hz, 50, true, () => { const o = kits(buildHall(id), pl.frame, P.HALL.y, hallM, `rail_hall_${id}`, true, [140, 140]); for (const p of o) this.#warm(p.mesh); return o; }); }
+    /* the trains: every length of detail once, shared by all their cars */
+    this.carMat = carMaterial(); this.paneMat = paneMaterial(); this.shapes = {};
+    for (const fam of ['commuter', 'metro']) for (const head of [true, false]) { const L = [true, 'mid', false].map((l) => { const b = buildCar(fam, head, l); this.own.push(b.body); if (b.pane) this.own.push(b.pane); return b; }); this.shapes[fam + head] = L; }
+    for (const t of this.trains) t.meshes = t.formation.map((c) => {
+      const L = this.shapes[t.family + c.end], u = { doors: new THREE.Vector2(), lamps: 0, under: 0 }, g = new THREE.Group(); g.rotation.order = 'YXZ'; g.name = `rail_${t.id}`; g.visible = false; root.add(g);
+      const body = new THREE.Mesh(L[2].body, this.carMat), pane = new THREE.Mesh(L[0].pane, this.paneMat); body.userData = pane.userData = u; body.receiveShadow = body.castShadow = true; g.add(body, pane); return { g, body, pane, u, L, lod: 2, turn: c.turn };
+    });
+    /* the roof that keeps the street's sun off whoever is below */
+    const lid = (this.lid = new THREE.Mesh(new THREE.BoxGeometry(110, 0.4, 26), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }))); lid.castShadow = true; lid.visible = false; root.add(lid); this.own.push(lid.geometry, lid.material);
+    const clip = (this.clips = new THREE.InstancedMesh(clipGeometry(), day, 190)); clip.frustumCulled = false; clip.name = 'rail_clips'; clip.visible = false; clip.receiveShadow = true; root.add(clip); this.own.push(clip.geometry); this.inst = [...(this.inst ?? []), clip];
+  }
+  #warm(o) { if (!this.hooks.prepare) return; const v = o.visible; o.visible = true; try { this.hooks.prepare(o); } catch { /* compiled when it is first seen */ } o.visible = v; }
+  /** Make what is missing, nearest first: `all` that is within reach, or one piece. */
+  #make(x, z, all = 0) {
+    if (!this.jobs.length) return; const d = (j) => Math.hypot(j.x - x, j.z - z) - j.r + (j.under && !this.hidden ? 150 : 0); this.jobs.sort((a, b) => d(b) - d(a));
+    while (this.jobs.length && (d(this.jobs.at(-1)) < all || all === 0)) { const j = this.jobs.pop(); j.parts = j.make(); if (!all) break; }
   }
 
-  #mesh(into, m, mat, name, cast = false, train = false) {
-    const g = m.isBufferGeometry ? m : m.geometry(train), q = new THREE.Mesh(g, mat);
-    q.name = name; q.castShadow = cast; q.receiveShadow = cast; into.add(q); if (!m.isBufferGeometry) this.own.push(g);
-    return q;
+  /* ----------------------------------------------------------------- trains */
+  #pose(t) {
+    t.formation.forEach((c, i) => {
+      const s = t.now.s + c.x, a = t.path.at(s - 6, t.o), b = t.path.at(s + 6, t.o), q = t.poses[i], dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz);
+      q.x = (a.x + b.x) / 2; q.z = (a.z + b.z) / 2; q.y = (a.y + b.y) / 2; q.angle = Math.atan2(dz, dx); q.c = dx / L; q.s = dz / L; q.g = (b.y - a.y) / L; q.at = s;
+    });
   }
-  #train(geo, body, glass) {
-    const g = new THREE.Group(), doors = new THREE.Vector2(); g.name = 'rail_train';
-    for (const [q, m] of [[geo.body, body], [geo.glass, glass]]) this.#mesh(g, q, m, m.name).userData.doors = doors;
-    g.userData = { doors, dir: (d) => { for (const k of g.children) k.userData.dir = d; } };
-    return g;
+  /** Seconds until `t` next stands at `stop`, never more than `wait` when nobody can tell: its clock is moved on unseen. */
+  #hurry(t, stop, x, z, wait, reach) {
+    if (this.at === 'car' && this.ride === t) return; const w = t.table.wait(t.clock, stop); if (w <= wait) return;
+    if (t.poses.some((p) => Math.hypot(p.x - x, p.z - z) < reach && !(t.id === 'metro' && p.y < -4 && !this.hidden))) return;
+    const calls = t.table.calls(stop); this.last ??= {}; const k = (this.last[t.id + stop] = ((this.last[t.id + stop] ?? -1) + 1) % calls.length); t.clock = calls[k].t - wait + t.table.T; t.now = t.table.at(t.clock); this.#pose(t);
   }
-
-  /** The hall of station `id`: made on the first approach, kept after. */
-  hall(id) {
-    if (this.halls[id]) return this.halls[id];
-    const h = this.stations[id].hall, spec = { ceil: P.HALL.ceil, hx: X, c: h.c, s: h.s };
-    this.maps ??= hallMaps();
-    this.under ??= { wall: underground({ map: this.maps.wall, metres: 1.2, hall: spec }), floor: underground({ map: this.maps.floor, metres: 1.2, gloss: 0.8, hall: spec }), kit: underground({ hall: spec }), train: underground({ train: true, hall: spec }), glass: trainGlass({ under: true }) };
-    const g = new THREE.Group(), m = buildHall(id); g.name = `rail_hall_${id}`; g.position.set(h.x, P.HALL.y, h.z); g.rotation.y = -h.angle; g.visible = false;
-    for (const k of ['wall', 'floor', 'kit']) this.#mesh(g, m[k], this.under[k], `rail_hall_${k}`);
-    if (!this.metro) { const t = buildTrain('metro'), geo = { body: t.body.geometry(true), glass: t.glass.geometry(true) }; this.own.push(geo.body, geo.glass); this.metro = this.#train(geo, this.under.train, this.under.glass); this.metro.position.set(0, P.HALL.rail, P.HALL.track); g.add(this.metro); }
-    /* It throws the shadow that keeps the street's sun off whoever is in it; nothing sees it. */
-    if (!this.lid) this.own.push(this.lid = new THREE.BoxGeometry(2 * X, 0.4, 24));
-    const lid = new THREE.Mesh(this.lid, (this.lidMat ??= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }))); lid.position.set(0, P.HALL.ceil + 0.5, 2); lid.castShadow = true; g.add(lid);
-    this.scene.add(g); this.halls[id] = g;
-    if (this.hooks.prepare) { g.visible = true; this.hooks.prepare(g); g.visible = false; }       // compiled off the frame, before you are down there
-    return g;
-  }
+  /** Doors standing open along a place's edges: [u, v of the edge, train]. */
+  #open(place) { const o = []; for (const e of place.edges) { const t = this.by[e.sv]; if (t.now.at === e.stop && t.now.doors > 0.85) for (const d of t.doors) o.push([t.now.s + d + e.u0, e.v, t, d]); } return o; }
 
   /* ------------------------------------------------------------------ you */
-  #local(id, x, z) { return P.into(this.stations[id].hall, x, z); }
-  #put(me, x, z, y, yaw = null) {
-    me.x = x; me.z = z; me.y = me.groundY = y; me.vx = me.vz = me.vy = 0; me.isGrounded = true;
-    if (yaw !== null) { me.yaw = me.camYaw = yaw; me.camPitch = 0.08; me.camSnap = true; me.boom = undefined; }
-  }
-  get hidden() { return this.at === 'hall' || this.at === 'car'; }
-  /** Where the metro is now, in station `id`'s own frame. */
-  #trainX(id) { return this.state.s - id * P.GAP; }
-
+  get place() { return this.at && this.at !== 'car' ? this.places[this.at] : null; }
+  /** Below ground: the street is neither drawn from here nor does it see you. */
+  get hidden() { return this.at === 'hall0' || this.at === 'hall1' || (this.at === 'car' && this.ride.poses[this.car].y < -3.4); }
+  get indoors() { return this.at === 'car' || !!this.place?.under; }
+  #put(me, x, z, y, yaw = null) { me.x = x; me.z = z; me.y = me.groundY = y; me.vx = me.vz = me.vy = 0; me.isGrounded = true; if (yaw !== null) { me.yaw = me.camYaw = yaw; me.camPitch = 0.08; me.camSnap = true; me.boom = undefined; } }
   #swap(fn) { if (this.busy) return; this.busy = true; const go = () => { fn(); this.busy = false; }; if (this.hooks.blackout) this.hooks.blackout(go); else go(); }
   descend(me, id) {
     this.#swap(() => {
-      this.hall(id); this.at = 'hall'; this.id = id;
-      if (P.waitFor(this.clock, id) > 9) this.clock = P.arriving(id, 8);      // nobody saw where the train was: have it on its way
-      this.state = P.metroAt(this.clock);
-      const h = this.stations[id].hall; this.#put(me, ...P.out(h, P.HALL.stairX, 1.1), P.HALL.y, -Math.PI / 2 - h.angle); this.#lamps(); this.hooks.flash?.(`${this.stations[id].name} STATION`);
+      const p = this.places[`hall${id}`]; this.at = `hall${id}`; const [x, z] = P.out(p.frame, P.HALL.stairX, 1.1); this.#make(x, z, 160);
+      this.#hurry(this.by.metro, p.stop, x, z, 15, 0); this.#put(me, x, z, P.HALL.y, -Math.PI / 2 - p.frame.angle); this.#lamps(me); this.hooks.flash?.(`${p.name} STATION`);
     });
   }
-  ascend(me) { this.#swap(() => { const w = this.stations[this.id].way; this.at = null; this.#put(me, ...P.out(w, -1.6, 0), KERB_H, Math.PI - w.angle); this.#lamps(); }); }
-  /** The elevated platform, by the covered stairs. */
-  climb(me, up) {
-    this.#swap(() => { const f = this.frame; this.at = up ? 'deck' : null; this.#put(me, ...(up ? P.out(f, P.STAIR.u0 + 0.6, P.EL.v0 + 1.2) : P.out(f, P.STAIR.u1 + 0.9, (P.STAIR.v0 + P.STAIR.v1) / 2)), up ? P.EL.y : KERB_H, (up ? -Math.PI / 2 : 0) - f.angle); });
+  ascend(me) { const id = this.place.id; this.#swap(() => { const w = this.stations[id].way; this.at = null; this.#put(me, ...P.out(w, -1.6, 0), KERB_H, Math.PI - w.angle); this.#lamps(me); }); }
+  /** You, along and across the train you are in: x from its middle, z to the right, h above the floor. */
+  aboard(me, i = this.car) { const q = this.ride.poses[i], [a, b] = P.into(q, me.x, me.z); return { x: a + this.ride.formation[i].x, z: b, h: me.y - (q.y + C.floor + q.g * a) }; }
+  #enter(me, t, x, z, snap) {
+    this.ride = t; this.car = clamp(Math.round(x / C.L + (t.cars - 1) / 2), 0, t.cars - 1); this.at = 'car'; const q = t.poses[this.car];
+    if (snap) this.#put(me, ...P.out(q, x - t.formation[this.car].x, z), q.y + C.floor);
+    this.hooks.flash?.(`${t.id === 'metro' ? 'BAY METRO' : 'HARBOUR LINE'} · ${this.#to(t)}`); this.#lamps(me);
+  }
+  #placeOf(t, stop) { const e = Object.entries(this.places).find(([, p]) => p.edges.some((q) => q.sv === t.id && q.stop === stop)); return e; }
+  #to(t) { return this.#placeOf(t, t.now.to)?.[1].name ?? ''; }
+  #leave(me, snap) {
+    const t = this.ride, [key, p] = this.#placeOf(t, t.now.at); this.at = key;
+    if (snap) { const e = p.edges.find((q) => q.sv === t.id && q.stop === t.now.at), [u] = P.into(p.frame, me.x, me.z), d = t.doors.map((q) => t.now.s + q + e.u0).sort((a, b) => Math.abs(a - u) - Math.abs(b - u))[0], y = p.floor(d, e.v - 1); this.#put(me, ...P.out(p.frame, d, e.v - 0.9), y); }
+    this.hooks.flash?.(`${p.name}`); this.#lamps(me);
   }
 
   /** What F does here, as a line for the HUD; null when nothing. */
   offer(me) {
     if (!this.frame || !me.active || me.door || this.busy) return null;
-    if (this.at === 'hall') {
-      const [x, z] = this.#local(this.id, me.x, me.z), d = P.doorAt(this.state, this.id, x, z);
-      if (d !== null) return { do: 'board', d, line: `F · BOARD FOR ${this.stations[1 - this.id].name}` };
-      if (Math.abs(x - P.HALL.stairX) < 2.2 && z < 2.2) return { do: 'up', line: 'F · STAIRS TO THE STREET' };
-      return z > 4.5 ? { do: null, line: this.state.at === this.id ? 'WALK TO AN OPEN DOOR' : `NEXT TRAIN ${Math.ceil(P.waitFor(this.clock, this.id))} s` } : null;
-    }
     if (this.at === 'car') {
-      const s = this.state;
-      if (s.at < 0) return { do: null, line: `NEXT STOP ${this.stations[s.dir > 0 ? 1 : 0].name}` };
-      return s.doors >= 0.9 ? { do: 'alight', line: `F · GET OFF AT ${this.stations[s.at].name}` } : { do: null, line: 'WAIT FOR THE DOORS' };
+      const t = this.ride, s = t.now; if (s.at < 0) return { do: null, line: `NEXT STOP ${this.#to(t)} · ${Math.ceil(s.left)} s` };
+      return s.doors > 0.85 ? { do: 'alight', line: `F · GET OFF AT ${this.#placeOf(t, s.at)[1].name}` } : { do: null, line: s.left < 3 ? 'DOORS CLOSING' : 'WAIT FOR THE DOORS' };
     }
-    const [u, v] = P.into(this.frame, me.x, me.z);
-    if (this.at === 'deck') return Math.abs(u - P.STAIR.u0 - 0.6) < 2.2 && v < -3.4 ? { do: 'down', line: 'F · STAIRS TO THE STREET' } : null;
+    const p = this.place;
+    if (p) {
+      const [u, v] = P.into(p.frame, me.x, me.z), d = this.#open(p).filter((q) => Math.abs(q[0] - u) < 1.1 && Math.abs(q[1] - v) < 1.9)[0];
+      if (d) return { do: 'board', d, line: `F · BOARD FOR ${this.#to(d[2])}` };
+      if (p.under && Math.abs(u - P.HALL.stairX) < 2.2 && v < 2.2) return { do: 'up', line: 'F · STAIRS TO THE STREET' };
+      if (this.at === 'el' && v < -5.9) return null;
+      const e = p.edges.filter((q) => Math.abs(q.v - v) < 3.6 && u < 0.5 * P.HALL.hx + 200 * !p.under).sort((a, b) => Math.abs(a.v - v) - Math.abs(b.v - v))[0]; if (!e) return null;
+      const t = this.by[e.sv], w = t.table.wait(t.clock, e.stop); return { do: null, line: w === 0 ? 'WALK TO AN OPEN DOOR' : `NEXT TRAIN ${Math.ceil(w)} s` };
+    }
     for (const s of this.stations) { const [a, b] = P.into(s.way, me.x, me.z); if (a > -3 && a < P.STEPS.run && Math.abs(b) < 1.7) return { do: 'in', id: s.id, line: `F · METRO · ${s.name}` }; }
-    if (u > P.STAIR.u1 - 1.2 && u < P.STAIR.u1 + 2.6 && v > P.STAIR.v0 - 0.6 && v < P.STAIR.v1 + 0.6) return { do: 'climb', line: 'F · STAIRS TO THE PLATFORM' };
+    const [u, v] = P.into(this.frame, me.x, me.z); if (u > P.RISE.foot - 0.4 && u < P.STAIR.u1 + 2.6 && v > P.STAIR.v0 - 0.6 && v < P.STAIR.v1 + 0.6) return { do: null, line: 'HARBOUR LINE · UP THE STAIRS' };
     return null;
   }
   prompt(me) { return this.offer(me)?.line ?? null; }
-  /** F. True when it was ours (always, underground: the cars are ten metres up). */
+  /** F. True when it was ours (always, while the railway holds you). */
   use(me) {
-    const o = this.offer(me), H = P.HALL;
-    if (o?.do === 'in') this.descend(me, o.id);
-    else if (o?.do === 'up') this.ascend(me);
-    else if (o?.do === 'climb' || o?.do === 'down') this.climb(me, o.do === 'climb');
-    else if (o?.do === 'board') {
-      this.car = clampTo(Math.round(o.d / C.L + (P.METRO_CARS - 1) / 2), 0, P.METRO_CARS - 1);
-      this.at = 'car'; this.#put(me, ...P.out(this.stations[this.id].hall, this.#trainX(this.id) + o.d, H.track - 0.2), H.y);
-    } else if (o?.do === 'alight') {
-      const [x] = this.#local(this.id, me.x, me.z), t = this.#trainX(this.id), d = P.consist(P.METRO_CARS)[this.car], near = d.doors.map((q) => d.x + q + t).sort((a, b) => Math.abs(a - x) - Math.abs(b - x))[0];
-      this.at = 'hall'; this.#put(me, ...P.out(this.stations[this.id].hall, near, H.edge - 1.1), H.y);
-    }
+    const o = this.offer(me);
+    if (o?.do === 'in') this.descend(me, o.id); else if (o?.do === 'up') this.ascend(me); else if (o?.do === 'board') this.#enter(me, o.d[2], o.d[3], -0.45, true); else if (o?.do === 'alight') this.#leave(me, true);
     return !!o?.do || this.at !== null;
   }
 
   /* The questions OnFoot asks the world. floor: null = ask the street. */
   floor(x, z) {
-    if (this.at === 'deck') return P.EL.y;
-    if (this.at === 'car') return P.HALL.y;
-    if (this.at === 'hall') { const [, lz] = this.#local(this.id, x, z); return P.HALL.y + (lz < 0 ? Math.min(P.HALL.stairRise, (-lz / P.HALL.stairLen) * P.HALL.stairRise) : 0); }
+    if (this.at === 'car') { const q = this.ride.poses[this.car], [a, b] = P.into(q, x, z); return b < -1.45 && this.ride.now.at >= 0 ? this.#placeOf(this.ride, this.ride.now.at)[1].floor(0, -3) : q.y + C.floor + q.g * a; }
+    const p = this.place; if (p) { const [u, v] = P.into(p.frame, x, z); return p.floor(u, v); }
     for (const s of this.stations) { const y = P.stepsAt(s, x, z); if (y !== null) return y; }
     return null;
   }
-  solid(x, z, r) {
-    const H = P.HALL;
-    if (this.at === 'car') { const [lx, lz] = this.#local(this.id, x, z), t = this.#trainX(this.id), [a, b] = P.inCar(lx - t, lz - H.track, this.car); return P.out(this.stations[this.id].hall, a + t, b + H.track); }
-    if (this.at === 'deck') {
-      let [u, v] = P.into(this.frame, x, z); const e = P.EL, stairs = u > P.STAIR.u0 - 0.5 && u < P.STAIR.u0 + 2;
-      u = clampTo(u, e.u0 + r + 0.1, e.u1 - r - 0.1); v = clampTo(v, e.v0 + (stairs ? 0.4 : 0.85) + r, e.v1 - 0.32);
-      const n = Math.round((u - e.u0 - 2) / 9.8) * 9.8 + e.u0 + 2, q = 0.12 + r; if (Math.abs(u - n) < q && Math.abs(v + 4.25) < q) v = -4.25 + q;      // a canopy post
-      return P.out(this.frame, u, v);
+  solid(x, z) {
+    if (this.at === 'car') {
+      const t = this.ride, q = t.poses[this.car], c = t.formation[this.car], [a, b] = P.into(q, x, z), h = holdAboard(a + c.x, b, t.cars, t.now.at >= 0 && t.now.doors > 0.85);
+      return P.out(t.poses[h.car], h.x - t.formation[h.car].x, h.z);
     }
-    let [lx, lz] = this.#local(this.id, x, z); const off = lx - H.stairX;
-    lx = clampTo(lx, -X + r, X - r); lz = Math.min(lz, H.edge - 0.3);
-    if (lz < r && Math.abs(off) < H.stairW) { lz = Math.max(lz, -H.stairLen - 0.8); if (lz < -0.05) lx = H.stairX + clampTo(off, r - H.stairW, H.stairW - r); } else lz = Math.max(lz, r);
-    for (const o of this.#things()) { const hx = o.hw + r, hz = o.hd + r, dx = lx - o.x, dz = lz - o.z; if (Math.abs(dx) >= hx || Math.abs(dz) >= hz) continue; if (hx - Math.abs(dx) < hz - Math.abs(dz)) lx = o.x + (dx < 0 ? -hx : hx); else lz = o.z + (dz < 0 && o.z > 1 ? -hz : hz); }      // what stands against the wall pushes you off it, never into it
-    return P.out(this.stations[this.id].hall, lx, lz);
-  }
-  #things() {
-    return (this.furniture ??= [...P.COLUMNS.map((x) => ({ x, z: P.COLUMN.z, hw: P.COLUMN.h, hd: P.COLUMN.h })), ...P.BENCHES, { x: -13.4, z: 0.4, hw: 1.2, hd: 0.4 }, { x: 14.6, z: 0.4, hw: 1.2, hd: 0.4 }, { x: -3.85, z: 0.25, hw: 1.05, hd: 0.27 }, { x: 3.85, z: 0.25, hw: 1.05, hd: 0.27 }, { x: -17.05, z: 0.3, hw: 0.5, hd: 0.25 }, { x: 17.95, z: 0.3, hw: 0.5, hd: 0.25 }]);
+    const p = this.place; if (!p) return [x, z];
+    const [u, v] = P.into(p.frame, x, z); return P.out(p.frame, ...hold(p, u, v, this.#open(p)));
   }
   /** How far the lens may be from your head along this ray before it leaves the room. */
   clear(x, y, z, dx, dy, dz, r) {
-    const H = P.HALL;
     let inside;
-    if (this.at === 'deck') inside = (px, py, pz) => { const [, v] = P.into(this.frame, px, pz); return v > P.EL.v0 + 0.3 && py < 13.3 && py > P.EL.y + 0.1; };
-    else {
-      const t = this.#trainX(this.id), car = P.consist(P.METRO_CARS)[this.car], c0 = car.x + t, half = C.L / 2 - 0.4, cab = car.end ? 2.2 : 0;
-      const lo = c0 - half + (car.turn < 0 ? cab : 0), hi = c0 + half - (car.turn > 0 ? cab : 0);
-      inside = (px, py, pz) => {
-        const [lx, lz] = this.#local(this.id, px, pz), ly = py - H.y;
-        if (this.at === 'car') return lx > lo && lx < hi && Math.abs(lz - H.track) < 1.14 && ly > 0.1 && ly < 1.93;
-        if (lz < 0.1) return Math.abs(lx - H.stairX) < H.stairW - 0.12 && lz > -H.stairLen - 1.4 && ly > 0.1 && ly < 2.7 + Math.max(0, -lz) * 0.36;
-        if (Math.abs(lx) > X - 0.15 || ly < 0.1 || ly > H.ceil - 0.18 || lz > (Math.abs(lx - t) < 36.5 ? H.edge - 0.05 : H.far - 0.2)) return false;
-        for (const q of P.COLUMNS) if (Math.abs(lx - q) < P.COLUMN.h + 0.12 && Math.abs(lz - P.COLUMN.z) < P.COLUMN.h + 0.12) return false;
-        return true;
-      };
+    if (this.at === 'car') {
+      const t = this.ride, q = t.poses[this.car], c = t.formation[this.car], lo = c.end && c.turn < 0 ? -6.3 : -12, hi = c.end && c.turn > 0 ? 6.3 : 12;
+      inside = (px, py, pz) => { const [a, b] = P.into(q, px, pz), h = py - q.y - C.floor - q.g * a; return a > lo && a < hi && Math.abs(b) < (Math.abs(a) > 8.4 ? 0.5 : 1.12) && h > 0.1 && h < 1.96; };
+    } else {
+      const p = this.place; if (!p) return Infinity;
+      const block = p.edges.map((e) => ({ e, t: this.by[e.sv] })).filter(({ e, t }) => Math.abs(t.now.s - t.table.stops[e.stop]) < 100).map(({ e, t }) => [t.now.s + e.u0 - (t.cars * C.L) / 2 - 0.4, t.now.s + e.u0 + (t.cars * C.L) / 2 + 0.4, e.v]);
+      inside = (px, py, pz) => { const [u, v] = P.into(p.frame, px, pz); if (!p.room(u, v, py)) return false; for (const [a, b, e] of block) if (u > a && u < b && v > e - 0.05 && v < e + 3 && py < p.floor(u, e - 1) + 2.9) return false; return true; };
     }
     for (let d = 0.12; d < r; d += 0.12) if (!inside(x + dx * d, y + dy * d, z + dz * d)) return d;
     return Infinity;
   }
-
-  #lamps() {                                                                 // the few real lights the game has: lend some to the hall you are in
-    if (!this.hidden) { this.lights.delete('railHall'); return; }
-    const h = this.stations[this.id].hall; this.lights.set('railHall', [-16, 0, 16].map((q) => { const [x, z] = P.out(h, q, 4.6); return { x, z, y: P.HALL.y + 3.3, colour: 0xf4f6ff, range: 22, intensity: 26 }; }));
+  /** The few real lights the game has: three go with you below ground and in a car. */
+  #lamps(me) {
+    if (!this.indoors) { this.lights.delete('railHeld'); return; }
+    this.lights.set('railHeld', this.held); const fr = this.at === 'car' ? this.ride.poses[this.car] : this.place.frame, [u] = P.into(fr, me.x, me.z), car = this.at === 'car';
+    this.held.forEach((h, i) => { [h.x, h.z] = P.out(fr, car ? (i - 1) * 5 : u + (i - 1) * 9, car ? 0 : 4.4); h.y = car ? fr.y + 3 : P.HALL.y + 3.2; h.range = car ? 9 : 20; h.intensity = car ? 7 : 24; });
   }
 
   /** Once a frame, before OnFoot moves. `me` is OnFoot, `x, z` wherever the player is. */
   update(dt, x, z, me) {
     if (!this.frame) return;
-    this.time += dt; this.clock += dt;
-    const was = this.state, now = (this.state = P.metroAt(this.clock));
-    if (this.at && !me?.active) { this.at = null; this.#lamps(); }              // wasted, busted or sent somewhere else
-    if (this.hidden) {
-      const [lx, lz] = this.#local(this.id, me.x, me.z);
-      if (Math.abs(lz) > 16 || (this.at === 'hall' && Math.abs(lx) > X + 6)) { this.at = null; this.#lamps(); }
-      if (this.at === 'car' && was) {
-        /* Aboard: you and the lens go with the train. Half way it is the same
-           dark tunnel at either end, so there the ride changes halls unseen. */
-        const shift = (dx, dz) => { me.x += dx; me.z += dz; if (me.camPos) { me.camPos.x += dx; me.camPos.z += dz; } };
-        const h = this.stations[this.id].hall, d = now.s - was.s, next = now.s > P.GAP / 2 ? 1 : 0; shift(h.c * d, h.s * d);
-        if (next !== this.id) { const [a, b] = this.#local(this.id, me.x, me.z), [nx, nz] = P.out(this.stations[next].hall, a + (this.id - next) * P.GAP, b); this.hall(next); this.id = next; shift(nx - me.x, nz - me.z); this.#lamps(); }
+    this.time += dt; const was = this.ride && this.at === 'car' ? { ...this.ride.poses[this.car] } : null;
+    if (this.at && !me?.active) { this.at = null; this.lights.delete('railHeld'); }              // wasted, busted or sent somewhere else
+    for (const t of this.trains) { t.was = t.now; t.clock = (t.clock + dt) % t.table.T; t.now = t.table.at(t.clock); this.#pose(t); }
+    const pl = this.place;
+    if (this.at === 'car') {
+      const t = this.ride;
+      if (Math.hypot(me.x - was.x, me.z - was.z) > 40) this.at = null;
+      else {
+        /* You and the lens go with the car: along, round and up. */
+        const q = t.poses[this.car], a = turn(q.angle - was.angle), move = (o) => { const [u, v] = P.into(was, o.x, o.z), [nx, nz] = P.out(q, u, v), dy = q.y + q.g * u - was.y - was.g * u; o.x = nx; o.z = nz; o.y += dy; };
+        move(me); me.groundY = me.isGrounded ? me.y : me.groundY; if (me.camPos) move(me.camPos); me.yaw -= a; if (me.camYaw !== undefined) me.camYaw -= a;
+        const c = Math.cos(a), s = Math.sin(a), vx = me.vx, vz = me.vz; me.vx = c * vx - s * vz; me.vz = s * vx + c * vz;
+        const h = this.aboard(me); this.car = clamp(Math.round(h.x / C.L + (t.cars - 1) / 2), 0, t.cars - 1);
+        if (h.z < -1.62 && t.now.at >= 0) this.#leave(me, false);
       }
-      if (this.at === 'hall' && lz < -P.HALL.stairLen + 0.5) this.ascend(me);                          // walked all the way up
+    } else if (pl) {
+      const [u, v] = P.into(pl.frame, me.x, me.z);
+      if (Math.abs(v) > 40 || u > 60 + 60 * !pl.under || u < -160) this.at = null;
+      else if (pl.leave(u, v)) { if (pl.under) this.ascend(me); else this.at = null; }
+      else for (const e of pl.edges) { const t = this.by[e.sv]; if (v > e.v + 0.22 && v < e.v + 1.6 && t.now.at === e.stop && t.now.doors > 0.5 && t.doors.some((q) => Math.abs(t.now.s + q + e.u0 - u) < C.doorW / 2)) { this.#enter(me, t, u - e.u0 - t.now.s, 0, false); break; } }
+    } else if (me?.active) {
+      for (const s of this.stations) { const [a, b] = P.into(s.way, me.x, me.z); if (a > P.STEPS.go && a < P.STEPS.run + 1 && Math.abs(b) < P.STEPS.hw && me.y < -1) this.descend(me, s.id); }
+      let [u, v] = P.into(this.frame, me.x, me.z); if (u < 77.9 && u > 77 && v > -7.9 && v < -6.3) this.at = 'el';
+      [u, v] = P.into(this.route.sands, me.x, me.z); if (u < P.SANDS.steps.b + 0.1 && u > P.SANDS.steps.b - 1.6 && v > P.SANDS.steps.v0 && v < P.SANDS.steps.v1) { this.at = 'sands'; this.hooks.flash?.('HALSTEAD SANDS'); }
     }
-    if (!this.at && me?.active) for (const s of this.stations) { const [a, b] = P.into(s.way, me.x, me.z); if (a > P.STEPS.go && a < P.STEPS.run + 1 && Math.abs(b) < P.STEPS.hw && me.y < -1) this.descend(me, s.id); }
-    if (this.at === 'deck') { const [u, v] = P.into(this.frame, me.x, me.z); if (u < P.EL.u0 - 6 || u > P.EL.u1 + 6 || Math.abs(v) > 20) this.at = null; }
-
-    // the street
-    const [u, v] = P.into(this.frame, x, z), d = Math.hypot(Math.max(P.LINE.u0 - u, 0, u - P.LINE.u1), v);
-    let loud = 0, fast = 0;
-    this.group.visible = d < FAR && !this.hidden;
-    if (d < TRAINS && !this.hidden) [P.commuterAt(this.time), P.expressAt(this.time)].forEach((s, i) => {
-      const t = this.trains[i], k = s.on ? Math.max(0, 1 - Math.hypot(Math.max(0, Math.abs(u - s.u) - 45), v) / 130) : 0;
-      t.visible = s.on; t.position.x = s.u; t.userData.doors.set(s.doors, 0); t.userData.dir(i ? -1 : 1);
-      if (k * Math.abs(s.v) > loud * fast) { loud = k; fast = Math.abs(s.v); }
-    }); else for (const t of this.trains) t.visible = false;
-    this.way.visible = !this.hidden && Math.hypot(this.stations[1].x - x, this.stations[1].z - z) < 320;
-    for (const s of this.stations) if (!this.halls[s.id] && Math.hypot(s.x - x, s.z - z) < PREP) this.hall(s.id);
-    // the hall
-    this.halls.forEach((h, i) => { h.visible = this.hidden && i === this.id; });
-    if (this.hidden) {
-      const h = this.halls[this.id]; if (this.metro.parent !== h) h.add(this.metro);
-      this.metro.position.x = this.#trainX(this.id); this.metro.userData.doors.set(now.doors, 0); this.metro.userData.dir(now.dir);
-      const [lx] = this.#local(this.id, me.x, me.z); loud = this.at === 'car' ? 0.8 : Math.max(0, 1 - Math.max(0, Math.abs(this.metro.position.x - lx) - 36) / 120); fast = Math.abs(now.v);
-      if (was && now.at === this.id && (was.at < 0 || (was.left > 3.4 && now.left <= 3.4))) this.hooks.sound?.('chime');      // here; and mind the doors
+    if (me?.active) { x = me.x; z = me.z; }
+    if ((this.tick -= dt) <= 0) {                                                // four times a second: unseen trains, lamps, what is in reach
+      this.tick = 0.25; const near = (p, r) => { const [a, b] = P.out(p.frame, 0, 0); return Math.hypot(a - x, b - z) < r; };
+      const [ex, ez] = P.out(this.frame, 67, 0); if (Math.hypot(ex - x, ez - z) < 160) this.#hurry(this.by.local, 0, x, z, 42, 700);
+      if (near(this.places.sands, 170)) { this.#hurry(this.by.local, 1, x, z, 42, 700); this.#hurry(this.by.metro, 2, x, z, 40, 640); }
+      if (this.indoors && me) this.#lamps(me);
+      if (this.root) { this.#make(x, z); this.#fasten(x, z); }
     }
+    this.people?.update(dt, x, z, me);
+    if (this.root) this.#show(x, z, me);
+    /* the sound of the nearest one, and the two notes */
+    let loud = 0, fast = 0, hid = this.hidden; const y = me?.active ? me.y : 0;
+    for (const t of this.trains) for (const q of t.poses) { if (q.at < 6 && t.id !== 'metro') continue; const d = Math.hypot(q.x - x, q.z - z, (q.y - y) * 3), k = Math.max(0, 1 - Math.max(0, d - 10) / 120), v = Math.abs(t.now.v); if (k * (v + 1) > loud * (fast + 1)) { loud = k; fast = v; } } void hid;
+    if (this.at === 'car') { loud = 0.8; fast = Math.abs(this.ride.now.v); }
+    const e = this.at === 'car' ? [this.ride, this.ride.now.at] : null, heard = e ? [e] : (this.place?.edges ?? []).map((q) => [this.by[q.sv], q.stop]);
+    for (const [t, stop] of heard) if (t.now.at >= 0 && t.now.at === stop && (t.was.at < 0 || (t.was.left > 3.4 && t.now.left <= 3.4))) this.hooks.sound?.('chime');
     this.hooks.sound?.('train', loud, fast);
   }
 
-  dispose() {
-    this.group?.removeFromParent(); this.way?.removeFromParent(); for (const h of this.halls) h?.removeFromParent();
-    for (const g of this.own) g.dispose(); this.trainGeo?.body.dispose(); this.trainGeo?.glass.dispose();
-    for (const m of [...Object.values(this.mats ?? {}), ...Object.values(this.under ?? {}), this.lidMat]) m?.dispose();
-    this.maps?.wall.dispose(); this.maps?.floor.dispose(); dropAtlas(); this.lights?.delete('rail'); this.lights?.delete('railHall');
+  /** Clips and pads on the sleepers round you. */
+  #fasten(x, z) {
+    const best = [[this.route.line, [ACROSS.a, ACROSS.b]], [this.route.metro, [0]]].map(([p, o]) => ({ p, o, n: p.near(x, z, 12) })).filter((q) => Math.abs(q.n.o) < 30 && (q.p !== this.route.metro || q.n.s > this.trench.a)).sort((a, b) => Math.abs(a.n.o) - Math.abs(b.n.o))[0];
+    this.clips.visible = !!best && !this.hidden; if (!best) return; const k = Math.round(best.n.s / 4); if (this.fastened === k && this.fastOn === best.p) return; this.fastened = k; this.fastOn = best.p;
+    let n = 0; const e = new THREE.Euler(), i0 = Math.round(best.n.s / SLEEPER_GAP); this.clips.position.set(x, 0, z); this.clips.updateMatrix();
+    for (const o of best.o) for (let i = i0 - 46; i <= i0 + 46 && n < 190; i++) { const s = i * SLEEPER_GAP; if (s < 19 || s > best.p.length || (best.p === this.route.metro && s < this.trench.a)) continue; const p = best.p.at(s, o); this.clips.setMatrixAt(n++, M4.makeRotationFromEuler(e.set(0, -p.a, p.g)).setPosition(p.x - x, p.y, p.z - z)); }
+    this.clips.count = n; this.clips.instanceMatrix.needsUpdate = true;
   }
+  #show(x, z) {
+    const hid = this.hidden, inTun = this.at === 'car' && this.ride.id === 'metro', p = this.route.metro.at(this.trench.a), mouth = Math.hypot(p.x - x, p.z - z), seeUnder = hid || (inTun && mouth < 260), seeDay = !hid || mouth < 220;
+    for (const it of this.items) { if (!it.parts) continue; const d = Math.max(0, Math.hypot(it.x - x, it.z - z) - it.r); for (const q of it.parts) q.mesh.visible = (it.under ? seeUnder || (mouth < 200 && it.r < CHUNK && d < 260 && Math.hypot(it.x - p.x, it.z - p.z) < 130) : seeDay) && d < q.range * (it.under && !this.place?.under ? 0.4 : 1); }
+    this.lid.visible = hid; if (hid) { const fr = this.at === 'car' ? this.ride.poses[this.car] : this.place.frame, [a, b] = this.at === 'car' ? [fr.x, fr.z] : P.out(fr, 0, 2); this.lid.position.set(a, (this.at === 'car' ? fr.y + 5.6 : P.HALL.y + P.HALL.ceil + 0.5), b); this.lid.rotation.y = -fr.angle; }
+    for (const t of this.trains) t.meshes.forEach((m, i) => {
+      const q = t.poses[i], below = q.y < -4.4, d = Math.hypot(q.x - x, q.z - z), vis = d < 1300 && !(t.id !== 'metro' && q.at < 9.4) && (below ? seeUnder || mouth < 150 : seeDay); m.g.visible = vis; if (!vis) return;
+      m.g.position.set(q.x, q.y, q.z); m.g.rotation.set(0, -q.angle + (m.turn < 0 ? Math.PI : 0), Math.atan(q.g) * m.turn);
+      const dd = d - 9, lod = dd < FINE * (m.lod === 0 ? 1.15 : 1) ? 0 : dd < MID * (m.lod <= 1 ? 1.08 : 1) ? 1 : 2; if (lod !== m.lod) { m.lod = lod; m.body.geometry = m.L[lod].body; if (m.L[lod].pane) m.pane.geometry = m.L[lod].pane; } m.pane.visible = lod < 2; m.body.castShadow = lod < 2;
+      m.u.doors.set(m.turn > 0 ? t.now.doors : 0, m.turn > 0 ? 0 : t.now.doors); m.u.lamps = t.formation[i].end ? m.turn * (t.now.dir || 1) : 0; m.u.under = clamp((-2.4 - q.y) / 2.4, 0, 1);
+    });
+  }
+
+  dispose() {
+    this.people?.dispose(); this.root?.removeFromParent(); for (const m of this.inst ?? []) m.dispose(); for (const g of this.own) g.dispose();
+    for (const m of [this.day, this.glass, this.hallMat, this.tunMat, this.carMat, this.paneMat]) m?.dispose(); dropLook(); dropSite(); this.lights?.delete('rail'); this.lights?.delete('railHeld');
+  }
+}
+
+/** Everything of the railway you walk or drive into, as { x, z, hw, hd, angle, height, what }. */
+export function railSolidsAll(district, R) {
+  const list = P.railSolids(district), put = (path, s, o, hw, hd, height, what) => { const p = path.at(s, o); list.push({ x: p.x, z: p.z, hw, hd, angle: p.a, height, what }); };
+  for (const p of PIERS) put(R.line, p.s, p.o, p.o ? 0.8 : 0.95, p.o ? 0.62 : 0.8, R.line.y(p.s) - 2, 'leg');
+  put(R.line, BANK + 0.4, 0, 0.6, 4.6, R.line.y(BANK), 'bank');
+  for (let s = BANK + 1; s < R.line.length - 112; s += 12) { const y = R.line.y(s + 6); put(R.line, s + 6, 0, 6.1, y > GROUND + 0.4 ? 5 + (y - 0.6) * 0.8 : 5, Math.max(1.6, y), 'bank'); }
+  const { a } = trench(R.metro); for (let s = a; s < R.metro.length - 116; s += 12) put(R.metro, s + 6, 0, 6.1, 3.2, 1.6, 'cutting');
+  const A = P.SANDS, [x, z] = P.out(R.sands, (A.u0 + A.u1) / 2 - 3, (A.v0 + A.v1) / 2); list.push({ x, z, hw: (A.u1 - A.u0) / 2 + 3, hd: (A.v1 - A.v0) / 2 + 0.7, angle: R.sands.angle, height: 10, what: 'terminus' });
+  for (const v of [A.steps.v0 - 0.4, A.steps.v1 + 0.4]) { const [q, w] = P.out(R.sands, 15.8, v); list.push({ x: q, z: w, hw: 1.9, hd: 0.3, angle: R.sands.angle, height: 2, what: 'steps' }); }
+  return list;
 }

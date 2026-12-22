@@ -197,7 +197,7 @@ function gangway(s, glass, T, x, dir, W) {
   });
 }
 
-/** One car. `head`: a cab at +x. `fine` false: what you see from across the bay. */
+/** One car. `head`: a cab at +x. `fine` 'mid': no saloon, a lit core behind the glass; false: what you see from across the bay. */
 export function buildCar(family, head, fine = true) {
   const T = STOCK[family], metro = family === 'metro', s = new Shape3(cell), glass = new Shape3(cell), W = widthOf(T.prof), doors = head ? HEAD_DOORS : MID_DOORS;
   const x0 = -L2, x1 = head ? T.nose.x : L2, X1 = head ? 6.45 : L2 - 0.15, [d0, d1] = T.door, [w0, w1] = T.win, hw = CAR.doorW / 2;
@@ -247,7 +247,9 @@ export function buildCar(family, head, fine = true) {
   if (head) nose(s, T, W);
   for (const x of head ? [-6, 5.6] : [-6, 6]) if (fine) bogie(s, x, T); else { s.box(x, 0.55, 0, 2.9, 0.5, 2.1, 0.05, iron); }
   if (!fine) { s.box(0, 0.66, 0, 7.4, 0.5, 2.4, 0.04, { c: 0x5a6165, r: 0.7 }); if (T.panto) s.box(head ? -1.3 : 0, 3.68, 0, 3.6, 0.3, 1.72, 0.05, { c: 0xb4babb, r: 0.6 }); for (const e of head ? [-1] : [-1, 1]) s.box(e * L2, 2, 0, 0.6, 2.2, 1.3, 0.05, dark); return { body: s.geometry(), pane: null, tris: s.tris }; }
-  underframe(s, T, head); roofGear(s, T, head); saloon(s, glass, T, doors, x0 + 0.14, X1, rows, W, sides);
+  underframe(s, T, head); roofGear(s, T, head);
+  if (fine === 'mid') { s.box((x0 + X1) / 2, 2.05, 0, X1 - x0 - 0.3, 1.9, 2 * W(1.9) - 0.42, 0.02, { c: 0x8f8a7c, g: 0.4, r: 0.8 }); s.box((x0 + X1) / 2, 1.42, 0, X1 - x0 - 0.28, 0.6, 2 * W(1.6) - 0.36, 0.02, { c: metro ? 0x2b4a7a : 0x2f6d58, g: 0.25, r: 0.9 }); for (const e of head ? [-1] : [-1, 1]) s.box(e * L2, 2, 0, 0.6, 2.2, 1.3, 0.05, dark); return { body: s.geometry(), pane: glass.geometry(), tris: s.tris + glass.tris }; }
+  saloon(s, glass, T, doors, x0 + 0.14, X1, rows, W, sides);
   gangway(s, glass, T, x0, -1, W); if (!head) gangway(s, glass, T, x1, 1, W);
   else { const wi = (y) => W(y) - 0.1, inn = []; for (let i = 0; i <= 10; i++) { const y = FLOOR + (T.ceil - FLOOR) * (i / 10); inn.push([wi(y), y]); } const ow = [...inn, ...inn.slice().reverse().map(([z, y]) => [-z, y])]; s.in(new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(X1, 0, 0), () => { s.plate(ow, -0.03, 0, inside(T.end, 0.4)); s.box(0, 2.02, 0.005, 0.86, 1.86, 0.03, 0.01, inside(0xbfc6c8, 0.3, 0.6)); s.box(0, 2.35, 0.02, 0.5, 0.7, 0.02, 0.008, { c: 0x07090b, r: 0.08 }); for (const q of [-1, 1]) s.box(q * 0.78, 2.35, 0.004, 0.5, 0.7, 0.02, 0.008, { c: 0x07090b, r: 0.08 }); s.box(0.36, 1.98, 0.035, 0.03, 0.14, 0.04, 0.01, steel); }); }
   return { body: s.geometry(), pane: glass.geometry(), tris: s.tris + glass.tris };

@@ -12,13 +12,13 @@ import { toTex } from './textures.js';
  */
 export const KIND = { plain: 0, steel: 1, paint: 2, inside: 3, head: 4, tail: 5, nose: 6, ribbed: 7, cloth: 8 };
 export const LINE_STOPS = { commuter: [['リトル東京', 'Little Tokyo'], ['ハルステッド海岸', 'Halstead Sands']], metro: [['キングスウェイ北', 'Kingsway North'], ['リトル東京', 'Little Tokyo'], ['ハルステッド海岸', 'Halstead Sands']] };
-const SIZE = 2048, JP = '"Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo","Noto Sans CJK JP",IPAGothic,sans-serif', EN = 'Helvetica,Arial,sans-serif';
+const SIZE = 2048; export const JP = '"Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo","Noto Sans CJK JP",IPAGothic,sans-serif', EN = 'Helvetica,Arial,sans-serif';
 export const SHADE = { commuter: { main: '#00897b', two: '#7cc243', dark: '#0b3b39' }, metro: { main: '#1b4fd1', two: '#27c4e8', dark: '#101a3a' } };
-const fill = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-const rr = (g, x, y, w, h, r, c) => { g.beginPath(); g.roundRect(x, y, w, h, r); if (c) { g.fillStyle = c; g.fill(); } };
-const text = (g, t, x, y, font, c, max, align = 'center') => { g.font = font; g.fillStyle = c; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(t, x, y, max); };
-const lin = (g, x0, y0, x1, y1, ...s) => { const q = g.createLinearGradient(x0, y0, x1, y1); s.forEach((c, i) => q.addColorStop(i / (s.length - 1), c)); return q; };
-const led = (t, c, size = 0.7, bg = '#050607') => (g, w, h) => { fill(g, bg, 0, 0, w, h); text(g, t, w / 2, h * 0.54, `700 ${h * size}px ${JP}`, c, w * 0.94); g.fillStyle = 'rgba(0,0,0,.45)'; for (let x = 0; x < w; x += 4) g.fillRect(x, 0, 1.3, h); for (let y = 0; y < h; y += 4) g.fillRect(0, y, w, 1.3); };
+export const fill = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+export const rr = (g, x, y, w, h, r, c) => { g.beginPath(); g.roundRect(x, y, w, h, r); if (c) { g.fillStyle = c; g.fill(); } };
+export const text = (g, t, x, y, font, c, max, align = 'center') => { g.font = font; g.fillStyle = c; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(t, x, y, max); };
+export const lin = (g, x0, y0, x1, y1, ...s) => { const q = g.createLinearGradient(x0, y0, x1, y1); s.forEach((c, i) => q.addColorStop(i / (s.length - 1), c)); return q; };
+export const led = (t, c, size = 0.7, bg = '#050607') => (g, w, h) => { fill(g, bg, 0, 0, w, h); text(g, t, w / 2, h * 0.54, `700 ${h * size}px ${JP}`, c, w * 0.94); g.fillStyle = 'rgba(0,0,0,.45)'; for (let x = 0; x < w; x += 4) g.fillRect(x, 0, 1.3, h); for (let y = 0; y < h; y += 4) g.fillRect(0, y, w, 1.3); };
 
 /* The cab fronts are painted flat, as seen head on: z -1.45..1.45 across, y 0.6..3.7 up. */
 export const FRONT = { z: 1.45, y0: 0.6, y1: 3.7 };
@@ -92,18 +92,25 @@ const CELLS = {
 };
 function floor(g, w, h, r, c) { fill(g, c, 0, 0, w, h); for (let i = 0; i < 2600; i++) { const v = r(); g.fillStyle = v < 0.4 ? 'rgba(255,255,255,.35)' : v < 0.8 ? 'rgba(30,36,40,.3)' : 'rgba(120,90,60,.25)'; g.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2); } g.strokeStyle = 'rgba(40,40,40,.18)'; for (let i = 0; i < 14; i++) { g.lineWidth = 1 + r(); g.beginPath(); const x = r() * w, y = r() * h; g.moveTo(x, y); g.quadraticCurveTo(x + 40 * (r() - 0.5), y + 20, x + 90 * (r() - 0.5), y + 50 * (r() - 0.5)); g.stroke(); } }
 
-const AT = {}, PAD = 6; let used = 0;
-{ let x = 0, y = 0, row = 0; for (const [k, [w, h]] of Object.entries(CELLS).sort((a, b) => b[1][1] - a[1][1])) { if (x + w + PAD * 2 > SIZE) { x = 0; y += row; row = 0; } AT[k] = [x + PAD, y + PAD, w, h]; x += w + PAD * 2; row = Math.max(row, h + PAD * 2); } used = y + row; }
-export const sheetRoom = () => SIZE - used;
-export const cell = (n) => { const r = AT[n]; if (!r) throw new Error(`no cell ${n}`); return [(r[0] + 0.5) / SIZE, 1 - (r[1] + r[3] - 0.5) / SIZE, (r[0] + r[2] - 0.5) / SIZE, 1 - (r[1] + 0.5) / SIZE]; };
-
-let SHEET = null, GRAIN = null;
-function sheet() {
-  if (SHEET) return SHEET;
-  const c = document.createElement('canvas'); c.width = c.height = SIZE; const g = c.getContext('2d'); fill(g, '#808080', 0, 0, SIZE, SIZE);
-  for (const [k, [w, h, draw]] of Object.entries(CELLS)) { const [x, y] = AT[k]; const q = document.createElement('canvas'); q.width = w; q.height = h; draw(q.getContext('2d'), w, h, mulberry32(k.length * 977 + w)); g.drawImage(q, x - PAD, y - PAD, w + 2 * PAD, h + 2 * PAD); g.drawImage(q, x, y); }
-  SHEET = toTex(c); SHEET.anisotropy = 8; SHEET.wrapS = SHEET.wrapT = THREE.ClampToEdgeWrapping; SHEET.needsUpdate = true; return SHEET;
+/** Pack drawings into one texture: `cell(name)` gives uvs (pure, node can build geometry), `map()` paints on first use. */
+export function makeSheet(cells, SIZE = 2048) {
+  const AT = {}, PAD = 6; let used = 0, tex = null;
+  { let x = 0, y = 0, row = 0; for (const [k, [w, h]] of Object.entries(cells).sort((a, b) => b[1][1] - a[1][1])) { if (x + w + PAD * 2 > SIZE) { x = 0; y += row; row = 0; } AT[k] = [x + PAD, y + PAD, w, h]; x += w + PAD * 2; row = Math.max(row, h + PAD * 2); } used = y + row; }
+  return {
+    room: SIZE - used,
+    cell: (n) => { const r = AT[n]; if (!r) throw new Error(`no cell ${n}`); return [(r[0] + 0.5) / SIZE, 1 - (r[1] + r[3] - 0.5) / SIZE, (r[0] + r[2] - 0.5) / SIZE, 1 - (r[1] + 0.5) / SIZE]; },
+    map() {
+      if (tex) return tex;
+      const c = document.createElement('canvas'); c.width = c.height = SIZE; const g = c.getContext('2d'); fill(g, '#808080', 0, 0, SIZE, SIZE);
+      for (const [k, [w, h, draw]] of Object.entries(cells)) { const [x, y] = AT[k]; const q = document.createElement('canvas'); q.width = w; q.height = h; draw(q.getContext('2d'), w, h, mulberry32(k.length * 977 + w)); g.drawImage(q, x - PAD, y - PAD, w + 2 * PAD, h + 2 * PAD); g.drawImage(q, x, y); }
+      tex = toTex(c); tex.anisotropy = 8; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true; return tex;
+    },
+    drop() { tex?.dispose(); tex = null; },
+  };
 }
+const CARS = makeSheet(CELLS, SIZE), sheet = CARS.map;
+export const cell = CARS.cell, sheetRoom = () => CARS.room;
+let GRAIN = null;
 /** Tiling detail: r fine grain, g soft blotches, b streaks. */
 export function grain() {
   if (GRAIN) return GRAIN;
@@ -112,7 +119,7 @@ export function grain() {
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const k = (y * S + x) * 4, b = at(nets[0], x, y) * 0.5 + at(nets[1], x, y) * 0.27 + at(nets[2], x, y) * 0.15 + at(nets[3], x, y) * 0.08; d[k] = r() * 255; d[k + 1] = b * 255; d[k + 2] = (line[x] * 0.6 + at(nets[2], x, (y >> 3)) * 0.4) * 255; d[k + 3] = 255; }
   GRAIN = new THREE.DataTexture(d, S, S); GRAIN.wrapS = GRAIN.wrapT = THREE.RepeatWrapping; GRAIN.magFilter = THREE.LinearFilter; GRAIN.minFilter = THREE.LinearMipmapLinearFilter; GRAIN.generateMipmaps = true; GRAIN.anisotropy = 4; GRAIN.needsUpdate = true; return GRAIN;
 }
-export function dropLook() { SHEET?.dispose(); GRAIN?.dispose(); SHEET = GRAIN = null; }
+export function dropLook() { CARS.drop(); GRAIN?.dispose(); GRAIN = null; }
 
 /* Per object, off userData: doors (Vector2), lamps (-1 tail, 0 off, 1 head), under (0 street .. 1 tunnel). */
 const NIL = new THREE.Vector2();
