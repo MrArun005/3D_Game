@@ -35,7 +35,7 @@ import { Metro } from './world/metro.js';
 import { Landmarks } from './world/landmarks.js';
 import { Showroom } from './world/showroom.js';
 import { Stores, toWorld as storeSpot } from './world/stores.js';
-import { Robbery, doorstep } from './game/robbery.js';
+import { Robbery, doorstep, StoreEntry } from './game/robbery.js';
 import { storeBodies } from './world/storePeople.js';
 import { Hero } from './game/hero.js';
 import { sedans } from './vehicle/sedans.js';
@@ -109,7 +109,7 @@ import { FarTraffic } from './world/farTraffic.js';
 import { HeadlightStreaks, setStreakNight } from './world/streaks.js';
 let streaks = null;   // anamorphic headlight streak pool, built on the first frame that needs it
 import { glow } from './core/additive.js';
-import { absorb } from './game/policeAi.js';
+import { absorb, hasLineOfSight } from './game/policeAi.js';
 import { SkidMarks } from './world/skidmarks.js';
 import { Damage } from './game/damage.js';
 import { signalState } from './world/signals.js';
@@ -1655,8 +1655,16 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
       flash: (t) => hud.flash(t), wanted: () => traffic.wanted, cash: (n, why) => garage?.addCash(n, why),
       reach: (yaw, s) => { onFoot.character?.human?.reach(yaw, s); grabT = s; },
       stand: (x, z, yaw, s, view) => { grabAt = { x, z, view }; grabT = s; onFoot.character?.human?.reach(yaw, s); },
+      take: (block, n) => story?.onTake(block, n),
+      letGo: () => { grabT = 0; grabAt = null; const h = onFoot.character?.human; if (h) h.busy = 0; },
+      shot: (x, y, z) => {                                 // the clerk's pistol: worse with distance, worse if you keep moving or stay low
+        const px = onFoot.x, pz = onFoot.z, py = onFoot.y || 0, gap = Math.hypot(px - x, pz - z);
+        const sees = hasLineOfSight(x, y, z, px, py + (onFoot.crouch ? 0.8 : 1.3), pz, world.nearbyBuildings?.(px, pz) ?? []);
+        const p = (0.62 - gap * 0.04) * (Math.hypot(onFoot.vx, onFoot.vz) > 2 ? 0.55 : 1) * (onFoot.crouch ? 0.7 : 1);
+        onShot(gap, sees && Math.random() < p, 16, { x, z }, 'pistol');
+      },
       work: (w) => { const h = onFoot.character?.human; if (h) h.job = w; },
-      sound: (n) => audio[n]?.(), shatter: (x, y, z) => debris.shatter(x, y, z),
+      sound: (n, ...a) => audio[n]?.(...a), shatter: (x, y, z) => debris.shatter(x, y, z),
       alarm: (x, z) => { traffic.wanted = Math.max(traffic.wanted, 2.4); traffic.cool = traffic.coldFor = 0; traffic.seenX = x; traffic.seenZ = z; crowd?.panic(x, z, 22); chatter?.radio?.('Two-eleven in progress. Store robbery, suspect armed.'); },
     });
     window._robbery = robbery; hud.stores = stores.list;
@@ -1771,7 +1779,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
   roadblock = new Roadblock(scene, assets, district, world, traffic, hero);
   if (params.has('metro')) metro = new Metro(scene, district, assets);
   if (!hero.userData.skin || garage.fitted !== initialBody) garage.restore();
-  story = new StoryManager(mission, traffic, hud, garage, audio, navigation);
+  story = new StoryManager(mission, traffic, hud, garage, audio, navigation); story.robbery = robbery;
   if (district.play) story.useArea(district.play, district.graph.nodes);   // outside targets move to junctions inside (world/playArea.js remapMission)
   dispatch = new DispatchService(scene, world, garage, traffic, debris, hud, audio, navigation);
   window._dispatch = dispatch;
@@ -2090,6 +2098,7 @@ chat = new Chat();
 hud.useChat(chat);
 chatter = new ChatterEngine(audio, chat);
 modes = new Modes(scene, hud, traffic);
+
 traffic.modes = modes;   // a hold-out (title card or phone) fires from two stars even on easy (difficulty.js fireFromFor)
 if (new URLSearchParams(location.search).has('range')) setTimeout(() => { if (onFoot.active) modes.startRange(onFoot.x, onFoot.z, onFoot.camYaw); else hud.flash('?range: press F to get out, then Range from the phone'); }, 8000);
 window.__modes = modes;   // phone cards call startRange / startHoldout
@@ -3092,6 +3101,7 @@ function frameBody() {
     ? { x: onFoot.x, y: onFoot.y, z: onFoot.z, vx: onFoot.vx, vz: onFoot.vz,
         speed: Math.hypot(onFoot.vx, onFoot.vz), onFoot: true, crouch, firedAt: lastFiredAt }
     : currentVehicle;
+  traffic.entry ??= stores && new StoreEntry(stores, (t) => hud.flash(t));
   traffic.world = world; traffic.chatter = chatter; traffic.decals = decals; traffic.tracers = tracers; traffic.flashLight = weapon.light; traffic.puffs = puffs; traffic.blood = bloodDecals; traffic.brass = (x, y, z, dx, dz) => weapon.eject?.(x, y, z, dx, dz);
 traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from wherever you are
   const px = onFoot.active ? onFoot.x : car.x, pz = onFoot.active ? onFoot.z : car.z, d = Math.hypot(x - px, z - pz);

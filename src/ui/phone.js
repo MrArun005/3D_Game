@@ -154,19 +154,22 @@ export class Phone {
       this.content.appendChild(raceCard);
 
       STORY_MISSIONS.forEach((m) => {
+        if (this.story.playable && !this.story.playable(m)) return;
+        const locked = this.story.lockedBy?.(m), passed = this.story.done?.has(m.id);
         const card = document.createElement('div');
         card.style.cssText = 'background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 4px;';
         const isCurrent = this.story.active?.id === m.id;
         card.innerHTML = `
-          <div style="font-weight: 800; font-size: 12px; color: ${m.type === 'heist' ? '#f39c12' : '#3498db'};">${m.title}</div>
-          <div style="font-size: 11px; color: #bbb;">${m.subtitle}</div>
+          <div style="font-weight: 800; font-size: 12px; color: ${m.type === 'heist' ? '#f39c12' : '#3498db'};">${m.title}${passed ? ' · DONE' : ''}</div>
+          <div style="font-size: 11px; color: #bbb;">${locked ? `Locked. First: ${locked}` : m.subtitle ?? m.brief}</div>
           <div style="display:flex; justify-content:space-between; align-items:center; margin-top: 6px;">
             <div style="font-weight:800; color:#2ecc71; font-size:12px;">+$${(m.payout ?? m.pay ?? 0).toLocaleString()}</div>
             <button class="start-mission-btn" style="padding: 5px 12px; border-radius: 6px; border:none; background:${isCurrent ? '#e74c3c' : '#27ae60'}; color:#fff; font-weight:700; font-size:11px; cursor:pointer;">
-              ${isCurrent ? 'ABANDON' : 'START HEIST'}
+              ${isCurrent ? 'ABANDON' : locked ? 'LOCKED' : passed ? 'PLAY AGAIN' : m.type === 'heist' ? 'START HEIST' : 'START'}
             </button>
           </div>
         `;
+        if (locked) { card.style.opacity = '0.5'; card.querySelector('.start-mission-btn').disabled = true; }
         card.querySelector('.start-mission-btn').onclick = () => {
           if (isCurrent) {
             this.story.abandon();

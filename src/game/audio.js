@@ -352,6 +352,20 @@ export function createAudio() {
     /* A round going past your head: a short band of noise sweeping down, panned
        to the side it passed on. The miss you hear is what makes the hit you
        take feel earned. */
+    /* Hands at a till (game/robbery.js tillCue): a band of noise swept once,
+       with a low knock under the ones that hit something. No samples. */
+    till(cue) {
+      if (!ready || !ctx || ctx.state !== 'running') return;
+      const [f0, f1, len, gain, q, knock] = {
+        open: [900, 2400, 0.26, 0.16, 1.2, 150], notes: [5200, 3000, 0.13, 0.1, 0.8, 0], drop: [1400, 500, 0.11, 0.13, 0.7, 95], shut: [2200, 600, 0.16, 0.2, 1, 120], zip: [1500, 4300, 0.8, 0.13, 5, 0],
+      }[cue], now = ctx.currentTime, n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+      n.buffer = makeNoise(ctx, len + 0.02); bp.type = 'bandpass'; bp.Q.value = q;
+      bp.frequency.setValueAtTime(f0, now); bp.frequency.exponentialRampToValueAtTime(f1, now + len);
+      g.gain.setValueAtTime(0.0008, now); g.gain.exponentialRampToValueAtTime(gain, now + len * 0.2); g.gain.exponentialRampToValueAtTime(0.0008, now + len);
+      if (cue === 'zip') { const o = ctx.createOscillator(), d = ctx.createGain(); o.type = 'square'; o.frequency.setValueAtTime(55, now); o.frequency.linearRampToValueAtTime(95, now + len); d.gain.value = gain * 0.45; o.connect(d); d.connect(g.gain); o.start(now); o.stop(now + len); }      // the teeth
+      n.connect(bp); bp.connect(g); g.connect(master); n.start(now); n.stop(now + len + 0.02);
+      if (knock) { const o = ctx.createOscillator(), k = ctx.createGain(), at = now + (cue === 'open' ? len * 0.8 : 0.01); o.frequency.setValueAtTime(knock, at); o.frequency.exponentialRampToValueAtTime(knock * 0.5, at + 0.09); k.gain.setValueAtTime(0.2, at); k.gain.exponentialRampToValueAtTime(0.0008, at + 0.1); o.connect(k); k.connect(master); o.start(at); o.stop(at + 0.11); }
+    },
     whiz(pan = 0) {
       if (!ready || !ctx || ctx.state !== 'running') return;
       const now = ctx.currentTime, n = ctx.createBufferSource();

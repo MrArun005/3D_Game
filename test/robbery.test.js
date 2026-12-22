@@ -3,24 +3,25 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
 registerHooks({ resolve: (id, c, next) => next(id === 'three' ? 'three/webgpu' : id, c) });
-const { Holdup, Robbery, gunOn, HANDS_S, BAG_S, GRAB_S, REOPEN_S, TRIPS, tillWork, handsAt } = await import('../src/game/robbery.js');
+const { Holdup, Robbery, gunOn, HANDS_S, BAG_S, GRAB_S, REOPEN_S, TRIPS, tillWork, tillCue, handsAt, DARE_S, DRAW_S, WATCH_R, doorStep, indoorsAt } = await import('../src/game/robbery.js');
 const { STORES, TILL, CLERK, CASES, HW, HD, DOOR, furniture, toWorld, toLocal } = await import('../src/world/stores.js');
 const { elbowOf, towards } = await import('../src/world/officerHuman.js');
 const { District } = await import('../src/world/district.js');
 const { Vector3 } = await import('three/webgpu');
 
+const meek = (...a) => { const h = new Holdup(...a); h.temper = 'meek'; return h; };
 const run = (h, s, o) => { const ev = []; for (let t = 0; t < s; t += 0.05) ev.push(h.tick(0.05, o)); return ev; };
 const atTill = { lx: TILL.x + 1, lz: TILL.z };
 
 test('a gun held on the clerk fills the bag, and the bag is every note in the till', () => {
-  const h = new Holdup('market', 1), all = h.till;
+  const h = meek('market', 1), all = h.till;
   run(h, HANDS_S + BAG_S + 0.5, { threat: true, ...atTill });
   assert.equal(h.state, 'ready'); assert.equal(h.bag, all); assert.equal(h.till, 0); assert.equal(h.alarm, false);
   assert.equal(h.use(atTill.lx, atTill.lz), all);
   assert.ok(run(h, 6, atTill).some((e) => e.alarm), 'the alarm goes once you have it');
 });
 test('look away and the clerk hits the alarm; what was bagged goes back in the till', () => {
-  const h = new Holdup('market', 2), all = h.till;
+  const h = meek('market', 2), all = h.till;
   run(h, HANDS_S + 4, { threat: true, ...atTill });
   assert.ok(h.bag > 0 && h.bag < all);
   assert.ok(run(h, 4, atTill).some((e) => e.alarm));
@@ -29,7 +30,7 @@ test('look away and the clerk hits the alarm; what was bagged goes back in the t
   assert.equal(run(h, GRAB_S + 0.2, atTill).find((e) => e.cash)?.cash, all);
 });
 test('walking off a grab stops it; a store reopens stocked; money is never made twice', () => {
-  const h = new Holdup('jewel', 3), c = CASES[0], worth = h.cases[0];
+  const h = meek('jewel', 3), c = CASES[0], worth = h.cases[0];
   h.use(c.x, c.z + 1); run(h, 0.4, { lx: 0, lz: 5 }); assert.equal(h.grab, null); assert.equal(h.cases[0], worth);
   h.use(c.x, c.z + 1); assert.equal(run(h, 1.3, { lx: c.x, lz: c.z + 1 }).find((e) => e.cash)?.cash, worth); assert.equal(h.cases[0], 0);
   assert.equal(h.use(c.x, c.z + 1.0), 0);
@@ -80,7 +81,39 @@ test('the hands open the drawer, carry the notes to the bag, shut the drawer and
   assert.equal(trips, TRIPS); assert.ok(last.w.zip > 0.999);
 });
 test('break off half way and you keep only the handfuls in the bag', () => {
-  const h = new Holdup('market', 5), all = h.till;
+  const h = meek('market', 5), all = h.till;
   h.use(atTill.lx, atTill.lz); run(h, GRAB_S * 0.5, atTill); const n = h.stop();
   assert.ok(n > 0 && n < all); assert.equal(h.till, all - n); assert.equal(h.grab, null);
+});
+test('a sly clerk presses the button only when you stand too far to see their hands', () => {
+  for (const [d, rings] of [[WATCH_R + 1, true], [WATCH_R - 1, false]]) {
+    const h = new Holdup('market', 7); h.temper = 'sly';
+    const ev = run(h, HANDS_S + BAG_S * 0.6, { threat: true, lx: CLERK.x + d, lz: CLERK.z });
+    assert.equal(ev.some((e) => e.alarm), rings); assert.equal(h.state, 'bagging', 'they go on bagging either way');
+  }
+});
+test('a brave clerk draws when your gun drops, gives up if it comes back in time, and shoots if it does not', () => {
+  const on = { threat: true, ...atTill }, off = { threat: false, ...atTill };
+  const start = () => { const h = new Holdup('liquor', 9); h.temper = 'brave'; h.all = h.till; run(h, HANDS_S + 3, on); run(h, DARE_S + 0.1, off); assert.equal(h.state, 'armed'); return h; };
+  let h = start(); assert.ok(run(h, 0.2, on).some((e) => e.say === 'drops')); assert.equal(h.temper, 'meek'); assert.equal(h.till + h.bag, h.all);
+  h = start(); const n = run(h, DRAW_S + 3, off).filter((e) => e.shot).length; assert.ok(n >= 2 && n <= 4, `${n} shots`);
+  h.kill(); assert.ok(!run(h, 3, off).some((e) => e.shot)); assert.equal(h.till, h.all); assert.ok(h.alarm);
+});
+test('officers come in by the door from every side, round the furniture, and out again', () => {
+  for (const kind of ['market', 'liquor', 'jewel']) for (const [ox, oz] of [[0, 14], [12, 9], [-12, 0], [3, -9], [0, -8], [-9, -9]]) for (const out of [false, true]) {
+    const goal = out ? [ox, oz] : [2.9, 3.2]; let x = out ? -3.4 : ox, z = out ? 3.3 : oz, steps = 0;
+    for (; steps < 900; steps++) {
+      const p = doorStep(x, z, ...goal); if (!p) break;
+      const d = Math.hypot(p[0] - x, p[1] - z), px = x, pz = z; if (d > 0.01) { const k = Math.min(1, 0.09 / d); x += (p[0] - x) * k; z += (p[1] - z) * k; }
+      if (Math.abs(x) < HW && Math.abs(z) < HD) [x, z] = indoorsAt(kind, x, z);
+      if ((Math.abs(pz) < HD) !== (Math.abs(z) < HD) && Math.abs(x) < HW) assert.ok(Math.abs(x) < DOOR, `${kind}: through the wall at ${x.toFixed(1)}`);
+      if ((Math.abs(px) < HW) !== (Math.abs(x) < HW)) assert.ok(Math.abs(z) > HD, `${kind}: through the side at ${z.toFixed(1)}`);
+    }
+    assert.ok(steps < 900, `${kind} from ${ox},${oz} ${out ? 'out' : 'in'}: stuck at ${x.toFixed(2)},${z.toFixed(2)}`);
+  }
+});
+test('each thing the hands do is heard once', () => {
+  const heard = []; let last = null;
+  for (let u = 0; u <= 1; u += 0.004) { const w = tillWork(u), c = tillCue(last, w); if (c) heard.push(c); last = w; }
+  assert.deepEqual(heard, ['open', ...Array(TRIPS).fill(['notes', 'drop']).flat(), 'shut', 'zip']);
 });

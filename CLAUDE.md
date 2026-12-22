@@ -122,6 +122,15 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
     targets; body, drawer, notes, bag and money all read it, for the clerk
     (side -1) and for you (+1). Move or aim to break off: you keep what is in
     the bag. The camera goes round to see your hands (`onFoot.watch`).
+  - **Tempers** (`TEMPERS`, seeded per restock): meek; sly (presses the alarm
+    while bagging unless you stand within WATCH_R); brave (draws when your gun
+    has been off them DARE_S; aim back within DRAW_S and they give up).
+  - **Police use the door**: `StoreEntry` (robbery.js) is `traffic.entry`. Two
+    come in, the rest cover it; `indoorsAt` keeps them out of the furniture.
+    Officers still have no wall collision anywhere else.
+  - **The crew story**: `crew_1..4` in storyMissions.js, played in order
+    (`after`, saved in `hb.story`), steps with `rob`/`take`/`heat`.
+  - Sounds: `tillCue` -> `audio.till(cue)`, synthesised. Never listened to here.
   - `world/robberyProps.js` (till, notes, holdall, counter) and
     `world/storeDressing.js` (walls, ceiling, fixtures, neon; `STANDS` is their
     collision) share one 1024x2048 canvas atlas and one mesh per store. Walls

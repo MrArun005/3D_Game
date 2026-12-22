@@ -1,6 +1,43 @@
 import { remapMission } from '../world/playArea.js';
 
+/* The crew's story (2026-12-22): four jobs in the stores you can really rob
+   (world/stores.js, by block number). `after` keeps a job locked until the one
+   before is done. A step with `rob` ends when `take` dollars have been taken
+   from that store; `heat` is the least the police send when a step begins. */
+const TOKYO_BASE = { x: 2320, z: 1410 }, HOTEL = { x: 2285, z: 1510 };
 export const STORY_MISSIONS = [
+  {
+    id: 'crew_1', type: 'heist', title: 'THE CREW I: FIRST TILL', subtitle: 'Mika wants to see if you have the nerve. One corner store, one till.', payout: 1500, heat: 0,
+    steps: [
+      { text: 'WALK INTO BAY MART', target: { x: 2289, z: 1583 }, radius: 26 },
+      { text: 'ROB BAY MART', target: { x: 2289, z: 1583 }, radius: 26, rob: 311, take: 200 },
+      { text: 'LOSE THE POLICE · MEET MIKA AT THE RAMEN ALLEY', target: TOKYO_BASE, radius: 24, needZeroHeat: true },
+    ],
+  },
+  {
+    id: 'crew_2', type: 'heist', after: 'crew_1', title: 'THE CREW II: LAST ORDERS', subtitle: 'Harbour Liquor pays the wrong people. The clerk may not be polite about it.', payout: 4000, heat: 0,
+    steps: [
+      { text: 'GET TO HARBOUR LIQUOR', target: { x: 2605, z: 1535 }, radius: 26 },
+      { text: 'ROB HARBOUR LIQUOR', target: { x: 2605, z: 1535 }, radius: 26, rob: 307, take: 400 },
+      { text: 'LOSE THE POLICE · LIE LOW AT THE CAPSULE HOTEL', target: HOTEL, radius: 24, needZeroHeat: true },
+    ],
+  },
+  {
+    id: 'crew_3', type: 'heist', after: 'crew_2', title: 'THE CREW III: NIGHT SHIFT', subtitle: 'Two stores, one run. No going home between them.', payout: 9000, heat: 0,
+    steps: [
+      { text: 'ROB NIGHT OWL 24', target: { x: 2521, z: 1190 }, radius: 26, rob: 297, take: 200 },
+      { text: 'KEEP MOVING · ROB KINGSWAY WINES', target: { x: 2249, z: 1074 }, radius: 26, rob: 292, take: 400, heat: 3 },
+      { text: 'LOSE THE POLICE · SPLIT IT AT THE RAMEN ALLEY', target: TOKYO_BASE, radius: 24, needZeroHeat: true },
+    ],
+  },
+  {
+    id: 'crew_4', type: 'heist', after: 'crew_3', title: 'THE CREW IV: KOBAYASHI GOLD', subtitle: 'The one it was all for. The till and the cases, before they surround the place.', payout: 30000, heat: 0,
+    steps: [
+      { text: 'GO TO KOBAYASHI GOLD', target: { x: 2393, z: 1586 }, radius: 26 },
+      { text: 'CLEAN OUT THE JEWELLER · TILL AND CASES', target: { x: 2393, z: 1586 }, radius: 26, rob: 312, take: 2500 },
+      { text: 'THE WHOLE CITY IS COMING · DISAPPEAR', target: HOTEL, radius: 26, needZeroHeat: true, heat: 4 },
+    ],
+  },
   {
     id: 'heist_1',
     type: 'heist',
@@ -107,6 +144,8 @@ export class StoryManager {
 
     this.active = null;
     this.stepIdx = 0;
+    this.robbery = null; // game/robbery.js, set by main when the city has its stores
+    try { this.done = new Set(JSON.parse(localStorage.getItem('hb.story') || '[]')); } catch { this.done = new Set(); }
     this.area = null;    // the compact city (world/playArea.js), set by useArea
     this.nodes = null;
   }
@@ -121,9 +160,16 @@ export class StoryManager {
    */
   useArea(area, nodes) { this.area = area; this.nodes = nodes; }
 
+  /** The title of the job to do first, or null when this one is open. */
+  lockedBy(def) { return def.after && !this.done.has(def.after) ? STORY_MISSIONS.find((m) => m.id === def.after).title : null; }
+  /** A job in a store needs the stores (?nostores, the race run and online rooms have none). */
+  playable(def) { return !!this.robbery || !def.steps.some((s) => s.rob); }
+  /** main.js: money has gone into the bag at this store. */
+  onTake(block, n) { const s = this.active?.steps[this.stepIdx]; if (s?.rob === block) this.taken = (this.taken || 0) + n; }
+
   startMission(missionId, car) {
     const def = STORY_MISSIONS.find((m) => m.id === missionId);
-    if (!def) return false;
+    if (!def || this.lockedBy(def) || !this.playable(def)) return false;
     this.active = this.area && this.nodes ? remapMission(def, this.area, this.nodes) : def;
     this.stepIdx = 0;
     this.#advanceStep(car);
@@ -134,7 +180,7 @@ export class StoryManager {
   }
 
   #advanceStep(car) {
-    this.downed = 0;
+    this.downed = 0; this.taken = 0;
     /* A firefight step brings the fight to you: the crew 'calls it in', so the
        wanted level jumps and cruisers arrive to deploy where you stand. Without
        this a stand-off at zero stars was an empty yard. */
@@ -144,6 +190,8 @@ export class StoryManager {
       this.hud?.flash?.('THEY ARE CALLING IT IN · HOLD THE GROUND');
     }
     if (!this.active) return;
+    if (next?.rob) this.robbery?.restock(next.rob);            // you may have been here an hour ago
+    if (next?.heat && this.traffic) this.traffic.wanted = Math.max(this.traffic.wanted, next.heat);
     if (this.stepIdx >= this.active.steps.length) {
       // Completed!
       const reward = this.active.payout ?? this.active.pay ?? 0;   // one mission entry says `pay`, not `payout`
@@ -154,7 +202,10 @@ export class StoryManager {
           window._reputation.adjust(70, 'VIGILANTE BOUNTY SECURED');
         }
       }
+      this.done.add(this.active.id);
+      try { localStorage.setItem('hb.story', JSON.stringify([...this.done])); } catch { /* private mode */ }
       this.garage.addCash(reward, 'MISSION PASSED');
+      const next = STORY_MISSIONS.find((m) => m.after === this.active.id); if (next) this.unlocked = next.title;
       if (this.hud?.showVictoryBanner) {
         this.hud.showVictoryBanner(this.active.title, this.active.subtitle, reward);
       } else if (this.hud?.flash) {
@@ -167,6 +218,7 @@ export class StoryManager {
       if (this.navigation) this.navigation.clearWaypoint();
       this.active = null;
       this.stepIdx = 0;
+      if (this.unlocked) { this.hud?.flash?.(`NEW JOB ON YOUR PHONE · ${this.unlocked}`); this.unlocked = null; }
       return;
     }
 
@@ -232,6 +284,15 @@ export class StoryManager {
       if (this.mission?.setMarkerColor) this.mission.setMarkerColor(0xff3b30);
       this._downWarn = (this._downWarn || 0) + dt;
       if (this._downWarn > 3.0 && dist < 80) { this._downWarn = 0; this.hud?.flash(`🎯 ${this.downed || 0}/${step.needDowned} DOWN · HOLD THE ZONE`); }
+      return;
+    }
+
+    /* A robbery step ends with the money, wherever you stand when it lands in the bag. */
+    if (step.rob) {
+      if ((this.taken || 0) < step.take) return;
+      this.stepIdx++;
+      this.hud?.flash(`GOT IT · $${this.taken.toLocaleString('en-US')} · STEP ${this.stepIdx}/${this.active.steps.length}`);
+      this.#advanceStep(car);
       return;
     }
 
