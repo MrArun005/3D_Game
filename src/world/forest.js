@@ -54,7 +54,8 @@ export class Forest {
     this.cells=new Map();
     this.batches=new Map();
   }
-  add(key,sp,matrix,leaf) {
+  /** `reach`: metres from the lens past which the tree is not drawn. */
+  add(key,sp,matrix,leaf,reach=0) {
     const model=this.species[sp];
     if (!model?.leaves) return false;
     if (!model.bounds) {
@@ -63,7 +64,7 @@ export class Forest {
     }
     const trees=this.cells.get(key) ?? [];
     if (!trees.length) this.cells.set(key,trees);
-    trees.push({sp,matrix,leaf:new T.Color(leaf),bounds:model.bounds.clone().applyMatrix4(matrix),lod:0});
+    trees.push({sp,matrix,leaf:new T.Color(leaf),bounds:model.bounds.clone().applyMatrix4(matrix),lod:0,reach});
     return true;
   }
   /** `eye`: where the lens is. Without it every tree is drawn in full. */
@@ -78,9 +79,10 @@ export class Forest {
         const c=tree.bounds.center;
         if(key==='highland' && Math.hypot(c.x-(ix+.5)*256,c.z-(iz+.5)*256)>630)continue;
         if(cast) this.#put(tree,3);
+        const d=eye?Math.hypot(c.x-eye.x,c.y-eye.y,c.z-eye.z):0;
+        if(tree.reach && d>tree.reach) continue;
         if(frustum && !frustum.intersectsSphere(tree.bounds)) continue;
         if(eye) {
-          const d=Math.hypot(c.x-eye.x,c.y-eye.y,c.z-eye.z);
           tree.lod=d<TREE_STEPS[0]*(tree.lod===0?SWAP:1)?0:d<TREE_STEPS[1]*(tree.lod<=1?SWAP:1)?1:2;
         } else tree.lod=0;
         this.#put(tree,tree.lod);

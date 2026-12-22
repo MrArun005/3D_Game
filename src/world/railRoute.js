@@ -68,9 +68,9 @@ export function railRoute(district) {
   /* Level through both halls and 80 m on (the ease is 50 m), then up: a train standing on a grade has its floor above the platform. */
   const metro = new Path([k0, [...c1, 118], [...c2, 215], [...knee, 185], shift(END, a3, ACROSS.metro)], [[0, DEEP], [(r) => r.near(...hall).s + 80, DEEP], [(r) => r.near(...shift([3143, 2061], a2, m)).s, DEEP + 2.6], [(r) => r.near(...shift([3286, 2247], a2, m)).s, GROUND], [1e5, GROUND]], 50);
   const lt = metro.near(...hall).s - 9, turned = (path, s, o) => { const p = path.at(s, o); return { x: p.x, z: p.z, angle: p.a, c: Math.cos(p.a), s: Math.sin(p.a) }; };
-  /* where grass may grow: off the roads, the water, the raceway and the metro's own track */
+  /* where grass may grow (under the expressway too): off the roads, the water, the raceway and the metro's own track */
   const oval = makePlayArea(RACEWAY_POLY); let cut = null;
-  const open = (x, z) => { cut ??= trench(metro).a - 8; const q = metro.near(x, z, 6); return (q.s < cut || Math.abs(q.o) > 6.6) && district.tarmacDepth(x, z) > 1.5 && !district.inWater(x, z) && !(district.elevationAt(x, z) > 3) && !oval.contains(x, z); };
+  const open = (x, z) => { cut ??= trench(metro).a - 8; const q = metro.near(x, z, 6); return (q.s < cut || Math.abs(q.o) > 6.6) && (district.elevationAt(x, z) > 3 || district.tarmacDepth(x, z) > 1.5) && !district.inWater(x, z) && !oval.contains(x, z); };
   return {
     open, frame: f, line, metro, end: line.length,
     /* where the trains stand, from the start of their path */

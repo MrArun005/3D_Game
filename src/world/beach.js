@@ -60,6 +60,31 @@ export function plainBalustrade() {
   return mergeGeos(parts);
 }
 
+/**
+ * What the back and the sides of a hotel on the front have on them: rows of
+ * windows, the odd one lit or shuttered, balconies with washing on the back,
+ * downpipes, bins, a service door. The train passes behind these for half a
+ * minute. In the body's own frame: x along the front, -z the back.
+ * -> { frames, glass }: [x, y, z, turn] of each window; `extras`: plain boxes [x, y, z, w, h, d, colour].
+ */
+export function hotelBack(w, h, d, seed) {
+  const windows = [], extras = [], r = (k) => hash(seed * 3.7 + k, 211), F = 3.15, floors = Math.floor((h - 1.4) / F);
+  const side = (len, place, turn, back) => {
+    const n = Math.max(2, Math.floor(len / 2.6)), step = len / n;
+    for (let f = 0; f < floors; f++) for (let i = 0; i < n; i++) {
+      const u = -len / 2 + (i + 0.5) * step, y = 1.9 + f * F; if (f === 0 && back && i === Math.floor(n / 2)) continue;
+      const [x, z] = place(u, 0); windows.push([x, y, z, turn]);
+      if (back && f && (i + Math.floor(r(1) * 2)) % 2 === 0) { const [bx, bz] = place(u, 0.55); extras.push([bx, y - 1.12, bz, 2.1, 0.14, 1.1, 0xd9d3c4], [bx, y - 0.62, bz - 0.52, 2.1, 0.86, 0.05, 0x4a5358]); if (r(f * 9 + i) < 0.4) extras.push([bx + 0.2, y - 0.45, bz - 0.57, 0.9, 0.7, 0.03, [0xd9573c, 0x3f7fb5, 0xf0e6cf, 0xe3b23c][Math.floor(r(f * 5 + i) * 4)]]); }
+      else if (back && r(f * 7 + i + 40) < 0.35) { const [bx, bz] = place(u + step * 0.42, 0.2); extras.push([bx, y - 0.7, bz, 0.75, 0.55, 0.35, 0xe4e6e4]); }
+    }
+  };
+  side(w, (u, o) => [u, -d / 2 - o], Math.PI, true); side(d, (u, o) => [w / 2 + o, u], Math.PI / 2, false); side(d, (u, o) => [-w / 2 - o, u], -Math.PI / 2, false);
+  extras.push([0, 1.1, -d / 2 - 0.03, 1.1, 2.2, 0.1, 0x3b5a4c], [0, 2.5, -d / 2 - 0.5, 1.9, 0.1, 1.0, 0x5a6266], [w / 2 - 0.25, h / 2, -d / 2 - 0.08, 0.13, h, 0.13, 0x7c868a], [0, h + 0.15, 0, w + 0.3, 0.5, d + 0.3, 0xcfc7b6]);
+  for (let i = 0; i < 3; i++) extras.push([-w / 2 + 1.1 + i * 1.1, 0.6, -d / 2 - 1.0, 0.85, 1.2, 0.8, [0x2f6b46, 0x33475c, 0x6b4a2f][i]]);
+  extras.push([w * 0.2, h + 1.2, -d * 0.2, 2.6, 1.9, 2.2, 0xbdb7a8], [-w * 0.22, h + 0.9, d * 0.1, 1.5, 1.1, 1.0, 0xc9cfd0]);
+  return { windows, extras };
+}
+
 export function buildBeach(scene, district, day = true, catalogue = null) {
   const group = new THREE.Group();
   /* Library materials, the same ones the 91 kit props bind to, so the port is
@@ -304,6 +329,27 @@ export function buildBeach(scene, district, day = true, catalogue = null) {
     group.add(m);
     return m;
   };
+  /** The blocks behind the front, each its own colour, with windows and the rest on them (hotelBack): one mesh of blocks, one of windows, one of the rest. */
+  const dressBacks = (backs, bodies) => {
+    if (!backs.length) return; const at = [], parts = [], m = new THREE.Matrix4(), c = new THREE.Color();
+    const tint = (g, hex) => { c.set(hex); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };
+    for (const b of backs) {
+      const M = M4(b.x, 0.22, b.z, 0, b.yaw, 0, 1, 1, 1), { windows, extras } = hotelBack(b.w, 17, b.d, b.seed);
+      for (const [x, y, z, t] of windows) at.push(M.clone().multiply(m.makeRotationY(t).setPosition(x, y, z)));
+      for (const [x, y, z, w, h, d, col] of extras) parts.push(tint(new THREE.BoxGeometry(w, h, d).translate(x, y, z).applyMatrix4(M), col));
+    }
+    const merge = (list) => {                 // mergeGeos knows nothing of colours
+      const flat = list.map((g) => (g.index ? g.toNonIndexed() : g)), out = mergeGeos(flat), col = new Float32Array(out.attributes.position.count * 3); let k = 0;
+      for (const g of flat) { col.set(g.attributes.color.array, k); k += g.attributes.color.array.length; } out.setAttribute('color', new THREE.BufferAttribute(col, 3)); return out;
+    };
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true }), pane = (w, h, z, x = 0, y = 0) => new THREE.PlaneGeometry(w, h).translate(x, y, z);
+    const lintel = new THREE.BoxGeometry(1.5, 0.12, 0.2).translate(0, -0.86, 0.08), shutter = (q) => pane(0.42, 1.62, 0.06, q * 0.86);
+    const win = merge([tint(pane(1.24, 1.66, 0.03), day ? 0xe9e4d6 : 0x8f8b82), tint(pane(0.5, 1.46, 0.045, -0.28), 0x2c3a42), tint(pane(0.5, 1.46, 0.045, 0.28), 0x34444d), tint(lintel, 0xd9d2c2), tint(shutter(-1), 0x5f7f78), tint(shutter(1), 0x5f7f78)]);
+    const all = new THREE.InstancedMesh(win, mat, at.length); at.forEach((q, i) => all.setMatrixAt(i, q)); all.computeBoundingSphere(); all.receiveShadow = true; all.name = 'hotel_windows'; group.add(all);
+    const PAINT = [0xf3e2c2, 0xeac6a4, 0xe3e6de, 0xf0d9b8, 0xe6b7a0, 0xdfe0c4], blocks = new THREE.Mesh(merge(bodies.map((g, i) => tint(g, PAINT[Math.floor(hash(i, 223) * 6)]))), mat);
+    blocks.name = 'hotel_blocks'; blocks.castShadow = blocks.receiveShadow = true; blocks.layers.enable(SHADOW_FAR_LAYER); group.add(blocks);
+    const rest = new THREE.Mesh(merge(parts), mat); rest.receiveShadow = true; rest.name = 'hotel_backs'; group.add(rest);
+  };
   // an upward-facing quad, wound like the sand
   const quadUp = (P, Nn, p0, p1, q1, q0) => {
     for (const [A, B, C] of [[p0, p1, q1], [p0, q1, q0]]) {
@@ -508,7 +554,7 @@ export function buildBeach(scene, district, day = true, catalogue = null) {
       ['buildings/cafe_arcade_building',     12.0, 16.0, false],
     ];
     const SET_BACK = DRY + 13;          // 2 m clear of the promenade's landward kerb
-    const bodies = [];
+    const bodies = [], backs = [];
     {
       let t = 30, i = 0;
       while (t < total - 40) {
@@ -532,12 +578,12 @@ export function buildBeach(scene, district, day = true, catalogue = null) {
           const g = new THREE.BoxGeometry(w - 0.3, 17.0, d - 2.0);
           g.applyMatrix4(M4(x, 0.22 + 8.5, z, 0, yaw, 0, 1, 1, 1));
           g.translate(-Math.sin(yaw) * 1.5, 0, -Math.cos(yaw) * 1.5);
-          bodies.push(g);
+          bodies.push(g); backs.push({ x: x - Math.sin(yaw) * 1.5, z: z - Math.cos(yaw) * 1.5, yaw, w: w - 0.3, d: d - 2.0, seed: i });
         }
         t += w + 0.6 + hash(i, 137) * 1.2;
         i++;
       }
-      solid(bodies, lib('plaster_worn', 0xbfb4a4));
+      dressBacks(backs, bodies);
     }
 
     /* Yachts moored off the shore. The asset's origin is its WATERLINE, so it

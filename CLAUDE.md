@@ -126,6 +126,17 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   - The balustrade by the sea: square balusters past 60 m, in 96 m stretches.
   - Left alone: parked cars' trim (~330k at the spawn), the Tokyo fronts.
   Pinned by `test/viewBudget.test.js`.
+- **Country beside the railway (2026-12-22; `world/railLand.js`).** From the
+  viaduct's end to the Sands: meadow 250 m out on both sides (`landPiece`,
+  250 m a piece, one mesh, ~26k triangles in all), strip fields, and at
+  `SIGHTS` / `MILLS` a farm, a solar field, allotments, a football ground, a
+  camp site, a tractor and four turning wind turbines. ~470 trees and shrubs
+  join the city's Forest under the key 'railside' with a reach of 440 m
+  (`forest.add(..., reach)`), so they thin like the rest; they cast no shadow,
+  a dark disc on the grass stands for it. `landPlan` is pure and
+  `test/railLand.test.js` keeps everything off roads, water, track and each
+  other: move a sight only with it open. Nobody can walk there. The hotels on
+  the front have backs now (`beach.js hotelBack`: windows, balconies, bins).
 - **The helicopter's searchlight is a light, not a disc (2026-12-22).**
   `world/searchlight.js`: a hot middle in a dim skirt that reaches zero inside
   its quad, long away from the lamp, plus a shaft that fades before it lands;
@@ -171,7 +182,7 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
     `grade.render`). Counted
     at Medium after the cuts of the entry above (WebGL backend, whole
     picture): spawn with a train in 455 draws / 2.42M triangles, platform with
-    both trains 476 / 3.08M, riding 239 / 1.50M. fps NOT measured: no GPU here.
+    both trains 486 / 3.16M, riding 271 / 1.83M with the country of railLand.js. fps NOT measured: no GPU here.
   - `?norail` is the switch; `test/tokyoRail.test.js` pins clearances, the
     timetable, a walk and ride through all of it, and triangle ceilings.
 
