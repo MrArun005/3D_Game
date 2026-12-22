@@ -108,6 +108,33 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **The robot (2026-12-22): `node tools/robot.mjs`.** A player that walks and
+  drives the real city under node (no browser) and lists where you get stuck,
+  fall through or end up inside something. About a minute; `--minutes=20`
+  covers the compact map (13 min here), `--full` the whole bay, `--seed`,
+  `--only=drive,walk,...`, `--out=x.json`, `--replay=x.json`.
+  `tools/sim/city.mjs` builds every chunk with the game's own collision and
+  can be used by other tests. Budgets count work, not time: a seed repeats.
+  - **Compact map, seed 2, after the fixes:** driven 92,991 m, walked
+    105,368 m; all 32,620 m of road, 4,375 of 4,377 pavement points, 1,146 of
+    1,146 block points, 141 of 141 doorway/stair/gate/train-door passes, 5,228
+    exits from a car. On foot: never stuck, never through the floor.
+  - **Fixed, each with a test** (`test/robot.test.js`): F could put you
+    through a shop or garage wall (the way out is checked now; the helicopter
+    and tank too); on foot, parapets overhead were walls at street level and a
+    deck's side lifted you onto it (`onfoot.js`: the solver and the floor get
+    your height, `LEDGE` 1.6 m); the railway bank closed the expressway above
+    it at (3164, 2100); yards over 120 m long had no walls at their ends; 160
+    terrace solids were turned a quarter; two yards stood on a street
+    (`offTheRoad`); `/tp harbour` was in the water, `/tp airport` in a house.
+  - **Left:** cars wedged between a street tree and a wall after a crash (9
+    confirmed in 701 cross-country runs; you can always get out on foot);
+    STICK-UP's getaway car starts 1.5 m into a parked wagon at Harbour Liquor
+    (2618, 1529); a 0.9 m step at the side of a bridge foot (1608, 1071); in
+    the full map only, 21 places where the driving lane is in the water.
+  - **It cannot see** what is drawn: a model with no solid, a texture, the
+    camera. Nor traffic, crowds, police, missions, the tank, the helicopter or
+    the raceway's own rules. Props are placed for real, meshes are stand-ins.
 - **Sit on the train (2026-12-22).** Aboard, F near an empty seat sits you down
   (`me.sit`, kept on the seat by `tokyoRail.js #hold`; posture 'sit' in
   `hero.js`); F, a step, a jump or the sights get you up. Trains only: the
