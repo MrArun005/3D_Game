@@ -108,6 +108,22 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **The phone, the shop and the text on screen (2026-12-22).** Tests:
+  publicShop, garageText, jobText, mapNames, startArms, chatFade.
+  - **Cars**: `garage.js inGarage` is the one list of what an edition has.
+    `PHONE_CARS`, `RACE_CAR`, `carName`, `carTag` and /car all come from there;
+    the public edition has no `s-` car and names none. Its old saves drive
+    RIVA SIX and get back what the ZR1 and ZL1 cost, once. The HUD reads
+    `hud.garage.fitted`, not the save.
+  - **Phone**: `OPEN_BOTTOM` and a height of min(580px, window - 16px).
+  - **Start**: a pistol with 60 rounds (`weapons.js startingArms`). `carries`
+    says which guns you have: any with a round left. Saves keep theirs.
+  - **Mission line**: `hud.js missionLine`; a count and a clock only for a run
+    that has them. A story step with `enter: block` ends inside that store.
+  - **Place names**: `world/placeNames.js placeAt`, for the map and the radio.
+  - **Left**: HEIST I still says Camaro (storyMissions.js), and one line there
+    still sends you to the spray shop's old name.
+
 - **Railway polish (2026-12-22).** Tests: test/railPolish.test.js.
   - **Rain**: `railPlaces.js railRoofs` lists every roof, `tokyoRail.js roofs()`
     those near the lens and the cars; `weather.js shelter` sends drops under

@@ -1,3 +1,4 @@
+import { RACE_CAR, RACE_CLASS, RACE_NAME } from './garage.js';
 import * as THREE from 'three';
 import {
   TRACK_CONTROL_POINTS,
@@ -96,10 +97,9 @@ export class RaceCircuit {
     // Ensure player is equipped with a high-performance track-ready vehicle
     if (this.garage && typeof this.garage.equipRaceCar === 'function') {
       const current = this.garage.fitted;
-      const isRaceClass = ['s-porsche-gt3r', 's-corvette-c6r', 's-f40-comp', 's-corvette-zr1', 's-monza'].includes(current);
-      if (!isRaceClass) {
-        this.garage.equipRaceCar('s-porsche-gt3r');
-        this.hud?.flash?.('🏁 RACEDAY: PORSCHE 992 GT3 R EQUIPPED!');
+      if (!RACE_CLASS.includes(current)) {
+        this.garage.equipRaceCar(RACE_CAR);
+        this.hud?.flash?.(`🏁 RACEDAY: ${RACE_NAME} EQUIPPED!`);
       }
     }
 

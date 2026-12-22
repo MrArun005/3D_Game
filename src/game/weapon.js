@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { glow } from '../core/additive.js';
 import { groundHeightAt } from '../world/metrics.js';
-import { ARSENAL, spreadFor, heatAfterShot, heatAfterRest } from './weapons.js';
+import { ARSENAL, startingArms, spreadFor, heatAfterShot, heatAfterRest } from './weapons.js';
 import { spriteCloud } from '../core/spriteCloud.js';
 
 const CASINGS = 24;
@@ -41,8 +41,7 @@ export class Weapon {
        its rounds when you come back to it. Reloading draws from here; a drop
        or a purchase adds a magazine. Infinite ammunition made the shotgun a
        free machine gun with a pause in it. */
-    this.reserve = Object.fromEntries(Object.entries(ARSENAL).map(([k, w]) => [k, w.reserve ?? 60]));
-    this.mags = Object.fromEntries(Object.keys(ARSENAL).map((k) => [k, ARSENAL[k].mag]));   // rounds left in each gun's magazine
+    ({ reserve: this.reserve, mags: this.mags } = startingArms());   // mags: rounds left in each gun's magazine
     this.heat = 0;
     this.reloadT = 0;
     this.kick = 0;
@@ -174,7 +173,7 @@ export class Weapon {
   get spec() { return ARSENAL[this.kind] ?? ARSENAL.pistol; }
   get reserveNow() { return this.reserve[this.kind] ?? 0; }
   /** A drop or a purchase: one magazine into the reserve (or fill the gun if it is empty). */
-  addMag(kind = this.kind) { const w = ARSENAL[kind]; if (!w) return; if (kind === this.kind && this.ammo === 0) this.ammo = w.mag; else this.reserve[kind] += w.mag; }
+  addMag(kind = this.kind) { const w = ARSENAL[kind]; if (!w) return; if (!this.mags[kind]) this.mags[kind] = w.mag; else this.reserve[kind] += w.mag; }
   get reloading() { return this.reloadT > 0; }
   get magSize() { return this.spec.mag; }
 

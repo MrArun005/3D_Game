@@ -9,6 +9,7 @@
 const MAX_HISTORY = 60;
 const FADE_DELAY_MS = 8000;
 const FADE_DURATION_MS = 1500;
+const FADE_AGAIN_MS = 2000;   // after the chat closes, for a line that had its time already
 
 export class Chat {
   constructor() {
@@ -164,6 +165,9 @@ export class Chat {
     this.feed.style.maxHeight = '240px';
     this.feed.style.overflowY = 'hidden';
     this.feed.scrollTop = this.feed.scrollHeight;
+    // opening woke every line up; each goes out again when its own time is over
+    const now = performance.now();
+    for (const row of this.feed.children) this.#scheduleFade(row, Math.max(FADE_AGAIN_MS, FADE_DELAY_MS - (now - row._postedAt)));
   }
 
   toggle() {
@@ -266,10 +270,11 @@ export class Chat {
     this.feed.scrollTop = this.feed.scrollHeight;
 
     // Auto-fade timer
+    row._postedAt = performance.now();
     this.#scheduleFade(row);
   }
 
-  #scheduleFade(row) {
+  #scheduleFade(row, ms = FADE_DELAY_MS) {
     clearTimeout(row._fadeTimer);
     row.style.opacity = '1';
 
@@ -278,7 +283,7 @@ export class Chat {
       if (!this.isOpen) {
         row.style.opacity = '0';
       }
-    }, FADE_DELAY_MS);
+    }, ms);
   }
 
   #wakeAllMessages() {

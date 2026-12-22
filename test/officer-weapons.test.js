@@ -115,7 +115,7 @@ test('reserve ammunition: reloads draw from it, switching remembers each magazin
   w.update(ARSENAL.pistol.reload + 0.01);
   assert.equal(w.ammo, ARSENAL.pistol.mag, 'magazine refilled');
   assert.equal(w.reserveNow, ARSENAL.pistol.reserve - (ARSENAL.pistol.mag - 2), 'reserve paid for the difference');
-  w.ammo = 5; w.switchTo('rifle'); assert.equal(w.ammo, ARSENAL.rifle.mag);
+  w.ammo = 5; w.addMag('rifle'); w.switchTo('rifle'); assert.equal(w.ammo, ARSENAL.rifle.mag);
   w.switchTo('pistol'); assert.equal(w.ammo, 5, 'the pistol still has the five rounds it had');
   w.reserve.pistol = 0; w.ammo = 0;
   assert.equal(w.reload(), false, 'nothing to reload from');
@@ -125,7 +125,7 @@ test('reserve ammunition: reloads draw from it, switching remembers each magazin
 test('aiming down sights tightens the cone for the shot without erasing accumulated heat', async () => {
   const { Weapon } = await import('../src/game/weapon.js');
   const w = new Weapon({ add() {} });
-  w.switchTo('smg'); w.cool = 0;
+  w.addMag('smg'); w.switchTo('smg'); w.cool = 0;
   for (let i = 0; i < 6; i++) { w.fire(0, 1, 0, 1, 0, 0, []); w.cool = 0; }
   const heatBefore = w.heat;
   assert.ok(heatBefore > 0.1, 'six SMG rounds build real heat');

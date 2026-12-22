@@ -169,7 +169,7 @@ export class FeatureTour {
       {
         id: 'tank',
         badge: 'SCENE 7 / 8',
-        title: '🛡️ WARSTOCK 55-TON HEAVY RHINO TANK',
+        title: '🛡️ 55-TON BATTLE TANK',
         desc: 'Twin-track skid steering, heavy armor plating and devastating 120mm cannon blasts',
         duration: 9.0,
         enter: (c) => {
@@ -198,13 +198,13 @@ export class FeatureTour {
       {
         id: 'phone_finish',
         badge: 'SCENE 8 / 8',
-        title: '📱 iFRUIT SMARTPHONE & GPS NAVIGATION',
+        title: '📱 SMARTPHONE & GPS NAVIGATION',
         desc: 'Live street navigation, arsenal deliveries, instant warps and mission dispatcher',
         duration: 5.5,
         enter: (c) => {
           c.stepOutOfVehicle();
           c.phone?.toggle?.(true);
-          c.hud?.flash?.('iFRUIT SMARTPHONE OPEN');
+          c.hud?.flash?.('SMARTPHONE OPEN');
         },
         update: (t, dt, c) => {
           // Keep phone open briefly

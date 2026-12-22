@@ -20,6 +20,7 @@ test('the crew story plays through in order: each job opens the next, pays once,
     assert.equal(s.startMission(m.id), true);
     for (let k = 0; k < 40 && s.active; k++) {
       const step = s.active.steps[s.stepIdx], me = { ...step.target, speed: 0 };
+      if (step.enter) { s.update(me, 0.1); assert.equal(s.active.steps[s.stepIdx], step, 'parked outside is not walking in'); s.robbery.inside = true; s.robbery.store = { block: 1 }; s.update(me, 0.1); assert.equal(s.active.steps[s.stepIdx], step, 'another store'); s.robbery.store = { block: step.enter }; }
       if (step.rob) { s.update(me, 0.1); assert.equal(s.active.steps[s.stepIdx], step, 'standing there is not robbing it'); s.onTake(1, 1e6); s.update(me, 0.1); assert.equal(s.active.steps[s.stepIdx], step, 'another store does not count'); s.onTake(step.rob, step.take); }
       if (step.needZeroHeat) { t.wanted = 2; s.update(me, 0.1); assert.equal(s.active.steps[s.stepIdx], step); t.wanted = 0; }
       s.update(me, 0.1);

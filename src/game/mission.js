@@ -137,6 +137,7 @@ export class Mission {
 
   /** Route to a given list of graph nodes (jobs.js) or story mission steps. No best-time bookkeeping. */
   route(points, label, isStory = false, { requireStop = false, quiet = false } = {}) {
+    this.label = label;
     this.quiet = quiet;               // the objective line says it all: no checkpoint count, no clock
     this.points = points; this.index = 0; this.time = 0; this.active = true; this.isJob = true;
     this.isStory = !!isStory;
