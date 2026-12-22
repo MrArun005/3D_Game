@@ -804,7 +804,7 @@ function onDeath() {
   bustFlash = 2.8;
   /* The hospital bills you: GTA's rule, and the reason a death costs something
      when the ammo comes back with you. Never more than you have. */
-  if (garage && garage.cash > 0) { const fee = Math.min(garage.cash, 500); garage.addCash(-fee, 'HOSPITAL'); hud.flash(`HOSPITAL FEE · -$${fee}`); }
+  if (garage && garage.cash > 0) { const fee = Math.min(garage.cash, 500); garage.spendCash(fee); hud.flash(`HOSPITAL FEE · -$${fee}`); }
   jobs?.fail('WASTED · JOB LOST'); robbery?.lose();
   hud.setDead(true);
   traffic.standDown();

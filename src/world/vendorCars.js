@@ -555,8 +555,8 @@ export async function fetchKit(id, spec, assets, opts = {}) {
 export const PHONE = (() => { try { return isTouchDevice(); } catch { return false; } })();
 export const HOSTED = import.meta.env?.VITE_HOSTED === '1';
 export const DEFAULT_BODY = HOSTED ? 'riva-6' : PHONE ? 'q-sports' : 's-camaro-350';
-/** A saved body a phone should not load (the heavy Sketchfab GLBs). */
-export const tooHeavy = (file) => PHONE && /^s-/.test(file || '');
+/** A saved body this device or edition cannot wear: the Sketchfab GLBs are too big for a phone and not in the public edition at all. */
+export const tooHeavy = (file) => (PHONE || HOSTED) && /^s-/.test(file || '');
 
 /** Wear body `file` on the hero. Resolves true when it is on, false when it failed (the old body stays), null when a newer fit superseded it. */
 export async function loadHeroSkin(assets, hero, file = DEFAULT_BODY) {

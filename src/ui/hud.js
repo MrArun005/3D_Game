@@ -156,29 +156,9 @@ export class Hud {
     }
     if (!this.vehicleTag) this.vehicleTag = document.getElementById('vehicle-tag');
     if (this.vehicleTag) {
-      let tag = 'CAMARO 350 · V8';   // the default body (vendorCars.DEFAULT_BODY); the table below names the rest
+      let tag = this.garage ? carTag(this.garage.fitted) : '';   // garage.js sets itself here; it knows what is on, bought or stolen
       if (vehicleType === 'helicopter') tag = 'BELL 206 · ROTOR';
-      else if (vehicleType === 'tank') tag = 'M1 ABRAMS · 120MM';
-      else if (typeof localStorage !== 'undefined') {
-        const body = localStorage.getItem('hb.body');
-        // a phone wears the coupe unless a light body is saved (vendorCars.tooHeavy)
-        if (document.body.classList.contains('touch') && (!body || body.startsWith('s-'))) tag = 'SPORTS COUPE · RWD';
-        if (body === 'riva-6' || (!body && import.meta.env?.VITE_HOSTED==='1')) tag='RIVA SIX · RWD';
-        else if (body === 'kestrel-r') tag='KESTREL R · V8';
-        else if (body === 'lumen-t') tag='LUMEN · GT';
-        else if (body === 'alpine-rs') tag='AERON RS · SIX';
-        else if (body === 'alpine-s') tag='AERON S8 · V8';
-        else if (body === 'vela-gt') tag='VELA GT · TURBO';
-        else if (body === 'q-cop') tag='CRUISER · POLICE';
-        else if (body === 's-corvette-zr1') tag = 'CORVETTE C8 ZR1 · RWD';
-        else if (body === 's-monza') tag = 'FERRARI MONZA SP1 · RWD';
-        else if (body === 's-corvette-c6r') tag = 'CORVETTE C6.R · GT2';
-        else if (body === 's-camaro-jewel') tag = "'67 CAMARO SS · V8";
-        else if (body === 's-camaro-patrol') tag = 'CAMARO PATROL · POLICE';
-        else if (body === 's-porsche-gt3r') tag = 'PORSCHE 992 GT3 R · GT3';
-        else if (body === 's-f40-comp') tag = 'FERRARI F40 COMPETIZIONE · V8T';
-        else if (body === 'q-sports') tag = 'SPORTS COUPE · RWD';
-      }
+      else if (vehicleType === 'tank') tag = 'BATTLE TANK · 120MM';
       if (this._lastVehicleTag !== tag) {
         this._lastVehicleTag = tag;
         this.vehicleTag.textContent = tag;

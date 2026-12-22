@@ -46,6 +46,38 @@ export const CATALOGUE = [
   { file: 'q-sports2',    name: 'SUPERCAR',      price: 3800 },
   { file: 'q-cop',        name: 'CRUISER',       price: 4000 },
 ].filter(c => !HOSTED || !c.file.startsWith('s-'));
+
+/* The public edition has none of the `s-` bodies (vendorCars.js HOSTED), so
+   nothing may offer, name or lend one there. Everything that names a car asks
+   here: `inGarage` is the one list of cars this edition really has. */
+export const inGarage = (file) => CATALOGUE.some((c) => c.file === file);
+export const carName = (file) => CATALOGUE.find((c) => c.file === file)?.name ?? (file === 'l-cab' ? 'BLACK CAB' : 'CAR');
+const TAGS = {
+  'riva-6': 'RIVA SIX · RWD', 'kestrel-r': 'KESTREL R · V8', 'lumen-t': 'LUMEN · GT',
+  'alpine-rs': 'AERON RS · SIX', 'alpine-s': 'AERON S8 · V8', 'vela-gt': 'VELA GT · TURBO',
+  'q-sports': 'SPORTS COUPE · RWD', 'q-cop': 'CRUISER · POLICE',
+  ...(HOSTED ? {} : {
+    's-camaro-350': 'CAMARO 350 · V8', 's-corvette-zr1': 'CORVETTE C8 ZR1 · RWD', 's-monza': 'FERRARI MONZA SP1 · RWD',
+    's-corvette-c6r': 'CORVETTE C6.R · GT2', 's-camaro-jewel': "'67 CAMARO SS · V8", 's-camaro-patrol': 'CAMARO PATROL · POLICE',
+    's-porsche-gt3r': 'PORSCHE 992 GT3 R · GT3', 's-f40-comp': 'FERRARI F40 COMPETIZIONE · V8T',
+  }),
+};
+/** The line over the speedometer: what you are driving, stolen or not. */
+export const carTag = (file) => TAGS[file] ?? carName(file);
+/** The cars that may start at the raceway, and the one lent to anybody who comes in something else. */
+export const RACE_CLASS = HOSTED ? ['kestrel-r'] : ['s-porsche-gt3r', 's-corvette-c6r', 's-f40-comp', 's-corvette-zr1', 's-monza'];
+export const RACE_CAR = RACE_CLASS[0];
+export const RACE_NAME = HOSTED ? carName(RACE_CAR) : 'PORSCHE 992 GT3 R';
+/** What the phone delivers: { id, name, cost }. */
+export const PHONE_CARS = HOSTED
+  ? ['kestrel-r', 'alpine-rs', 'lumen-t', 'q-sports2', 'k-suv-luxury', 'q-cop'].map((id) => ({ id, name: carName(id), cost: CATALOGUE.find((c) => c.file === id).price }))
+  : [
+    { id: 's-corvette-zr1', name: 'Corvette ZR1 Supercar', cost: 25000 },
+    { id: 's-camaro-patrol', name: 'Camaro ZL1 Interceptor', cost: 18000 },
+    { id: 's-corvette-c6r', name: 'Corvette C6.R GT2 Race Car', cost: 35000 },
+  ];
+/* The public edition's phone once sold these two and brought a plain coupe. */
+const REFUND = { 's-corvette-zr1': 25000, 's-camaro-patrol': 18000 };
 export const REPAIR = 150;   // the minimum (a scuffed wing); the real price is repairCost below
 /* Repair is priced by the damage on the car, plus a respray when you are hot:
    a scuffed wing is $100, a wreck at 100% is $700, and the police pay-off is
@@ -63,11 +95,18 @@ export class Garage {
 
     /* The default body and premier race cars are owned by default for instant track readiness.
        Parsed under a guard: a corrupt hb.garage threw inside the district init and the city never loaded. */
-    let owned = ['q-sports', DEFAULT_BODY, 's-porsche-gt3r', 's-corvette-c6r'];
+    let owned = HOSTED ? ['q-sports', DEFAULT_BODY] : ['q-sports', DEFAULT_BODY, 's-porsche-gt3r', 's-corvette-c6r'];
     try { const v = JSON.parse(localStorage.getItem('hb.garage') || 'null'); if (Array.isArray(v)) owned = v; } catch { /* corrupt or private mode */ }
-    this.owned = new Set([...owned,...Object.keys(sedans)]);
+    const gone = HOSTED ? owned.filter((id) => !inGarage(id)) : [];   // an old save's: the driver gets a real car (DEFAULT_BODY below)
+    this.owned = new Set([...owned.filter((id) => !gone.includes(id)),...Object.keys(sedans)]);
     this.fitted = localStorage.getItem('hb.body') || DEFAULT_BODY;   // ONE default: vendorCars.DEFAULT_BODY
-    if (!CATALOGUE.some((c) => c.file === this.fitted) || tooHeavy(this.fitted)) this.fitted = DEFAULT_BODY;
+    if (!inGarage(this.fitted) || tooHeavy(this.fitted)) this.fitted = DEFAULT_BODY;
+    if (gone.length) {                                                 // and their money back, once: the save is rewritten first
+      this.#save();
+      const back = gone.reduce((n, id) => n + (REFUND[id] ?? 0), 0);
+      if (back) this.addCash(back, 'CARS WE COULD NOT DELIVER');
+    }
+    if (hud) hud.garage = this;                                        // the HUD names what is fitted
     this.cursor = CATALOGUE.findIndex((c) => c.file === this.fitted);
     this.browsing = false;
     this.lastOwned = this.owned.has(this.fitted) ? this.fitted : 'q-sports';   // what the chop shop hands you back
@@ -88,18 +127,18 @@ export class Garage {
   }
 
   async buyCar(carId, hero = null, cost = 0) {
+    if (!inGarage(carId)) { this.hud?.flash?.('NOT FOR SALE HERE'); return false; }   // before any money moves
+    const name = carName(carId);
     if (this.owned.has(carId)) {
-      await this.#fit(carId);
-      this.hud?.flash?.(`${carId.toUpperCase()} DELIVERED & FITTED`);
+      if (await this.#fit(carId)) this.hud?.flash?.(`${name} DELIVERED`);
       return true;
     }
     if (!this.spendCash(cost)) {
       this.hud?.flash?.(`NEED $${cost.toLocaleString()} TO BUY`);
       return false;
     }
-    this.owned.add(carId);
-    await this.#fit(carId);
-    this.hud?.flash?.(`BOUGHT & DELIVERED ${carId.toUpperCase()} -$${cost.toLocaleString()}`);
+    this.owned.add(carId); this.#save();                               // paid for: yours even if the delivery fails
+    if (await this.#fit(carId)) this.hud?.flash?.(`${name} BOUGHT · -$${cost.toLocaleString()}`);
     return true;
   }
 
@@ -119,7 +158,7 @@ export class Garage {
       this.jobs.cash += amount;
       this.jobs.persist();
       if (this.hud?.flash) {
-        this.hud.flash(`+$${amount.toLocaleString()} ${reason ? '· ' + reason : ''}`);
+        this.hud.flash(`${amount < 0 ? '-' : '+'}$${Math.abs(amount).toLocaleString()}${reason ? ' · ' + reason : ''}`);
       }
     }
   }
@@ -203,7 +242,7 @@ export class Garage {
 
   /** Drive what you stole: fit a body without buying it. */
   async wear(file) {
-    if (!file || file === this.fitted) return;
+    if (!file || file === this.fitted || (HOSTED && file.startsWith('s-'))) return;
     if (this.owned.has(this.fitted)) this.lastOwned = this.fitted;   // remember what to come back to
     await this.#fit(file);
   }
@@ -230,16 +269,21 @@ export class Garage {
       this.car.profile = getVehicleProfile(file);
     }
     this.damage?.attach(this.hero);
-    try {
-      localStorage.setItem('hb.body', file);
-      localStorage.setItem('hb.garage', JSON.stringify([...this.owned]));
-    } catch { /* private mode */ }
+    this.#save();
     this.browsing = false;
     return true;
   }
 
+  #save() {
+    try {
+      localStorage.setItem('hb.body', this.fitted);
+      localStorage.setItem('hb.garage', JSON.stringify([...this.owned]));
+    } catch { /* private mode */ }
+  }
+
   /** Immediately equip and fit a dedicated race car */
-  async equipRaceCar(file = 's-porsche-gt3r') {
+  async equipRaceCar(file = RACE_CAR) {
+    if (!inGarage(file)) file = RACE_CAR;
     this.owned.add(file);
     await this.#fit(file, { quiet: true });   // raceCircuit flashes RACEDAY itself; no garage lines on the grid
     return true;

@@ -1,3 +1,6 @@
+import { HOSTED } from '../world/vendorCars.js';
+import { RACE_CAR, RACE_NAME, carName, inGarage } from './garage.js';
+
 /**
  * In-game slash command and sandbox cheat engine.
  *
@@ -28,6 +31,15 @@ export const LANDMARKS = {
   expressway: { x: 3088, z: 761, yaw: -1.397, name: 'The Expressway (?fullmap)' },
 };
 
+/* What /car and /racecar answer to. The public edition has its own cars only. */
+const CARS = HOSTED
+  ? { race: RACE_CAR, riva: 'riva-6', kestrel: 'kestrel-r', lumen: 'lumen-t', aeron: 'alpine-rs', s8: 'alpine-s', vela: 'vela-gt', supercar: 'q-sports2', suv: 'q-suv', taxi: 'q-taxi', patrol: 'q-cop' }
+  : { race: RACE_CAR, gt3: 's-porsche-gt3r', porsche: 's-porsche-gt3r', 992: 's-porsche-gt3r', c6r: 's-corvette-c6r', f40: 's-f40-comp', zr1: 's-corvette-zr1', corvette: 's-corvette-zr1', monza: 's-monza', patrol: 's-camaro-patrol', camaro: 's-camaro-350' };
+const CAR_LIST = HOSTED ? 'riva|kestrel|lumen|aeron|s8|vela|supercar|suv|taxi|patrol' : 'gt3|c6r|f40|zr1|monza|patrol';
+
+/** 13 -> "13:00", 13.5 -> "13:30". */
+export const clockText = (hour) => { const m = Math.round(hour * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+
 export class CommandEngine {
   constructor(ctx) {
     this.ctx = ctx; // { car, traffic, garage, clock, damageModel, grade, chat, hud, teleport }
@@ -51,7 +63,7 @@ export class CommandEngine {
       case 'commands': {
         chat.post('SYSTEM', 'Available Commands:');
         chat.post('SYSTEM', '· /track — HALSTEAD RACEWAY dedicated circuit (also Shift+T)');
-        chat.post('SYSTEM', '· /racecar or /gt3 — Equip PORSCHE 992 GT3 R race car');
+        chat.post('SYSTEM', `· /racecar — Equip the ${RACE_NAME} race car`);
         chat.post('SYSTEM', '· /mile — THE HALSTEAD MILE scenic route (also Shift+R)');
         chat.post('SYSTEM', '· /wanted <0-5> or /clearheat — Police pursuit level');
         chat.post('SYSTEM', '· /nos — Equip & refill Nitrous Oxide');
@@ -59,7 +71,7 @@ export class CommandEngine {
         chat.post('SYSTEM', '· /tp <downtown|tokyo|regent|quadrant|track> — Teleport');
         chat.post('SYSTEM', '· /time <0-23|day|night|dusk> — Set city clock');
         chat.post('SYSTEM', '· /weather <clear|rain> — Set road precipitation');
-        chat.post('SYSTEM', '· /car <gt3|c6r|f40|zr1|patrol> — Spawn vehicle');
+        chat.post('SYSTEM', `· /car <${CAR_LIST}> — Spawn vehicle`);
         chat.post('SYSTEM', '· /grade <preset|list|cycle> — Cinematic color grade');
         chat.post('SYSTEM', '· /quality <low|medium|high|auto> — Quality preset (reloads); lite|full force the GPU tier');
         chat.post('SYSTEM', '· /perf — Live frame time & GPU performance stats');
@@ -167,7 +179,7 @@ export class CommandEngine {
 
         if (!isNaN(hour) && hour >= 0 && hour <= 24) {
           this.ctx.setTime(hour);
-          chat.post('SYSTEM', `City clock set to ${hour.toFixed(1)}:00.`);
+          chat.post('SYSTEM', `City clock set to ${clockText(hour)}.`);
         } else {
           chat.post('SYSTEM', 'Usage: /time <0-24 | day | night | dusk | dawn>');
         }
@@ -212,27 +224,13 @@ export class CommandEngine {
       case 'gt3':
       case 'car':
       case 'spawn': {
-        const isDirect = cmd === 'gt3' || cmd === 'racecar';
-        const model = (args[0] || (isDirect ? 'gt3' : '')).toLowerCase();
-        const aliasMap = {
-          'gt3': 's-porsche-gt3r',
-          'porsche': 's-porsche-gt3r',
-          '992': 's-porsche-gt3r',
-          'c6r': 's-corvette-c6r',
-          'race': 's-porsche-gt3r',
-          'f40': 's-f40-comp',
-          'zr1': 's-corvette-zr1',
-          'corvette': 's-corvette-zr1',
-          'monza': 's-monza',
-          'patrol': 's-camaro-patrol',
-          'camaro': 's-camaro-350'
-        };
-        const carId = aliasMap[model] || model || 's-porsche-gt3r';
-        if (this.ctx.switchCar && this.ctx.switchCar(carId)) {
-          const display = model ? model.toUpperCase() : 'PORSCHE 992 GT3 R';
-          chat.post('SYSTEM', `🏎️ Spawned vehicle: ${display}`);
+        const direct = cmd === 'gt3' || cmd === 'racecar';
+        const model = (args[0] || (direct ? 'race' : '')).toLowerCase();
+        const carId = CARS[model] ?? (inGarage(model) ? model : null);   // a car this edition has, or no car at all
+        if (carId && this.ctx.switchCar?.(carId)) {
+          chat.post('SYSTEM', `🏎️ Spawned vehicle: ${carId === RACE_CAR ? RACE_NAME : carName(carId)}`);
         } else {
-          chat.post('SYSTEM', `Available: gt3 (992 GT3 R), c6r, f40, zr1, monza, patrol`);
+          chat.post('SYSTEM', `Available: ${CAR_LIST.replaceAll('|', ', ')}`);
         }
         break;
       }
