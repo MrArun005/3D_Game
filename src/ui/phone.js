@@ -620,7 +620,9 @@ export class Phone {
   }
 
   toggle(force) {
+    const was = this.open;
     this.open = force !== undefined ? force : !this.open;
+    if (this.open !== was) this.onToggle?.(this.open);                    // main.js: the pointer is let go, and taken back afterwards
     this.el.style.bottom = this.open ? OPEN_BOTTOM : '-640px';
     this.el.classList.toggle('open', this.open);
     if (this.open) {

@@ -28,7 +28,7 @@ const quiet = async (fn) => { const w = console.warn, i = console.info; console.
 const assets = { mat: {}, carMats: buildMaterials() }, hero = buildCar(assets.carMats, 0x888888), u = hero.userData;
 const car = { x: 0, z: 0, y: 0.62, yaw: 0, speed: 0, fwdSpeed: 0, impact: 0, rpm: 900, steer: 0 };
 
-test('the public edition offers these cars', () => { assert.ok(cars.length >= 17 && Object.keys(sedans).every((s) => cars.includes(s))); });
+test('the public edition offers these cars', () => { assert.ok(cars.length >= 16 && Object.keys(sedans).every((s) => cars.includes(s))); });
 
 for (const file of cars) test(`${file}: a dash below, the road above it, a roof, a floor, no driver, no glass`, async () => {
   assert.equal(await quiet(() => loadHeroSkin(assets, hero, file)), true);

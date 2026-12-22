@@ -2,9 +2,9 @@
  * How hard the city pushes back (2026-09-23).
  *
  * The owner asked for "easy game play, no complications": free roam is EASY
- * by default. Stars come slowly (40% of the heat per crime) and crimes alone
+ * by default. Stars come slowly (60% of the heat per crime) and crimes alone
  * never push past two -- so no helicopter, roadblocks, SWAT or tanks while you
- * are just driving around; they drain two and a half times faster once you are
+ * are just driving around; they drain half as fast again once you are
  * out of sight; officers' rounds hurt a third as much and crashes half as much;
  * and nothing pops up offering you a job. Everything you CHOOSE still brings
  * its own heat: story missions, a getaway job, the hold-out (addHeat never
@@ -37,8 +37,9 @@
  *                      they come to arrest and only shoot back); hold-out keeps
  *                      two whatever this says (fireFromFor)
  *   sight              how far police see, against the full game's 70 m from a car:
- *                      since they really come and arrest (2026-12-22), easy lets
- *                      you out of their eyes at 45 m, on foot or driving
+ *                      63 m on easy. It was 45 m, and Arun: "police
+ *                      aint chasing" (2026-12-22): they lost you at the first corner
+ *   footSight          the same while you are on foot, where you cannot outrun a car
  *   pursuit            how fast a cruiser chases, against the full game's 26-31 m/s
  *   quietHud           frame-rate governor notices go to the console, not a toast
  * The patrol cruiser itself still drives about: a policed-looking city, and the
@@ -50,8 +51,8 @@ export const DIFFICULTY_KEY = 'hb.difficulty';
 
 export const DIFFICULTY = {
   easy: {
-    name: 'easy', crimeScale: 0.4, maxWanted: 2, decayScale: 2.5, hurtScale: 0.35, crashScale: 0.5, vigilante: false,
-    patrolCalls: false, farSirens: false, farGunfire: false, pedVoices: false, pedsReportCrashes: false, fireFrom: 3, quietHud: true, sight: 0.65, pursuit: 0.8,
+    name: 'easy', crimeScale: 0.6, maxWanted: 2, decayScale: 1.5, hurtScale: 0.35, crashScale: 0.5, vigilante: false,
+    patrolCalls: false, farSirens: false, farGunfire: false, pedVoices: false, pedsReportCrashes: false, fireFrom: 3, quietHud: true, sight: 0.9, footSight: 0.65, pursuit: 0.95,
   },
   hard: {
     name: 'hard', crimeScale: 1, maxWanted: 5, decayScale: 1, hurtScale: 1, crashScale: 1, vigilante: true,

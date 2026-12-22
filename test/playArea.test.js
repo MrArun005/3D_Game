@@ -15,6 +15,7 @@ import { farLampHeads, dressChunk } from '../src/world/dressing.js';
 import { KERB_H } from '../src/world/metrics.js';
 import { STORY_MISSIONS, StoryManager } from '../src/game/storyMissions.js';
 import { CHOP_SHOP_COMPACT, CHOP_SHOP, Garage, chopValue } from '../src/game/garage.js';
+import { DEFAULT_BODY } from '../src/world/vendorCars.js';
 import { CommandEngine } from '../src/game/commands.js';
 import { FeatureTour } from '../src/game/featureTour.js';
 import { Jobs } from '../src/game/jobs.js';
@@ -481,7 +482,7 @@ test('the chop shop moves inside with the city, on a pavement', () => {
 });
 
 test('N at the chop shop actually sells a stolen body (garage.act measured from the car; `where` was never set)', async () => {
-  const store = { 'hb.garage': JSON.stringify(['q-sports']), 'hb.body': 'q-suv' };
+  const store = { 'hb.garage': JSON.stringify(['h-saloon', 'h-hatch']), 'hb.body': 'q-suv' };
   const had = globalThis.localStorage;
   globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } };
   try {
@@ -493,13 +494,13 @@ test('N at the chop shop actually sells a stolen body (garage.act measured from 
     g.wear = async (file) => { worn = file; };           // the GLB swap needs a browser
     assert.equal(g.owned.has(g.fitted), false, 'driving a body we do not own');
     await g.act();
-    assert.equal(jobs.cash, 100 + chopValue('q-suv'), `paid: ${flashed.join(' | ')}`);
-    assert.equal(worn, 'q-sports', 'handed back the last body we owned');
+    assert.equal(jobs.cash, 100 + chopValue('h-suv'), `paid: ${flashed.join(' | ')}`);
+    assert.equal(worn, DEFAULT_BODY, 'handed back the last body we owned');
     // 300 m away it quotes the price and the distance -- a number, not Infinity
     car.x = CHOP_SHOP_COMPACT.x + 300; flashed.length = 0;
     await g.act();
     assert.match(flashed[0], /HARBOUR CHOP SHOP \(\d+ m\)/);
-    assert.equal(jobs.cash, 100 + chopValue('q-suv'), 'no second payout');
+    assert.equal(jobs.cash, 100 + chopValue('h-suv'), 'no second payout');
   } finally { if (had) globalThis.localStorage = had; else delete globalThis.localStorage; }
 });
 
