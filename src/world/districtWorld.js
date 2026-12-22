@@ -133,6 +133,22 @@ const GANTRIES = typeof location !== 'undefined' && new URLSearchParams(location
 const _gv = new THREE.Vector3(), _gq = new THREE.Quaternion();
 const _ge = new THREE.Euler(), _gs = new THREE.Vector3();
 
+/**
+ * A solid drawn in from any side that stands on tarmac, a metre at a time: two
+ * Harbour Point yards are plotted over a street, and the street must stay open.
+ */
+export function offTheRoad(b, depth, most = 45) {
+  const c = Math.cos(b.angle), s = Math.sin(b.angle), o = { ...b };
+  const onRoad = (u, v) => depth(o.x + u * c - v * s, o.z + u * s + v * c) < -0.5;
+  for (const [along, sign] of [[0, 1], [0, -1], [1, 1], [1, -1]]) for (let cut = 0; cut < most; cut++) {
+    const end = along ? o.hd : o.hw, side = along ? o.hw : o.hd; let hit = false;
+    for (let t = -side + 0.5; t < side && !hit; t += 1) hit = along ? onRoad(t, sign * end) : onRoad(sign * end, t);
+    if (!hit || end < 8) break;
+    if (along) { o.hd -= 0.5; o.x += sign * 0.5 * s; o.z -= sign * 0.5 * c; } else { o.hw -= 0.5; o.x -= sign * 0.5 * c; o.z -= sign * 0.5 * s; }
+  }
+  return o;
+}
+
 export class DistrictWorld {
   constructor(scene, assets, district, opts = {}) {
     this.scene = scene;
@@ -1899,7 +1915,7 @@ export class DistrictWorld {
             const My = new THREE.Matrix4().makeRotationY(-bl.angle);
             My.setPosition(wx, KERB_H, wz);
             for (const p of yard.parts) { p.geo.applyMatrix4(My); (artParts.get(p.mat) ?? artParts.set(p.mat, []).get(p.mat)).push(p.geo); }
-            boxes.push({ x: wx, z: wz, angle: bl.angle, hw: g.w / 2, hd: g.d / 2, height: yard.height, district: bl.district, art: true });
+            boxes.push(offTheRoad({ x: wx, z: wz, angle: bl.angle, hw: g.w / 2, hd: g.d / 2, height: yard.height, district: bl.district, art: true }, (x, z) => this.district.tarmacDepth(x, z)));
             continue;
           }
         }

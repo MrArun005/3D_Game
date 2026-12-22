@@ -15,7 +15,8 @@
  *
  * A finding is a place, not an event: { kind, x, z, y, yaw, what, seen, start,
  * keys }. `start` is the player's state some seconds before and `keys` what was
- * pressed since, so replaying it is exact.
+ * pressed since. On foot the replay is exact; a car can end up some metres off,
+ * for the lamps it knocked down before are not put back.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -266,7 +267,7 @@ export class Robot {
     this.tightSeen = { looked, closedVoids: this.voids.length, solids: n, of: boxes.length }; return 'all visited';
   }
   /** Is there a wall between two points? The solid that is, or null. */
-  between(ax, az, bx, bz, y) { const L = Math.hypot(bx - ax, bz - az), n = Math.max(2, Math.ceil(L / 0.05)); for (const b of this.city.world.nearbyBuildings(ax, az)) { if (b.baseY !== undefined && y + 1.7 < b.baseY) continue; for (let i = 1; i < n; i++) if (depthIn(b, ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n) > 0.02) return b; } return null; }
+  between(ax, az, bx, bz, y) { const L = Math.hypot(bx - ax, bz - az), n = Math.max(2, Math.ceil(L / 0.05)); for (const b of this.city.world.nearbyBuildings(ax, az)) { if ((b.baseY !== undefined && y + 1.7 < b.baseY) || (b.rail && y > b.height)) continue; for (let i = 1; i < n; i++) if (depthIn(b, ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n) > 0.02) return b; } return null; }
   /** Every wall: parked hard against it, F; and, for the thin ones, driven at. */
   walls(until) {
     const d = this.driver, car = d.car, w = this.walker, all = [...new Set([...this.city.world.solidsByChunk.values()].flat())]; this.wallsTried = { parked: 0, rammed: 0, solids: 0, of: all.length };
@@ -402,7 +403,7 @@ export class Robot {
   }
   follow(line, then) {
     const d = this.driver, car = d.car; let i = 0, slow = 0, tries = 0, px = car.x, pz = car.z;
-    for (let k = 0; k < 60 * 60; k++) {
+    for (let k = 0; k < 60 * (30 + line.length * 1.5); k++) {                // a point every 6 m, at 4 m/s
       while (i < line.length - 1 && Math.hypot(line[i][0] - car.x, line[i][1] - car.z) < 7) i++;
       const last = i === line.length - 1, [tx, tz] = line[i]; if (last && Math.hypot(tx - car.x, tz - car.z) < 8) return true;
       const a = Math.abs(wrap(toward(car.x, car.z, tx, tz) - car.yaw)), left = Math.hypot(line.at(-1)[0] - car.x, line.at(-1)[1] - car.z);

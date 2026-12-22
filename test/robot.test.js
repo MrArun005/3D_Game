@@ -33,6 +33,11 @@ test('on foot you go under a deck, over the railway bank on one, and not up the 
   // put down in a hollow you can still turn round
   const back = walk([], (x) => (x > 3 ? 3 : 0)), solid = makeSolver(() => [], () => []); back.camYaw = Math.PI; for (let i = 0; i < 120; i++) back.update({ throttle: 1 }, 1 / 60, null, solid, (x) => (x > 3 ? 3 : 0), () => false); assert.ok(back.x < -2);
 });
+test('a yard plotted over a street gives the street back, and no more', async () => {
+  const { offTheRoad } = await import('../src/world/districtWorld.js'), b = box(100, 50, 60, 40, 0.4), same = offTheRoad(b, () => 5); assert.deepEqual(same, b);
+  const c = Math.cos(0.4), s = Math.sin(0.4), u = (x, z) => (x - 100) * c + (z - 50) * s, cut = offTheRoad(b, (x, z) => 48 - u(x, z));      // a road from u 48 on
+  assert.ok(Math.abs(u(cut.x, cut.z) + cut.hw - 48) < 1.01 && Math.abs(u(cut.x, cut.z) - cut.hw + 60) < 1e-6); assert.equal(cut.hd, 40);
+});
 test('a car on the expressway is not stopped by the railway bank under it', async () => {
   const { resolveBoxes } = await import('../src/vehicle/collision.js'); const at = (y, rail) => { const car = { x: 0, z: 0, y, yaw: 0, vx: 10, vz: 0, yawRate: 0 }; resolveBoxes(car, [{ ...box(3, 0, 1.5, 5), height: 3, rail }]); return car.x; };
   assert.equal(at(7.6, true), 0); assert.ok(at(0.62, true) < 0); assert.ok(at(7.6, undefined) < 0);
