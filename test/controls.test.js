@@ -43,7 +43,7 @@ test('recoil, a hit and a blast kick the aim up', () => {
   assert.ok(stand(f, cam) > level + 0.03);
   for (let i = 0; i < 50; i++) f.kick(0.1);
   assert.ok(f.camPitch >= -0.6, 'and stop where looking up stops');
-  assert.equal(main.match(/onFoot\.kick\(/g).length, 4);
+  assert.equal(main.match(/onFoot\.kick\(/g).length, 5);
   assert.ok(!/onFoot\.camPitch\s*=/.test(main), 'nothing in main.js moves the aim by hand');
 });
 

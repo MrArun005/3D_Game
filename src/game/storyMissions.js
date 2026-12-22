@@ -183,6 +183,8 @@ export class StoryManager {
   /** The guided job goes at the head of the list. A player who has done other jobs already is not new. */
   useFirst(def) { this.first = def; }
   get #offered() { return !!this.first && this.playable(this.first) && !this.place.off && !this.done.has(this.first.id) && (this.place.step !== undefined || this.done.size === 0); }
+  /** The first job is about to walk up to this player by itself (update). */
+  get firstDue() { return this.guide && this.#offered; }
   #keep(o) { this.place = { ...this.place, ...o }; try { localStorage.setItem('hb.first', JSON.stringify(this.place)); } catch { /* private mode */ } }
   #at(key) { return this.active.steps.findIndex((s) => s.key === key); }
   /** Go to a step of the guided job without the 'done' fanfare. */
@@ -262,7 +264,7 @@ export class StoryManager {
       if (this.navigation) this.navigation.clearWaypoint();
       this.active = null;
       this.stepIdx = 0;
-      if (this.unlocked) { this.hud?.flash?.(`NEW JOB ON YOUR PHONE · ${this.unlocked}`); this.unlocked = null; }
+      if (this.unlocked) { this.hud?.flash?.(`NEXT STORY · ${this.unlocked}`); this.unlocked = null; }
       return;
     }
 

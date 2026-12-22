@@ -2248,6 +2248,7 @@ export class DistrictWorld {
         const ks = buildKerbside(own, { trim: 21, pieces: (s) => this.segPieces.get(`${k}|${at.get(s)}`) ?? null,
           clear: (x, z, pad) => !D.laneAt(x, z, pad) && D.tarmacDepth(x, z) > 0.2 && !D.railKeepOut?.(x, z) && !D.kerbOpen?.(x, z) && !inBuilding(D, x, z, 0.1) });
         tokyoParts.push(...ks.parts); boxes.push(...ks.boxes);
+        (D.kerbRails ??= new Map()).set(k, ks.boxes);      // bikePark.js stands no bicycle in one
       }
     }
     yield* brk('streetFurniture');

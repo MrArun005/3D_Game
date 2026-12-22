@@ -454,6 +454,16 @@ export class Phone {
       };
       this.content.appendChild(heliCard);
 
+      // A bicycle, for nothing (game/bikes.js)
+      if (this.bikes) {
+        const card = document.createElement('div');
+        card.style.cssText = 'background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 12px; display:flex; justify-content:space-between; align-items:center;';
+        card.innerHTML = `<div><div style="font-weight:800; font-size:13px; color:#3ba7a0;">BICYCLE</div><div style="font-size:11px; color:#aaa;">free · on foot · F to ride, no engine to chase</div></div>
+          <span style="display:flex; gap:6px">${[['city', 'CITY'], ['road', 'ROAD'], ['trail', 'TRAIL']].map(([k, n]) => `<button data-bike="${k}" style="padding:8px 10px; border-radius:8px; border:none; background:#2a7f79; color:#fff; font-weight:800; font-size:11px; cursor:pointer;">${n}</button>`).join('')}</span>`;
+        for (const b of card.querySelectorAll('[data-bike]')) b.onclick = (e) => { e.stopPropagation(); window.hud?.flash?.(this.bikes.bring(b.dataset.bike) ? 'YOUR BICYCLE IS HERE · F TO RIDE' : 'GET OUT OF THE CAR FIRST'); this.toggle(false); };
+        this.content.appendChild(card);
+      }
+
       // Tank drop
       const tankCard = document.createElement('div');
       tankCard.style.cssText = 'background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 12px; display:flex; justify-content:space-between; align-items:center;';

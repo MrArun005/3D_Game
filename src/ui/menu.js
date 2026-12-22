@@ -12,6 +12,7 @@ import { LIMITS } from '../game/settings.js';
 export const CONTROLS = {
   CAR: [['W / S', 'Go / brake, reverse'], ['A / D', 'Steer'], ['SPACE', 'Handbrake'], ['SHIFT', 'Hold gear, nitrous'], ['MOUSE', 'Look round'], ['Q', 'Look back'], ['C', 'Camera'], ['F', 'Get out'], ['R', 'Respawn'], ['H / I', 'Lights / horn'], ['L', 'Radio'], ['Y', 'Focus: slow motion'], ['E', 'Fire'], ['TAB', 'Map'], ['M', 'Phone: jobs, heists'], ['G', 'Take or drop a job'], ['B / N', 'Browse bodies / buy'], ['P', 'Photo mode'], ['T / U', 'Time of day / mute'], ['ENTER', 'Chat']],
   'ON FOOT': [['W A S D', 'Walk'], ['SHIFT', 'Run'], ['SPACE', 'Jump, vault'], ['MOUSE', 'Look'], ['LEFT / RIGHT BUTTON', 'Fire / aim'], ['C', 'Crouch'], ['F', 'Get in, doors, trains'], ['1-6, 0', 'Weapons, fists'], ['X', 'Reload'], ['K', 'Clothes'], ['Z', 'Scanner'], ['M', 'Phone']],
+  BICYCLE: [['W / S', 'Pedal / brake, walk it back'], ['A / D', 'Lean into the turn'], ['SHIFT', 'Sprint, while your legs last'], ['SPACE', 'Hop a kerb'], ['F', 'Get on beside one; get off'], ['I', 'Bell'], ['H', 'Lamps'], ['C / Q', 'Camera / look back']],
   HELICOPTER: FLIGHT_KEYS,
   GAMEPAD: [['R2 / L2', 'Go / brake · fire / aim'], ['L STICK', 'Steer · walk'], ['R STICK', 'Look'], ['✕', 'Handbrake · run'], ['□', 'Lights · jump'], ['△', 'Get out / in'], ['○', 'Camera · reload'], ['L1 / R1', 'Hold gear, nitrous / fire'], ['L3 / R3', 'Horn · crouch / look back'], ['D-PAD', 'Phone, Focus, radio · weapon'], ['TOUCHPAD', 'Map'], ['OPTIONS', 'Tap: job. Hold: this menu']],
   TOUCH: [['LEFT THUMB', 'Steer: up is gas, down is brake. On foot: walk, push past the ring to run'], ['RIGHT SIDE', 'Drag to look round'], ['GAS, BRAKE, DRIFT', 'Slide from one to the other'], ['FIRE, AIM', 'Keep the finger down and drag to turn'], ['WEAPON, AMMO', 'Tap: the next one, reload'], ['SMALL MAP', 'Tap: the big map, tap that for GPS'], ['☰', 'Radio, lights, cars, clothes, back to the road, skip a job'], ...FLIGHT_TOUCH.map(([k, t]) => [k, `Helicopter: ${t.toLowerCase()}`])],
@@ -80,6 +81,7 @@ export function createMenu(settings, o) {
       <button type="button" class="go" data-do="resume" data-pad-default>Resume</button>
       <div class="row"><span>Invert vertical look</span><button type="button" class="wide" data-do="invert"></button></div>
       ${slider('sens', 'Look sensitivity')}${slider('volume', 'Master volume')}
+      <div class="row"><span>Story marker</span><button type="button" class="wide" data-do="story"></button></div>
       ${o.phone?.buzz.has ? '<div class="row"><span>Vibration</span><button type="button" class="wide" data-do="buzz"></button></div>' : ''}
       <div class="row"${o.phone ? ' hidden' : ''}><span>Quality<small data-qnote></small></span><button type="button" class="wide" data-do="quality"></button><button type="button" data-do="apply" hidden>Reload</button></div>
       <p class="note" data-note hidden>Others are in this room, so the city keeps moving.</p>
@@ -90,6 +92,7 @@ export function createMenu(settings, o) {
       const d = b.dataset;
       if (d.do === 'resume') return api.close();
       if (d.do === 'invert') change('invert', !settings.invert);
+      if (d.do === 'story') change('story', !settings.story);
       if (d.do === 'buzz') { o.phone.buzz.on = !o.phone.buzz.on; o.phone.buzz.play('bump'); }
       if (d.do === 'quality') o.quality.next();
       if (d.do === 'apply') return o.quality.apply();
@@ -106,6 +109,7 @@ export function createMenu(settings, o) {
     $('[data-title]').textContent = live ? 'Menu' : 'Paused';
     $('[data-note]').hidden = !live;
     const inv = $('[data-do=invert]'); inv.textContent = settings.invert ? 'ON' : 'OFF'; inv.classList.toggle('on', settings.invert); inv.setAttribute('aria-pressed', settings.invert);
+    const st = $('[data-do=story]'); st.textContent = settings.story ? 'ON' : 'OFF'; st.classList.toggle('on', settings.story); st.setAttribute('aria-pressed', settings.story);
     for (const n of ['sens', 'volume']) $(`[data-range=${n}]`).value = settings[n];
     $('[data-out=sens]').textContent = settings.sens.toFixed(1) + '×';
     $('[data-out=volume]').textContent = Math.round(settings.volume * 100) + '%';

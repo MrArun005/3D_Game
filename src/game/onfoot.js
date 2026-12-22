@@ -158,6 +158,7 @@ export class OnFoot {
   kick(rad) { this.camPitch = Math.max(-0.6, this.camPitch - rad); }
 
   resetMotion() {
+    this.bike?.drop();
     this.swimming = this.jumpHeld = false;
     this.vault = this.door = this.climb = this.sit = null;
     this.land = this.stroke = this.jumpBuffer = 0;
@@ -186,6 +187,7 @@ export class OnFoot {
    */
   update(c, dt, camera, solid, elevationAt = null, wet = null, clear = null) {
     if (!this.active) return;
+    if (this.bike) { this.bike.clear = clear; this.bike.step(c, dt, camera, solid, elevationAt, wet); return; }      // on a bicycle (game/cycling.js)
 
     if (this.door) {
       this.door.time += dt;
@@ -228,6 +230,8 @@ export class OnFoot {
     const accelRate = this.isGrounded ? ACCEL : (ACCEL * 0.45);
     this.vx += (wantX - this.vx) * Math.min(1, dt * accelRate);
     this.vz += (wantZ - this.vz) * Math.min(1, dt * accelRate);
+    const push = this.push; this.push = null;                                 // stepping into a punch (game/fists.js), for this frame: past the smoothing, which would eat it
+    if (push && (push.vx || push.vz)) { this.vx = push.vx; this.vz = push.vz; }
 
     let vault = 0;
     if (this.jumpBuffer && this.isGrounded && !this.door && !this.vault) {
@@ -346,6 +350,7 @@ export class OnFoot {
       this.yaw += diff * Math.min(1, dt * 14);
     }
     if (this.ads > 0.05 && speed <= 0.2) this.yaw = this.camYaw;
+    if (push) { this.yaw = push.yaw; this.backing = false; }
     this.bob += dt * speed * 2.1;
 
     // Locomotion bank roll: tilt torso smoothly into rapid direction cuts
@@ -393,7 +398,8 @@ export class OnFoot {
          the side, so you see their hands at the till and not your own back. */
       this.near = Math.max(0, Math.min(1, (this.near ?? 0) + (this.holding ? dt : -dt) * 1.6));
       const near = this.near * this.near * (3 - 2 * this.near);
-      const side = this.shoulder = SHOULDER + 0.15 * this.ads + 0.45 * this.lean + 0.42 * near;
+      this.spar = Math.max(0, Math.min(1, (this.spar ?? 0) + (this.motion.fists ? dt : -dt) * 1.8));       // fists up: further out, or you stand in front of whoever you are fighting
+      const side = this.shoulder = SHOULDER + 0.15 * this.ads + 0.45 * this.lean + 0.42 * near + 0.5 * this.spar;
       const back = (hipBack + (this.adsBack - hipBack) * this.ads) * (1 - 0.42 * near);   // over the shoulder when aiming
       const lx = Math.sin(this.camYaw) * side, lz = Math.cos(this.camYaw) * side;
       const tx = this.x - Math.cos(this.camYaw) * back * flat + lx;

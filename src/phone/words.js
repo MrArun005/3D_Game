@@ -7,7 +7,8 @@
 const RULES = [
   [/F BY A CAR · GET IN AND/, 'WALK TO A CAR, GET IN AND'],
   [/\nBACKSPACE · NOT NOW, JUST DRIVE/, '\nNOT NOW? ☰ · SKIP THIS JOB'],
-  [/(AIM AT THE CLERK, OR )F · GRAB FROM THE TILL/, '$1USE THE TILL'],
+  [/OR 1 · PISTOL, AND AIM/, 'OR DRAW A GUN AND AIM'],
+  [/FOLLOW THE S ON THE MAP · BACKSPACE · NOT NOW/, 'FOLLOW THE S ON THE MAP'],
   [/F · GET OUT, THEN/, 'EXIT, THEN'],
   [/F · LEAVE THE CAR, THEN/, 'EXIT THE CAR, THEN'],
   [/\s*PRESS F TO ENTER/, ' WALK UP TO IT'],
@@ -27,10 +28,4 @@ export function touchText(t) {
   return t;
 }
 
-/** 'F · TAKE THE BAG · $1,200' -> 'TAKE THE BAG'; null when the line offers nothing to do. */
-export function useVerb(line) {
-  const m = /(?:^|\n|· |OR )F · ([^·\n]+)/.exec(line ?? '');
-  if (!m) return null;
-  const v = m[1].trim();
-  return v.startsWith('BOARD FOR') ? 'BOARD' : v.startsWith('GET OFF') ? 'GET OFF' : v === 'STAIRS TO THE STREET' ? 'STAIRS' : v === 'GRAB FROM THE TILL' ? 'GRAB IT' : v;
-}
+export { useVerb } from '../game/coach.js';

@@ -122,7 +122,8 @@ test('only the buttons that would do something', () => {
   const foot = { mode: 'foot', held: 'fists', gun: 'PISTOL', ammo: 12, reserve: 48 };
   let b = layoutFor(foot);
   assert.equal(b.fire, 'PUNCH');
-  for (const id of ['aim', 'reload', 'use', 'gas', 'brake', 'horn', 'buy', 'skip', 'focus']) assert.ok(!b[id], id);
+  assert.equal(b.aim, 'BLOCK', 'the guard, with bare hands');
+  for (const id of ['reload', 'use', 'gas', 'brake', 'horn', 'buy', 'skip', 'focus']) assert.ok(!b[id], id);
   b = layoutFor({ ...foot, held: 'gun', use: 'TAKE THE BAG', skip: true });
   assert.equal(b.fire, 'FIRE'); assert.equal(b.use, 'TAKE THE BAG'); assert.ok(b.aim && b.skip); assert.match(b.reload, /12/);
   assert.equal(layoutFor({ ...foot, held: 'grenade', grenades: 3 }).fire, 'THROW');
@@ -134,5 +135,7 @@ test('only the buttons that would do something', () => {
   assert.deepEqual([b.use, b.brake, b.fire, b.nos, b.focus], ['EXIT', 'REVERSE', 'FIRE', 'NITRO', 'FOCUS']);
   b = layoutFor({ mode: 'heli' });
   assert.deepEqual([b.handbrake, b.down, b.gas, b.use], ['UP', 'DOWN', undefined, undefined]);
-  for (const mode of ['drive', 'foot', 'heli', 'tank']) for (const id of ['menu', 'phone', 'map', 'more']) assert.ok(layoutFor({ mode })[id], `${mode} ${id}`);
+  b = layoutFor({ mode: 'bike', held: 'gun', canExit: true, nos: true });
+  assert.deepEqual([b.gas, b.brake, b.handbrake, b.nos, b.horn, b.use, b.fire], ['PEDAL', 'BRAKE', 'HOP', 'SPRINT', 'BELL', 'EXIT', undefined]);
+  for (const mode of ['drive', 'foot', 'heli', 'tank', 'bike']) for (const id of ['menu', 'phone', 'map', 'more']) assert.ok(layoutFor({ mode })[id], `${mode} ${id}`);
 });

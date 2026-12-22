@@ -191,7 +191,7 @@ export class HumanOfficer {
   /** Everything above decided how he stands: put the body, the kit and the weapon there. */
   show(P) {
     const f = this.pool.fleet, m = this.motion;
-    f.setHands(this.id, this.hold > 0.5 && this.arms === 'gun' ? 0.85 : 0.3);
+    f.setHands(this.id, this.fist ? 1 : this.hold > 0.5 && this.arms === 'gun' ? 0.85 : 0.3);
     f.setHook(this.id, this.hook);
     f.setPose(this.id, P.x, P.y, P.z, this.yaw, this.pool.clips[m.clipA], m.timeA, this.pool.clips[m.clipB], m.timeB, m.mix);
 
@@ -237,6 +237,7 @@ export class HumanOfficer {
       if (arms === 'cuff') goal.set(h[0] + 0.42, h[1] + 0.12, 0.08 * s);
       else if (arms === 'up') { goal.set(chest.x + 0.12, chest.y + 0.52, 0.36 * s); dir.set(0.1, 1, 0.15 * s).normalize(); }
       else if (arms === 'work') { goal.copy(this.goal[(s > 0) === (this.cashRight !== false) ? 0 : 1]); dir.set(0.62, -0.78, 0).normalize(); }
+      else if (arms === 'block') { goal.set(chest.x + 0.3, chest.y + 0.27, 0.1 * s); dir.set(0.25, 1, -0.25 * s).normalize(); }      // forearms up in front of the face (game/fists.js)
       else if (arms === 'cower') { goal.set(chest.x + 0.2, chest.y + 0.46, 0.13 * s); dir.set(-0.5, 0.8, -0.4 * s).normalize(); }
       else if (arms === 'bag') { const w = Math.sin(this.beat * 5 + s); goal.set(chest.x + 0.44 + 0.06 * w, h[1] + 0.13 + 0.05 * Math.cos(this.beat * 5 + s), 0.13 * s + 0.05 * w); dir.set(0.9, -0.4, 0); }
       else if (arms === 'swim') { const a = this.beat + (s > 0 ? 0 : Math.PI); goal.copy(sh).add(v.set(Math.cos(a) * 0.5, Math.sin(a) * 0.42 - 0.05, 0.14 * s)); dir.subVectors(goal, sh).normalize(); }

@@ -46,7 +46,7 @@ export const GEOMETRY = {
 
 export function emptyState() {
   return {
-    mode: 'drive',                              // 'drive' | 'foot' | 'heli' | 'tank'
+    mode: 'drive',                              // 'drive' | 'foot' | 'heli' | 'tank' | 'bike'
     stick: { active: false, dx: 0, dy: 0 },     // thumb from the stick's middle, px
     gas: false, brake: false, handbrake: false, // held
     down: false, nos: false,                    // helicopter DOWN, nitrous
@@ -175,12 +175,14 @@ export function layoutFor(c) {
     b.jump = 'JUMP'; b.crouch = c.crouch ? 'STAND' : 'CROUCH'; b.wardrobe = 'CLOTHES';
     b.nextgun = c.held === 'gun' ? c.gun : c.held === 'grenade' ? `GRENADES<b>${c.grenades}</b>` : 'FISTS';
     if (c.held === 'gun') { b.aim = 'AIM'; b.reload = c.reloading ? 'LOADING' : `<b>${c.ammo}</b><i>${c.reserve ?? ''}</i>`; }
+    if (c.held === 'fists') b.aim = 'BLOCK';                      // the same held button: a guard with bare hands (game/fists.js)
     if (c.use) b.use = c.use;
     if (c.buy) b.buy = c.buy;
     return b;
   }
   if (c.buy) b.buy = c.buy;
   if (c.canExit) b.use = 'EXIT';
+  if (c.mode === 'bike') return Object.assign(b, { gas: 'PEDAL', brake: 'BRAKE', nos: 'SPRINT', handbrake: 'HOP', camera: 'CAM', horn: 'BELL', lights: 'LAMPS' });
   if (c.mode === 'heli') return Object.assign(b, { handbrake: 'UP', down: 'DOWN' });
   b.gas = 'GAS'; b.brake = c.stopped ? 'REVERSE' : 'BRAKE';
   if (c.mode === 'tank') { b.fire = 'FIRE'; return b; }
@@ -347,7 +349,7 @@ export function createTouch(onAction, opts = {}) {
       const b = layoutFor(c), key = JSON.stringify(b);
       if (key === shown) return;
       shown = key;
-      el.className = `mode-${c.mode}`;
+      el.className = `mode-${c.mode === 'bike' ? 'drive' : c.mode}`;
       if (!b.aim) setAim(false);
       for (const [id, btn] of Object.entries(buttons)) {
         const label = b[id];

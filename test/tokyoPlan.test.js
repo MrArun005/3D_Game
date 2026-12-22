@@ -127,3 +127,19 @@ test('lanes and kerbs: sound geometry, poles and wires, nothing in the way, insi
   tris = ks.parts.reduce((a, g) => a + sound(g, 'kerbside'), 0); assert.ok(ks.boxes.length > 40, `${ks.boxes.length} rails`); assert.ok(tris < 40000, `${tris}`);
   for (const b of ks.boxes) assert.ok(!d.laneAt(b.x, b.z, 0.5), 'a rail across a lane');
 });
+
+test('nobody parks a bicycle across the mouth of a lane', async () => {
+  const { parkPlan } = await import('../src/world/bikePark.js');
+  const d = new District(JSON.parse(readFileSync(new URL('../public/halstead-bay.district.json', import.meta.url), 'utf8'))), bikes = parkPlan(d);
+  assert.ok(bikes.length > 300, `${bikes.length} bikes`);
+  assert.deepEqual(bikes.filter((b) => d.laneAt(b.x, b.z, 0.5)).map((b) => [b.x, b.z]), []);
+});
+
+test('nor stands one in a guard rail', async () => {
+  const { BikePark } = await import('../src/world/bikePark.js');
+  const rail = { x: 100, z: 100, angle: 0, hw: 4, hd: 0.06 }, bike = (x, z, yaw) => ({ x, z, yaw, kind: 'city', paint: 0, steer: 0, seat: 0.5 });
+  const d = { kerbRails: new Map([['0,0', [rail]]]), elevationAt: () => 0 };
+  const park = new BikePark(d, { plan: [bike(100, 100.6, Math.PI / 2), bike(103, 100, 0), bike(100, 101.5, 0), bike(108, 100, 0)] });
+  park.arrive('0,0', [], []);
+  assert.deepEqual(park.byChunk.get('0,0').map((b) => [b.x, b.z]), [[100, 101.5], [108, 100]]);
+});
