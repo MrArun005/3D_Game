@@ -57,7 +57,7 @@ export class Walker {
     me.character = { ready: false, show() {}, update() {} };             // the body: rendering only
     this.obstacles = (x, z) => city.world.nearbyParked(x, z, []);
     this.solid = makeSolver((x, z) => city.world.nearbyBuildings(x, z), this.obstacles);
-    this.floor = (x, z) => city.rail?.floor(x, z) ?? Math.max(city.district.elevationAt(x, z) ?? 0, city.groundHeightAt(x, z));
+    this.floor = (x, z, y) => city.rail?.floor(x, z) ?? Math.max(city.district.elevationAt(x, z, y) ?? 0, city.groundHeightAt(x, z, y));
     this.dt = 1 / 60; this.metres = 0; this.frames = 0; this.keys = []; this.start = null;
   }
   get where() { return this.city.rail?.at ?? null; }
@@ -94,10 +94,10 @@ export class Walker {
     if (d > 2 && at !== 'car') return 'thrown';
     const wet = m.swimming || m.climb; if (m.climb && m.climb.ey - m.climb.y > 2.2) { m.climb.told ??= this.climbs = (this.climbs ?? 0) + 1; }
     if (!at && !wet && !m.vault && m.isGrounded && m.groundY - g > 0.75 && m.groundY - y > 0.75 && d < 1) return 'lifted by a step in the ground';
-    if (!m.climb && !m.vault && !m.swimming && !at && m.y < this.floor(m.x, m.z) - 0.6) return 'below the ground';
+    if (!m.climb && !m.vault && !m.swimming && !at && m.y < this.floor(m.x, m.z, y) - 0.6) return 'below the ground';
     if (at) return null;
     if (city.district.wall && city.district.wall.probe(m.x, m.z).d > -0.4) return 'outside the play area';
-    if (!m.vault && !m.climb) { for (const b of city.world.nearbyBuildings(m.x, m.z)) if (depthIn(b, m.x, m.z) > 0.05) { if (b.baseY !== undefined && m.y + 1.7 < b.baseY) continue; return ++this.inside > 3 ? 'inside something' : null; } }
+    if (!m.vault && !m.climb) { for (const b of city.world.nearbyBuildings(m.x, m.z)) if (depthIn(b, m.x, m.z) > 0.05) { if ((b.baseY !== undefined && m.y + 1.7 < b.baseY) || (b.rail && m.y > b.height)) continue; return ++this.inside > 3 ? 'inside something' : null; } }
     this.inside = 0; return null;
   }
   /** Can the player get away from here at all? Pushes sixteen ways, running, and jumping. The furthest any of them came. */
@@ -137,7 +137,7 @@ export class Driver {
     if (g - g0 > 0.75) return 'lifted by a step in the ground';
     if (car.y < g - 0.5) return 'below the ground';
     if (wall && wall.probe(car.x, car.z).d > -2.4) return 'outside the play area';
-    for (const b of this.city.world.nearbyBuildings(car.x, car.z)) if (!(b.baseY !== undefined && car.y + 1.7 < b.baseY) && depthIn(b, car.x, car.z) > 0.05) return 'inside something';
+    for (const b of this.city.world.nearbyBuildings(car.x, car.z)) if (!(b.baseY !== undefined && car.y + 1.7 < b.baseY) && !(b.rail && car.y - 0.7 > b.height) && depthIn(b, car.x, car.z) > 0.05) return 'inside something';
     if (this.city.district.inWater(car.x, car.z)) return 'in the water';                 // the game drowns it: counted, not a fault
     return null;
   }
@@ -286,7 +286,7 @@ export class Robot {
   decks(every = 1) {
     const w = this.walker; this.crossed = 0; w.dt = 1 / 60; let n = 0;
     for (const b of new Set([...this.city.world.solidsByChunk.values()].flat())) { if (b.baseY === undefined || !this.inside(b.x, b.z) || n++ % every) continue; const a = b.hw < b.hd ? b.angle : b.angle + Math.PI / 2, t = Math.min(b.hw, b.hd) + 5;
-      for (const q of [-1, 1]) { const x = b.x + Math.cos(a) * t * q, z = b.z + Math.sin(a) * t * q; if (!this.inside(x, z)) continue; w.put(x, z); this.crossed++; if (this.go(2 * b.x - x, 2 * b.z - z, { limit: 5 }) === false && w.me.y + 1.7 < b.baseY && !w.me.swimming && depthIn(b, w.me.x, w.me.z) > -0.7) this.note('held by a parapet overhead', w); } }
+      for (const q of [-1, 1]) { const x = b.x + Math.cos(a) * t * q, z = b.z + Math.sin(a) * t * q; if (!this.inside(x, z)) continue; w.put(x, z); this.crossed++; if (this.go(2 * b.x - x, 2 * b.z - z, { limit: 5 }) === false && w.me.y + 1.7 < b.baseY && !w.me.swimming && depthIn(b, w.me.x, w.me.z) > -0.7 && this.city.world.nearbyBuildings(w.me.x, w.me.z).every((q) => depthIn(q, w.me.x, w.me.z) < -0.6 || w.me.y + 1.7 < q.baseY)) this.note('held by a parapet overhead', w); } }
   }
   /** Into the water from the shore and out again. */
   swim(count = 60) {
@@ -418,7 +418,7 @@ export class Robot {
   /** F, where the car is now: the game's own way out, and whether you can walk on from there. */
   getOut(by = 'getting out of the car') {
     const w = this.walker, c = this.driver.car, D = this.city.district; if (this.city.rail) this.city.rail.at = null; w.dt = 1 / 60;
-    const out = w.me.exit(c, (x, z) => Math.max(D.elevationAt(x, z) ?? 0, this.city.groundHeightAt(x, z)), w.solid, (x, z) => !D.inWater(x, z)); this.exits++;
+    const out = w.me.exit(c, (x, z, y) => Math.max(D.elevationAt(x, z, y) ?? 0, this.city.groundHeightAt(x, z, y)), w.solid, (x, z) => !D.inWater(x, z)); this.exits++;
     this.outAt = [w.me.x, w.me.z]; w.keys = []; w.start = w.half = w.save(); if (!out) { this.note(`${by}: refused`, w); return false; }
     for (let i = 0; i < 6; i++) { const bad = w.step({}, w.me.camYaw); if (bad) this.note(`${by}: ${bad}`, w); }
     const far = w.way(1.2); if (far < 1) { this.note(`${by}: stuck`, w, { far: round(far) }); return false; } return true;
