@@ -14,7 +14,7 @@ export const LANDMARKS = {
   north:    { x: 2350, z: 450, yaw: Math.PI, name: 'North Bay Overlook' },
   marrow:   { x: 499, z: 1391, yaw: 0, name: 'Marrow Hill' },              // the suburb: gable roofs (photo preset marrow-hill)
   steelgate: { x: 3662, z: 1221, yaw: 0, name: 'Steelgate Chop Shop' },
-  tokyo:    { x: 2160, z: 1540, yaw: Math.PI / 2, name: 'Little Tokyo Neon Boulevard' },
+  tokyo:    { x: 2160, z: 1564, yaw: -0.03, name: 'Little Tokyo Neon Boulevard' },
   track:    { x: 3560, z: 2457, yaw: 0, name: 'Halstead International Raceway' },
   garage:   { x: 2505, z: 1597.5, yaw: -0.03, name: 'Halstead Garage' },            // on the apron, facing down the aisle (world/showroom.js)
   // London (2026-09-24): in the kerb lane (traffic keeps right: +Z heading east, -Z heading west)

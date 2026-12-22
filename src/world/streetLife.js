@@ -1,3 +1,4 @@
+import { inBuilding } from './frontage.js';
 import * as THREE from 'three';
 import { additive } from '../core/additive.js';
 import { spriteCloud } from '../core/spriteCloud.js';
@@ -117,7 +118,8 @@ export class StreetLife {
         const cx = (p1[0] + p2[0]) / 2 + nx * (r.width / 2 + 0.8);
         const cz = (p1[1] + p2[1]) / 2 + nz * (r.width / 2 + 0.8);
         if (!this.#inCity(cx, cz)) continue;   // the compact city: 11 of the 24 fell outside its wall
-        spots.push({ x: cx, z: cz });
+        if (this.district.tarmacDepth?.(cx, cz) < 0.4 || inBuilding(this.district, cx, cz)) continue;   // the middle of a run can be another street's crossing, or a shop
+        spots.push({ x: cx, y: 0.15 + (this.district.elevationAt?.(cx, cz) ?? 0), z: cz });
       }
     }
 
@@ -133,10 +135,10 @@ export class StreetLife {
 
     for (let i = 0; i < spots.length; i++) {
       const sp = spots[i];
-      pos.set(sp.x, 0.15, sp.z);
+      pos.set(sp.x, sp.y, sp.z);
       m.compose(pos, q, s);
       this.hydrantMesh.setMatrixAt(i, m);
-      this.hydrants.push({ idx: i, x: sp.x, z: sp.z, broken: false });
+      this.hydrants.push({ idx: i, x: sp.x, y: sp.y, z: sp.z, broken: false });
     }
     this.hydrantMesh.instanceMatrix.needsUpdate = true;
     this.scene.add(this.hydrantMesh);
@@ -227,7 +229,7 @@ export class StreetLife {
     for (const h of this.hydrants) {
       if (!h.broken && Math.hypot(car.x - h.x, car.z - h.z) < 2.3) {
         h.broken = true;
-        _hPos.set(h.x, 0.08, h.z);
+        _hPos.set(h.x, h.y - 0.07, h.z);
         _hMat.compose(_hPos, _hQ, _hS);
         this.hydrantMesh.setMatrixAt(h.idx, _hMat);
         hydUpdated = true;

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { step as tslStep, abs as tslAbs, float as tslFloat, normalLocal } from 'three/tsl';
 import { InstanceBatch } from './catalogue.js';
+import { inBuilding, tokyoSlide } from './frontage.js';
 import { Forest } from './forest.js';
 import { dressChunk, dressRoofs, dressFacades, place as placeAsset, farLampHeads } from './dressing.js';
 import { KERB_H, roadDepth } from './metrics.js';
@@ -1245,7 +1246,7 @@ export class DistrictWorld {
   *#signals(tick, edgeIds, group, key) {
     const A = this.assets;
     const posts = [], arms = [], lens = [], meta = [];
-    const seen = new Set(), litCorners = new Set();
+    const seen = new Set();
     const sigBatch = this.catalogue ? new InstanceBatch(this.catalogue) : null;
     const ly = (x, z) => this.district.elevationAt(x, z);
 
@@ -1334,13 +1335,21 @@ export class DistrictWorld {
         const back = jh + 1.2 + ZEBRA_DEPTH + 1.0;
         // mounted on the right of the approach, at the stop line
         // the mast stands level with the stop line, behind the crossing
-        const px = node.x - dx * back + -dz * (half - 1.2);
-        const pz = node.y - dz * back + dx * (half - 1.2);
+        /* On the pavement, 0.7 m behind the kerb. It stood 1.2 m out in the
+           carriageway, its foot a kerb's height off the tarmac, at 1,263 of
+           1,274 approaches (tools/inspect.mjs, 2026-12-22). Where another road
+           or a shop front takes that spot it moves along or back; a stub between
+           two junctions run together has no pavement at all, and gets no mast. */
+        let px, pz, stands = false;
+        for (let k = 0; k < 21 && !stands; k++) {                        // 0-9 m up the kerb, then the same 3 and 6 m further in
+          const up = (k % 7) * 1.5, out = half + 0.7 + Math.floor(k / 7) * 3;
+          px = node.x - dx * (back + up) - dz * out; pz = node.y - dz * (back + up) + dx * out;
+          stands = this.district.tarmacDepth(px, pz) >= 0.3 && !inBuilding(this.district, px, pz);
+        }
         const yaw = Math.atan2(-dz, dx);
 
-        // One set of lanterns per Little Tokyo junction.
-        if (node.kind === 'cross' && !litCorners.has(end) && this.district.districtAt?.(node.x, node.y) === 'LITTLE TOKYO') {
-          litCorners.add(end);
+        // One set of lanterns per Little Tokyo junction: its first street's, whichever chunks build the others (a Set per chunk lit a corner on a seam twice).
+        if (node.kind === 'cross' && ei === this.#firstArm(end) && this.district.districtAt?.(node.x, node.y) === 'LITTLE TOKYO') {
           /* Globe lanterns on the four corners: black posts with old-style
              globes stand at every corner of the crossing in Arun's night photos.
              Kit props through the signal batch (no new draws); a corner whose
@@ -1348,7 +1357,7 @@ export class DistrictWorld {
           if (sigBatch) {
             for (const a of [-1, 1]) for (const b of [-1, 1]) {
               const r = half + 2.4, lx = node.x + (dx * a - dz * b) * r, lz = node.y + (dz * a + dx * b) * r;
-              if (this.district.tarmacDepth(lx, lz) < 0.8) continue;
+              if (this.district.tarmacDepth(lx, lz) < 0.8 || inBuilding(this.district, lx, lz)) continue;
               sigBatch.add('props/double_lantern_lamp', placeAsset(lx, KERB_H + ly(lx, lz), lz, Math.atan2(-(dz * a + dx * b), dx * a - dz * b)));
             }
           }
@@ -1387,6 +1396,7 @@ export class DistrictWorld {
           arrow(ax2, az2, dx, dz, turn);
         }
 
+        if (!stands) continue;
         const axis = Math.abs(dx) > Math.abs(dz) ? 0 : 1;
         if (sigBatch) {
           /* The authored mast, with the lenses this file already drives sitting
@@ -1520,6 +1530,15 @@ export class DistrictWorld {
     lensMesh.computeBoundingSphere();
     group.add(lensMesh);
     this.signalsByChunk.set(key, { mesh: lensMesh, meta });
+  }
+
+  /** The lowest-numbered street at a junction, the same from every chunk that asks. */
+  #firstArm(id) {
+    if (!this._firstArm) {
+      this._firstArm = new Map();
+      this.graph.edges.forEach((e, i) => { if (e.class !== 'freeway' && e.class !== 'ramp') for (const n of [e.a, e.b]) if (!this._firstArm.has(n)) this._firstArm.set(n, i); });
+    }
+    return this._firstArm.get(id);
   }
 
   /** Repaint every lens from the clock. Called once a frame from main. */
@@ -1988,18 +2007,7 @@ export class DistrictWorld {
              street in front of it stays where the planner put it instead of
              drifting 15 m into its neighbour. */
           const dir = new THREE.Vector3(1, 0, 0).applyMatrix4(new THREE.Matrix4().makeRotationY(-bl.angle).multiply(new THREE.Matrix4().makeRotationY(rot)));
-          const MAX_OUT = 6.0, MAX_BACK = 14.0;
-          let sx = wx, sz = wz, out = 0, back = 0;
-          for (let i = 0; i < 48; i++) {
-            const d = this.district.tarmacDepth(sx + dir.x * fhw, sz + dir.z * fhw);
-            if (d < 0.5) {
-              if (back >= MAX_BACK) break;
-              sx -= dir.x * 0.45; sz -= dir.z * 0.45; back += 0.45; out -= 0.45;
-              continue;
-            }
-            if (d < 1.15 || out >= MAX_OUT) break;
-            sx += dir.x * 0.55; sz += dir.z * 0.55; out += 0.55;
-          }
+          const [sx, sz] = tokyoSlide((x, z) => this.district.tarmacDepth(x, z), wx, wz, dir.x, dir.z, fhw);   // world/frontage.js, which tells the lamps and the trees where the walls ended up
           M.setPosition(sx, KERB_H, sz);
           b.geo.applyMatrix4(M);
           tokyoParts.push(b.geo);
@@ -2011,9 +2019,11 @@ export class DistrictWorld {
           {
             const fw = swap ? g.w / 2 : g.d / 2, fhw = swap ? g.d / 2 : g.w / 2;   // the built building's half sizes
             const q = new THREE.Vector3(), r0 = hash(wz * 0.53, wx * 0.11);
-            const put = (name, lx, lz) => { q.set(lx, 0, lz).applyMatrix4(M); tokyoProps.push({ name, x: q.x, z: q.z, yaw: rot - bl.angle }); };
-            if (r0 < 0.45) put('props/a_frame_sign', fhw + 1.3, -fw * 0.3);
-            if (r0 > 0.7 && fw > 3) put('props/market_stall', fhw + 1.9, 0.6);
+            /* on the pavement or not at all: the front is walked to within
+               0.5-1.15 m of the kerb, so 1.3 m out was always in the road */
+            const put = (name, lx, lz, room) => { q.set(lx, 0, lz).applyMatrix4(M); if (this.district.tarmacDepth(q.x, q.z) >= room) tokyoProps.push({ name, x: q.x, z: q.z, yaw: rot - bl.angle }); };
+            if (r0 < 0.45) put('props/a_frame_sign', fhw + 0.4, -fw * 0.3, 0.1);
+            if (r0 > 0.7 && fw > 3) put('props/market_stall', fhw + 1.9, 0.6, 1.0);
           }
           continue;
         }
@@ -2202,14 +2212,14 @@ export class DistrictWorld {
              as one model in eleven paint jobs. */
           const bk = BODY_KEYS[Math.floor(hash(s2.ax + t * 2.3, s2.bz) * BODY_KEYS.length)];
           (parked[bk] ?? (parked[bk] = [])).push(
-            mat4(px, 0, pz, -Math.atan2(uz, ux), 1, 1, 1));
+            mat4(px, 0, pz, Math.atan2(uz, ux), 1, 1, 1));   // along the street: mat4's angle runs +x towards +z (it was mirrored until 2026-12-22)
           // one shared white material would give us a street of identical
           // ghosts, which is exactly what it did
           (parkedCol[bk] ?? (parkedCol[bk] = [])).push(
             PAINT_COLOURS[Math.floor(hash(s2.az + t, s2.ax) * PAINT_COLOURS.length)]);
           solidParked.push({
             x: px, z: pz,
-            yaw: Math.atan2(uz, ux),
+            yaw: -Math.atan2(uz, ux),     // three's turn, the other way round
             offsets: [-1.45, 0, 1.45], radius: 0.98, reach: 2.9, tag: 'parked',
             // enough to find and hide this exact instance when it gets stolen
             body: bk, index: parked[bk].length - 1, chunk: k,
@@ -2315,7 +2325,7 @@ export class DistrictWorld {
       this.facadeGroups.set(k, faces);
       const fbatch = new InstanceBatch(this.catalogue);
       const signs = [], windows = [];   // Little Tokyo's boards have their own atlas and mesh (added after the shop signs below)
-      for (const p of tokyoProps) fbatch.add(p.name, placeAsset(p.x, KERB_H, p.z, p.yaw));   // and its kerbside props
+      for (const p of tokyoProps) if (!boxes.some((b) => b.tokyo && Math.abs((p.x - b.x) * Math.cos(b.angle) + (p.z - b.z) * Math.sin(b.angle)) < b.hw && Math.abs(-(p.x - b.x) * Math.sin(b.angle) + (p.z - b.z) * Math.cos(b.angle)) < b.hd)) fbatch.add(p.name, placeAsset(p.x, KERB_H, p.z, p.yaw));   // and its kerbside props
       // sliced: the frontage walk (modules, signs, windows, side walls) was the worst step
       for (let i = 0; i < dressable.length; i++) { dressFacades(fbatch, dressable.slice(i, i + 1), this.district, roadDepth, signs, windows); yield* tick('dressFacades'); }   // see dressRoofs above: yield on the clock, not on a count
       /* Phase 1: the shop signs, one instanced draw per chunk. Per-instance
