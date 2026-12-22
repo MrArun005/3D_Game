@@ -135,10 +135,10 @@ function nose(s, T, W) {
 function saloon(s, glass, T, doors, x0, x1, rows, W, sides) {
   const metro = T === STOCK.metro, wall = inside(T.wall, 0.42), trim = inside(T.trim, 0.4), c = T.ceil, wi = (y) => W(y) - 0.1, [d0, d1] = T.door, zc = wi(c - 0.24);
   for (const S of sides) S.s.skin(x0, x1, [FLOOR, ...rows.filter((y) => y > FLOOR && y < c - 0.24), c - 0.24], S.cuts, 0.1, (y) => (y < 1.36 ? trim : wall), true);
-  /* ceiling: coves, two tubes of light, the air duct down the middle */
+  /* ceiling: coves, two tubes of light, the air duct down the middle, tucked in behind the tubes' trims */
   run(s, [[-zc, c - 0.24], [-zc + 0.07, c - 0.1], [-zc + 0.22, c - 0.02], [-0.72, c]], x0, x1, wall); run(s, [[0.72, c], [zc - 0.22, c - 0.02], [zc - 0.07, c - 0.1], [zc, c - 0.24]], x0, x1, wall);
   for (const q of [-1, 1]) { const z = q * 0.63; s.face([[x0, c - 0.012, z - 0.09], [x1, c - 0.012, z - 0.09], [x1, c - 0.012, z + 0.09], [x0, c - 0.012, z + 0.09]], { c: 0xfff8ec, g: 1.9 }); for (const e of [-0.1, 0.1]) s.box((x0 + x1) / 2, c - 0.008, z + e, x1 - x0, 0.03, 0.025, 0.004, trim); }
-  s.box((x0 + x1) / 2, c - 0.02, 0, x1 - x0, 0.05, 1.0, 0.015, inside(metro ? 0xdfe5ee : 0xe2e6e4)); for (let x = x0 + 0.9; x < x1 - 0.5; x += 1.6) s.face([[x - 0.6, c - 0.047, -0.2], [x + 0.6, c - 0.047, -0.2], [x + 0.6, c - 0.047, 0.2], [x - 0.6, c - 0.047, 0.2]], { t: 'louvre', ...inside(0xffffff) });
+  s.box((x0 + x1) / 2, c - 0.02, 0, x1 - x0, 0.05, 1.06, 0.015, inside(metro ? 0xdfe5ee : 0xe2e6e4)); for (let x = x0 + 0.9; x < x1 - 0.5; x += 1.6) s.face([[x - 0.6, c - 0.047, -0.2], [x + 0.6, c - 0.047, -0.2], [x + 0.6, c - 0.047, 0.2], [x - 0.6, c - 0.047, 0.2]], { t: 'louvre', ...inside(0xffffff) });
   /* the floor, tiled in 1.1 m squares, trodden pale down the aisle */
   const fw = wi(FLOOR), nx = Math.round((x1 - x0) / 1.1); for (let i = 0; i < nx; i++) for (let j = 0; j < 2; j++) { const a = x0 + ((x1 - x0) * i) / nx, b = x0 + ((x1 - x0) * (i + 1)) / nx, z0 = -fw + fw * j; s.face([[a, FLOOR, z0 + fw], [b, FLOOR, z0 + fw], [b, FLOOR, z0], [a, FLOOR, z0]], { t: T.floor, ...inside(0xffffff, 0.36) }); }
   for (const d of doors) for (const q of [-1, 1]) { const z = q * (fw - 0.17); s.face([[d - 0.62, FLOOR + 0.003, z + 0.17], [d + 0.62, FLOOR + 0.003, z + 0.17], [d + 0.62, FLOOR + 0.003, z - 0.17], [d - 0.62, FLOOR + 0.003, z - 0.17]], inside(0xd9a916, 0.5)); s.box(d, FLOOR + 0.006, q * (fw + 0.03), 1.26, 0.02, 0.06, 0.004, { ...steel, w: K.inside }); }
