@@ -3125,6 +3125,7 @@ function frameBody() {
   }
   for (const b of headlightBeams) {
     b.intensity = car.headlights ? (isHighBeam ? 3600 : 1800) : 0;
+    b.target.position.y = isHighBeam ? -0.30 : -9;   // dipped: 11 degrees down, so a bridge or a sign overhead keeps its own colour
     b.distance = isHighBeam ? 150 : 95;
   }
   for (const sp of lensSprites) {
