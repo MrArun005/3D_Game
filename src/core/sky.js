@@ -78,14 +78,14 @@ export function createSky(scene, renderer, day = false) {
      horizon, gone by ~20 degrees up, so the sky stays blue overhead and goes
      amber where the sun is. White is no effect (every other hour).
      materialColor is color x map: no second texture sample. */
-  const horizon = uniform(new THREE.Color(1, 1, 1));
+  const horizon = uniform(new THREE.Color(1, 1, 1)), blush = uniform(new THREE.Color(1, 1, 1));   // the band above it: evening rose between the amber and the blue
   const domeMat = new THREE.MeshBasicNodeMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false });
-  domeMat.colorNode = materialColor.mul(mix(horizon, vec3(1), smoothstep(0.0, 0.34, positionLocal.normalize().y)));
+  domeMat.colorNode = materialColor.mul(mix(mix(horizon, blush, smoothstep(0.02, 0.17, positionLocal.normalize().y)), vec3(1), smoothstep(0.12, 0.5, positionLocal.normalize().y)));
   const dome = new THREE.Mesh(
     new THREE.SphereGeometry(9000, 64, 32),   // must contain the mountain ring; 24 segments banded the sun glare
     domeMat,
   );
-  dome.userData.horizon = horizon;
+  dome.userData.horizon = horizon; dome.userData.blush = blush;
   dome.renderOrder = -1;
   scene.add(dome);
 

@@ -254,3 +254,8 @@ body.filming #focus,body.idlecam #focus,body.touch #focus{opacity:0}
 }
 body:has(#wardrobe[open]) > :not(#wardrobe, #gl, #boot) { visibility: hidden !important; }
 body.on-foot #cluster { display: none !important; }
+
+/* A small window: the dial and the speed stood over the car (2026-12-22). */
+@media (max-width:1300px), (max-height:700px) {
+  body:not(.touch) #cluster { transform: scale(.68); transform-origin: 100% 100%; right: 18px; bottom: 14px; }
+}

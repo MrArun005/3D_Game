@@ -1,5 +1,5 @@
 import { mulberry32 } from '../core/rng.js';
-import { TILL, CLERK, SHOPPERS, CASES, HD, toWorld, toLocal } from '../world/stores.js';
+import { TILL, CLERK, SHOPPERS, CASES, HD, REG, BAG, TOP_Y, bagX, toWorld, toLocal } from '../world/stores.js';
 
 /**
  * Robbing a store (2026-12-22). Walk in, put a gun on the clerk: hands up,
@@ -12,8 +12,38 @@ import { TILL, CLERK, SHOPPERS, CASES, HD, toWorld, toLocal } from '../world/sto
  *
  * Holdup is the rules alone (tested in node). Robbery puts them in the world.
  */
-export const HANDS_S = 1.1, BAG_S = 7, NERVE_S = 2.5, GRAB_S = 2.6, SMASH_S = 1.0, REOPEN_S = 300, ALARM_AFTER = 5;
+export const HANDS_S = 1.1, BAG_S = 9, NERVE_S = 2.5, GRAB_S = 7, SMASH_S = 1.0, REOPEN_S = 300, ALARM_AFTER = 5;
 const TAKE = { market: [420, 940], liquor: [650, 1400], jewel: [900, 1800] };
+
+const ease = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+export const TRIPS = 5;
+/**
+ * Emptying a till, `u` 0..1: the drawer opens, five handfuls go across to the
+ * bag, the drawer is pushed shut, the zip is run. Pure. `hand` 0 = in the
+ * drawer, 1 = over the bag; `notes` = something in it; `fill` = share bagged.
+ */
+export function tillWork(u) {
+  const w = { drawer: 1, hand: 0, dip: 0, notes: false, fill: 0, zip: 0, zipping: false };
+  if (u < 0.09) { w.drawer = ease((u - 0.03) / 0.06); return w; }
+  if (u < 0.77) {
+    const k = ((u - 0.09) / 0.68) * TRIPS, n = Math.min(TRIPS - 1, Math.floor(k)), f = k - n;
+    w.hand = f < 0.24 ? 0 : f < 0.52 ? ease((f - 0.24) / 0.28) : f < 0.68 ? 1 : 1 - ease((f - 0.68) / 0.32);
+    w.dip = f < 0.24 ? Math.sin((f / 0.24) * Math.PI) : f > 0.52 && f < 0.68 ? Math.sin(((f - 0.52) / 0.16) * Math.PI) : 0;
+    w.notes = f > 0.12 && f < 0.6; w.fill = (n + (f >= 0.6 ? 1 : 0)) / TRIPS;
+    return w;
+  }
+  w.fill = 1;
+  if (u < 0.83) { w.drawer = 1 - ease((u - 0.78) / 0.05); return w; }
+  w.drawer = 0; w.zipping = true; w.hand = ease((u - 0.83) / 0.04); w.zip = ease((u - 0.87) / 0.1);
+  return w;
+}
+/** Where the two hands are for it, in the store's frame. `side` -1: behind the counter, +1: in front of it. */
+export function handsAt(w, side) {
+  const d = [REG.x + side * (0.12 + 0.2 * w.drawer), TOP_Y + 0.13 - 0.06 * w.dip, REG.z];
+  const b = w.zipping ? [bagX(side), TOP_Y + 0.23, BAG.z - BAG.half + 0.04 + (2 * BAG.half - 0.08) * w.zip] : [bagX(side), TOP_Y + 0.25 - 0.08 * w.dip, BAG.z + 0.04];
+  const k = w.hand, cash = d.map((v, i) => v + (b[i] - v) * k); cash[1] += 0.12 * Math.sin(k * Math.PI);
+  return { cash, hold: [bagX(side) + side * 0.03, TOP_Y + (w.zipping ? 0.2 : 0.16), BAG.z - BAG.half + (w.zipping ? 0.0 : 0.03)] };
+}
 
 export class Holdup {
   constructor(kind, seed = 1) {
@@ -42,9 +72,15 @@ export class Holdup {
     const what = this.reach(lx, lz);
     if (what === null || this.grab) return 0;
     if (what === 'bag') { const n = this.bag; this.bag = 0; this.state = 'done'; this.alarmIn = Math.min(this.alarmIn, ALARM_AFTER); return n; }
-    this.grab = { what, t: 0, need: what === 'till' ? GRAB_S : SMASH_S };
+    this.grab = { what, t: 0, full: this.till, need: what === 'till' ? GRAB_S : SMASH_S };
     if (!this.dead) { this.#raise(); if (this.state === 'calm') this.state = 'fled'; }       // hands in the till, glass breaking: they saw that
     return 0;
+  }
+  /** Walk off half way: you keep the handfuls already in the bag. */
+  stop() {
+    const g = this.grab; this.grab = null;
+    if (g?.what !== 'till') return 0;
+    const n = Math.min(this.till, Math.round(g.full * tillWork(g.t / g.need).fill)); this.till -= n; return n;
   }
   #raise() { this.alarmIn = Math.min(this.alarmIn, 0.8); }
 
@@ -63,14 +99,14 @@ export class Holdup {
         this.t += dt;
         if (this.state === 'handsup' && this.t > HANDS_S) { this.state = 'bagging'; this.t = 0; this.full = this.till; out.say = 'bagging'; }
         else if (this.state === 'bagging') {
-          const n = Math.min(this.till, Math.max(0, Math.round(this.full * Math.min(1, this.t / BAG_S)) - this.bag));
+          const n = Math.min(this.till, Math.max(0, Math.round(this.full * tillWork(this.t / BAG_S).fill) - this.bag));     // each handful counts as it drops
           this.bag += n; this.till -= n;
-          if (this.till <= 0) { this.state = 'ready'; this.alarmIn = 12; out.say = 'ready'; }
+          if (this.t >= BAG_S) { this.state = 'ready'; this.alarmIn = 12; out.say = 'ready'; }
         }
       }
     }
     if (this.grab) {
-      if (this.reach(lx, lz) !== this.grab.what && !(this.grab.what === 'till' && Math.hypot(TILL.x - lx, TILL.z - lz) < 1.75)) this.grab = null;
+      if (this.reach(lx, lz) !== this.grab.what && !(this.grab.what === 'till' && Math.hypot(TILL.x - lx, TILL.z - lz) < 1.75)) { const n = this.stop(); if (n) out.cash = n; }
       else if ((this.grab.t += dt) >= this.grab.need) {
         const w = this.grab.what;
         if (w === 'till') { out.cash = this.till; this.till = 0; } else { out.cash = this.cases[w]; this.cases[w] = 0; out.smashed = w; }
@@ -91,6 +127,7 @@ export function gunOn(x, z, yaw, tx, tz, range = 10, cone = 0.24) {
   return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < Math.max(cone, Math.atan2(0.45, d));
 }
 
+const SHUT = { drawer: 0, notes: false, fill: 1, zip: 1 };
 const SAY = {
   hands: "CLERK: DON'T SHOOT! PLEASE!", bagging: 'KEEP THE GUN ON THEM', ready: 'CLERK: TAKE IT AND GO!', nerve: 'THE CLERK HIT THE ALARM',
 };
@@ -111,11 +148,23 @@ export class Robbery {
     if (!s) return false;
     const [lx, lz] = toLocal(s, x, z), what = s.hold.reach(lx, lz);
     if (what === null) return false;
-    const n = s.hold.use(lx, lz);
+    const n = s.hold.use(lx, lz), at = typeof what === 'number' ? CASES[what] : TILL;
+    const [tx, tz] = toWorld(s, at.x, at.z);
+    if (what === 'till') this.io.stand?.(...toWorld(s, TILL.x + 0.86, TILL.z), s.yaw(Math.PI), s.hold.grab.need, this.#view(s));
+    else this.io.reach?.(Math.atan2(-(tz - z), tx - x), s.hold.grab ? s.hold.grab.need : 0.8);
     if (n) this.#pocket(n);
     return true;
   }
   #pocket(n) { this.loot += n; this.io.sound('cash'); this.io.flash(`+$${n.toLocaleString('en-US')} IN THE BAG`); }
+
+  /** The lens for it: over the counter from the clerk's end, on the till, the bag and your face. */
+  #view(s) {
+    const at = ([x, y, z]) => { const [wx, wz] = toWorld(s, x, z); return [wx, s.y + y, wz]; };
+    return { from: at([TILL.x - 1.3, 1.95, TILL.z + 1.25]), at: at([TILL.x + 0.3, 1.16, TILL.z - 0.02]) };
+  }
+
+  /** You moved off: the grab ends with what is already in the bag. */
+  cancel() { const n = this.store?.hold.stop(); if (n) this.#pocket(n); }
 
   /** Busted or dead: the bag stays with them. */
   lose() { if (this.loot) this.io.flash(`THE TAKE IS GONE · $${this.loot.toLocaleString('en-US')}`); this.loot = 0; }
@@ -154,7 +203,20 @@ export class Robbery {
     const clerk = this.people.find((p) => p.role === 'clerk') ?? { ...CLERK, x: toWorld(s, CLERK.x, CLERK.z)[0], z: toWorld(s, CLERK.x, CLERK.z)[1] };
     const threat = this.inside && me.armed && !h.dead && (me.aiming || me.fired) && (gunOn(me.x, me.z, me.yaw, clerk.x, clerk.z) || me.fired);
     this.#events(s, h.tick(dt, { threat, inside: this.inside, lx, lz }));
-    s.bag.visible = h.bag > 0;
+    /* Whoever is at the till: the hands, the drawer, the notes and the bag all
+       read the same moment of the same work. */
+    const yours = h.grab?.what === 'till', u = yours ? h.grab.t / h.grab.need : h.state === 'bagging' ? h.t / BAG_S : null;
+    s.work = null;
+    if (u !== null) {
+      const w = tillWork(u), side = yours ? 1 : -1, at = handsAt(w, side);
+      s.bagX = bagX(side); s.bag.visible = true; this.stores.pose(s, w, side, at.cash);
+      const out = (p) => { const [x, z] = toWorld(s, p[0], p[2]); return [x, s.y + p[1], z]; };
+      s.work = { cash: out(at.cash), hold: out(at.hold) };
+      if (yours) this.io.work?.(s.work);
+    } else {
+      s.bag.visible = h.bag > 0;
+      if (h.bag > 0) { s.bagX += (bagX(1) + 0.06 - s.bagX) * Math.min(1, dt * 4); this.stores.pose(s, SHUT, 1); } else this.stores.pose(s, null, 0);   // pushed across to you
+    }
     for (const p of this.people) this.#act(dt, p, s, me);
   }
 
@@ -191,7 +253,7 @@ export class Robbery {
     } else if (scared) pose = 'cower';
     else p.yaw = p.home;
     const [tx, tz] = toWorld(s, TILL.x, TILL.z);
-    p.body.act(dt, p, pose, pose === 'bag' ? tx : me.x, pose === 'bag' ? tz : me.z);
+    p.body.act(dt, p, pose, pose === 'bag' ? tx : me.x, pose === 'bag' ? tz : me.z, p.role === 'clerk' && h.state === 'bagging' ? s.work : null);
   }
 }
 /** Where a player starting the stick-up mode stands: outside the door, looking in. */

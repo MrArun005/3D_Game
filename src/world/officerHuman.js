@@ -30,7 +30,7 @@ export function elbowOf(s, t, a, b, pole, out = new THREE.Vector3()) {
   _n.copy(pole).addScaledVector(d, -pole.dot(d)).normalize();
   return out.copy(s).addScaledVector(d, x).addScaledVector(_n, h);
 }
-const _d = new THREE.Vector3(), _n = new THREE.Vector3();
+const _e = new THREE.Vector3(), off3 = new THREE.Vector3(), _d = new THREE.Vector3(), _n = new THREE.Vector3();
 
 /** The way from an officer at yaw `yaw` to a point, in his own frame: +X ahead, -Z his left. */
 export function towards(dx, dy, dz, yaw, out = new THREE.Vector3()) {
@@ -86,6 +86,7 @@ const kit = () => (KIT ??= { vest: [vestGeo(false), vestGeo(true)], belt: beltGe
 /* ------------------------------------------------------------------ one officer */
 const REST = { L: new THREE.Vector3(0, 0, -1), R: new THREE.Vector3(0, 0, 1) }, ONE = new THREE.Vector3(1, 1, 1), X = new THREE.Vector3(1, 0, 0);
 const CHAIN = [0, 1, 2, 3], Z = new THREE.Vector3(0, 0, 1);
+const PACK = new THREE.Matrix4().compose(new THREE.Vector3(-0.115, -0.05, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.7, 0, Math.PI / 2)), new THREE.Vector3(0.85, 0.85, 1.05));   // a duffel slung across the back
 const LEAP = [[14, 1.0, -1.25], [18, 0.15, -0.85]];        // in the air: left knee up, right leg trailing
 const Qs = Array.from({ length: 8 }, () => new THREE.Quaternion()), Vs = Array.from({ length: 8 }, () => new THREE.Vector3());
 const _yq = new THREE.Quaternion(), _m = new THREE.Matrix4(), _w = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0);
@@ -97,8 +98,8 @@ export class HumanOfficer {
     this.root = new THREE.Group(); this.root.visible = false; pool.scene.add(this.root);
     const mk = (g) => { const m = new THREE.Mesh(g, officerMaterial()); m.matrixAutoUpdate = false; m.frustumCulled = false; m.receiveShadow = true; this.root.add(m); return m; };
     const k = kit(); this.cap = mk(k.cap[0]); this.vest = mk(k.vest[0]); this.belt = mk(k.belt);
-    this.arms = 'gun'; this.gun = null; this.hold = this.up = this.recoil = this.hurt = this.speed = 0; this.dying = this.long = false; this.yaw = null;
-    this.air = this.swim = this.sink = this.beat = 0;      // hero.js and storePeople.js drive these
+    this.gripQ = new THREE.Quaternion(); this.arms = 'gun'; this.gun = null; this.hold = this.up = this.recoil = this.hurt = this.speed = 0; this.dying = this.long = false; this.yaw = null;
+    this.stoop = this.air = this.swim = this.sink = this.beat = 0;      // hero.js and storePeople.js drive these
     if (bare) for (const o of [this.cap, this.vest, this.belt]) o.visible = false;
     this.hand = new THREE.Group(); this.root.add(this.hand);
     this.at = { hips: new THREE.Matrix4(), chest: new THREE.Matrix4(), head: new THREE.Matrix4(), grip: new THREE.Vector3() };
@@ -180,6 +181,13 @@ export class HumanOfficer {
     this.show(P);
   }
 
+  /** Both hands to two points in the world: `cash` for the busy one, `hold` for the one that steadies the bag. */
+  handsTo(P, cash, hold, cashRight) {
+    this.goal ??= [new THREE.Vector3(), new THREE.Vector3()]; this.cashRight = cashRight;
+    const c = Math.cos(this.yaw), s = Math.sin(this.yaw), k = this.pool.fleet.sizeOf(this.id) || 1;
+    [cash, hold].forEach((g, i) => { const x = g[0] - P.x, z = g[2] - P.z; this.goal[i].set((x * c - z * s) / k, (g[1] - P.y) / k, (x * s + z * c) / k); });
+  }
+
   /** Everything above decided how he stands: put the body, the kit and the weapon there. */
   show(P) {
     const f = this.pool.fleet, m = this.motion;
@@ -192,15 +200,17 @@ export class HumanOfficer {
     const k = f.sizeOf(this.id);
     _w.compose(P, _yq.setFromAxisAngle(UP, this.yaw), Vs[7].set(k, k, k));
     this.belt.matrix.multiplyMatrices(_w, this.at.hips); this.vest.matrix.multiplyMatrices(_w, this.at.chest); this.cap.matrix.multiplyMatrices(_w, this.at.head);
+    if (this.pack) { this.pack.matrix.multiplyMatrices(_w, this.at.chest).multiply(PACK); this.pack.matrixWorldNeedsUpdate = true; }
     for (const o of [this.belt, this.vest, this.cap]) o.matrixWorldNeedsUpdate = true;
     this.hand.position.copy(this.at.grip).applyMatrix4(_w);
-    this.hand.quaternion.setFromUnitVectors(X, this.point).premultiply(_yq);
+    this.hand.quaternion.copy(this.gripQ).premultiply(_yq);
   }
 
   /** The fleet's hook: `q` 24 local quaternions, `h` the hips, in the body's own frame. */
   #pose(q, h) {
     const off = this.who.offsets, G = Qs[0], pos = Vs[0].fromArray(h), t = Qs[1], v = Vs[1];
     const local = (j) => t.fromArray(q, j * 4).normalize();
+    if (this.stoop > 0.01) for (const j of [1, 2]) local(j).premultiply(Qs[2].setFromAxisAngle(Z, -0.17 * this.stoop)).toArray(q, j * 4);      // over the counter
     if (this.hurt > 0) { local(2).premultiply(Qs[2].setFromAxisAngle(Vs[2].set(0, 0, 1), 0.35 * this.hurt)).toArray(q, 8); }
     if (this.air > 0.01) for (const [j, thigh, shin] of LEAP) { local(j).premultiply(Qs[2].setFromAxisAngle(Z, thigh * this.air)).toArray(q, j * 4); local(j + 1).premultiply(Qs[2].setFromAxisAngle(Z, shin * this.air)).toArray(q, j * 4 + 4); }
     if (this.sink > 0) h[1] -= this.sink;
@@ -218,14 +228,15 @@ export class HumanOfficer {
     dir.set(0.8, -0.62, -0.3).lerp(this.dir, this.up).normalize();
     const grip = Vs[4], reach = long ? 0.3 : 0.47;
     const arms = this.arms;
-    grip.set(chest.x + 0.24, chest.y + 0.0, 0.1).lerp(Vs[2].set(chest.x, chest.y + (long ? 0.2 : 0.27), long ? 0.13 : 0.03).addScaledVector(this.dir, reach), this.up);
-    if (this.hold > 0.01) for (const side of ['R', 'L']) {
+    grip.set(chest.x + 0.35, chest.y - 0.06, 0.05).lerp(Vs[2].set(chest.x, chest.y + (long ? 0.2 : 0.27), long ? 0.13 : 0.03).addScaledVector(this.dir, reach), this.up);
+    if (this.hold > 0.01 || this.gun) for (const side of ['R', 'L']) {
       const s = side === 'R' ? 1 : -1, J = side === 'R' ? 10 : 6, rest = REST[side];
       const Gs = Qs[2].copy(G).multiply(local(J));
       const sh = Vs[5].copy(pos).add(v.fromArray(off[J]).applyQuaternion(G)).add(v.fromArray(off[J + 1]).applyQuaternion(Gs));
       const goal = Vs[6].copy(grip);
       if (arms === 'cuff') goal.set(h[0] + 0.42, h[1] + 0.12, 0.08 * s);
       else if (arms === 'up') { goal.set(chest.x + 0.12, chest.y + 0.52, 0.36 * s); dir.set(0.1, 1, 0.15 * s).normalize(); }
+      else if (arms === 'work') { goal.copy(this.goal[(s > 0) === (this.cashRight !== false) ? 0 : 1]); dir.set(0.62, -0.78, 0).normalize(); }
       else if (arms === 'cower') { goal.set(chest.x + 0.2, chest.y + 0.46, 0.13 * s); dir.set(-0.5, 0.8, -0.4 * s).normalize(); }
       else if (arms === 'bag') { const w = Math.sin(this.beat * 5 + s); goal.set(chest.x + 0.44 + 0.06 * w, h[1] + 0.13 + 0.05 * Math.cos(this.beat * 5 + s), 0.13 * s + 0.05 * w); dir.set(0.9, -0.4, 0); }
       else if (arms === 'swim') { const a = this.beat + (s > 0 ? 0 : Math.PI); goal.copy(sh).add(v.set(Math.cos(a) * 0.5, Math.sin(a) * 0.42 - 0.05, 0.14 * s)); dir.subVectors(goal, sh).normalize(); }
@@ -239,12 +250,20 @@ export class HumanOfficer {
         return Gp.multiply(now);
       };
       const Ga = swing(Gs, v.subVectors(elbow, sh).normalize(), J + 1);
+      const bend = _e.copy(off3.fromArray(off[J + 2]).applyQuaternion(Ga)).add(sh);        // where the elbow really is
       const Gf = swing(Ga, v.subVectors(goal, elbow).normalize(), J + 2);
       const roll = Qs[6].setFromAxisAngle(X, s > 0 ? 1.45 : long ? -2.6 : -1.45), flat = Qs[5].setFromUnitVectors(rest, X);
       const want = Qs[4].copy(Gf).invert().multiply(Qs[7].setFromUnitVectors(X, dir)).multiply(roll).multiply(flat);
-      local(J + 3).slerp(want, this.hold).toArray(q, (J + 3) * 4);
+      const Gh = local(J + 3).slerp(want, this.hold);
+      Gh.toArray(q, (J + 3) * 4);
+      /* The weapon is in the right hand wherever the arm really is: at a run
+         the arm only half follows the aim, and the gun used to stay on the aim. */
+      if (s > 0) {
+        const Gw = Qs[4].copy(Gf).multiply(Gh);
+        grip.copy(bend).add(v.fromArray(off[J + 3]).applyQuaternion(Gf)).add(v.set(0, 0, 0.07).applyQuaternion(Gw));
+        this.at.grip.copy(grip); this.gripQ.copy(Gw).multiply(flat.invert()).multiply(roll.invert());
+      }
     }
-    this.at.grip.copy(grip);
 
     // the head stays on the target whatever the shoulders do
     const Gn = Qs[2].copy(G).multiply(local(4)), hp = Vs[5].copy(pos).add(v.fromArray(off[4]).applyQuaternion(G)).add(v.fromArray(off[5]).applyQuaternion(Gn));

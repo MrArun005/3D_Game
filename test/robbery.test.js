@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
 registerHooks({ resolve: (id, c, next) => next(id === 'three' ? 'three/webgpu' : id, c) });
-const { Holdup, Robbery, gunOn, HANDS_S, BAG_S, REOPEN_S } = await import('../src/game/robbery.js');
+const { Holdup, Robbery, gunOn, HANDS_S, BAG_S, GRAB_S, REOPEN_S, TRIPS, tillWork, handsAt } = await import('../src/game/robbery.js');
 const { STORES, TILL, CLERK, CASES, HW, HD, DOOR, furniture, toWorld, toLocal } = await import('../src/world/stores.js');
 const { elbowOf, towards } = await import('../src/world/officerHuman.js');
 const { District } = await import('../src/world/district.js');
@@ -21,12 +21,12 @@ test('a gun held on the clerk fills the bag, and the bag is every note in the ti
 });
 test('look away and the clerk hits the alarm; what was bagged goes back in the till', () => {
   const h = new Holdup('market', 2), all = h.till;
-  run(h, HANDS_S + 3, { threat: true, ...atTill });
+  run(h, HANDS_S + 4, { threat: true, ...atTill });
   assert.ok(h.bag > 0 && h.bag < all);
   assert.ok(run(h, 4, atTill).some((e) => e.alarm));
   assert.equal(h.bag, 0); assert.equal(h.till, all);
   h.use(atTill.lx, atTill.lz);                              // and you can still empty it by hand
-  assert.equal(run(h, 3, atTill).find((e) => e.cash)?.cash, all);
+  assert.equal(run(h, GRAB_S + 0.2, atTill).find((e) => e.cash)?.cash, all);
 });
 test('walking off a grab stops it; a store reopens stocked; money is never made twice', () => {
   const h = new Holdup('jewel', 3), c = CASES[0], worth = h.cases[0];
@@ -37,7 +37,7 @@ test('walking off a grab stops it; a store reopens stocked; money is never made 
 });
 test('the take is banked only once the police have lost you, and lost if they have not', () => {
   let wanted = 2, bank = 0; const store = { kind: 'market', block: 1, x: 0, z: 0, ca: 1, sa: 0, y: 0, yaw: (a) => a, bag: {}, name: 'S' };
-  const stores = { list: [store], nearest: (x, z) => ({ store, d: Math.hypot(x, z) }), at: (x, z) => (Math.abs(x) < HW && Math.abs(z) < HD ? store : null) };
+  const stores = { pose() {}, list: [store], nearest: (x, z) => ({ store, d: Math.hypot(x, z) }), at: (x, z) => (Math.abs(x) < HW && Math.abs(z) < HD ? store : null) };
   const r = new Robbery(stores, { flash() {}, sound() {}, shatter() {}, alarm() {}, wanted: () => wanted, cash: (n) => { bank += n; } });
   r.loot = 500; const me = { x: 60, z: 0, yaw: 0, onFoot: true };
   r.update(0.1, me); assert.equal(bank, 0); wanted = 0; r.update(0.1, me); assert.equal(bank, 500); assert.equal(r.loot, 0);
@@ -67,4 +67,20 @@ test('arms: bones keep their length and the elbow hangs; aim is in the body fram
 });
 test('police are turned by the yaw that faces you, not a quarter turn off it', () => {
   for (const f of ['traffic', 'roadblock']) assert.doesNotMatch(readFileSync(new URL(`../src/game/${f}.js`, import.meta.url), 'utf8'), /rotation\.y = -\w+(\.\w+)? \+ Math\.PI \/ 2/);
+});
+test('the hands open the drawer, carry the notes to the bag, shut the drawer and run the zip, without a jump', () => {
+  let last = null, trips = 0, had = false;
+  for (let u = 0; u <= 1.0001; u += 0.002) {
+    const w = tillWork(u), at = handsAt(w, -1);
+    if (last) for (const k of ['cash', 'hold']) assert.ok(Math.hypot(...at[k].map((v, i) => v - last.at[k][i])) < 0.09, `the ${k} hand jumps at ${u}`);
+    if (last) { assert.ok(w.fill >= last.w.fill && w.zip >= last.w.zip); if (w.fill > last.w.fill) { trips++; assert.ok(had, 'money out of an empty hand'); } }
+    if (w.notes) assert.equal(w.drawer, 1); if (w.zip > 0) { assert.equal(w.drawer, 0); assert.equal(w.fill, 1); }
+    had = w.notes; last = { w, at };
+  }
+  assert.equal(trips, TRIPS); assert.ok(last.w.zip > 0.999);
+});
+test('break off half way and you keep only the handfuls in the bag', () => {
+  const h = new Holdup('market', 5), all = h.till;
+  h.use(atTill.lx, atTill.lz); run(h, GRAB_S * 0.5, atTill); const n = h.stop();
+  assert.ok(n > 0 && n < all); assert.equal(h.till, all - n); assert.equal(h.grab, null);
 });

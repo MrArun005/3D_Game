@@ -1,3 +1,4 @@
+import { Mesh } from 'three';
 import { HumanOfficer } from '../world/officerHuman.js';
 
 /**
@@ -26,6 +27,11 @@ export class Hero extends HumanOfficer {
    */
   drive(dt, x, y, z, yaw, speed, grounded, m, camYaw, armed, raise) {
     const M = this.motion, I = this.input, ease = (a, b, r) => a + (b - a) * (1 - Math.exp(-r * dt));
+    this.busy = Math.max(0, (this.busy || 0) - dt);
+    if (this.busy > 0 && grounded) {                 // hands in the till: turned to it, whatever the camera does
+      this.face = ease(this.face ?? 0, 1, 10); speed = 0;
+    } else this.face = ease(this.face ?? 0, 0, 10);
+    if (this.face > 0.01) yaw += Math.atan2(Math.sin(this.toward - yaw), Math.cos(this.toward - yaw)) * this.face;
     this.yaw = yaw;
     const seat = m?.seat || 0, vault = m?.vault || 0;
     this.air = ease(this.air, grounded && !vault && !seat ? 0 : seat ? 0.9 * seat : 1, 14);
@@ -36,20 +42,34 @@ export class Hero extends HumanOfficer {
     I.turn = 0; I.posture = m?.crouch ? 'crouch' : armed && (m?.aim > 0.05 || raise) ? 'guard' : 'normal';
     M.update(dt, I);
     const up = armed && (m?.aim > 0.05 || raise);
-    this.arms = this.swim > 0.4 ? 'swim' : 'gun';
+    const work = this.busy > 0;
+    this.arms = this.swim > 0.4 ? 'swim' : work ? (this.job ? 'work' : 'bag') : 'gun';
+    if (work && this.job) this.handsTo(this.at3(x, y, z), this.job.cash, this.job.hold, false);       // facing the clerk's side, the till is on your left
+    if (!work) this.job = null;
+    this.stoop = ease(this.stoop, work ? 1 : 0, 8);
     /* A pistol comes down off the chest at a run: only the aim, the low ready and long guns take both arms. */
-    const hands = this.dying || seat > 0.1 || (M.busy && !armed) ? 0 : m?.swim ? 1 : !armed ? 0 : up || this.long || Math.abs(speed) < 4.2 ? 1 : 0.35;
+    const hands = work ? 1 : this.dying || seat > 0.1 || (M.busy && !armed) ? 0 : m?.swim ? 1 : !armed ? 0 : up || this.long || Math.abs(speed) < 4.2 ? 1 : 0.35;
     this.hold = ease(this.hold, hands, 12); this.up = ease(this.up, up ? 1 : 0, 16);
     this.recoil = ease(this.recoil, 0, 9); this.hurt = Math.max(0, (this.hurt || 0) - dt * 3);
     const p = -(m?.pitch || 0), a = camYaw - yaw, c = Math.cos(p);
     this.dir.set(Math.cos(a) * c, Math.sin(p) + this.recoil, -Math.sin(a) * c).normalize();
-    this.free = !up; this.root.visible = false;
+    if (work) this.dir.set(0.75, -0.65, 0);
+    this.free = !up && !work; this.root.visible = !!this.pack;
     this.show(this.at3(x, y, z));
   }
   at3(x, y, z) { this._p ??= this.root.position.clone(); return this._p.set(x, y, z); }
 
   /** Which weapon is in hand decides the hold. */
   grip(mesh) { if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox(); this.long = mesh.geometry.boundingBox.max.x > 0.35; this.gun = mesh; }
+  /** Hands into the till (or the bag, or a case) at yaw `toward`, for `s` seconds. */
+  reach(toward, s) { this.toward = toward; this.busy = s; this.job = null; }
+  /** The take on your back, while it is still hot. */
+  carry(geo, mat) {
+    if (!this.pack === !geo) return;
+    if (this.pack) { this.pack.removeFromParent(); this.pack = null; return; }
+    this.pack = new Mesh(geo, mat); this.pack.matrixAutoUpdate = false; this.pack.frustumCulled = false; this.pack.castShadow = true;
+    this.root.add(this.pack);
+  }
   strike() { this.left = !this.left; this.motion.play(this.left ? 'punch' : 'punch_l', { fade: 0.07, rate: 1.5 }); return 620; }
   fall() { this.dying = true; this.motion.play('fall_back', { fade: 0.08, rate: 1.1, hold: true }); return 1900; }
   rise() { this.dying = false; this.motion.reset(0); }
