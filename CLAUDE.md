@@ -108,6 +108,31 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **The garage, light cars, doors (2026-12-22; Arun: "create a garage and put
+  all at place", "rebuild those 14 cars", "check if we can cleanly open
+  doors").**
+  - **Vendor cars rebuilt** by `tools/lighten-cars.mjs` (config per car in
+    `CARS`): hidden faces dropped, cabins kept, one atlas, alpha glass
+    instead of transmission, nodes `Door_*` / `Wheel_*` / `Caliper_*`. Same
+    look, 55 -> 18 MB, ZR1 978 -> 15 parts. Rebuild from the heavy originals
+    at 74abf50, never from the light files. Licences unchanged: a light copy
+    is still a derivative (NOTICE.md there).
+  - **`vehicle/carRig.js`** spins, steers and flattens the wheels and hinges
+    the doors of all eight; the six built cars have doors cut from the loft
+    with a lining and glass (`sedans.js` DOORS). `userData.doors` is the worn
+    body's; the driver's door is `doorFL` (left, -Z).
+  - **Halstead Garage** (`world/showroom.js`): block 313, Little Tokyo, 295 m
+    from the spawn, `/tp garage`, `?noshowroom`. Drive through; 14 bays; the
+    car you wear is out of its bay. N beside a car takes or buys it
+    (`garage.point(file)` moves the B/N cursor, prices and the save stay in
+    `garage.js`); on foot the car is brought to the aisle. A bay's solid
+    leaves with its car.
+  - Display copies: `node tools/showroom-cars.mjs` (after ANY change to a car
+    or to sedans.js), 8.4 MB for 14, fetched inside 220 m, drawn inside 90 m.
+    Cost standing in the doorway: 71 draws / 248k triangles (budget 1400 /
+    4.0M); nothing at the spawn. fps not measured (no GPU here).
+  - Vendor bays are absent on hosted builds and phones, like the cars.
+
 - **Unused files removed (2026-12-22; Arun: "remove things which we dont
   use").** Nothing here was reachable from `src/`: `_to_delete/`,
   `assets/source/unused-vendor/`, `avatar-pipeline.zip` (every file in it is in

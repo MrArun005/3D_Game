@@ -16,6 +16,7 @@ export const LANDMARKS = {
   steelgate: { x: 3662, z: 1221, yaw: 0, name: 'Steelgate Chop Shop' },
   tokyo:    { x: 2160, z: 1540, yaw: Math.PI / 2, name: 'Little Tokyo Neon Boulevard' },
   track:    { x: 3560, z: 2457, yaw: 0, name: 'Halstead International Raceway' },
+  garage:   { x: 2505, z: 1597.5, yaw: -0.03, name: 'Halstead Garage' },            // on the apron, facing down the aisle (world/showroom.js)
   // London (2026-09-24): in the kerb lane (traffic keeps right: +Z heading east, -Z heading west)
   regent:   { x: 2300, z: 1770.5, yaw: 0, name: 'Regent Street' },                 // heading east down its 973 m
   quadrant: { x: 2150, z: 1762.5, yaw: Math.PI, name: 'Regent Street · The Quadrant' }, // heading west into the curve

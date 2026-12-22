@@ -153,6 +153,16 @@ export class Garage {
     this.hud.flash(`GARAGE · ${c.name} · ${tag}   (B next)`);
   }
 
+  /** Standing at a car in the showroom (world/showroom.js): N now means this one. null walks away. */
+  point(file) {
+    const i = CATALOGUE.findIndex((c) => c.file === file);
+    this.browsing = i >= 0 && file !== this.fitted;
+    if (!this.browsing) { this.cursor = CATALOGUE.findIndex((c) => c.file === this.fitted); return; }
+    this.cursor = i;
+    const c = CATALOGUE[i];
+    this.hud.flash(`${c.name} · ${this.owned.has(file) ? 'N TO DRIVE' : `$${c.price.toLocaleString('en-US')} · N TO BUY`}`);
+  }
+
   async act() {
     const c = CATALOGUE[this.cursor];
     if (!this.browsing || c.file === this.fitted) {

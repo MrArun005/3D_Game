@@ -21,3 +21,5 @@ Five of the six Chevrolets are CC-BY-NC-SA-4.0: attribution, NON-COMMERCIAL, sha
 - props/street-set.glb: city-street_2_free_for_game — author dasy444 (https://sketchfab.com/dasy444) — licence SKETCHFAB Standard (https://sketchfab.com/licenses)
 
 "SKETCHFAB" is the Sketchfab Standard licence: usable inside this game, including commercially, but the files themselves may not be redistributed as assets.
+
+`show/` holds smaller display copies of the same eight cars for the garage (`tools/showroom-cars.mjs`), under the same licences.

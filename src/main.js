@@ -20,7 +20,7 @@ import { HOSTED, loadVendorCars, preloadBody, loadHeroSkin, KENNEY_CARS, DEFAULT
 import { loadTreeModels } from './world/treeModels.js';
 import { LightPool } from './game/lighting.js';
 import { Jobs, onPavementAtSpeed } from './game/jobs.js';
-import { Garage, CHOP_SHOP_COMPACT } from './game/garage.js';
+import { Garage, CATALOGUE, CHOP_SHOP_COMPACT } from './game/garage.js';
 import { StoryManager } from './game/storyMissions.js';
 import { ReputationSystem } from './game/reputation.js';
 import { IntelScanner } from './game/intel.js';
@@ -33,6 +33,8 @@ import { Radio } from './game/radio.js';
 import { loadKitBuildings } from './world/kitBuildings.js';
 import { Metro } from './world/metro.js';
 import { Landmarks } from './world/landmarks.js';
+import { Showroom } from './world/showroom.js';
+import { sedans } from './vehicle/sedans.js';
 import { BillboardSystem } from './world/billboards.js';
 import { StreetLife } from './world/streetLife.js';
 import { Airspace } from './world/airspace.js';
@@ -519,7 +521,7 @@ addEventListener('keydown', (e) => {
 });
 window.runBenchmark = runBenchmark;   // seconds of hit-stop left (the frame loop, below the dt clamp)
 let warming = false;
-let roadblock = null, metro = null, landmarks = null;
+let roadblock = null, metro = null, landmarks = null, showroom = null;
 let billboards = null, streetLife = null, airspace = null;
 let photo = null;
 let radio = null;                           // generative car radio (game/radio.js), built once audio exists
@@ -1606,6 +1608,13 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
       .finally(() => { for (const o of unculled) o.frustumCulled = true; });
   };
   landmarks = RACE_MODE || HOSTED ? null : new Landmarks(scene, district, world, { prepare: prepareLandmark });   // Phase 6 skyline + gun shop, supermarket, street set (world/landmarks.js); none on the race run
+  /* The garage building, after Landmarks (it replaces world.extraSolids) and
+     before the first chunk (which reads them). The sedans plus the vendor cars
+     this machine may wear; the rest of the catalogue stays on B. */
+  if (!RACE_MODE && !new URLSearchParams(location.search).has('noshowroom')) {
+    const player = CATALOGUE.filter((c) => (c.file in sedans || c.file.startsWith('s-')) && !tooHeavy(c.file));
+    showroom = new Showroom(scene, district, world, player, { prepare: prepareLandmark });
+  }
   /* Always, not `if (!DAY)`. The pool was built only for a ?night boot, so a
      normal session -- which boots at 16.85 and runs a full day in 24 real
      minutes -- reached midnight with no pool: 2 lights alive, parked at the
@@ -1685,6 +1694,12 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
   jobs = new Jobs(mission, traffic, hud, district, audio, navigation);
   garage = new Garage(jobs, assets, hero, damageModel, hud, car);
   garage.heat = () => traffic.wanted;
+  if (showroom) {
+    showroom.garage = garage; window._showroom = showroom;
+    showroom.onBring = (x, z, yaw) => {
+      car.x = x; car.z = z; car.yaw = yaw; resetCar(car); car.y = groundHeightAt(x, z) + 0.62;
+    };   // picked on foot: it is waiting in the aisle
+  }
   if (district.play) garage.chop = CHOP_SHOP_COMPACT;   // Steelgate is outside the compact city: the Harbour Point yard buys instead
   garage.onRepair = () => {   // Pay 'n' Spray: a respray below three stars loses the police; at three or more they know the driver, not the car
     if (traffic.wanted > 0 && traffic.wanted < 3) { traffic.standDown(); chatter?.radio?.('Suspect vehicle lost. Cancel the description.'); return true; }
@@ -3243,6 +3258,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     frame.envNight = on;
     if (on && k > 0.6) scene.environmentIntensity = 0.32;
   }
+  showroom?.update(onFoot.active ? onFoot.x : currentVehicle.x, onFoot.active ? onFoot.z : currentVehicle.z, onFoot.active);
   // the rain audio follows the weather's breathing, and rain is grip: the physics reads car.wet
   // crossing into a district: the area name, GTA-style, and dispatch tracks you if you are wanted
   distT -= dt;
