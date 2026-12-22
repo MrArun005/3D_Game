@@ -1,6 +1,7 @@
 import { HumanFleet } from '../world/humans.js';
 import { MotionLibrary, HumanMotion, motionInput } from './humanMotion.js';
 import { umbrellaOpen } from '../world/umbrellas.js';
+import { Habits, handsFree } from './habits.js';
 
 /**
  * The crowd's bodies (2026-12-22): MakeHuman people (world/humans.js) moved by
@@ -45,6 +46,7 @@ function mulConj([ax, ay, az, aw], [x, y, z, w]) {        // conj(a) * b
   ax = -ax; ay = -ay; az = -az;
   return [aw * x + ax * w + ay * z - az * y, aw * y - ax * z + ay * w + az * x, aw * z + ax * y - ay * x + az * w, aw * w - ax * x - ay * y - az * z];
 }
+const HABIT_R = 45;     // nobody scratches where you could not see it, metres
 const HAND = 0.35;      // fingers at rest: half curled (1 = a fist)
 
 /** The umbrella fist's height, metres, standing: up the spine to the shoulder, down the arm, out along the forearm. */
@@ -64,6 +66,9 @@ export class StreetPeople {
     this.count = count; this.ready = false;
     this.ids = new Int16Array(count).fill(-1);
     this.motion = new Array(count).fill(null);
+    this.habits = new Array(count).fill(null);        // the scratching, yawning and stretching (habits.js)
+    this.calm = new Uint8Array(count);                // nothing on their mind this frame
+    this.env = { rain: false, cold: false };          // main.js sets `cold`
     this.reach = new Float32Array(count).fill(1);     // how far up each one's umbrella fist is, over the grip's 1.27 m
     this.input = motionInput();
   }
@@ -79,6 +84,7 @@ export class StreetPeople {
       const style = who.name === 'ruth' || who.name === 'walter' ? 'old' : who.sex === 'f' ? 'woman' : 'man';
       this.motion[i] = new HumanMotion(lib, i + 1, { style, hip: who.hipHeight });
       this.reach[i] = fistHeight(who) / 1.27;
+      this.habits[i] = new Habits(who, i + 1);
     }
     this.ready = true;
     return this;
@@ -88,7 +94,7 @@ export class StreetPeople {
   arrive(i, p) {
     const m = this.motion[i];
     if (!m) return;
-    m.reset(p.speed); p.fell = false;
+    m.reset(p.speed); p.fell = false; this.habits[i].clear();
     if (p.speed > 0.15 && p.speed < 2) p.speed = p.mate?.met ? p.mate.speed : m.pace;       // their own natural walk; a pair keeps one pace
   }
 
@@ -97,6 +103,7 @@ export class StreetPeople {
     const m = this.motion[i], I = this.input;
     if (p.fell) { p.fell = false; m.play('getup_back', { fade: 0.2, rate: 1.7 }); }
     I.speed = m.busy ? 0 : want; I.posture = postureOf(p, want > 0.15); I.dir = 0; I.turn = 0;
+    this.calm[i] = I.posture === 'normal' && !m.busy ? 1 : 0;
     m.update(dt, I);
     return m.speed;
   }
@@ -109,7 +116,7 @@ export class StreetPeople {
       if (Math.hypot(p.vx || 0, p.vz || 0) > 0.5) { p.yaw = Math.atan2(p.vz, -p.vx); this.yawed(i, p.yaw); }   // the clip falls backwards: face what hit you
       m.play('fall_back', { fade: 0.08, rate: 1.35, hold: true });
     }
-    I.speed = 0; I.posture = 'normal';
+    I.speed = 0; I.posture = 'normal'; this.calm[i] = 0;
     m.update(dt, I);
   }
 
@@ -123,7 +130,11 @@ export class StreetPeople {
     Y[i] += d * (1 - Math.exp(-9 * dt));
     this.fleet.setPose(id, x, y, z, Y[i], this.clips[m.clipA], m.timeA, this.clips[m.clipB], m.timeB, m.mix);
     const holds = state < 3 && umbrellaOpen(i, rain);
-    this.fleet.setHook(id, holds ? umbrellaArm : null);
+    const H = this.habits[i], eye = this.fleet.eye?.position ?? this.fleet._focus, near = !eye || (eye.x - x) ** 2 + (eye.z - z) ** 2 < HABIT_R * HABIT_R;
+    this.env.rain = rain > 0.15;
+    const fidgets = !holds && H.update(dt, near && this.calm[i] === 1 && state < 2 && handsFree(this.lib.clips[m.clipB].name), m.speed > 0.15, this.env);
+    if (holds) H.clear();
+    this.fleet.setHook(id, holds ? umbrellaArm : fidgets ? H.hook : null);
     this.fleet.setHands(id, holds ? 1 : HAND);
   }
 

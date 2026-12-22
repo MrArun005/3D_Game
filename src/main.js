@@ -2636,6 +2636,11 @@ const onInputAction = (action) => {
       if (chase.inside(car)) hud.flash('COCKPIT');
     }
   }
+  if (action === 'lights' && onFoot.active) {        // H on foot: the next small natural movement (game/habits.js); in the car it is the lamps
+    const did = onFoot.character?.human?.habit?.();
+    hud.flash(did ? did.replace(/_/g, ' ').toUpperCase() : 'STAND STILL WITH EMPTY HANDS');
+    return;
+  }
   if (action === 'lights') {
     car.lightsUser = true;
     if (!car.headlights) {
@@ -3605,7 +3610,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
        bad"). ?rain brings the night spells back; __rain() still forces it. */
     weather.setEnabled(!rail?.hidden && (rainForce ?? (RAIN_ON && nightNow && (!DAY || rainSpell(now / 1000)))));
     weather.roofs = rail?.roofs(camera.position.x, camera.position.z) ?? null;      // dry under the stations' roofs and in the trains, wet beyond them
-    weather.update(camera, currentVehicle, dt); car.wet = weather.amount ?? 1; traffic.wet = car.wet; if (crowd) crowd.rain = car.wet; grade.setWet?.(car.wet);   // ?ssr: wet-street reflections follow the rain
+    weather.update(camera, currentVehicle, dt); car.wet = weather.amount ?? 1; traffic.wet = car.wet; if (crowd) crowd.rain = car.wet; if (crowd?.bodies) { const e = crowd.bodies.env, me = onFoot.character?.human; e.cold = clock.hour < 6.5 || clock.hour > 21; if (me) me.env = e; } grade.setWet?.(car.wet);   // ?ssr: wet-street reflections follow the rain
     if (Math.abs((weather.amount ?? 1) - (rainHeard ?? -1)) > 0.05) { rainHeard = weather.amount; audio.setRain(rainHeard); }
     // the road LOOKS wet: uniforms only, no recompile. Dry must stay the day
     // contract (matte, bump 0.28) — writing a half-wet gloss at wet=0 is what

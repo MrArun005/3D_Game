@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MotionLibrary, HumanMotion } from '../src/game/humanMotion.js';
+import { Habits, HABIT_NAMES } from '../src/game/habits.js';
 import { StreetPeople, fleetClips, postureOf, fistHeight } from '../src/game/streetPeople.js';
 
 const DIR = 'public/models/humans/', bin = readFileSync(DIR + 'motion.bin');
@@ -11,7 +12,7 @@ const lib = new MotionLibrary(JSON.parse(readFileSync(DIR + 'motion.json')), bin
 function people(n = 4) {
   const s = Object.create(StreetPeople.prototype);
   Object.assign(s, { count: n, ready: true, lib, clips: lib.clips, ids: Int16Array.from({ length: n }, (_, i) => i), input: { speed: 0, dir: 0, turn: 0, posture: 'normal' },
-    motion: Array.from({ length: n }, (_, i) => new HumanMotion(lib, i + 1)),
+    motion: Array.from({ length: n }, (_, i) => new HumanMotion(lib, i + 1)), habits: Array.from({ length: n }, (_, i) => new Habits({ name: 'marcus' }, i + 1)), calm: new Uint8Array(n), env: {},
     fleet: { live: new Uint8Array(n), poses: [], setPose(...a) { this.live[a[0]] = 2; this.poses[a[0]] = a; }, setHook(id, h) { this.hook = h; }, setHands() {}, hide(id) { this.live[id] = 1; } } });
   return s;
 }
@@ -58,4 +59,11 @@ test('a person turned round in one frame turns over several', () => {
 
 test('the umbrella fist is where the umbrella is, for all twelve bodies', () => {
   for (const p of JSON.parse(readFileSync(DIR + 'skeleton.json')).people) { const y = fistHeight(p); assert.ok(y > 1.15 && y < 1.48, `${p.name} ${y}`); }
+});
+
+test('left standing they fidget; an umbrella, a fright or a phone in the hand and they do not', () => {
+  const s = people(1), p = { speed: 0, live: true }; s.reach = [1]; s.arrive(0, p);
+  const run = (n, state, rain, q = p) => { let k = 0; for (let i = 0; i < n; i++) { s.pace(0, q, 0, 1 / 30); s.write(0, 0, 0, 0, 0, 1 / 30, state, rain); if (s.habits[0].busy) { k++; if (s.fleet.hook !== s.habits[0].hook) assert.fail('hook'); assert.ok(HABIT_NAMES.includes(s.habits[0].name)); if (!s.habits[0].over) assert.ok(!/phone|folded/.test(lib.clips[s.motion[0].clipB].name)); } } return k; };
+  assert.ok(run(3600, 0, 0) > 200);
+  p.panic = 5; run(30, 0, 0); assert.equal(run(900, 0, 0), 0);
 });

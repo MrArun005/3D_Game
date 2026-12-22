@@ -1,6 +1,6 @@
 // Contact sheets of the people, headless, software GL.
 //   node tools/humans/preview.mjs <out dir> [regex of sheets] [--png <work dir>]
-// Needs playwright (PLAYWRIGHT=/path/to/playwright/index.mjs) and vite.
+// Needs playwright (PLAYWRIGHT=/path/to/playwright/index.mjs) and vite. SWIFTSHADER=1 where Mesa is missing or crashes.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
@@ -11,7 +11,7 @@ const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright');
 mkdirSync(out, { recursive: true });
 const srv = await createServer({ root, cacheDir: out + '/.vite', logLevel: 'error', resolve: { dedupe: ['three'] }, optimizeDeps: { include: ['three', 'three/tsl'] }, server: { port: PORT, strictPort: true, hmr: false, watch: null, fs: { strict: false } } });
 await srv.listen();
-const b = await chromium.launch({ channel: 'chromium', headless: true, args: ['--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu'], env: { ...process.env, EGL_PLATFORM: 'surfaceless', GALLIUM_DRIVER: 'llvmpipe', LIBGL_ALWAYS_SOFTWARE: '1' } });
+const b = await chromium.launch({ channel: 'chromium', headless: true, args: process.env.SWIFTSHADER ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : ['--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu'], env: { ...process.env, EGL_PLATFORM: 'surfaceless', GALLIUM_DRIVER: 'llvmpipe', LIBGL_ALWAYS_SOFTWARE: '1' } });
 try {
   const p = await b.newPage({ viewport: { width: 400, height: 300 } });
   p.on('pageerror', e => console.log('PAGEERR', e.message.slice(0, 600)));
@@ -33,8 +33,16 @@ try {
   for (let i = 0; i < N; i += 4) shots[`bust-${i / 4}`] = { w: 1920, h: 800, who: [0, 1, 2, 3].map(k => ({ v: i + k, z: (k - 1.5) * .95, yaw: -30 * D, clip: 'idle' })), cam: [9, 1.75, 0], at: [0, 1.3, 0], fov: 9.6, r: 3, lod: 0 };
   // both shoulders from in front, behind and above, walking and at rest: where shirts and skin come apart
   names.forEach((n, v) => { for (const l of [0, 1, 2]) shots[`shoulders-${n}-${l}`] = { w: 1680, h: 460, who: [[-70, 'idle'], [70, 'idle'], [130, 'walk'], [-130, 'walk'], [20, 'run'], [200, 'sit']].map(([y, clip], i) => ({ v, z: (i - 2.5) * .72, yaw: y * D, clip, t: .1 * i })), cam: [9, 2.6, 0], at: [0, 1.32, 0], fov: 7.2, r: 3, lod: l }; });
+  // small natural movements (game/habits.js) in the middle, one body each, seen from the front quarter
+  if (only.test('habits')) {
+    const { HABIT_NAMES } = await import('../../src/game/habits.js');
+    for (let i = 0; i < HABIT_NAMES.length; i += 8) shots[`habits-${i / 8}`] = { w: 1920, h: 600, who: HABIT_NAMES.slice(i, i + 8).map((habit, k) => ({ v: (i + k) % N, z: (k - 3.5) * 1.0, yaw: (/back|bum/.test(habit) ? 145 : -28) * D, clip: 'real_idle', t: .8, habit, u: .5 })), cam: [18, 1.6, 0], at: [0, .93, 0], fov: 9.4, r: 6, lod: 0 };
+    // and three of them from start to finish
+    for (const [name, v] of [['scratch_crotch', 0], ['stretch', 1], ['sneeze', 4]]) shots[`habits-strip-${name}`] = { w: 1920, h: 600, who: Array.from({ length: 8 }, (_, k) => ({ v, z: (3.5 - k) * 1.0, yaw: -28 * D, clip: 'real_idle', t: .8 + k * .3, habit: name, u: .04 + k * .131 })), cam: [18, 1.6, 0], at: [0, .93, 0], fov: 9.4, r: 6, lod: 0 };
+  }
   const sheets = Object.entries(shots).filter(([k, v]) => v && only.test(k));
-  const save = async (k, o) => { const r = await p.evaluate(o => shot(o), typeof o === 'function' ? await o() : o); writeFileSync(`${out}/${k}.png`, Buffer.from(r.url.split(',')[1], 'base64')); console.log(k, JSON.stringify(r.stats), r.ms.toFixed(2) + ' ms flush'); };
+  const X = +(process.env.SCALE ?? 1), scale = (o) => ({ ...o, w: o.w * X, h: o.h * X });      // SCALE=2: 3840 wide
+  const save = async (k, o) => { const r = await p.evaluate(o => shot(o), scale(typeof o === 'function' ? await o() : o)); writeFileSync(`${out}/${k}.png`, Buffer.from(r.url.split(',')[1], 'base64')); console.log(k, JSON.stringify(r.stats), r.ms.toFixed(2) + ' ms flush'); };
   for (const [k, o] of sheets) await save(k, o);
   if (only.test('lods')) for (const l of [0, 1, 2]) await save(`lod${l}`, { w: 1920, h: 1000, who: names.map((_, v) => ({ v, x: v < half ? 0 : -1.5, z: ((v % half) - (half - 1) / 2) * 1 + (v < half ? 0 : .5), yaw: -25 * D, clip: 'idle' })), cam: [16, 4.5, 0], at: [-.6, .95, .2], fov: 9.2, r: 5, lod: l });
   if (only.test('crowd')) await save('crowd', { w: 1920, h: 960, who: Array.from({ length: 90 }, (_, i) => ({ v: i * 7, seed: i + 1, x: -((i * 37) % 60) + 6, z: (((i * 53) % 90) / 90 - .5) * 16, yaw: ((i * 97) % 360) * D, clip: i % 5 ? 'walk' : 'idle', t: i * .21 })), cam: [13, 2.1, 0], at: [-10, 1, 0], fov: 42, r: 26 });
