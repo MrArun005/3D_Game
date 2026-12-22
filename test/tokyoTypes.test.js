@@ -343,7 +343,7 @@ test('a forced type that cannot fit the plot falls back to the walk-up, and a sm
    load and fit; that roll happens before buildTokyoLot and is not counted. */
 test('over the real district the walk-up stays commonest and each new type lands in its niche', (t) => {
   const data = JSON.parse(readFileSync(new URL('../public/halstead-bay.district.json', import.meta.url)));
-  const d = new District(data);
+  const d = new District(data, { oldTokyo: true });   // the plots before world/tokyoPlan.js: the roll's own census
   const HEIGHT = { tower: [34, 78], mid: [16, 30], row: [8, 13], yard: [7, 11], lot: [0, 0] };
   const hash = (x, z) => { const q = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return q - Math.floor(q); };
   const count = {}, tris = { before: 0, after: 0 }, signs = { before: 0, after: 0, lampsBefore: 0, lampsAfter: 0 };

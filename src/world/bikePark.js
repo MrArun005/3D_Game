@@ -44,7 +44,7 @@ export function parkPlan(district, near = []) {
         const seat = r(), wob = (r() - 0.5) * 0.12, st = (r() - 0.3) * 0.5, b = someBike(r); if (!deep && i > 2) continue;
         if (r() < 0.12) continue;                                                              // a gap: somebody rode off
         const yaw = deep ? way + side * (Math.PI / 2 - slant * turn) * 1 + wob : way + (turn < 0 ? Math.PI : 0) + wob * 0.6, c = Math.cos(yaw), q = -Math.sin(yaw);
-        if ([-0.8, 0, 1].some((e) => { const px = x + c * e, pz = z + q * e; return district.tarmacDepth(px, pz) < 0.12 || inBuilding(district, px, pz, 0.35) || keep(px, pz, 0.3); })) continue;
+        if ([-0.8, 0, 1].some((e) => { const px = x + c * e, pz = z + q * e; return district.tarmacDepth(px, pz) < 0.12 || inBuilding(district, px, pz, 0.35) || keep(px, pz, 0.3) || district.laneAt?.(px, pz, 0.8); })) continue;      // a lane's mouth stays open
         if (nodes.some((p) => Math.abs(p.x - x) < 14 && Math.abs(p.y - z) < 14 && Math.hypot(p.x - x, p.y - z) < s.half + 6)) continue;      // the crossing stays clear
         if (near.some((p) => Math.hypot(p.x - x, p.z - z) < 1.9)) continue;                     // and so does the shop's door
         if (list.some((e) => Math.abs(e.x - x) < 0.5 && Math.abs(e.z - z) < 0.5)) continue;
@@ -53,6 +53,21 @@ export function parkPlan(district, near = []) {
     }
   }
   return list;
+}
+
+/** `p` pushed back until it clears the guard rails at the kerb (world/tokyoLane.js), nose and tail; null when the pavement has no room for that. */
+export function behindRail(p, rails, district) {
+  let out = p;
+  for (const b of rails) {
+    const c = Math.cos(b.angle), s = Math.sin(b.angle), ends = [-0.8, 0, 0.9].map((e) => [out.x + Math.cos(out.yaw) * e - b.x, out.z - Math.sin(out.yaw) * e - b.z]);
+    if (!ends.some(([x, z]) => Math.abs(x * c + z * s) < b.hw + 0.3) || Math.abs((out.z - b.z) * c - (out.x - b.x) * s) > 2.2) continue;
+    const side = Math.sign((out.z - b.z) * c - (out.x - b.x) * s) || 1, near = Math.min(...ends.map(([x, z]) => (z * c - x * s) * side)), push = 0.35 - near;
+    if (push <= 0) continue;
+    const x = out.x - s * side * push, z = out.z + c * side * push;
+    if (push > 1.3 || [-0.8, 0, 0.9].some((e) => inBuilding(district, x + Math.cos(out.yaw) * e, z - Math.sin(out.yaw) * e, 0.3))) return null;
+    out = { ...out, x, z };
+  }
+  return out;
 }
 
 export class BikePark {
@@ -69,11 +84,11 @@ export class BikePark {
     return { id, kind: p.kind, x: p.x, y, z: p.z, yaw: p.yaw, lean: b.restLean, pitch: 0, steer: b.stand === 'centre' ? p.steer * 0.5 : 0.15 + Math.abs(p.steer) * 0.6, wheel: p.seat * 6, crank: p.seat * 5, seat: 0.62 + p.seat * 0.12, stand: 1, lamps: false, color: this.tint(p.paint), down: false };
   }
   /** A chunk's furniture is in (districtWorld's onBreakables): stand its bikes round it. */
-  arrive(k, tracked, solids) {
+  arrive(k, tracked, solids, rails = []) {
     const list = [], props = tracked.map((t) => ({ name: t.name, e: t.matrix.elements })).filter((p) => p.e[13] < 12);
     const free = (x, z, r) => !props.some((p) => p.name !== 'props/bike_rack' && Math.hypot(p.e[12] - x, p.e[14] - z) < r) && !solids.some((s) => Math.hypot(s.x - x, s.z - z) < r + 0.1 + (s.tag === 'parked' ? 1.1 : s.radius ?? 0.3) - 0.3);
     const fits = (p) => [-0.55, 0.05, 0.7].every((e) => free(p.x + Math.cos(p.yaw) * e, p.z - Math.sin(p.yaw) * e, 0.55));
-    (this.plan.get(k) ?? []).forEach((p, i) => { const id = `${k}:${i}`; if (!this.gone.has(id) && fits(p)) list.push(this.#make(p, id)); });
+    (this.plan.get(k) ?? []).forEach((q, i) => { const id = `${k}:${i}`, p = this.gone.has(id) ? null : behindRail(q, rails, this.district); if (p && fits(p)) list.push(this.#make(p, id)); });
     props.filter((p) => p.name === 'props/bike_rack').forEach((p, i) => {
       const e = p.e, X = e[12], Z = e[14], yaw = Math.atan2(-e[2], e[0]), r = mulberry32((Math.round(X * 7) * 73856093) ^ Math.round(Z * 7));
       for (const [a, o] of [[-0.8, 0.3], [0.85, -0.3], [-0.75, -0.3], [0.8, 0.3]]) {              // two each side of the hoops, facing either way

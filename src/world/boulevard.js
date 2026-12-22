@@ -16,7 +16,7 @@ export function sidewalkSites(s, district, boxes, visit) {
       const bench=(i+(side>0?1:0))%3===1;
       const offset=s.half+(bench?3.35:1.45);
       const x=s.ax+ux*t+nx*offset, z=s.az+uz*t+nz*offset;
-      if (district.tarmacDepth(x,z)<1.15 || district.inWater?.(x,z) || district.landmarkKeepOut?.(x,z)) continue;
+      if (district.tarmacDepth(x,z)<1.15 || district.inWater?.(x,z) || district.landmarkKeepOut?.(x,z) || district.laneAt?.(x,z,1.5)) continue;
       const y=district.elevationAt(x,z);
       if (Math.abs(y)>.1 || Math.abs(district.elevationAt(x+ux,z+uz)-y)>.05) continue;
       const clearance=bench?1.1:1.35;

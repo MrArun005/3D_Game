@@ -108,6 +108,33 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **Little Tokyo is cut up like the real place (2026-12-22; Arun: "read a real map
+  from Tokyo streets ... try replicating").** Real numbers beside ours:
+  docs/REF-TOKYO-STREETS.md. Pictures: docs/shots/tokyo-real/. `?oldtokyo` is
+  the plan before. Tests: test/tokyoPlan.test.js.
+  - **`world/tokyoPlan.js`** (pure) replaces the plots of 18 blocks: a lane right
+    through each, two short ones off it, 848 plots for 201. `RESERVED` holds the
+    shops you rob and the station's strip. Set pieces, spawn, garage, stores and
+    station have not moved; the graph is still 320 / 497.
+  - **23 streets are 18 m wide, not 26** (`district.js #narrowTokyo`): only
+    those with Little Tokyo on both sides. `e.narrow` marks them.
+  - **Lanes are not road segments**: no traffic, `tarmacDepth` does not know
+    them. Ask `district.laneAt(x, z, pad)` before you put anything down.
+  - **`world/tokyoLane.js`**: lane houses, what lies and stands in a lane, poles
+    and wires (off the main streets now), kerb rails, yellow tactile line.
+    `stripBlind` takes the sides nobody can see off every planned building.
+  - Ramen alley and capsule hotel are real lanes now, so their targets moved.
+  - Traffic: a car turning a corner did not see a bus stopped past it
+    (`#leaderLimit`). Fixed; the plan only brought it out.
+  - Cost, counted headless on WebGL at the same spots. Low: +56 to +117 draws
+    (most 678), triangles DOWN at every spot (street view 3.25M -> 3.20M). Medium: spawn
+    619 -> 719 draws, 3.61M -> 3.40M; the street view under the viaduct 644 -> 761,
+    3.88M -> 3.96M, which is all but the ceiling: nothing more goes in there unpaid.
+  - What paid: parked cars in a neighbour chunk past 92 m take their far level
+    (`pl.close`, never nearer than 88 m). Far shadows of Little Tokyo come from
+    one box a building (`tokyoShadow`).
+  - **Not done:** cut corners, people walking in the lanes, bicycles. Streets
+    are still wider than Tokyo's. fps and WebGPU not measured (no GPU here).
 - **Bicycles (2026-12-22; Arun: ride one, as good as GTA's).** `game/bikes.js` is
   the one thing main.js knows; `?nobikes` leaves them out. Tests: test/bicycle.test.js.
   - **The bikes**: `vehicle/bikeSpecs.js` (mamachari, road, trail, in metres),
@@ -119,7 +146,7 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
     No shooting from it. F by a bike wins over F by a car.
   - **The body**: `game/rideBody.js`, inverse kinematics over the idle clip.
     Numbers: `node tools/sense/ride.mjs`. Pictures: `tools/bicycle/preview.mjs`.
-  - **Parked**: `world/bikePark.js parkPlan`, 410 in Little Tokyo, pure and seeded.
+  - **Parked**: `world/bikePark.js parkPlan`, about 450 in Little Tokyo, pure and seeded; not in lane mouths, and `behindRail` pushes them clear of the guard rails.
   - **The street's riders**: `game/cyclists.js`, five at most, on the crowd's idle
     bodies (`p.scene.kind` 'ride'), on the pavement; a wait at red, a bell, a fall.
   - The lamp is the fourth of LightPool's lent spots, no light added. That pool

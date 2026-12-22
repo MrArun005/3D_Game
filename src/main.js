@@ -1894,7 +1894,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
   if (!RACE_MODE && !new URLSearchParams(location.search).has('nobikes')) window._bikes = bikes = new Bikes({ scene, district, world, onFoot, audio, stores, solid: footSolid, lite: isLite, touch: !!kit,
     flash: (t) => hud.flash(t), hurt: hurtYou, dead: () => wastedAnim !== 0 || dying > 0, crime: (v) => traffic.reportCrime('person', v), rage: (p) => rage?.struck(p), wet: () => car.wet ?? 0 });
   if (bikes) lightPool.bike = bikes.lamp;
-  world.onBreakables = (k, tracked, solids, pools) => { debris.registerChunk(k, tracked, solids, pools); bikes?.park.arrive(k, tracked, solids); };
+  world.onBreakables = (k, tracked, solids, pools, rails) => { debris.registerChunk(k, tracked, solids, pools); bikes?.park.arrive(k, tracked, solids, rails); };
   world.onBreakablesGone = (k) => { debris.dropChunk(k); bikes?.park.leave(k); };
   /* buildCar CLONES mats.paint so each car keeps its own colour, so dressing
      the shared library material would never reach the car you are driving.
@@ -3511,7 +3511,7 @@ function frameBody() {
     headMat.emissive.setHex(car.headlights ? (isHighBeam ? 0xffffff : 0xeef6ff) : 0x000000);
   }
   for (const b of headlightBeams) {
-    b.intensity = car.headlights && hero.visible ? (isHighBeam ? 3600 : 1800) : 0;
+    b.intensity = car.headlights && hero.visible ? (isHighBeam ? 3600 : 1800) * (onFoot.active ? 0.12 : 1) : 0;      // left standing, it is turned down: at full it bleached you white in front of your own car
     b.target.position.y = isHighBeam ? -0.30 : -9;   // dipped: 11 degrees down, so a bridge or a sign overhead keeps its own colour
     b.distance = isHighBeam ? 150 : 95;
   }

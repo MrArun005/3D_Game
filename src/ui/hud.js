@@ -434,6 +434,11 @@ export class Hud {
       l.push(seg);
     }
     g.lineCap = 'round'; g.lineJoin = 'round';
+    if (this.district.lanes?.length) {   // Little Tokyo's back lanes (world/tokyoPlan.js): thin, under the streets
+      g.beginPath();
+      for (const l of this.district.lanes) { g.moveTo(X(l.ax), Z(l.az)); g.lineTo(X(l.bx), Z(l.bz)); }
+      g.strokeStyle = 'rgba(190,205,225,0.42)'; g.lineWidth = 1.2; g.stroke();
+    }
     for (const pass of ['casing', 'fill']) {
       for (const cls of ['boundary', 'street', 'arterial', 'ramp', 'freeway']) {
         const list = byClass.get(cls), st = STYLE[cls];
@@ -1204,6 +1209,12 @@ export class Hud {
         g.lineTo((seg.bx - car.x) * SC, (seg.bz - car.z) * SC);
       }
       g.stroke();
+      if (this.district.lanes?.length) {
+        const R = S / SC / 2 + 70;
+        g.lineWidth = 1.1; g.beginPath();
+        for (const l of this.district.lanes) if (Math.abs((l.ax + l.bx) / 2 - car.x) < R && Math.abs((l.az + l.bz) / 2 - car.z) < R) { g.moveTo((l.ax - car.x) * SC, (l.az - car.z) * SC); g.lineTo((l.bx - car.x) * SC, (l.bz - car.z) * SC); }
+        g.stroke();
+      }
       if (car.z<580 && this.district.passRoad) {
         g.strokeStyle='#ffbd57';g.beginPath();
         for(let i=0;i<this.district.passRoad.length;i+=3){
