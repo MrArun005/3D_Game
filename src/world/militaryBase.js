@@ -633,7 +633,7 @@ export class MilitaryBase {
       const m = new THREE.Mesh(geo, MAPPED.has(k) ? artMaterial(k) : this.own[k] ?? this.own.plain);
       m.name = `base_${k}`;
       m.castShadow = CASTS.has(k); m.receiveShadow = k !== 'light' && k !== 'glass';
-      if (k === 'arm') { m.position.set(PIVOT, 1.0, ARM_Z); this.armMesh = m; }
+      if (k === 'arm') { m.position.set(PIVOT, 1.0, ARM_Z); this.armMesh = m; this.#swing(); }
       if (SMALL.has(k)) this.small.push(m);
       this.group.add(m);
     }
@@ -690,10 +690,13 @@ export class MilitaryBase {
     const open = Math.max(0, Math.min(1, this.open + (this.wait > 0 ? 1.6 : -0.8) * dt));
     if (open === this.open) return;
     this.open = open;
-    if (this.armMesh) this.armMesh.rotation.z = -1.42 * open * open * (3 - 2 * open);
+    this.#swing();
     const at = open > 0.4 ? ARM_OPEN : ARM_SHUT, [x, z] = toWorld(p, at.x, at.z);
     Object.assign(this.arm, { x, z, hw: at.hw, hd: at.hd });
   }
+
+  /** Also when the arm is made: it may have been lifted for you already (/tp base). */
+  #swing() { if (this.armMesh) this.armMesh.rotation.z = -1.42 * this.open * this.open * (3 - 2 * this.open); }
 
   dispose() {
     if (!this.plan) return;

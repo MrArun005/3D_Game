@@ -157,3 +157,10 @@ test('it costs nothing at the spawn, is built in slices before it is seen, and i
   // no lump in the work: one step is a small part of the whole
   const g = B.baseSteps(); let steps = 0; while (!g.next().done) steps++; assert.ok(steps > 100, `${steps} steps`);
 });
+
+test('put down at the gate before it is modelled: the arm is drawn where the barrier is', () => {
+  const b = new B.MilitaryBase(new THREE.Scene(), { blocks: d.blocks }, {}), [x, z] = B.toWorld(b.plan, -2, -58);
+  b.open = 1; for (let i = 0; i < 5000 && b.state !== 'ready'; i++) b.update(x, z, 1 / 60);
+  assert.equal(b.open, 1); assert.ok(b.armMesh.rotation.z < -1.4, `${b.armMesh.rotation.z}`);
+  b.dispose();
+});
