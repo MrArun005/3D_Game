@@ -11,6 +11,8 @@ const { buildCar } = await import('../src/world/railCars.js');
 const { boardOf, goingOf, goingText, cell, sheetRoom, KIND } = await import('../src/world/railLook.js');
 const { HANDS, SITE, SIGNS } = await import('../src/world/railSiteLook.js');
 const { buildElevated, buildHall, buildSands } = await import('../src/world/railStations.js');
+const { legendRows, moveApart, mapTransform } = await import('../src/ui/hud.js');
+const { STORES } = await import('../src/world/stores.js');
 const { shelter } = await import('../src/world/weather.js');
 const d = new District(JSON.parse(readFileSync(new URL('../public/halstead-bay.district.json', import.meta.url), 'utf8')));
 
@@ -62,4 +64,19 @@ test('every station clock has the hands of the game\'s clock', () => {
   /* the hands go on every dial and on nothing else */
   const [u0, v0, u1, v1] = SIGNS.cell('clock');
   for (const [b, faces] of [[buildElevated(), 2], [buildHall(0), 4], [buildHall(1), 4], [buildSands(), 6]]) { let n = 0; for (const k of [b.kit, b.trim]) for (let i = 0; k && i < k.F.length / 4; i++) { const on = k.U[i * 2] > u0 && k.U[i * 2] < u1 && k.U[i * 2 + 1] > v0 && k.U[i * 2 + 1] < v1; assert.equal(k.F[i * 4 + 3] === SITE.clock, on); if (on) n++; } assert.equal(n, faces * 28); }
+});
+
+test('the big map: the legend keeps clear of the title bar and of itself', () => {
+  const words = ['You', 'GPS waypoint', 'Route', 'Objective', 'Hospital', 'Police station', 'Police cruiser', 'Store', 'Police search area', 'Little Tokyo', 'Metro', 'Metro line', 'Railway', 'City boundary'];
+  for (const em of [6.4, 7.5, 8.6]) for (const left of [560, 640, 720]) {                      // a narrow and a wide typeface
+    const w = words.map((t) => t.length * em), at = legendRows(w, left, 1654); assert.equal(at.length, w.length);
+    at.forEach((a, i) => { assert.ok(a.x - 6 >= left && a.x + 14 + w[i] <= 1654.001, `${words[i]} at ${a.x}`); assert.ok(a.y >= 12 && a.y <= 46, `${words[i]} outside the bar`); at.forEach((b, j) => { if (j > i) assert.ok(Math.abs(a.y - b.y) > 14 || a.x + 14 + w[i] < b.x - 6 || b.x + 14 + w[j] < a.x - 6, `${words[i]} on ${words[j]}`); }); });
+  }
+  const one = legendRows([30, 40], 600, 1654); assert.equal(one[0].y, one[1].y); assert.ok(one[0].x < one[1].x);
+});
+test('the big map: Kingsway North is beside the wine shop, not under it', () => {
+  const r = new TokyoRail({ add() {} }, Object.create(d), {}), s = STORES.find((q) => q.name === 'KINGSWAY WINES'), b = d.blocks.find((q) => q.id === s.block), shop = { x: 2249, z: 1074 }; assert.ok(s && Math.hypot(b.x - shop.x, b.y - shop.z) < 90);
+  const { sc, ox, oz } = mapTransform(1680, 1200, { x0: 1500, z0: 700, x1: 3900, z1: 2400 }), put = (q) => ({ px: ox + q.x * sc, pz: oz + q.z * sc }), was = [...r.marks, shop].map(put), now = moveApart(was.map((q) => ({ ...q })));
+  assert.ok(was.some((a, i) => was.some((q, j) => j > i && Math.hypot(a.px - q.px, a.pz - q.pz) < 14)), 'they never met'); now.forEach((a, i) => { assert.ok(Math.hypot(a.px - was[i].px, a.pz - was[i].pz) < 16, 'sent away'); now.forEach((q, j) => { if (j > i) assert.ok(Math.hypot(a.px - q.px, a.pz - q.pz) > 15.9); }); });
+  const same = moveApart([{ px: 5, pz: 5 }, { px: 5, pz: 5 }, { px: 5, pz: 5 }]); assert.ok(Math.hypot(same[0].px - same[1].px, same[0].pz - same[1].pz) > 15 && Math.hypot(same[1].px - same[2].px, same[1].pz - same[2].pz) > 15);
 });

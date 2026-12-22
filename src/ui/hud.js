@@ -31,6 +31,29 @@ export function mapTransform(elW, elH, b) {
     oz: PAD_TOP + (elH - PAD_TOP - PAD_BOT - bh * sc) / 2 - b.z0 * sc,
   };
 }
+/**
+ * The big map's legend, in as few rows as fit between `left` (the end of the
+ * title bar's text) and `right`, spread evenly over the bar: `widths` are the
+ * entries' text widths, the answer is { x (of the mark), y } for each. Pure.
+ */
+export function legendRows(widths, left, right, bar = 54) {
+  const MARK = 14, GAP = 24, HEAD = 6, need = widths.map((w) => w + MARK + GAP), room = right - left - HEAD + GAP, fill = (max) => { const rows = [[]]; let x = 0; need.forEach((w, i) => { if (x + w > max && rows.at(-1).length) { rows.push([]); x = 0; } rows.at(-1).push(i); x += w; }); return rows; };
+  let rows = fill(room); for (let max = need.reduce((a, b) => a + b, 0) / rows.length; max < room; max += 8) { const r = fill(max); if (r.length === rows.length) { rows = r; break; } }      // even lengths, not one long and one short
+  const step = Math.min(21, (bar - 12) / rows.length), at = [];
+  rows.forEach((row, j) => { let x = right; for (const i of row.slice().reverse()) { x -= widths[i] + MARK; at[i] = { x, y: bar / 2 + 1 + (j - (rows.length - 1) / 2) * step }; x -= GAP; } });
+  return at;
+}
+/** Marks on the map ({ px, pz }) moved apart, each half of the way, until none is within `d` of another. Changes them; pure otherwise. */
+export function moveApart(marks, d = 16) {
+  for (let n = 0, hit = true; hit && n < 40; n++) {
+    hit = false;
+    for (let i = 0; i < marks.length; i++) for (let j = i + 1; j < marks.length; j++) {
+      const a = marks[i], b = marks[j]; let dx = b.px - a.px, dz = b.pz - a.pz, D = Math.hypot(dx, dz); if (D >= d - 1e-6) continue;
+      if (D < 1e-6) { dx = 1; dz = 0; D = 1; a.px -= 0.01; } hit = true; const k = (d - Math.hypot(b.px - a.px, b.pz - a.pz)) / 2 + 0.01; a.px -= (dx / D) * k; a.pz -= (dz / D) * k; b.px += (dx / D) * k; b.pz += (dz / D) * k;
+    }
+  }
+  return marks;
+}
 /* The compact city's box on the big map: its outline's own box plus 60 m, so
    the wall and the bridges it cuts read as an edge, not as the canvas border. */
 const PLAY_MARGIN = 60;
@@ -426,16 +449,12 @@ export class Hud {
     if (this.rail?.frame) {                            // the railway over Little Tokyo, and the metro stations (world/tokyoRail.js)
       for (const [k, c, dash] of [['metro', 'rgba(64,132,255,0.8)', [3, 5]], ['rail', 'rgba(94,214,140,0.9)', [7, 4]]]) { g.strokeStyle = c; g.lineWidth = 3; g.setLineDash(dash); g.beginPath(); this.rail.lines[k].forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.stroke(); }
       g.setLineDash([]);
-      for (const s of this.rail.marks) {
-        const px = X(s.x), pz = Z(s.z);
-        g.fillStyle = s.m ? '#1268d8' : '#1d8a5a'; g.beginPath(); g.arc(px, pz, 7, 0, 7); g.fill();
-        g.fillStyle = '#ffffff'; g.font = '800 10px ui-monospace,Menlo,monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s.m ? 'M' : 'T', px, pz + 0.5);
-      }
     }
-    for (const s of this.stores ?? []) {               // shops you can walk into
-      const px = X(s.x), pz = Z(s.z);
-      g.fillStyle = '#e0a526'; g.beginPath(); g.arc(px, pz, 7, 0, 7); g.fill();
-      g.fillStyle = '#17130a'; g.font = '800 11px ui-monospace,Menlo,monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', px, pz + 0.5);
+    /* Stations, and the shops you can walk into: side by side where they share a corner. */
+    const marks = [...(this.rail?.frame ? this.rail.marks.map((s) => ({ ...s, t: s.m ? 'M' : 'T', c: s.m ? '#1268d8' : '#1d8a5a', ink: '#ffffff', size: 10 })) : []), ...(this.stores ?? []).map((s) => ({ x: s.x, z: s.z, t: '$', c: '#e0a526', ink: '#17130a', size: 11 }))];
+    for (const s of moveApart(marks.map((s) => ({ ...s, px: X(s.x), pz: Z(s.z) })))) {
+      g.fillStyle = s.c; g.beginPath(); g.arc(s.px, s.pz, 7, 0, 7); g.fill();
+      g.fillStyle = s.ink; g.font = `800 ${s.size}px ui-monospace,Menlo,monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s.t, s.px, s.pz + 0.5);
     }
 
     /* The compact city (world/playArea.js): everything past its wall is dimmed
@@ -480,8 +499,9 @@ export class Hud {
     g.fillText(title, 26, 28);
     const titleW = g.measureText(title).width;
     g.fillStyle = '#aab9cd'; g.font = '500 16px system-ui,sans-serif';
-    g.fillText('Click for GPS   ·   Tab to close',
-      Math.max(250, 26 + titleW + 24), 29);
+    const hint = 'Click for GPS   ·   Tab to close', hintX = Math.max(250, 26 + titleW + 24);
+    g.fillText(hint, hintX, 29);
+    const barEnd = hintX + g.measureText(hint).width + 28;
     const barM = 500, barPx = barM * sc;
     const bx = 32, by = H - 30;
     g.strokeStyle = 'rgba(190,205,225,0.8)'; g.lineWidth = 1.5;
@@ -490,7 +510,7 @@ export class Hud {
     g.fillStyle = 'rgba(190,205,225,0.8)'; g.textAlign = 'center';
     g.fillText('500 m', bx + barPx / 2, by - 12);
 
-    this.#drawMapLegend(g, W);
+    this.#drawMapLegend(g, W, barEnd);
     this._mapBase = c; this._mapBaseW = el.width;
     return c;
   }
@@ -568,7 +588,7 @@ export class Hud {
 
   }
 
-  #drawMapLegend(g, W) {
+  #drawMapLegend(g, W, left) {
     const items = [
       ['#ffffff', 'tri', 'You'],
       ['#b026ff', 'dot', 'GPS waypoint'],
@@ -585,10 +605,9 @@ export class Hud {
     if (this.district?.play) items.push(['rgba(255,176,32,0.9)', 'line', 'City boundary']);
     g.textAlign = 'left'; g.textBaseline = 'middle';
     g.font = '500 15px system-ui,sans-serif';
-    let right = W - 26;
-    for (const [col, kind, text] of items.reverse()) {
-      const iy = 28, ix = right - g.measureText(text).width - 14;
-      right = ix - 24;
+    const at = legendRows(items.map(([, , text]) => g.measureText(text).width), left, W - 26);
+    for (const [i, [col, kind, text]] of items.entries()) {
+      const { x: ix, y: iy } = at[i];
       g.fillStyle = col; g.strokeStyle = col; g.lineWidth = 3; g.lineCap = 'round';
       if (kind === 'dot') { g.beginPath(); g.arc(ix, iy, 5, 0, 7); g.fill(); }
       else if (kind === 'line') { g.beginPath(); g.moveTo(ix - 6, iy); g.lineTo(ix + 6, iy); g.stroke(); }
