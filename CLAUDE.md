@@ -108,6 +108,26 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **Real people on the pavements (2026-12-22; Arun: "create Humans and their
+  body movements identical to human").**
+  - **Bodies** `world/humans.js` `HumanFleet`: twelve MakeHuman people (CC0;
+    `tools/humans/`), GPU-skinned and instanced, three levels (7-8k / 2.1-2.4k
+    / 0.9-1.0k triangles; 8 near inside 11 m, mid to 34 m).
+  - **Movement** `game/humanMotion.js`: 53 CMU motion-capture clips
+    (`tools/humans-motion/`), one `HumanMotion` per person. People move at
+    `motion.speed`, never at the speed asked for, or their feet slide.
+  - **`game/streetPeople.js`** joins both to `crowd.js`, which still decides
+    where people go (`crowd.wear(bodies)`): own pace, a step to start and stop,
+    pairs that face each other and talk, fall_back / getup_back, the umbrella
+    arm. The old figures stand in until the files are in, and stay if they
+    never come or with `?figures`. Player and officers are still the old ones.
+  - Cost for 90 people: 5 draws / 175k triangles before shadows (the figures:
+    2 draws / ~200k), 5 MB download after boot, ~0.5 ms CPU, 25-36 MB of
+    texture (calculated). fps and the WebGPU backend NOT measured (no GPU).
+  - Weak: static faces, Andre's shoulder shows a speck of skin, no fingers.
+- **Block slabs were drawn one kerb (15 cm) too high (2026-12-22)**: a double
+  lift in `districtWorld roundedSlab`; it buried the garage floor and shoes.
+
 - **The garage, light cars, doors (2026-12-22; Arun: "create a garage and put
   all at place", "rebuild those 14 cars", "check if we can cleanly open
   doors").**

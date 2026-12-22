@@ -33,8 +33,9 @@ export function postureOf(p, moving) {
 
 /* The left arm holding an umbrella: from a T-pose arm along -Z, down and a
    little out, then the forearm forward, so the fist is where umbrellas.js puts
-   the grip (0.30, 1.27, -0.21). */
-const ARM = quatTo(0.12, -0.97, -0.21), FORE = mulConj(ARM, quatTo(0.97, 0.24, 0.02));
+   the grip (0.30, 1.27, -0.21) times `reach[i]`, measured over the twelve
+   bodies: fists 1.20-1.44 m up, within 3 cm of it in x and z. */
+const ARM = quatTo(-0.12, -0.98, -0.16), FORE = mulConj(ARM, quatTo(0.86, 0.5, 0.06));
 function quatTo(x, y, z) {               // the shortest turn from -Z to (x, y, z)
   const n = Math.hypot(x, y, z); x /= n; y /= n; z /= n;
   const q = [y, -x, 0, 1 - z], l = Math.hypot(...q);      // (0,0,-1) x v, 1 + dot
@@ -44,7 +45,15 @@ function mulConj([ax, ay, az, aw], [x, y, z, w]) {        // conj(a) * b
   ax = -ax; ay = -ay; az = -az;
   return [aw * x + ax * w + ay * z - az * y, aw * y - ax * z + ay * w + az * x, aw * z + ax * y - ay * x + az * w, aw * w - ax * x - ay * y - az * z];
 }
-const umbrellaArm = (q) => {
+const HAND = 0.35;      // fingers at rest: half curled (1 = a fist)
+
+/** The umbrella fist's height, metres, standing: up the spine to the shoulder, down the arm, out along the forearm. */
+export function fistHeight({ hipHeight, offsets }) {
+  let y = hipHeight;
+  for (const j of [1, 2, 3, 6, 7]) y += offsets[j][1];
+  return y - Math.abs(offsets[8][2]) * 0.98 + (Math.abs(offsets[9][2]) + 0.08) * 0.5;
+}
+export const umbrellaArm = (q) => {
   q[24] = q[25] = q[26] = 0; q[27] = 1;                   // LeftShoulder (joint 6) at rest
   for (let k = 0; k < 4; k++) { q[28 + k] = ARM[k]; q[32 + k] = FORE[k]; }
 };
@@ -55,6 +64,7 @@ export class StreetPeople {
     this.count = count; this.ready = false;
     this.ids = new Int16Array(count).fill(-1);
     this.motion = new Array(count).fill(null);
+    this.reach = new Float32Array(count).fill(1);     // how far up each one's umbrella fist is, over the grip's 1.27 m
     this.input = motionInput();
   }
 
@@ -68,6 +78,7 @@ export class StreetPeople {
       this.ids[i] = this.fleet.spawn(v, i + 1);
       const style = who.name === 'ruth' || who.name === 'walter' ? 'old' : who.sex === 'f' ? 'woman' : 'man';
       this.motion[i] = new HumanMotion(lib, i + 1, { style, hip: who.hipHeight });
+      this.reach[i] = fistHeight(who) / 1.27;
     }
     this.ready = true;
     return this;
@@ -111,7 +122,9 @@ export class StreetPeople {
     const d = Math.atan2(Math.sin(yaw - Y[i]), Math.cos(yaw - Y[i]));
     Y[i] += d * (1 - Math.exp(-9 * dt));
     this.fleet.setPose(id, x, y, z, Y[i], this.clips[m.clipA], m.timeA, this.clips[m.clipB], m.timeB, m.mix);
-    this.fleet.setHook(id, state < 3 && umbrellaOpen(i, rain) ? umbrellaArm : null);
+    const holds = state < 3 && umbrellaOpen(i, rain);
+    this.fleet.setHook(id, holds ? umbrellaArm : null);
+    this.fleet.setHands(id, holds ? 1 : HAND);
   }
 
   /** One of each level on screen for the pipeline compile; nobody is posed yet, so nothing shows. */

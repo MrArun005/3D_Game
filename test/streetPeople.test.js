@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MotionLibrary, HumanMotion } from '../src/game/humanMotion.js';
-import { StreetPeople, fleetClips, postureOf } from '../src/game/streetPeople.js';
+import { StreetPeople, fleetClips, postureOf, fistHeight } from '../src/game/streetPeople.js';
 
 const DIR = 'public/models/humans/', bin = readFileSync(DIR + 'motion.bin');
 const lib = new MotionLibrary(JSON.parse(readFileSync(DIR + 'motion.json')), bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length));
@@ -12,7 +12,7 @@ function people(n = 4) {
   const s = Object.create(StreetPeople.prototype);
   Object.assign(s, { count: n, ready: true, lib, clips: lib.clips, ids: Int16Array.from({ length: n }, (_, i) => i), input: { speed: 0, dir: 0, turn: 0, posture: 'normal' },
     motion: Array.from({ length: n }, (_, i) => new HumanMotion(lib, i + 1)),
-    fleet: { live: new Uint8Array(n), poses: [], setPose(...a) { this.live[a[0]] = 2; this.poses[a[0]] = a; }, setHook(id, h) { this.hook = h; }, hide(id) { this.live[id] = 1; } } });
+    fleet: { live: new Uint8Array(n), poses: [], setPose(...a) { this.live[a[0]] = 2; this.poses[a[0]] = a; }, setHook(id, h) { this.hook = h; }, setHands() {}, hide(id) { this.live[id] = 1; } } });
   return s;
 }
 
@@ -54,4 +54,8 @@ test('postures: panic beats talking, a pair only talks to each other', () => {
 test('a person turned round in one frame turns over several', () => {
   const s = people(); s.write(1, 0, 0, 0, 0, 1 / 60, 1, 0); s.write(1, 0, 0, 0, 3, 1 / 60, 1, 0);
   const yaw = s.fleet.poses[1][4]; assert.ok(yaw > 0.1 && yaw < 1.5);
+});
+
+test('the umbrella fist is where the umbrella is, for all twelve bodies', () => {
+  for (const p of JSON.parse(readFileSync(DIR + 'skeleton.json')).people) { const y = fistHeight(p); assert.ok(y > 1.15 && y < 1.48, `${p.name} ${y}`); }
 });
