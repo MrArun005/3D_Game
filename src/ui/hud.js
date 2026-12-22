@@ -1,7 +1,9 @@
 import { RACEWAY_POLY } from '../world/playArea.js';
+import { placeAt } from '../world/placeNames.js';
 import { V } from '../vehicle/config.js';
 import { searchRadius } from '../game/policeAi.js';
 import { CELL } from '../world/metrics.js';
+import { carTag } from '../game/garage.js';
 
 /* flash() timing. An identical line inside DEDUP_MS is dropped outright; a
    different one queues behind whatever is on screen instead of erasing it. */
@@ -54,20 +56,18 @@ export function moveApart(marks, d = 16) {
   }
   return marks;
 }
+/**
+ * Where the minimap's N stands, for a map of `S` pixels turned by `rot`: on the
+ * rim, but never under the clock at the top or the place name at the bottom.
+ * It slides along their edge, so it does not jump. Pure.
+ */
+export function northMark(rot, S) {
+  const C = S / 2, R = C - 6;
+  return [C - Math.sin(rot) * R, Math.max(27, Math.min(S - 26, C - Math.cos(rot) * R))];
+}
 /* The compact city's box on the big map: its outline's own box plus 60 m, so
    the wall and the bridges it cuts read as an edge, not as the canvas border. */
 const PLAY_MARGIN = 60;
-
-export class Hud {
-  constructor() {
-    this.dials = document.getElementById('dials').getContext('2d');
-    this.map = document.getElementById('minimap').getContext('2d');
-    this.kph = document.getElementById('kph');
-    this.trip = document.getElementById('trip');   // trip odometer, car.odo (main.js)
-    this.gear = document.getElementById('gear');
-    this.stats = document.getElementById('stats');
-    this.overlay = document.getElementById('hud');
-    this.district = null;
 
 /**
  * The mission line under the job line, or null. A count and a clock only for a
@@ -81,6 +81,17 @@ export function missionLine(mission, st = mission?.status?.()) {
   if (mission.isJob) return mission.points.length > 2 ? count : null;
   return `${count}   ${st.time.toFixed(1)}s${st.best ? `   BEST ${st.best.toFixed(1)}s` : ''}`;
 }
+
+export class Hud {
+  constructor() {
+    this.dials = document.getElementById('dials').getContext('2d');
+    this.map = document.getElementById('minimap').getContext('2d');
+    this.kph = document.getElementById('kph');
+    this.trip = document.getElementById('trip');   // trip odometer, car.odo (main.js)
+    this.gear = document.getElementById('gear');
+    this.stats = document.getElementById('stats');
+    this.overlay = document.getElementById('hud');
+    this.district = null;
 
     // Dedicated flight controls banner
     this.flightBanner = document.getElementById('flight-banner');
@@ -299,7 +310,7 @@ export function missionLine(mission, st = mission?.status?.()) {
       g.fillStyle = '#ff4a4a'; g.beginPath(); g.arc(p[0], p[1], 3, 0, 7); g.fill();
     }
     // north tick on the rim
-    const n = [C - Math.sin(rot) * (C - 6), C - Math.cos(rot) * (C - 6)];
+    const n = northMark(rot, S);
     g.fillStyle = 'rgba(220,230,245,0.9)'; g.font = '700 10px ui-sans-serif,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('N', n[0], n[1]);
     // the district under your wheels
@@ -307,7 +318,7 @@ export function missionLine(mission, st = mission?.status?.()) {
       const t = performance.now();
       if (!this._distAt || t - this._distAt > 500) {
         this._distAt = t;
-        this._dist = car.z < -18 && this.district.passRoad ? 'KESAR · '+Math.round(car.y)+' M' : this.district.districtAt ? this.district.districtAt(car.x, car.z) : null;   // the spatial bucket, not a 506-block scan
+        this._dist = car.z < -18 && this.district.passRoad ? 'KESAR · '+Math.round(car.y)+' M' : placeAt(this.district, this.rail, car.x, car.z);
       }
       if (this._dist) {
         g.fillStyle = 'rgba(8,11,16,0.55)'; g.fillRect(C - 60, S - 18, 120, 15);

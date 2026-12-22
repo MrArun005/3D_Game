@@ -27,6 +27,7 @@ import { firstTrain, firstPlaces } from './game/firstTrain.js';
 import { ReputationSystem } from './game/reputation.js';
 import { IntelScanner } from './game/intel.js';
 import { Phone } from './ui/phone.js';
+import { placeAt } from './world/placeNames.js';
 import { VehicleVFX } from './vehicle/vfx.js';
 import { PuddleSystem } from './world/puddles.js';
 import { People } from './game/people.js';
@@ -3451,7 +3452,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   if (districtRef?.districtAt && distT <= 0) {
     distT = 0.5;
     landmarks?.update(camera.position.x, camera.position.z);   // the Sketchfab props load inside 900 m and hide past 1200 m (world/landmarks.js); the camera, so photo presets see what they frame
-    const here = districtRef.districtAt(onFoot.active ? onFoot.x : car.x, onFoot.active ? onFoot.z : car.z);
+    const here = placeAt(districtRef, rail, onFoot.active ? onFoot.x : car.x, onFoot.active ? onFoot.z : car.z);
     // the first star: dispatch puts out the description -- on foot or in a vehicle, and where
     if (traffic.wanted >= 1 && wantedWas < 1) chatter?.radio?.(`All units: suspect ${onFoot.active ? 'on foot' : 'in a ' + paintName() + ' vehicle'}${here ? ', ' + here.charAt(0) + here.slice(1).toLowerCase() : ''}. Respond.`);
     // three stars makes the news: the station you are listening to breaks in
