@@ -100,12 +100,12 @@ export function railKeepOut(district) {
 
 /* ---------------------------------------------------------------- the trains */
 export const CAR = { L: 18, w: 1.4, floor: 1.1, doorW: 1.3 };
-const MID = [-6.75, -2.25, 2.25, 6.75], HEAD = [-6.75, -2.65, 1.45, 5.55];     // door centres; a head car's cab is at +x
+export const MID_DOORS = [-6.75, -2.25, 2.25, 6.75], HEAD_DOORS = [-6.75, -2.65, 1.45, 5.55];     // door centres; a head car's cab is at +x
 /** The cars of a train: centre, facing (-1 = turned round) and door centres, from the train's middle. */
 export function consist(n) {
   return Array.from({ length: n }, (_, i) => {
     const x = (i - (n - 1) / 2) * CAR.L, turn = i === 0 ? -1 : 1, end = i === 0 || i === n - 1;
-    return { x, turn, end, doors: (end ? HEAD : MID).map((d) => d * turn).sort((a, b) => a - b), panto: n === 5 ? i % 2 === 1 : false };
+    return { x, turn, end, doors: (end ? HEAD_DOORS : MID_DOORS).map((d) => d * turn).sort((a, b) => a - b), panto: n === 5 ? i % 2 === 1 : false };
   });
 }
 export const doorsOf = (n) => consist(n).flatMap((c) => c.doors.map((d) => c.x + d));
