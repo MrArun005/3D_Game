@@ -1,5 +1,5 @@
 import { KERB_H } from './metrics.js';
-import { out, into, LINE, EL, EL_POSTS, EL_BENCHES, EL_VENDS, RISE, STAIR, HALL, COLUMNS, COLUMN, BENCHES, SANDS, SANDS_BENCHES, SANDS_VENDS, CAR, consist } from './railPlan.js';
+import { out, into, LINE, SHOPS, STEPS, EL, EL_POSTS, EL_BENCHES, EL_VENDS, RISE, STAIR, HALL, COLUMNS, COLUMN, BENCHES, SANDS, SANDS_BENCHES, SANDS_VENDS, CAR, consist } from './railPlan.js';
 
 /**
  * Where you can stand on the railway, and what the lens may see (2026-12-22).
@@ -51,6 +51,22 @@ export function railPlaces(route) {
     },
   });
   return { el, sands, hall0: hall(0, 1, 'LITTLE TOKYO'), hall1: hall(1, 0, 'KINGSWAY NORTH') };
+}
+
+/**
+ * What keeps the rain off (weather.js shelter): { frame, u0, u1, v0, v1, top },
+ * top(u, v) being the height of the roof there. As built in railStations.js.
+ */
+export function railRoofs(route, stations = []) {
+  const f = route.frame, slope = (u) => elFloor(u, -7) + 2.7, F = A.roof, mid = (F.v0 + F.v1) / 2, hw = (F.v1 - F.v0) / 2, roof = (frame, u0, u1, v0, v1, top) => ({ frame, u0, u1, v0, v1, top });
+  return [
+    roof(f, EL.u0 - 0.6, EL.u1 + 0.6, -6.4, -0.45, (u, v) => 13.77 + ((v + 6.35) / 5.9) * 0.5),
+    roof(f, STAIR.u0 - 0.1, RISE.foot + 0.6, STAIR.v0, STAIR.v1 + 0.13, slope),
+    roof(f, SHOPS.u0, SHOPS.u1, SHOPS.v0, SHOPS.v1, () => 4.85),
+    roof(f, LINE.u0, LINE.u1, LINE.v - LINE.half, LINE.v + LINE.half, () => LINE.top),
+    roof(route.sands, A.u0 - 0.3, A.u1 + 0.8, F.v0, F.v1, (u, v) => A.floor + F.spring + F.rise * Math.sqrt(Math.max(0, 1 - ((v - mid) / hw) ** 2))),
+    ...stations.map((s) => roof(s.way, -0.75, STEPS.run + 0.7, -STEPS.hw - 0.44, STEPS.hw + 0.44, () => 2.8)),
+  ];
 }
 
 /** Keep (u, v) on the place's floor. `doors`: [u, edge v] of doors standing open, which you may walk through. */

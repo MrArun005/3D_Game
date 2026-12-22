@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { KERB_H } from './metrics.js';
 import * as P from './railPlan.js';
 import { railRoute, services, trench, ACROSS, PIERS, BANK, GROUND } from './railRoute.js';
-import { railPlaces, hold, holdAboard } from './railPlaces.js';
+import { railPlaces, railRoofs, hold, holdAboard } from './railPlaces.js';
 import { buildCar } from './railCars.js';
 import { carMaterial, paneMaterial, dropLook } from './railLook.js';
 import { siteMaterial, glassMaterial, dropSite } from './railSiteLook.js';
@@ -41,6 +41,7 @@ export class TokyoRail {
     const R = this.route; this.places = railPlaces(R); this.trains = services(R); this.by = Object.fromEntries(this.trains.map((t) => [t.id, t])); this.trench = trench(R.metro);
     this.by.local.clock = this.by.local.table.T - 14; this.by.through.clock = 8; this.by.metro.clock = 0;
     for (const t of this.trains) { t.formation = P.consist(t.cars); t.doors = P.doorsOf(t.cars); t.now = t.table.at(t.clock); t.poses = t.formation.map(() => ({})); this.#pose(t); }
+    this.covers = railRoofs(R, this.stations); this.carRoofs = this.trains.flatMap((t) => t.poses.map((q) => ({ frame: q, u0: -C.L / 2, u1: C.L / 2, v0: -C.w - 0.05, v1: C.w + 0.05, top: (u) => q.y + 3.5 + q.g * u }))); this.over = [];
     /* for the big map */
     const pts = (p) => { const o = []; for (let s = 0; s < p.length; s += 20) { const q = p.at(s); o.push([q.x, q.z]); } const e = p.at(p.length); return [...o, [e.x, e.z]]; };
     this.lines = { rail: pts(R.line), metro: pts(R.metro) }; const st = P.out(R.frame, P.EL.stop, -3); this.marks = [...this.stations.map((s) => ({ x: s.x, z: s.z, m: true })), { x: st[0], z: st[1] }, { x: R.sands.x, z: R.sands.z, m: true }];
@@ -68,6 +69,13 @@ export class TokyoRail {
   }
   /** True within `d` metres of the line or the terminus: main.js keeps the city's chunks built there. */
   nearLine(x, z, d) { for (const [a, b] of (this.coarse ??= this.lines.rail.filter((_, i) => i % 3 === 0))) if ((a - x) ** 2 + (b - z) ** 2 < d * d) return true; return false; }
+
+  /** The roofs and the cars whose cover reaches within `r` of (x, z): the rain keeps out of them (weather.js). */
+  roofs(x, z, r = 26) {
+    const o = this.over; if (!o) return null; o.length = 0;
+    for (const list of [this.covers, this.carRoofs]) for (const c of list) { const [u, v] = P.into(c.frame, x, z); if (u > c.u0 - r && u < c.u1 + r && v > c.v0 - r && v < c.v1 + r) o.push(c); }
+    return o;
+  }
 
   /* --------------------------------------------------------- building pieces */
   #mesh(geo, mat, name, into, { cast = false, matrix = null } = {}) { const m = new THREE.Mesh(geo, mat); m.name = name; m.castShadow = cast; m.receiveShadow = true; if (matrix) { m.applyMatrix4(matrix); m.updateMatrix(); } m.matrixAutoUpdate = false; m.visible = false; into.add(m); this.own.push(geo); return m; }

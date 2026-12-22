@@ -8,6 +8,7 @@ const P = await import('../src/world/railPlan.js');
 const { District } = await import('../src/world/district.js');
 const { TokyoRail } = await import('../src/world/tokyoRail.js');
 const { buildCar } = await import('../src/world/railCars.js');
+const { shelter } = await import('../src/world/weather.js');
 const d = new District(JSON.parse(readFileSync(new URL('../public/halstead-bay.district.json', import.meta.url), 'utf8')));
 
 test('the ceiling of a car is shut from cove to cove', () => {
@@ -21,4 +22,18 @@ test('the ceiling of a car is shut from cove to cove', () => {
     }
     for (let z = -1; z <= 1; z += 0.002) assert.ok(down.some(([X, Z]) => { const s = [0, 1, 2].map((k) => { const j = (k + 1) % 3; return (X[j] - X[k]) * (z - Z[k]) - (Z[j] - Z[k]) * (x - X[k]); }); return s.every((v) => v >= -1e-9) || s.every((v) => v <= 1e-9); }), `${fam}: open at z ${z.toFixed(3)}`);
   }
+});
+
+test('rain stops at the roofs of the railway and falls beside them', () => {
+  const r = new TokyoRail({ add() {} }, Object.create(d), {}); r.update(0.02, 0, 0, null);
+  /* a drop every half metre round a lens, three heights below it and at it; is the one at (x, y, z) still there? */
+  const wet = (x, y, z) => { const p = new Float32Array([x, y, z]); shelter(p, 1, r.roofs(x, z)); assert.ok(p[1] === Math.fround(y) || (p[1] > y && p[1] < 24.1)); return p[1] === Math.fround(y); }, at = (fr, u, v, y) => wet(...P.out(fr, u, v).toSpliced(1, 0, y));
+  assert.equal(wet(3695, 1.65 + 1.6, 2164), false, 'the platform at Halstead Sands');
+  const el = r.places.el, f = el.frame, S = r.places.sands.frame;
+  for (let u = 63.8; u < 78; u += 0.5) for (const v of [-7.8, -7.1, -6.4]) for (const h of [0.2, 1.6, 2.4]) assert.equal(at(f, u, v, el.floor(u, v) + h), false, `the stairs at ${u}, ${v}`);
+  for (let u = 19; u < 116; u += 3) assert.equal(at(f, u, -3, P.EL.y + 1.6), false, 'the platform up there');
+  for (const s of r.stations) assert.equal(at(s.way, 4, 0, 1), false, 'the way down to the metro');
+  assert.equal(at(f, 70, -10, 1.6), true, 'the pavement beside the stairs'); assert.equal(at(f, 70, -7, 16), true, 'over the canopy'); assert.equal(at(S, 24, 3, 1.6), true, 'the forecourt'); assert.equal(at(S, -40, -14, 1.6), true, 'beyond the wall');
+  const q = r.by.metro.poses[1]; assert.equal(at(q, 3, 0.5, q.y + 2.4), false, 'in a car'); const t = r.by.local; t.clock = t.table.calls(0)[0].t + 60; r.update(0.02, 0, 0, null); const c = t.poses[2];
+  assert.equal(at(c, 3, 0.5, c.y + 2.4), false, 'in a car on the way'); assert.equal(at(c, 3, 3, c.y + 2.4), true, 'outside its window'); assert.equal(r.roofs(1000, 1000).length, 0);
 });
