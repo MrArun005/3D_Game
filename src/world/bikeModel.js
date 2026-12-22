@@ -102,7 +102,7 @@ const curve = (pts, n) => new THREE.CatmullRomCurve3(pts.map((p) => V(...p)), fa
 const both = (f) => { f(1); f(-1); };
 
 function wheel(k, b, part, [x, y], rear) {
-  k.part = part; const r = b.tyre, R = b.R - r, rim = R - r * 0.75, deep = b.id === 'road' ? 0.024 : 0.013, w = Math.max(0.009, r * 0.62), seg = k.pick(48, 24, 14);
+  k.part = part; const r = b.tyre, R = b.R - r, rim = R - r * 0.75, deep = b.id === 'road' ? 0.024 : 0.013, w = Math.max(0.009, r * 0.62), seg = k.pick(trail ? 44 : 48, 24, 14);
   k.torus(x, y, R, r, seg, k.pick(b.id === 'trail' ? 7 : 9, 5, 4), M.rubber);
   if (k.q === 0 && b.id === 'trail') for (let i = 0; i < 36; i++) { const a = (i / 36) * Math.PI * 2; k.box(x + Math.cos(a) * (b.R - 0.0015), y + Math.sin(a) * (b.R - 0.0015), (i % 2 ? 1 : -1) * 0.009, 0.005, 0.016, 0.012, M.rubber, a); }
   const m = b.id === 'city' ? M.alloy : M.black;
@@ -312,6 +312,8 @@ export class BikeFleet {
     this.group.add(m); this.meshes.push(m); L.tris = g.index.count / 3;
     return L;
   }
+  /** One model at boot, so the pipeline compiles with everything else's (every kind and level shares the material). */
+  prime() { this.#level(this.kinds[0][2]); }
   begin() { this.list.length = 0; }
   put(b) { this.list.push(b); }
   draw(eye) {
@@ -330,10 +332,6 @@ export class BikeFleet {
     }
     const S = this.stats; S.draws = S.triangles = S.bikes = 0;
     for (const k of this.kinds) for (const L of k) if (L.mesh) { L.mesh.count = L.n; L.mesh.visible = L.n > 0; if (L.n) { L.buf.needsUpdate = true; S.draws++; S.bikes += L.n; S.triangles += L.n * L.tris; } }
-  }
-  /** One of each on screen once, for the pipeline compile at boot. */
-  async warm(compile) {
-    for (const q of [1]) { const L = this.#level(this.kinds[0][q]); L.mesh.count = 1; L.mesh.visible = true; try { await compile(L.mesh); } finally { L.mesh.count = 0; L.mesh.visible = false; } }
   }
   dispose() { for (const m of this.meshes) { m.removeFromParent(); m.geometry.dispose(); } this.material.dispose(); this.group.removeFromParent(); this.meshes.length = 0; }
 }

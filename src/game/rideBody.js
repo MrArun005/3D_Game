@@ -14,6 +14,7 @@ import { BIKES, HIP_UP, PEDAL_H, ankleOver, ankling, gripAt, legOf, pedalAt, sad
  *   body.on = 0..1      beside the bike .. astride it, left foot down (the leg goes over on the way)
  *   body.foot = 0..1    both feet on the pedals .. left foot on the ground
  *   body.stand = 0..1   in the saddle .. standing on the pedals
+ *   body.weight 1..0    let go of the pose (thrown off); `aside` 0 then, so the clip takes over where the bike is
  *   fleet.setPose(id, bike.x, bike.y, bike.z, bike.yaw, idle, t); fleet.setHook(id, (q, h) => body.apply(q, h));
  *
  * Everything is solved in the bike's own frame, in units of this body (metres
@@ -94,7 +95,7 @@ export class RideBody {
   #put(q, j, to, w) { if (w >= 1) to.toArray(q, j * 4); else idle.fromArray(q, j * 4).normalize().slerp(to, w).toArray(q, j * 4); }
 
   apply(q, h) {
-    const B = this.spec, k = this.size, l = this.leg, bike = this.bike, on = Math.min(1, Math.max(0, this.on)), w = s01(on / 0.2), foot = on < 1 ? 1 : s01(this.foot), stand = s01(this.stand) * (1 - foot), crank = bike.crank || 0, o = this.who.offsets;
+    const B = this.spec, k = this.size, l = this.leg, bike = this.bike, on = Math.min(1, Math.max(0, this.on)), w = s01(on / 0.2) * (this.weight ?? 1), foot = on < 1 ? 1 : s01(this.foot), stand = s01(this.stand) * (1 - foot), crank = bike.crank || 0, o = this.who.offsets;
     L.setFromAxisAngle(Z, bike.pitch || 0).multiply(qa.setFromAxisAngle(X, -(bike.lean || 0))); Li.copy(L).invert();
     const u = s01(on), path = PATH[B.step], end = 1;
 
@@ -138,7 +139,7 @@ export class RideBody {
 
     /* ---- the whole person leans with the bike ---- */
     this.root.applyQuaternion(L);
-    if (w >= 1) { h[0] = this.root.x; h[1] = this.root.y; h[2] = this.root.z; } else { const x = (B.step === 'through' ? 0.02 : -0.02) / k, z = -0.3 / k; h[0] = mix(h[0] + x, this.root.x, w); h[1] = mix(h[1], this.root.y, w); h[2] = mix(h[2] + z, this.root.z, w); }
+    if (w >= 1) { h[0] = this.root.x; h[1] = this.root.y; h[2] = this.root.z; } else { const aside = this.aside ?? 1, x = ((B.step === 'through' ? 0.02 : -0.02) / k) * aside, z = (-0.3 / k) * aside; h[0] = mix(h[0] + x, this.root.x, w); h[1] = mix(h[1], this.root.y, w); h[2] = mix(h[2] + z, this.root.z, w); }
   }
 }
 /** Where a person stands beside a bike, before getting on: in its own frame. */

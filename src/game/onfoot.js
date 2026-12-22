@@ -158,6 +158,7 @@ export class OnFoot {
   kick(rad) { this.camPitch = Math.max(-0.6, this.camPitch - rad); }
 
   resetMotion() {
+    this.bike?.drop();
     this.swimming = this.jumpHeld = false;
     this.vault = this.door = this.climb = this.sit = null;
     this.land = this.stroke = this.jumpBuffer = 0;
@@ -186,6 +187,7 @@ export class OnFoot {
    */
   update(c, dt, camera, solid, elevationAt = null, wet = null, clear = null) {
     if (!this.active) return;
+    if (this.bike) { this.bike.clear = clear; this.bike.step(c, dt, camera, solid, elevationAt, wet); return; }      // on a bicycle (game/cycling.js)
 
     if (this.door) {
       this.door.time += dt;

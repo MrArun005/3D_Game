@@ -1,0 +1,53 @@
+import { Color } from 'three';
+import { BikeFleet, setBikeNight } from '../world/bikeModel.js';
+import { BikePark, PAINT } from '../world/bikePark.js';
+import { groundHeightAt } from '../world/metrics.js';
+import { HD, toWorld } from '../world/stores.js';
+import { BikeHud } from '../ui/bikeHud.js';
+import { BikeSound } from './bikeSound.js';
+import { Cycling } from './cycling.js';
+import { Cyclists } from './cyclists.js';
+
+/**
+ * All the bicycles of the game in one place (2026-12-22), so main.js needs a line here and there:
+ * the parked ones (world/bikePark.js), yours (cycling.js) and the street's (cyclists.js), drawn by
+ * one fleet (world/bikeModel.js). `?nobikes` is the switch.
+ *
+ * `g`: { scene, district, world, onFoot, audio, stores, solid, shadows, lite, touch, flash, hurt, dead, crime(speed), rage(person) -> true when it took them, wet() }
+ */
+export class Bikes {
+  constructor(g) {
+    this.g = g; const tints = new Map(), tint = (h) => tints.get(h) ?? tints.set(h, new Color(h)).get(h); this.tint = tint;
+    this.fleet = new BikeFleet(g.scene, { shadows: g.shadows !== false }); this.fleet.prime();
+    this.park = new BikePark(g.district, { near: (g.stores?.list ?? []).map((s) => { const [x, z] = toWorld(s, 0, HD + 1.8); return { x, z }; }), ground: groundHeightAt, tint }); this.sound = new BikeSound(g.audio); this.cars = []; this.you = { x: 0, z: 0, onFoot: true, speed: 0 }; this.riders = null;
+    this.ride = new Cycling({ onFoot: g.onFoot, park: this.park, fleet: this.fleet, sound: this.sound, hud: new BikeHud(), hooks: {
+      hurt: g.hurt, dead: g.dead, wet: g.wet, flash: (t) => g.flash(g.touch && t.startsWith('W ') ? 'STICK OR PEDAL TO GO · EXIT TO GET OFF' : t), soft: (x, z) => (g.district.tarmacDepth(x, z) > 9 ? 0.6 : 0),
+      people: (x, z, r) => (this.crowd?.people ?? []).filter((p) => p.live && !p.down && Math.abs(p.x - x) < r && Math.abs(p.z - z) < r),
+      knock: (p, vx, vz, v) => { g.crime(v); if (p.scene && p.scene.kind !== 'ride' && p.scene.kind !== 'beach' && g.rage(p)) return; p.vx = vx; p.vz = vz; p.dead = false; p.down = 0.001; },
+    } });
+  }
+  get riding() { return this.ride.riding; }
+  use() { return this.ride.use(); }
+  prompt() { return this.ride.prompt(); }
+  /** The street's people are in their bodies: some of them may ride. */
+  street(crowd) {
+    this.crowd = crowd; const g = this.g;
+    this.riders = new Cyclists({ crowd, park: this.park, most: g.lite ? 3 : 5, tint: this.tint, ground: groundHeightAt, walls: crowd.solids, cars: () => this.cars,
+      solids: (x, z) => { const out = this._near ??= []; out.length = 0; for (const s of g.world.nearbyParked?.(x, z) ?? []) if (Math.abs(s.x - x) < 4 && Math.abs(s.z - z) < 4) out.push(s); return this.park.solids(x, z, out); },
+      ring: (x, z, high) => { const y = this.you, d = Math.hypot(x - y.x, z - y.z); if (d < 40) this.sound.bell(-Math.sin(Math.atan2(-(z - y.z), x - y.x) - y.yaw), d / 40, high); } });
+  }
+  /** `lists`: arrays of traffic cars; `own`: your car as an obstacle, or null; `signal`: the lights' clock; `away`: on a platform, in a train. */
+  update(dt, you, yaw, lists, own, signal, away) {
+    const Y = this.you, C = this.cars; Y.x = you.x; Y.z = you.z; Y.yaw = yaw; Y.onFoot = this.g.onFoot.active; if (away && this.riding) this.ride.drop();
+    C.length = 0; for (const l of lists) for (const v of l) if (v.live) C.push(v); if (own) C.push(own);
+    this.riders?.update(dt, Y, signal); this.ride.update(dt, Y, C, this.g.solid, this.riders && ((f) => this.riders.put(f)));
+  }
+  draw(camera) { this.fleet.draw(camera); }
+  night(k) { setBikeNight(k); }
+  /** One brought to you (the phone): two steps ahead, on its stand. */
+  bring(kind = 'city') {
+    const o = this.g.onFoot; if (!o.active || this.riding) return false; const a = o.camYaw, r = this.g.solid(o.x + Math.cos(a) * 1.8, o.z - Math.sin(a) * 1.8, 0.7, null, o.y), p = PAINT[kind]; this.n = (this.n ?? -1) + 1;
+    this.park.drop({ kind, x: r[0], y: o.y, z: r[1], yaw: a + Math.PI / 2, lean: kind === 'city' ? 0 : 0.157, pitch: 0, steer: 0.15, wheel: 0, crank: Math.PI / 2, seat: 0.7, stand: 1, color: this.tint(p[this.n % p.length]) }); return true;
+  }
+  dispose() { this.sound.stop(); this.fleet.dispose(); }
+}

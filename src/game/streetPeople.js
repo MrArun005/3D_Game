@@ -116,12 +116,13 @@ export class StreetPeople {
     const id = this.ids[i], who = this.fleet.variants[this.fleet.variant[id]], S = (this.stage ??= new Map()).get(i) ?? { up: 0, lean: 0, nod: 0 };
     if (!this.stage.has(i)) {
       S.hook = (q, h) => {
+        if (S.ride) { S.ride.apply(q, h); return; }                          // on a bicycle (cyclists.js): feet on the pedals, hands on the grips
         if (S.lean) for (const j of [1, 2, 3]) { const a = -S.lean / 6, s = Math.sin(a), c = Math.cos(a), o = j * 4, x = q[o], y = q[o + 1], z = q[o + 2], w = q[o + 3]; q[o] = c * x - s * y; q[o + 1] = c * y + s * x; q[o + 2] = c * z + s * w; q[o + 3] = c * w - s * z; }      // about Z: bent forward
         if (S.up > 0.01) scaredArms(q, h, who.offsets, 'up', S.up); else if (this.habits[i].busy) this.habits[i].hook(q, h);
       };
       this.stage.set(i, S);
     }
-    S.up = p.up; S.lean = p.lean;
+    S.up = p.up; S.lean = p.lean; S.ride = p.scene.body ?? null;
     if (p.pin) this.yawed(i, p.yaw);
     this.fleet.setLook(id, p.headYaw, p.headNod);
   }
@@ -151,7 +152,7 @@ export class StreetPeople {
     const d = Math.atan2(Math.sin(yaw - Y[i]), Math.cos(yaw - Y[i]));
     Y[i] += d * (1 - Math.exp(-9 * dt));
     this.fleet.setPose(id, x, y, z, Y[i], this.clips[m.clipA], m.timeA, this.clips[m.clipB], m.timeB, m.mix);
-    const holds = state < 3 && umbrellaOpen(i, rain);
+    const holds = state < 3 && !this.stage?.get(i)?.ride && umbrellaOpen(i, rain);
     const H = this.habits[i], eye = this.fleet.eye?.position ?? this.fleet._focus, near = !eye || (eye.x - x) ** 2 + (eye.z - z) ** 2 < HABIT_R * HABIT_R;
     this.env.rain = rain > 0.15;
     const fidgets = !holds && H.update(dt, (this.stage?.has(i) || (near && this.calm[i] === 1)) && state < 2 && handsFree(this.lib.clips[m.clipB].name), m.speed > 0.15, this.env);
