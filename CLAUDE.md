@@ -108,6 +108,19 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **The campaign (2026-12-22).** Cast, tone and how to add a job: docs/STORY.md.
+  Tests: test/campaign.test.js, test/dialogue.test.js.
+  - `game/campaign.js` (data): eleven jobs after THE CREW IV, twelve with both
+    sides of the choice (`unless`; the choice IS `hb.story`, no other save).
+    `resolve(def, done)` picks steps, lines and money for this player.
+  - `game/dialogue.js` is a queue ticked by `StoryManager.update`, so no frames
+    means silence; the pause menu also calls `hold`. The DOM is written only
+    when the line changes. The radio's voice waits while somebody speaks.
+  - New step keys: `onFoot`, `needCar`, `hold`, `keepHeat`, `within`, `intact`,
+    `ride`. `intact` reads the player's own car: another car takes no count.
+  - `baseSpots` in main.js (marked HOOK) is null: the base jobs then run on
+    Harbour Point streets. The compact map never moves a campaign target.
+  - **Not done:** nobody has played it through in the game or heard the voices.
 - **The phone, the shop and the text on screen (2026-12-22).** Tests:
   publicShop, garageText, jobText, mapNames, startArms, chatFade.
   - **Cars**: `garage.js inGarage` is the one list of what an edition has.
