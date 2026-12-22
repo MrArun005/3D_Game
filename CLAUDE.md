@@ -130,8 +130,8 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   - Tests: test/roadRage.test.js.
 - **The game in numbers (2026-12-22): docs/SENSES.md, `node tools/sense/play.mjs
   drive|drift|chase|walk --tell`.** Its first two finds are fixed: cruisers drove
-  into a stopped player, and the chase camera jammed off the road. Open:
-  `rayHitsBox` ignores `baseY`, so overhead parapets stop bullets at street level.
+  into a stopped player, and the chase camera jammed off the road.
+  Bullets now pass under a bridge's parapet (`rayHitsBox` reads `baseY`).
 - **What people do with their hands (2026-12-22; Arun: "every kind of normal
   human does").** `game/habits.js`: 30 small movements as data (`HABITS`), laid
   over whatever clip is playing by the fleet's hook: scratching from crotch to

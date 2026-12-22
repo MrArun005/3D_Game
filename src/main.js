@@ -654,7 +654,7 @@ function startRage(bodies) {
     },
     dent: (x, z) => { damageModel.hit(2.6, { x, z }, DIFF.crashScale); chase.shake = Math.max(chase.shake || 0, 0.35); },
     call: (x, z, force) => traffic.reportCrime('traffic', force, { called: true }),
-    blocked: (x, z) => (world.nearbyBuildings?.(x, z) ?? []).some((b) => rayFree(b, x, z)),
+    blocked: (x, z) => (world.nearbyBuildings?.(x, z) ?? []).some((b) => !(b.baseY > 2) && inBox(b, x, z)),
     cars: (x, z) => {
       _rageCars.length = 0;
       if (!activeVehicle || activeVehicle === carVehicle) box(car, 2.3, 0.95, !onFoot.active);
@@ -664,7 +664,7 @@ function startRage(bodies) {
     } });
   window._rage = rage;
 }
-function rayFree(b, x, z) { const c = Math.cos(b.angle), s = Math.sin(b.angle), dx = x - b.x, dz = z - b.z; return Math.abs(dx * c + dz * s) < b.hw + 0.35 && Math.abs(dz * c - dx * s) < b.hd + 0.35; }
+function inBox(b, x, z) { const c = Math.cos(b.angle), s = Math.sin(b.angle), dx = x - b.x, dz = z - b.z; return Math.abs(dx * c + dz * s) < b.hw + 0.35 && Math.abs(dz * c - dx * s) < b.hd + 0.35; }
 function updateRage(dt) {
   if (!rage) return;
   const w = onFoot.active, o = w ? onFoot : car, Y = _rageYou;
