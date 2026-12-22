@@ -4,10 +4,10 @@ import { SHADOW_ONLY_LAYER } from '../core/renderer.js';
 import * as P from './railPlan.js';
 import { railRoute, services, trench, ACROSS, PIERS, BANK, GROUND } from './railRoute.js';
 import { landPlan, landPiece, rotorShape, nacelleShape, LAND, REACH, MILLS, MILLS_RANGE } from './railLand.js';
-import { railPlaces, hold, holdAboard } from './railPlaces.js';
+import { railPlaces, railRoofs, hold, holdAboard } from './railPlaces.js';
 import { buildCar } from './railCars.js';
-import { carMaterial, paneMaterial, dropLook } from './railLook.js';
-import { siteMaterial, glassMaterial, dropSite } from './railSiteLook.js';
+import { carMaterial, paneMaterial, boardOf, goingOf, dropLook } from './railLook.js';
+import { siteMaterial, glassMaterial, setClocks, dropSite } from './railSiteLook.js';
 import { CHUNK, SLEEPER_GAP, lineChunk, tunnelChunk, metroChunk, westBox, sleeperGeometry, clipGeometry } from './railWay.js';
 import { buildElevated, buildWay, buildHall, buildSands } from './railStations.js';
 import { seatsOf } from './railPeople.js';
@@ -35,7 +35,7 @@ const M4 = new THREE.Matrix4();
 export { KERB_H };
 
 export class TokyoRail {
-  /** hooks: flash(text), blackout(fn), prepare(group), sound(name, ...args) */
+  /** hooks: flash(text), blackout(fn), prepare(group), sound(name, ...args), hour() */
   constructor(scene, district, world, hooks = {}) {
     this.scene = scene; this.world = world; this.district = district; this.hooks = hooks; this.at = null; this.busy = false; this.car = 0; this.own = []; this.jobs = []; this.items = []; this.tick = 0; this.time = 0;
     this.stations = P.railStations(district).map((s) => ({ ...s, x: s.way.x, z: s.way.z })); this.route = this.stations.length ? railRoute(district) : null; this.frame = this.route?.frame ?? null;
@@ -43,6 +43,7 @@ export class TokyoRail {
     const R = this.route; this.places = railPlaces(R); this.trains = services(R); this.by = Object.fromEntries(this.trains.map((t) => [t.id, t])); this.trench = trench(R.metro);
     this.by.local.clock = this.by.local.table.T - 14; this.by.through.clock = 8; this.by.metro.clock = 0;
     for (const t of this.trains) { t.formation = P.consist(t.cars); t.doors = P.doorsOf(t.cars); t.now = t.table.at(t.clock); t.poses = t.formation.map(() => ({})); this.#pose(t); }
+    this.covers = railRoofs(R, this.stations); this.carRoofs = this.trains.flatMap((t) => t.poses.map((q) => ({ frame: q, u0: -C.L / 2, u1: C.L / 2, v0: -C.w - 0.05, v1: C.w + 0.05, top: (u) => q.y + 3.5 + q.g * u }))); this.over = [];
     /* for the big map */
     const pts = (p) => { const o = []; for (let s = 0; s < p.length; s += 20) { const q = p.at(s); o.push([q.x, q.z]); } const e = p.at(p.length); return [...o, [e.x, e.z]]; };
     this.lines = { rail: pts(R.line), metro: pts(R.metro) }; const st = P.out(R.frame, P.EL.stop, -3); this.marks = [...this.stations.map((s) => ({ x: s.x, z: s.z, m: true })), { x: st[0], z: st[1] }, { x: R.sands.x, z: R.sands.z, m: true }];
@@ -70,6 +71,13 @@ export class TokyoRail {
   }
   /** True within `d` metres of the line or the terminus: main.js keeps the city's chunks built there. */
   nearLine(x, z, d) { for (const [a, b] of (this.coarse ??= this.lines.rail.filter((_, i) => i % 3 === 0))) if ((a - x) ** 2 + (b - z) ** 2 < d * d) return true; return false; }
+
+  /** The roofs and the cars whose cover reaches within `r` of (x, z): the rain keeps out of them (weather.js). */
+  roofs(x, z, r = 26) {
+    const o = this.over; if (!o) return null; o.length = 0;
+    for (const list of [this.covers, this.carRoofs]) for (const c of list) { const [u, v] = P.into(c.frame, x, z); if (u > c.u0 - r && u < c.u1 + r && v > c.v0 - r && v < c.v1 + r) o.push(c); }
+    return o;
+  }
 
   /* --------------------------------------------------------- building pieces */
   #mesh(geo, mat, name, into, { cast = false, matrix = null } = {}) { const m = new THREE.Mesh(geo, mat); m.name = name; m.castShadow = cast; m.receiveShadow = true; if (matrix) { m.applyMatrix4(matrix); m.updateMatrix(); } m.matrixAutoUpdate = false; m.visible = false; into.add(m); this.own.push(geo); return m; }
@@ -267,7 +275,7 @@ export class TokyoRail {
   /** Once a frame, before OnFoot moves. `me` is OnFoot, `x, z` wherever the player is. */
   update(dt, x, z, me) {
     if (!this.frame) return;
-    this.time += dt; const was = this.ride && this.at === 'car' ? { ...this.ride.poses[this.car] } : null;
+    this.time += dt; if (this.hooks.hour) setClocks(this.hooks.hour()); const was = this.ride && this.at === 'car' ? { ...this.ride.poses[this.car] } : null;
     if (this.at && !me?.active) { this.at = null; this.lights.delete('railHeld'); }              // wasted, busted or sent somewhere else
     for (const t of this.trains) { t.was = t.now; t.clock = (t.clock + dt) % t.table.T; t.now = t.table.at(t.clock); this.#pose(t); }
     for (const r of this.mills ?? []) if (r.visible) r.rotation.x += dt * 1.15;
@@ -333,7 +341,7 @@ export class TokyoRail {
       const q = t.poses[i], below = q.y < -4.4, d = Math.hypot(q.x - x, q.z - z), vis = d < 1300 && !(t.id !== 'metro' && q.at < 9.4) && (below ? seeUnder || mouth < 150 : seeDay); m.g.visible = vis; if (!vis) return;
       m.g.position.set(q.x, q.y, q.z); m.g.rotation.set(0, -q.angle + (m.turn < 0 ? Math.PI : 0), Math.atan(q.g) * m.turn);
       const dd = d - 9, lod = dd < FINE * (eye < q.y - 1 ? 0.3 : 1) * (m.lod === 0 ? 1.15 : 1) ? 0 : dd < MID * (m.lod <= 1 ? 1.08 : 1) * (eye < q.y - 1 ? 0.3 : 1) ? 1 : 2; if (lod !== m.lod) { m.lod = lod; m.body.geometry = m.L[lod].body; if (m.L[lod].pane) m.pane.geometry = m.L[lod].pane; } m.pane.visible = lod < 2; m.cast.visible = lod < 2; const by = m.L[dd < MID / 2 ? 1 : 2].body; if (m.cast.geometry !== by) m.cast.geometry = by;
-      m.u.doors.set(m.turn > 0 ? t.now.doors : 0, m.turn > 0 ? 0 : t.now.doors); m.u.lamps = t.formation[i].end ? m.turn * (t.now.dir || 1) : 0; m.u.under = clamp((-2.4 - q.y) / 2.4, 0, 1);
+      m.u.doors.set(m.turn > 0 ? t.now.doors : 0, m.turn > 0 ? 0 : t.now.doors); m.u.lamps = t.formation[i].end ? m.turn * (t.now.dir || 1) : 0; m.u.under = clamp((-2.4 - q.y) / 2.4, 0, 1); m.u.board = boardOf(t.family, goingOf(t.id, t.now.dir));
     });
   }
 

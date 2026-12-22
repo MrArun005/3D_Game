@@ -108,6 +108,21 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **Railway polish (2026-12-22).** Tests: test/railPolish.test.js.
+  - **Rain**: `railPlaces.js railRoofs` lists every roof, `tokyoRail.js roofs()`
+    those near the lens and the cars; `weather.js shelter` sends drops under
+    one back above it. A new roof goes in `railRoofs`.
+  - **Boards** (side and front): `railLook.js GOING` holds the texts, `goingOf`
+    picks one by direction, the material looks it up further along the sheet
+    (`userData.board`). No extra draw, no repaint.
+  - **Clocks**: the dial is a picture, the hands are in `siteMaterial` (vertex
+    kind `SITE.clock`), turned by one shared uniform, `setClocks(hour)`.
+  - **Big map**: `hud.js legendRows` wraps the legend beside the title bar,
+    `moveApart` puts stations and shops side by side.
+  - **People**: everybody waiting has a `spot` 0.8 m from the others, steps
+    aside for you (`#makeRoom`, `freeSpot`) and goes round people (`#steer`);
+    in and out on different sides of the stairs. `away` people have no body
+    until the way in is clear.
 - **The inspector: every placement against the plan (2026-12-22).**
   `node tools/inspect.mjs [section] [--full] [--hosted] [--all]` boots the
   city in node (`tools/inspect-world.mjs`; ~25 s, ~0.5 GB, whole bay ~45 s),

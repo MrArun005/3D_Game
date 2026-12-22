@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { attribute, positionGeometry, positionLocal, modelWorldMatrixInverse, normalGeometry, normalView, cameraViewMatrix, texture, uv, uniform, vec2, vec3, vec4, float, abs, clamp, dot, fract, max, mix, normalize, pow, sin, smoothstep, select, step, fwidth, cameraPosition, positionWorld, normalWorld, reflect } from 'three/tsl';
+import { attribute, dFdx, dFdy, positionGeometry, positionLocal, modelWorldMatrixInverse, normalGeometry, normalView, cameraViewMatrix, texture, uv, uniform, vec2, vec3, vec4, float, abs, clamp, dot, fract, max, mix, normalize, pow, sin, smoothstep, select, step, fwidth, cameraPosition, positionWorld, normalWorld, reflect } from 'three/tsl';
 import { mulberry32 } from '../core/rng.js';
 import { toTex } from './textures.js';
 
@@ -10,7 +10,7 @@ import { toTex } from './textures.js';
  * reads a vertex's KIND to know whether it is brushed steel, paint, a lamp or
  * the inside of the car.
  */
-export const KIND = { plain: 0, steel: 1, paint: 2, inside: 3, head: 4, tail: 5, nose: 6, ribbed: 7, cloth: 8 };
+export const KIND = { plain: 0, steel: 1, paint: 2, inside: 3, head: 4, tail: 5, nose: 6, ribbed: 7, cloth: 8, sign: 9 };
 export const LINE_STOPS = { commuter: [['リトル東京', 'Little Tokyo'], ['ハルステッド海岸', 'Halstead Sands']], metro: [['キングスウェイ北', 'Kingsway North'], ['リトル東京', 'Little Tokyo'], ['ハルステッド海岸', 'Halstead Sands']] };
 const SIZE = 2048; export const JP = '"Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo","Noto Sans CJK JP",IPAGothic,sans-serif', EN = 'Helvetica,Arial,sans-serif';
 export const SHADE = { commuter: { main: '#00897b', two: '#7cc243', dark: '#0b3b39' }, metro: { main: '#1b4fd1', two: '#27c4e8', dark: '#101a3a' } };
@@ -23,6 +23,9 @@ export const led = (t, c, size = 0.7, bg = '#050607') => (g, w, h) => { fill(g, 
 /* The cab fronts are painted flat, as seen head on: z -1.45..1.45 across, y 0.6..3.7 up. */
 export const FRONT = { z: 1.45, y0: 0.6, y1: 3.7 };
 const onFront = (w, h) => ({ X: (z) => ((z + FRONT.z) / (2 * FRONT.z)) * w, Y: (y) => (1 - (y - FRONT.y0) / (FRONT.y1 - FRONT.y0)) * h, m: w / (2 * FRONT.z) });
+/* The board over the windscreen, on the front it belongs to. */
+const boardC = (t) => (g, w, h) => { const { X, Y, m } = onFront(w, h); g.save(); g.translate(X(-0.74), Y(3.32)); led(t, '#ffb02e', 0.72)(g, 1.48 * m, 0.25 * m); g.restore(); };
+const boardM = (t) => (g, w, h) => { const { X, Y, m } = onFront(w, h); g.save(); g.translate(X(-0.8), Y(3.2)); led(t, '#fff4d8', 0.66, '#04060a')(g, 1.12 * m, 0.2 * m); g.restore(); };
 function commuterFront(g, w, h) {
   const { X, Y, m } = onFront(w, h), S = SHADE.commuter;
   fill(g, '#eef1f0', 0, 0, w, h);
@@ -35,7 +38,7 @@ function commuterFront(g, w, h) {
   g.fillStyle = lin(g, 0, Y(2.98), 0, Y(1.92), '#04070a', '#10181c'); rr(g, X(-1.04), Y(2.96), 2.08 * m, 1.02 * m, 0.09 * m); g.fill();
   for (const [x, a] of [[-0.62, 0.34], [0.34, 0.34]]) { g.strokeStyle = '#1b2326'; g.lineWidth = 0.02 * m; g.strokeRect(X(x), Y(2.3), a * m, 0.3 * m); }     // desk lights inside
   fill(g, '#050607', X(-0.74), Y(3.32), 1.48 * m, 0.25 * m);
-  g.save(); g.translate(X(-0.74), Y(3.32)); led('普通  ハルステッド海岸', '#ffb02e', 0.72)(g, 1.48 * m, 0.25 * m); g.restore();
+  boardC('普通  ハルステッド海岸')(g, w, h);
   text(g, '01H', X(-0.95), Y(3.2), `800 ${0.15 * m}px ${EN}`, '#ffb02e'); text(g, 'HB-02', X(0.95), Y(3.2), `700 ${0.1 * m}px ${EN}`, '#dfe5e4');
   text(g, 'HALSTEAD BAY RAIL', X(0), Y(1.24), `800 ${0.125 * m}px ${EN}`, '#ffffff'); fill(g, 'rgba(255,255,255,.75)', X(-0.75), Y(1.13), 1.5 * m, 0.012 * m);
 }
@@ -48,7 +51,7 @@ function metroFront(g, w, h) {
   g.fillStyle = '#04060a'; g.beginPath(); g.moveTo(X(-1.061), Y(3.0)); g.bezierCurveTo(X(-0.8), Y(3.42), X(0.8), Y(3.42), X(1.061), Y(3.0)); g.bezierCurveTo(X(1.299), Y(2.5), X(1.263), Y(2.2), X(1.208), Y(2.08)); g.bezierCurveTo(X(0.8), Y(1.68), X(-0.8), Y(1.68), X(-1.208), Y(2.08)); g.bezierCurveTo(X(-1.263), Y(2.2), X(-1.299), Y(2.5), X(-1.061), Y(3.0)); g.fill();
   g.strokeStyle = '#1c2733'; g.lineWidth = 0.022 * m; g.beginPath(); g.moveTo(X(0.42), Y(3.2)); g.lineTo(X(0.42), Y(1.74)); g.moveTo(X(1.04), Y(3.08)); g.lineTo(X(1.04), Y(1.88)); g.stroke();       // the escape door in the glass
   text(g, 'M', X(0.73), Y(2.02), `900 ${0.2 * m}px ${EN}`, '#e9f2ff');
-  g.save(); g.translate(X(-0.8), Y(3.2)); led('海岸  HALSTEAD SANDS', '#fff4d8', 0.66, '#04060a')(g, 1.12 * m, 0.2 * m); g.restore();
+  boardM('海岸  HALSTEAD SANDS')(g, w, h);
   text(g, '05', X(-1.0), Y(2.02), `800 ${0.14 * m}px ${EN}`, '#e9f2ff');
   text(g, 'BAY METRO', X(0), Y(1.3), `900 ${0.15 * m}px ${EN}`, '#ffffff');
 }
@@ -71,12 +74,20 @@ const ad = (hue, big, small, kind) => (g, w, h) => {
   if (kind === 1) { g.fillStyle = 'rgba(255,255,255,.93)'; rr(g, w * 0.06, h * 0.16, h * 0.5, h * 0.68, h * 0.09); g.fill(); g.fillStyle = `hsl(${hue} 85% 42%)`; g.beginPath(); g.arc(w * 0.06 + h * 0.25, h * 0.5, h * 0.17, 0, 7); g.fill(); }
   text(g, big, w * 0.62, h * 0.42, `900 ${h * 0.27}px ${JP}`, '#fff', w * 0.7); text(g, small, w * 0.62, h * 0.72, `700 ${h * 0.12}px ${EN}`, '#fff', w * 0.7);
 };
+/* Where a train is going: [side, front]. The first is what the cars are modelled with, the rest lie elsewhere on the sheet. */
+const GOING = {
+  commuter: [['普通 Local   ハルステッド海岸  for Halstead Sands', '普通  ハルステッド海岸'], ['普通 Local   リトル東京  for Little Tokyo', '普通  リトル東京'], ['快速 Rapid   ハルステッド海岸  for Halstead Sands', '快速  ハルステッド海岸'], ['回送  Out of service', '回送']],
+  metro: [['ベイメトロ   海岸  for Halstead Sands', '海岸  HALSTEAD SANDS'], ['ベイメトロ   北  for Kingsway North', '北  KINGSWAY NORTH']],
+};
+const FACE_PX = [840, 898], BOARD_PX = { commuter: [203, 108, 434, 78], metro: [186, 143, 330, 64] };      // the front's size, and its board in it: x, y, w, h
+const sideOf = (fam, t) => led(t, fam === 'metro' ? '#fff0c8' : '#ffb02e', 0.5), frontOf = (fam, t) => [BOARD_PX[fam][2], BOARD_PX[fam][3], (g, w, h) => { fill(g, fam === 'metro' ? '#04060a' : '#030405', 0, 0, w, h); g.translate(-BOARD_PX[fam][0], -BOARD_PX[fam][1]); (fam === 'metro' ? boardM : boardC)(t)(g, ...FACE_PX); }];
 const CELLS = {
   white: [16, 16, (g, w, h) => fill(g, '#fff', 0, 0, w, h)],
-  frontC: [840, 898, commuterFront], frontM: [840, 898, metroFront],
+  frontC: [...FACE_PX, commuterFront], frontM: [...FACE_PX, metroFront],
+  ...Object.fromEntries(Object.entries(GOING).flatMap(([fam, list]) => list.flatMap(([side, front], i) => (i ? [[`side_${fam}${i}`, [620, 78, sideOf(fam, side)]], [`front_${fam}${i}`, frontOf(fam, front)]] : [])))),
   lcdC: [560, 150, lcd('commuter')], lcdM: [560, 150, lcd('metro')],
   seatC: [256, 256, cloth('#155e56', '#7cc243', '#0c3e3a', 0)], seatM: [256, 256, cloth('#26418f', '#27c4e8', '#f0b429', 1)],
-  sideC: [620, 78, led('普通 Local   ハルステッド海岸  for Halstead Sands', '#ffb02e', 0.5)], sideM: [620, 78, led('ベイメトロ   海岸  for Halstead Sands', '#fff0c8', 0.5)],
+  sideC: [620, 78, sideOf('commuter', GOING.commuter[0][0])], sideM: [620, 78, sideOf('metro', GOING.metro[0][0])],
   logoC: [420, 90, (g, w, h) => { g.clearRect(0, 0, w, h); fill(g, '#dfe3e2', 0, 0, w, h); rr(g, 6, 9, 96, 72, 14, SHADE.commuter.main); text(g, 'HB', 54, 47, `900 italic 52px ${EN}`, '#fff'); text(g, 'HALSTEAD BAY RAIL', 116, 47, `800 32px ${EN}`, '#26302e', 296, 'left'); }],
   logoM: [420, 90, (g, w, h) => { fill(g, '#f3f5f8', 0, 0, w, h); g.beginPath(); g.arc(48, 45, 37, 0, 7); g.fillStyle = SHADE.metro.main; g.fill(); text(g, 'M', 48, 48, `900 50px ${EN}`, '#fff'); text(g, 'BAY METRO', 104, 47, `900 48px ${EN}`, '#14224a', 300, 'left'); }],
   numC: [300, 60, (g, w, h) => { fill(g, '#dfe3e2', 0, 0, w, h); text(g, 'クハ HB235-14', w / 2, h / 2, `700 36px ${JP}`, '#26302e', w * 0.94); }], numM: [300, 60, (g, w, h) => { fill(g, '#f3f5f8', 0, 0, w, h); text(g, 'BM 05-112', w / 2, h / 2, `800 40px ${EN}`, '#14224a', w * 0.94); }],
@@ -98,6 +109,7 @@ export function makeSheet(cells, SIZE = 2048) {
   { let x = 0, y = 0, row = 0; for (const [k, [w, h]] of Object.entries(cells).sort((a, b) => b[1][1] - a[1][1])) { if (x + w + PAD * 2 > SIZE) { x = 0; y += row; row = 0; } AT[k] = [x + PAD, y + PAD, w, h]; x += w + PAD * 2; row = Math.max(row, h + PAD * 2); } used = y + row; }
   return {
     room: SIZE - used,
+    corner: (n) => [AT[n][0] / SIZE, 1 - AT[n][1] / SIZE],                                      // top left, in uv
     cell: (n) => { const r = AT[n]; if (!r) throw new Error(`no cell ${n}`); return [(r[0] + 0.5) / SIZE, 1 - (r[1] + r[3] - 0.5) / SIZE, (r[0] + r[2] - 0.5) / SIZE, 1 - (r[1] + 0.5) / SIZE]; },
     map() {
       if (tex) return tex;
@@ -110,6 +122,17 @@ export function makeSheet(cells, SIZE = 2048) {
 }
 const CARS = makeSheet(CELLS, SIZE), sheet = CARS.map;
 export const cell = CARS.cell, sheetRoom = () => CARS.room;
+/** What a train's boards say: which of GOING, by where it is heading (`dir` 1 is to the sea). `boardOf` is for the material: how far to move the side's and the front's picture on the sheet, and where the front's board lies. */
+export const goingOf = (id, dir) => (id === 'through' ? 2 : 0) + (dir < 0 ? 1 : 0);
+export const goingText = (family, i) => GOING[family][i];
+const BOARDS = {};
+export function boardOf(family, i) {
+  return (BOARDS[family + i] ??= (() => {
+    const [c, f] = family === 'metro' ? ['sideM', 'frontM'] : ['sideC', 'frontC'], [x, y, w, h] = BOARD_PX[family].map((v) => v / SIZE), [fx, fy] = CARS.corner(f), at = new THREE.Vector4(fx + x, fy - y - h, fx + x + w, fy - y);
+    if (!i) return { move: new THREE.Vector4(), at }; const [a, b] = CARS.corner(c), [p, q] = CARS.corner(`side_${family}${i}`), [u, v] = CARS.corner(`front_${family}${i}`);
+    return { move: new THREE.Vector4(p - a, q - b, u - at.x, v - at.w), at };
+  })());
+}
 let GRAIN = null;
 /** Tiling detail: r fine grain, g soft blotches, b streaks. */
 export function grain() {
@@ -121,9 +144,9 @@ export function grain() {
 }
 export function dropLook() { CARS.drop(); GRAIN?.dispose(); GRAIN = null; }
 
-/* Per object, off userData: doors (Vector2), lamps (-1 tail, 0 off, 1 head), under (0 street .. 1 tunnel). */
-const NIL = new THREE.Vector2();
-const per = () => ({ doors: uniform(new THREE.Vector2()).onObjectUpdate(({ object }) => object.userData.doors ?? NIL), lamps: uniform(0).onObjectUpdate(({ object }) => object.userData.lamps ?? 0), under: uniform(0).onObjectUpdate(({ object }) => object.userData.under ?? 0) });
+/* Per object, off userData: doors (Vector2), lamps (-1 tail, 0 off, 1 head), under (0 street .. 1 tunnel), board (boardOf). */
+const NIL = new THREE.Vector2(), NIL4 = new THREE.Vector4();
+const per = () => ({ doors: uniform(new THREE.Vector2()).onObjectUpdate(({ object }) => object.userData.doors ?? NIL), lamps: uniform(0).onObjectUpdate(({ object }) => object.userData.lamps ?? 0), under: uniform(0).onObjectUpdate(({ object }) => object.userData.under ?? 0), move: uniform(new THREE.Vector4()).onObjectUpdate(({ object }) => object.userData.board?.move ?? NIL4), board: uniform(new THREE.Vector4()).onObjectUpdate(({ object }) => object.userData.board?.at ?? NIL4) });
 const is = (k, n) => step(abs(k.sub(n)), 0.5);
 
 export function carMaterial() {
@@ -131,7 +154,9 @@ export function carMaterial() {
   const flat = abs(N.y).greaterThan(0.75), side = select(flat, P.xz, select(abs(N.x).greaterThan(0.75), P.zy, P.xy));
   const gr = texture(grain(), side.mul(vec2(0.35, 7))), blot = texture(grain(), side.mul(0.31)).g, streak = texture(grain(), vec2(side.x.mul(0.45), side.y.mul(0.06))).b, fine = texture(grain(), side.mul(3.1)).r;
   const steel = max(is(k, KIND.steel), is(k, KIND.ribbed)), paint = is(k, KIND.paint), nose = is(k, KIND.nose), out = clamp(steel.add(paint).add(nose), 0, 1), inside = max(is(k, KIND.inside), is(k, KIND.cloth));
-  const tex = texture(sheet(), uv()).rgb, luma = dot(tex, vec3(0.33));
+  /* The destination boards: the same picture for every car, looked up further along the sheet. */
+  const at = uv(), onBoard = nose.mul(step(U.board.x, at.x)).mul(step(at.x, U.board.z)).mul(step(U.board.y, at.y)).mul(step(at.y, U.board.w)), to = at.add(U.move.xy.mul(is(k, KIND.sign))).add(U.move.zw.mul(onBoard));
+  const tex = texture(sheet(), to).grad(dFdx(at), dFdy(at)).rgb, luma = dot(tex, vec3(0.33));
   let col = attribute('color', 'vec3').mul(tex);
   /* Road dirt: thrown up from the wheels, run down from the roof edge and the sills. */
   const low = smoothstep(1.55, 0.85, P.y), dirt = clamp(low.mul(blot.mul(0.9).add(0.25)).add(smoothstep(0.52, 0.85, streak).mul(0.2)).add(smoothstep(3.25, 3.6, P.y).mul(0.4).mul(blot.add(0.4))), 0, 0.72).mul(out).mul(nose.mul(-0.55).add(1));

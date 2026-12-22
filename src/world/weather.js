@@ -64,6 +64,23 @@ export function rainSpell(t) {
   return Math.sin(t * 0.0021 + 1.0) > 0.2;
 }
 
+/**
+ * Drops under a roof go back up: `pos` is xyz per drop, a roof is { frame (x,
+ * z, c, s), u0, u1, v0, v1, top(u, v) }. The roof catches the rain, so it keeps
+ * falling round it and is there again as soon as you step out. Pure; tested.
+ */
+export function shelter(pos, n, roofs, high = RAIN_H) {
+  for (const { frame: f, u0, u1, v0, v1, top } of roofs) {
+    const { x: fx, z: fz, c, s } = f;
+    for (let i = 0; i < n; i++) {
+      const i3 = i * 3, dx = pos[i3] - fx, dz = pos[i3 + 2] - fz, u = dx * c + dz * s;
+      if (u < u0 || u > u1) continue;
+      const v = dz * c - dx * s; if (v < v0 || v > v1) continue;
+      const y = top(u, v); if (pos[i3 + 1] < y) pos[i3 + 1] = y + ((i * 0.6180339887) % 1) * Math.max(0.5, high - y);
+    }
+  }
+}
+
 export function createWeather(scene, { hemi = null, onStrike = null, dome = null } = {}) {
   const domeOf = () => (typeof dome === 'function' ? dome() : dome);   // a getter, because the dome may be built after the weather
   const storm = newLightning();
@@ -76,6 +93,8 @@ export function createWeather(scene, { hemi = null, onStrike = null, dome = null
   let wt = 0;
   const api = {
     amount: 1, enabled: true,
+    /** Roofs near the lens (tokyoRail.js roofs()), for shelter(). */
+    roofs: null,
     /** Off: the sheet and spray are hidden and amount reads 0 (dry grip, dry audio, matte road). Fades are the caller's business. */
     setEnabled(on) { if (on === api.enabled) return; api.enabled = on; rain.visible = on; spray.visible = on; if (!on) api.amount = 0; },
   };
@@ -139,6 +158,7 @@ export function createWeather(scene, { hemi = null, onStrike = null, dome = null
         pos[i3] = wrap(pos[i3], cx, RAIN_BOX * 0.5);
         pos[i3 + 2] = wrap(pos[i3 + 2], cz, RAIN_BOX * 0.5);
       }
+      if (api.roofs?.length) shelter(pos, RAIN_N, api.roofs);
       rainGeo.attributes.position.needsUpdate = true;
 
       const wet = Math.min(1, car.speed / 18);

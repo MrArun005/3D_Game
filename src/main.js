@@ -1731,7 +1731,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
     window._robbery = robbery; hud.stores = stores.list;
   }
   if (district.railHoles) {                                                  // the flyover, its trains and the metro under it (world/tokyoRail.js)
-    rail = new TokyoRail(scene, district, world, { flash: (t) => hud.flash(t), blackout: (fn) => hud.blackout(fn), prepare: prepareLandmark, sound: (n, ...a) => audio[n]?.(...a), eye: () => camera.position.y });
+    rail = new TokyoRail(scene, district, world, { flash: (t) => hud.flash(t), blackout: (fn) => hud.blackout(fn), prepare: prepareLandmark, sound: (n, ...a) => audio[n]?.(...a), eye: () => camera.position.y, hour: () => clock.hour });
     rail.hooks.fright = (n, x, z) => ears.fright(n, x, z);
     window._rail = rail; hud.rail = rail;
     /* What its people and its own police may know and do (world/railPeople.js). */
@@ -3493,6 +3493,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     /* Rain is OFF unless asked for (2026-09-25, owner: "remove rain, it's
        bad"). ?rain brings the night spells back; __rain() still forces it. */
     weather.setEnabled(!rail?.hidden && (rainForce ?? (RAIN_ON && nightNow && (!DAY || rainSpell(now / 1000)))));
+    weather.roofs = rail?.roofs(camera.position.x, camera.position.z) ?? null;      // dry under the stations' roofs and in the trains, wet beyond them
     weather.update(camera, currentVehicle, dt); car.wet = weather.amount ?? 1; traffic.wet = car.wet; if (crowd) crowd.rain = car.wet; grade.setWet?.(car.wet);   // ?ssr: wet-street reflections follow the rain
     if (Math.abs((weather.amount ?? 1) - (rainHeard ?? -1)) > 0.05) { rainHeard = weather.amount; audio.setRain(rainHeard); }
     // the road LOOKS wet: uniforms only, no recompile. Dry must stay the day
