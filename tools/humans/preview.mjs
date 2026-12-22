@@ -1,0 +1,39 @@
+// Contact sheets of the people, headless, software GL.
+//   node tools/humans/preview.mjs <out dir> [regex of sheets] [--png <work dir>]
+// Needs playwright (PLAYWRIGHT=/path/to/playwright/index.mjs) and vite.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { createServer } from 'vite';
+
+const root = fileURLToPath(new URL('../../', import.meta.url)), out = process.argv[2], only = new RegExp(process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : '.');
+const pi = process.argv.indexOf('--png'), png = pi > 0 ? process.argv[pi + 1] : null, PORT = +(process.env.PORT ?? 5341);
+const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright');
+mkdirSync(out, { recursive: true });
+const srv = await createServer({ root, cacheDir: out + '/.vite', logLevel: 'error', resolve: { dedupe: ['three'] }, optimizeDeps: { include: ['three', 'three/tsl'] }, server: { port: PORT, strictPort: true, hmr: false, watch: null, fs: { strict: false } } });
+await srv.listen();
+const b = await chromium.launch({ channel: 'chromium', headless: true, args: ['--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu'], env: { ...process.env, EGL_PLATFORM: 'surfaceless', GALLIUM_DRIVER: 'llvmpipe', LIBGL_ALWAYS_SOFTWARE: '1' } });
+try {
+  const p = await b.newPage({ viewport: { width: 400, height: 300 } });
+  p.on('pageerror', e => console.log('PAGEERR', e.message.slice(0, 600)));
+  p.on('console', m => { if (['error', 'warning'].includes(m.type())) console.log(' ', m.type(), m.text().slice(0, 600)); });
+  await p.route(/humans-preview\.html/, r => r.fulfill({ contentType: 'text/html', body: '<body><script type=module src="/tools/humans/preview.js"></script>' }));
+  await p.goto(`http://localhost:${PORT}/humans-preview.html${png ? '?png=' + png : ''}`); await p.waitForFunction('window.ready', null, { timeout: 90000 });
+  const names = await p.evaluate('names'), N = names.length, D = Math.PI / 180;
+  const shots = {};
+  const row = (yaw, clip, t, from, to) => names.slice(from, to).map((_, i) => ({ v: from + i, z: (i - (to - from - 1) / 2) * 1.05, yaw: yaw * D, clip, t }));
+  const half = Math.ceil(N / 2);
+  for (const [k, yaw] of [['front', 0], ['side', 90], ['back', 180]]) for (const [n, a, z] of [['a', 0, half], ['b', half, N]])
+    shots[`people-${k}-${n}`] = { w: 1920, h: 760, who: row(yaw, 'idle', .3, a, z), cam: [18, 1.5, 0], at: [0, .93, 0], fov: 7.6, r: 4, lod: 0 };
+  names.forEach((n, v) => {
+    const hh = p.evaluate(v => fleet.variants[v].offsets.slice(0, 6).reduce((s, o) => s + o[1], 0) + .09, v);
+    shots[`face-${n}`] = async () => { const y = await hh; return { w: 640, h: 720, who: [{ v, clip: 'idle' }], cam: [1.9, y + .02, -.75], at: [.0, y - .02, 0], fov: 11, r: 1, lod: 0 }; };
+  });
+  for (const e of ['squat', 'overhead', 'stride', 'wrists', 'sit', 'tpose', 'walk', 'run'])
+    shots[`pose-${e}`] = { w: 1920, h: 900, who: names.map((_, i) => ({ v: i, x: i < half ? 0 : -2.6, z: ((i % half) - (half - 1) / 2) * 1.45 + (i < half ? 0 : .7), yaw: (e === 'tpose' ? 0 : -45) * D, clip: e, t: .13 * i })), cam: [16, 4.2, 0], at: [-1.2, e === 'overhead' ? 1.05 : e === 'squat' ? .5 : .8, .2], fov: 11.5, r: 6, lod: 0 };
+  for (let i = 0; i < N; i += 4) shots[`bust-${i / 4}`] = { w: 1920, h: 800, who: [0, 1, 2, 3].map(k => ({ v: i + k, z: (k - 1.5) * .95, yaw: -30 * D, clip: 'idle' })), cam: [9, 1.75, 0], at: [0, 1.3, 0], fov: 9.6, r: 3, lod: 0 };
+  const sheets = Object.entries(shots).filter(([k, v]) => v && only.test(k));
+  const save = async (k, o) => { const r = await p.evaluate(o => shot(o), typeof o === 'function' ? await o() : o); writeFileSync(`${out}/${k}.png`, Buffer.from(r.url.split(',')[1], 'base64')); console.log(k, JSON.stringify(r.stats), r.ms.toFixed(2) + ' ms flush'); };
+  for (const [k, o] of sheets) await save(k, o);
+  if (only.test('lods')) for (const l of [0, 1, 2]) await save(`lod${l}`, { w: 1920, h: 1000, who: names.map((_, v) => ({ v, x: v < half ? 0 : -1.5, z: ((v % half) - (half - 1) / 2) * 1 + (v < half ? 0 : .5), yaw: -25 * D, clip: 'idle' })), cam: [16, 4.5, 0], at: [-.6, .95, .2], fov: 9.2, r: 5, lod: l });
+  if (only.test('crowd')) await save('crowd', { w: 1920, h: 960, who: Array.from({ length: 90 }, (_, i) => ({ v: i * 7, seed: i + 1, x: -((i * 37) % 60) + 6, z: (((i * 53) % 90) / 90 - .5) * 16, yaw: ((i * 97) % 360) * D, clip: i % 5 ? 'walk' : 'idle', t: i * .21 })), cam: [13, 2.1, 0], at: [-10, 1, 0], fov: 42, r: 26 });
+} finally { await b.close(); await srv.close(); }
