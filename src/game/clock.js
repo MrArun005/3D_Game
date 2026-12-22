@@ -9,19 +9,19 @@ export const DIURNAL_PROFILES = {
      Uniform values only: zero cost. */
   DAY: {
     sat: 1.14,
-    vibrance: 0.18,
-    contrast: 0.47,
+    vibrance: 0.26,
+    contrast: 0.34,
     split: 0.55,
     shadowTint: [0.91, 0.96, 1.06],
     midTint: [1.0, 1.0, 1.0],
     highTint: [1.04, 1.01, 0.99],   // was 0.95 blue: the day sky IS the highlight, and a warm highlight tint turned its blue grey-green (2026-09-23, measured (161,167,165) on screen)
     slope: [1.02, 1.01, 1.0],
-    offset: [-0.012, -0.012, -0.010],
+    offset: [-0.004, -0.004, -0.003],
     power: [1.02, 1.02, 1.02],
     bloomStrength: 0.35,
     bloomRadius: 0.35,
     bloomThreshold: 0.85,
-    vignette: 0.42,
+    vignette: 0.22,
     grain: 0.012,
     filmic: 0.0,
   },
@@ -37,7 +37,7 @@ export const DIURNAL_PROFILES = {
   DUSK: {
     sat: 1.34,
     vibrance: 0.28,
-    contrast: 0.52,
+    contrast: 0.42,
     split: 1.0,
     shadowTint: [0.86, 0.92, 1.12],
     midTint: [1.05, 1.0, 0.96],
@@ -48,7 +48,7 @@ export const DIURNAL_PROFILES = {
     bloomStrength: 0.40,   // same reason as NIGHT below: far more emissive area than this was tuned against
     bloomRadius: 0.40,
     bloomThreshold: 0.95,
-    vignette: 0.48,
+    vignette: 0.30,
     grain: 0.018,
     filmic: 0.5,
   },
@@ -60,20 +60,20 @@ export const DIURNAL_PROFILES = {
      STREET: ~#dcd5c7 in sun, cool grey in shade), highlights a touch warm,
      shadows a touch cool. Every key the other profiles carry (blendVal). */
   GOLDEN: {
-    sat: 1.18,
-    vibrance: 0.20,
-    contrast: 0.40,
+    sat: 1.22,
+    vibrance: 0.26,
+    contrast: 0.30,
     split: 0.80,
     shadowTint: [0.90, 0.95, 1.08],
     midTint: [1.02, 1.0, 0.98],
     highTint: [1.10, 1.02, 0.92],
     slope: [1.04, 1.01, 0.97],
-    offset: [-0.014, -0.013, -0.010],
+    offset: [-0.005, -0.005, -0.003],
     power: [1.02, 1.02, 1.03],
     bloomStrength: 0.38,
     bloomRadius: 0.38,
     bloomThreshold: 0.90,
-    vignette: 0.44,
+    vignette: 0.24,
     grain: 0.014,
     filmic: 0.25,
   },
@@ -298,15 +298,15 @@ export class GameClock {
       this.sunColor.setRGB(1.0, 0.90 - t * 0.24, 0.66 - t * 0.30);
       this.hemiSky.setRGB(0.58 - t * 0.04, 0.68 - t * 0.06, 0.90 - t * 0.06);
       this.hemiGround.setRGB(0.50 - t * 0.08, 0.40 - t * 0.08, 0.30 - t * 0.07);
-      sunIntensity = 4.4 - t * 0.4;   // the lit faces have to WIN against the fill, or there is no rake
-      hemiIntensity = 0.46 - t * 0.08;
+      sunIntensity = 4.8 - t * 0.4;   // the lit faces have to WIN against the fill, or there is no rake
+      hemiIntensity = 0.80 - t * 0.14;   // 0.46 -> 0.80 (2026-12-22, Arun: "make visual look better"): the shaded side of every street sat near black under the old fill
     } else if (isDay) {
       const dayFactor = Math.min(1, Math.max(0, sinH));
       this.sunColor.setRGB(1.0, 0.95, 0.86);
       this.hemiSky.setRGB(0.66, 0.77, 0.88);
       this.hemiGround.setRGB(0.56, 0.53, 0.45);
       sunIntensity = 2.8 + dayFactor * 0.8;
-      hemiIntensity = 0.55;
+      hemiIntensity = 0.80;
     } else if (isDusk) {
       const t = (this.hour - 18.0) / 2.5; // 0 to 1
       this.sunColor.setRGB(1.0, 0.52 - t * 0.2, 0.25);
@@ -391,7 +391,7 @@ export class GameClock {
          noon PMREM, and at full strength it lit shaded faces as brightly as
          the fill did -- it was half of the missing contrast (see the fill
          ratio note above). */
-      scene.environmentIntensity = isDay ? 1.05 : isGolden ? 0.85 - ((this.hour - 16.0) / 2.0) * 0.2 : (isDusk || isDawn) ? 0.80 : 0.05;
+      scene.environmentIntensity = isDay ? 1.05 : isGolden ? 1.05 - ((this.hour - 16.0) / 2.0) * 0.2 : (isDusk || isDawn) ? 0.80 : 0.05;
     }
 
     // Phase 2 ownership: synchronize sky dome rotation & tint and stars visibility
@@ -401,10 +401,17 @@ export class GameClock {
          and dusk, a cooler rose at dawn. */
       const hz = dome.userData?.horizon?.value;
       if (hz) {
-        if (isGolden) { const t = (this.hour - 16.0) / 2.0; hz.setRGB(1.0, 0.80 - t * 0.14, 0.56 - t * 0.20); }
+        if (isGolden) { const t = (this.hour - 16.0) / 2.0; hz.setRGB(1.0, 0.70 - t * 0.12, 0.38 - t * 0.12); }
         else if (isDusk) { const t = (this.hour - 18.0) / 2.5; hz.setRGB(1.0, 0.66 + t * 0.2, 0.36 + t * 0.4); }
         else if (isDawn) { const t = (this.hour - 5.2) / 2.0; hz.setRGB(1.0, 0.82 + t * 0.18, 0.74 + t * 0.26); }
         else hz.setRGB(1, 1, 1);
+      }
+      const bl = dome.userData?.blush?.value;
+      if (bl) {
+        if (isGolden) { const t = (this.hour - 16.0) / 2.0; bl.setRGB(0.95, 0.66 - t * 0.12, 0.74 - t * 0.04); }
+        else if (isDusk) { const t = (this.hour - 18.0) / 2.5; bl.setRGB(0.95 - t * 0.35, 0.50 - t * 0.12, 0.72); }
+        else if (isDawn) { const t = (this.hour - 5.2) / 2.0; bl.setRGB(1.0, 0.76 + t * 0.24, 0.86 + t * 0.14); }
+        else bl.setRGB(1, 1, 1);
       }
       if (dome.material) {
         /* Not white (2026-09-23): the painted sky is a good blue, but AgX keeps

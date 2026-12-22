@@ -107,7 +107,7 @@ function atlas() {
    back part of its colour, more the nearer it is to the tubes. */
 function roomMaterial(map, roughness) {
   const m = new MeshStandardNodeMaterial({ vertexColors: true, roughness, envMapIntensity: 0.7, map });
-  const base = attribute('color', 'vec3'), lit = mix(float(0.26), float(0.5), smoothstep(0, CEIL, positionLocal.y));
+  const base = attribute('color', 'vec3'), lit = mix(float(0.17), float(0.36), smoothstep(0, CEIL, positionLocal.y));
   m.emissiveNode = (map ? base.mul(texture(map, uv().mul(map.repeat.x)).rgb) : base).mul(lit);
   return m;
 }
@@ -239,7 +239,8 @@ export class Stores {
     this.own = {
       light: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4e2, emissiveIntensity: 1.25 }),
       glass: new THREE.MeshStandardMaterial({ color: 0xa9c0c6, roughness: 0.05, transparent: true, opacity: 0.14, depthWrite: false, envMapIntensity: 1.5 }),
-      stock: new THREE.MeshStandardMaterial({ map: atlas(), vertexColors: true, roughness: 0.5, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: atlas(), emissiveIntensity: 0.32 }),
+      stock: new THREE.MeshStandardMaterial({ map: atlas(), vertexColors: true, roughness: 0.5, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: atlas(), emissiveIntensity: 0.22 }),
+      metal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.45 }),
       gold: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.85, envMapIntensity: 1.8 }),
       floor: roomMaterial(tiles(), 0.28), room: roomMaterial(null, 0.7),
       shade: new THREE.MeshBasicMaterial({ map: soft(), transparent: true, depthWrite: false }),

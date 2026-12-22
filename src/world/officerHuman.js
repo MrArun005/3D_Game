@@ -30,7 +30,7 @@ export function elbowOf(s, t, a, b, pole, out = new THREE.Vector3()) {
   _n.copy(pole).addScaledVector(d, -pole.dot(d)).normalize();
   return out.copy(s).addScaledVector(d, x).addScaledVector(_n, h);
 }
-const _d = new THREE.Vector3(), _n = new THREE.Vector3();
+const _e = new THREE.Vector3(), off3 = new THREE.Vector3(), _d = new THREE.Vector3(), _n = new THREE.Vector3();
 
 /** The way from an officer at yaw `yaw` to a point, in his own frame: +X ahead, -Z his left. */
 export function towards(dx, dy, dz, yaw, out = new THREE.Vector3()) {
@@ -97,7 +97,7 @@ export class HumanOfficer {
     this.root = new THREE.Group(); this.root.visible = false; pool.scene.add(this.root);
     const mk = (g) => { const m = new THREE.Mesh(g, officerMaterial()); m.matrixAutoUpdate = false; m.frustumCulled = false; m.receiveShadow = true; this.root.add(m); return m; };
     const k = kit(); this.cap = mk(k.cap[0]); this.vest = mk(k.vest[0]); this.belt = mk(k.belt);
-    this.arms = 'gun'; this.gun = null; this.hold = this.up = this.recoil = this.hurt = this.speed = 0; this.dying = this.long = false; this.yaw = null;
+    this.gripQ = new THREE.Quaternion(); this.arms = 'gun'; this.gun = null; this.hold = this.up = this.recoil = this.hurt = this.speed = 0; this.dying = this.long = false; this.yaw = null;
     this.air = this.swim = this.sink = this.beat = 0;      // hero.js and storePeople.js drive these
     if (bare) for (const o of [this.cap, this.vest, this.belt]) o.visible = false;
     this.hand = new THREE.Group(); this.root.add(this.hand);
@@ -194,7 +194,7 @@ export class HumanOfficer {
     this.belt.matrix.multiplyMatrices(_w, this.at.hips); this.vest.matrix.multiplyMatrices(_w, this.at.chest); this.cap.matrix.multiplyMatrices(_w, this.at.head);
     for (const o of [this.belt, this.vest, this.cap]) o.matrixWorldNeedsUpdate = true;
     this.hand.position.copy(this.at.grip).applyMatrix4(_w);
-    this.hand.quaternion.setFromUnitVectors(X, this.point).premultiply(_yq);
+    this.hand.quaternion.copy(this.gripQ).premultiply(_yq);
   }
 
   /** The fleet's hook: `q` 24 local quaternions, `h` the hips, in the body's own frame. */
@@ -218,8 +218,8 @@ export class HumanOfficer {
     dir.set(0.8, -0.62, -0.3).lerp(this.dir, this.up).normalize();
     const grip = Vs[4], reach = long ? 0.3 : 0.47;
     const arms = this.arms;
-    grip.set(chest.x + 0.24, chest.y + 0.0, 0.1).lerp(Vs[2].set(chest.x, chest.y + (long ? 0.2 : 0.27), long ? 0.13 : 0.03).addScaledVector(this.dir, reach), this.up);
-    if (this.hold > 0.01) for (const side of ['R', 'L']) {
+    grip.set(chest.x + 0.35, chest.y - 0.06, 0.05).lerp(Vs[2].set(chest.x, chest.y + (long ? 0.2 : 0.27), long ? 0.13 : 0.03).addScaledVector(this.dir, reach), this.up);
+    if (this.hold > 0.01 || this.gun) for (const side of ['R', 'L']) {
       const s = side === 'R' ? 1 : -1, J = side === 'R' ? 10 : 6, rest = REST[side];
       const Gs = Qs[2].copy(G).multiply(local(J));
       const sh = Vs[5].copy(pos).add(v.fromArray(off[J]).applyQuaternion(G)).add(v.fromArray(off[J + 1]).applyQuaternion(Gs));
@@ -239,12 +239,20 @@ export class HumanOfficer {
         return Gp.multiply(now);
       };
       const Ga = swing(Gs, v.subVectors(elbow, sh).normalize(), J + 1);
+      const bend = _e.copy(off3.fromArray(off[J + 2]).applyQuaternion(Ga)).add(sh);        // where the elbow really is
       const Gf = swing(Ga, v.subVectors(goal, elbow).normalize(), J + 2);
       const roll = Qs[6].setFromAxisAngle(X, s > 0 ? 1.45 : long ? -2.6 : -1.45), flat = Qs[5].setFromUnitVectors(rest, X);
       const want = Qs[4].copy(Gf).invert().multiply(Qs[7].setFromUnitVectors(X, dir)).multiply(roll).multiply(flat);
-      local(J + 3).slerp(want, this.hold).toArray(q, (J + 3) * 4);
+      const Gh = local(J + 3).slerp(want, this.hold);
+      Gh.toArray(q, (J + 3) * 4);
+      /* The weapon is in the right hand wherever the arm really is: at a run
+         the arm only half follows the aim, and the gun used to stay on the aim. */
+      if (s > 0) {
+        const Gw = Qs[4].copy(Gf).multiply(Gh);
+        grip.copy(bend).add(v.fromArray(off[J + 3]).applyQuaternion(Gf)).add(v.set(0, 0, 0.07).applyQuaternion(Gw));
+        this.at.grip.copy(grip); this.gripQ.copy(Gw).multiply(flat.invert()).multiply(roll.invert());
+      }
     }
-    this.at.grip.copy(grip);
 
     // the head stays on the target whatever the shoulders do
     const Gn = Qs[2].copy(G).multiply(local(4)), hp = Vs[5].copy(pos).add(v.fromArray(off[4]).applyQuaternion(G)).add(v.fromArray(off[5]).applyQuaternion(Gn));
