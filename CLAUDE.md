@@ -124,6 +124,8 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   - Cost for 90 people: 5 draws / 175k triangles before shadows (the figures:
     2 draws / ~200k), 5 MB download after boot, ~0.5 ms CPU, 25-36 MB of
     texture (calculated). fps and the WebGPU backend NOT measured (no GPU).
+  - People keep out of buildings now (`crowd.solids` = `world.nearbyBuildings`,
+    `inWall`): in Little Tokyo the pavement line often ran through a shopfront.
   - Weak: static faces, Andre's shoulder shows a speck of skin, no fingers.
 - **Block slabs were drawn one kerb (15 cm) too high (2026-12-22)**: a double
   lift in `districtWorld roundedSlab`; it buried the garage floor and shoes.

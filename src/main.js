@@ -1681,6 +1681,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
   if (crowdWanted) {
     crowd = new Crowd(scene, district, Q.crowd);   // preset: 80 / 110 / 160 / 320; the fleet is sized at construction, so boot-time
     window._crowd = crowd;
+    crowd.solids = (x, z) => world?.nearbyBuildings?.(x, z) ?? [];   // so nobody walks into a wall
     crowd.onNear = () => { if (DIFF.pedVoices) chatter?.civilian?.('near'); };   // just drive: no spoken shouts (difficulty.js pedVoices)
     /* Real bodies, captured movement (game/streetPeople.js). They take over
        when they are in and compiled; the built figures stand in until then,

@@ -63,6 +63,16 @@ export class Crowd {
     this.junctions = new Map(district.graph.nodes.filter((n) => (deg.get(n.id) || 0) >= 3).map((n) => [n.id, n]));
   }
 
+  /**
+   * Buildings within a few steps of (x, z). The pavement line is 2.4 m off the
+   * kerb wherever the plan puts it, and in Little Tokyo a wall often stands
+   * there: people walked through shopfronts. `solids(x, z)` is main's
+   * world.nearbyBuildings; without it (tests, race) nothing is in the way.
+   */
+  #walls(x, z) {
+    return this.solids ? this.solids(x, z).filter((b) => Math.hypot(b.x - x, b.z - z) < Math.hypot(b.hw, b.hd) + 6) : [];
+  }
+
   /** The captured people take over from the built figures; the fleet stays for its umbrellas and as the list of who is where. */
   wear(bodies) {
     this.bodies = bodies;
@@ -112,7 +122,7 @@ export class Crowd {
   #spawn(p, car) {
     const near = this.#nearFor(car.x, car.z);
     const pool = near.length ? near : this.edges;
-    for (let tries = 0; tries < 40; tries++) {
+    for (let tries = 0, asked = 0; tries < 40 && asked < 4; tries++) {
       const e = pool[Math.floor(this.rand() * pool.length)];
       const pts = e.points;
       const i = Math.floor(this.rand() * (pts.length - 1));
@@ -128,9 +138,9 @@ export class Crowd {
       const t = (margin + this.rand() * (L - margin * 2)) / L;
       const ux = dx / L, uz = dz / L;
       const side = this.rand() < 0.5 ? 1 : -1;
-      const off = (e.width / 2 + 2.4) * side;
-      const x = ax + ux * L * t - uz * off;
-      const z = az + uz * L * t + ux * off;
+      let off = (e.width / 2 + 2.4) * side;
+      let x = ax + ux * L * t - uz * off;
+      let z = az + uz * L * t + ux * off;
       const d = Math.hypot(x - car.x, z - car.z);
       if (d < SPAWN_MIN || d > SPAWN_MAX) continue;
       /* Offsetting from one road's centreline is not enough. Halstead Bay's
@@ -144,6 +154,13 @@ export class Crowd {
          and more of its people stand -- shop windows, phones, queues. */
       const inTokyo = this.tokyo && this.district.districtAt?.(x, z) === 'LITTLE TOKYO';
       if (this.tokyo && !inTokyo && this.rand() < 0.6) continue;
+      asked++;
+      const walls = this.#walls(x, z);
+      if (inWall(walls, x, z)) {            // a shopfront on the usual line: is there room along the kerb?
+        off -= 1.3 * side; x += uz * 1.3 * side; z -= ux * 1.3 * side;
+        if (inWall(walls, x, z) || this.district.roadDepth(x, z) < 0.8) continue;
+      }
+      p.walls = walls; p.look = 0.5;
       p.live = true; p.x = x; p.z = z; p.down = 0; p.dead = false; p.mate = null;
       p.hx = x; p.hz = z;          // leash anchor: the verified pavement spot
       // walk along the kerb, in the direction the pavement runs
@@ -159,7 +176,7 @@ export class Crowd {
       // a companion: one in four spawns as a pair walking together
       if (this.rand() < 0.25) {
         const q = this.people.find((o) => !o.live && o !== p);
-        if (q) { p.mate = q; q.mate = p; p.talks = true; q.talks = false; Object.assign(q, { live: true, met: false, x: x + Math.cos(p.yaw + 1.57) * 0.7, z: z - Math.sin(p.yaw + 1.57) * 0.7, hx: x, hz: z, yaw: p.yaw, speed: p.speed, phase: this.rand() * 6.28, down: 0, wait: 0, jitter: p.jitter, j: p.j });
+        if (q) { p.mate = q; q.mate = p; p.talks = true; q.talks = false; Object.assign(q, { live: true, met: false, x: x + Math.cos(p.yaw + 1.57) * 0.7, z: z - Math.sin(p.yaw + 1.57) * 0.7, walls, look: 0.4, hx: x, hz: z, yaw: p.yaw, speed: p.speed, phase: this.rand() * 6.28, down: 0, wait: 0, jitter: p.jitter, j: p.j });
           if (p.speed === 0) { p.yaw += Math.PI / 2; q.yaw = p.yaw + Math.PI; }   // standing, they are talking: face each other
         }
       }
@@ -194,6 +211,11 @@ export class Crowd {
         if (spawns-- > 0) this.#spawn(p, car);
         if (!p.live) { this.#hide(i); p.met = false; continue; }
       }
+      if (!p.down && (p.look = (p.look ?? 0) - dt) <= 0) {        // what stands around them, twice a second
+        p.look = 0.5; p.walls = this.#walls(p.x, p.z);
+        // the street was built after they were put there: nobody can see them in there, so take them out
+        if (inWall(p.walls, p.x, p.z, 0)) { p.live = false; this.#hide(i); p.met = false; continue; }
+      }
       if (!p.met) { p.met = true; this.bodies?.arrive(i, p); }
 
       const gap = Math.hypot(p.x - car.x, p.z - car.z);
@@ -213,8 +235,8 @@ export class Crowd {
       if (p.down) {
         p.down += dt;
         if (p.down < 1.6) {
-          p.x += (p.vx || 0) * dt;
-          p.z += (p.vz || 0) * dt;
+          const x = p.x + (p.vx || 0) * dt, z = p.z + (p.vz || 0) * dt;
+          if (inWall(p.walls, x, z)) p.vx = p.vz = 0; else { p.x = x; p.z = z; }
           p.vx = (p.vx || 0) * Math.pow(0.18, dt);
           p.vz = (p.vz || 0) * Math.pow(0.18, dt);
         }
@@ -248,7 +270,9 @@ export class Crowd {
           if (held) speed = 0;
           // green man: the ones who waited cross together to the far pavement
           else if (!p.crossed && p.ox !== undefined && this.rand() < dt * 1.5) {
-            p.cross = { tx: p.x + p.ox, tz: p.z + p.oz };
+            const tx = p.x + p.ox, tz = p.z + p.oz;
+            if (inWall(this.#walls(tx, tz), tx, tz)) p.crossed = true;   // a wall where the far pavement should be
+            else p.cross = { tx, tz };
           }
         }
         if (p.cross) {
@@ -270,7 +294,7 @@ export class Crowd {
            them to the stretch of kerb they started on, and turn them round if
            the next step would put them on tarmac. */
         const fromHome = Math.hypot(nx - p.hx, nz - p.hz);
-        if (p.panic > 0 ? fromHome > 60 : (fromHome > 26 || this.district.roadDepth(nx, nz) < 0.5)) {
+        if (p.panic > 0 ? fromHome > 60 : (fromHome > 26 || this.district.roadDepth(nx, nz) < 0.5) || inWall(p.walls, nx, nz)) {
           p.yaw += Math.PI;
         } else { p.x = nx; p.z = nz; }
         if (gap > DESPAWN) { p.live = false; this.#hide(i); continue; }
@@ -289,6 +313,15 @@ export class Crowd {
     this.fleet.flush();
     this.bodies?.flush(this.fleet.focus);
   }
+}
+
+/** Is (x, z) inside one of these oriented boxes, or within `pad` of it? */
+export function inWall(boxes, x, z, pad = 0.35) {
+  if (boxes) for (const b of boxes) {
+    const c = Math.cos(b.angle), s = Math.sin(b.angle), dx = x - b.x, dz = z - b.z;
+    if (Math.abs(dx * c + dz * s) < b.hw + pad && Math.abs(dz * c - dx * s) < b.hd + pad) return true;
+  }
+  return false;
 }
 
 /* Local RNG so the crowd cannot perturb any other deterministic stream. */
