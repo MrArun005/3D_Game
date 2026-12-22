@@ -22,6 +22,9 @@ import { LightPool } from './game/lighting.js';
 import { Jobs, onPavementAtSpeed } from './game/jobs.js';
 import { Garage, CATALOGUE, CHOP_SHOP_COMPACT } from './game/garage.js';
 import { StoryManager } from './game/storyMissions.js';
+import { campaign, CAST } from './game/campaign.js';
+import { Dialogue, lineSeconds } from './game/dialogue.js';
+import { createSubtitles } from './ui/subtitles.js';
 import { RailEntry, RideTrail, Entries } from './game/railPolice.js';
 import { firstTrain, firstPlaces } from './game/firstTrain.js';
 import { ReputationSystem } from './game/reputation.js';
@@ -90,6 +93,8 @@ import { Crowd } from './game/crowd.js';
 import { StreetPeople } from './game/streetPeople.js';
 import { Helicopter } from './game/helicopter.js';
 import { OnFoot, makeSolver } from './game/onfoot.js';
+import { RoadRage } from './game/roadRage.js';
+import { caption } from './ui/caption.js';
 import { CHARACTERS, NAMED_CHARACTERS, shippedPersonas } from './game/character.js';
 import { Navigation } from './game/navigation.js';
 import { GameClock } from './game/clock.js';
@@ -622,8 +627,50 @@ function damageVehicle(v, amount, isPolice) {
   v.vhp = Math.max(0, (v.vhp ?? 8) - amount);
   if (v.vhp === 0) {
     v.cruise = 0; v.baseCruise = 0; v.fleeT = 0; hud.flash(isPolice ? 'CRUISER DISABLED' : 'ENGINE OUT'); audio.thud?.(8);
-    if (!isPolice) crowd?.eject(v.x, v.z, v.yaw);
+    if (!isPolice && !v.empty && !rage?.sceneOf(v)) crowd?.eject(v.x, v.z, v.yaw);
   }
+}
+
+/** RoadRage's hands in the game: what a scene may do to it. */
+const _rageCars = [], _rageYou = {};
+function startRage(bodies) {
+  if (params.has('norage')) return;
+  const dark = assets.mat.parked.clone(); dark.color.setHex(0x17181b); dark.metalness = 0; dark.roughness = 0.9;
+  const me = () => (onFoot.active ? onFoot : car), box = (o, hl, hw, you = false) => _rageCars.push({ x: o.x, z: o.z, yaw: o.yaw, hl, hw, you });
+  rage = new RoadRage({ crowd, traffic, dark,
+    say: (line, s) => {
+      const at = s.p ?? s.v, y = me(); if (!at || Math.hypot(at.x - y.x, at.z - y.z) > 24) return;
+      const woman = s.i >= 0 && bodies.fleet.variants[bodies.fleet.variant[bodies.ids[s.i]]]?.sex === 'f';
+      caption(s.kind === 'car' ? 'DRIVER' : 'PASSER-BY', line); chatter?.person?.(line, { woman, angry: s.temper !== 'shaken' && s.temper !== 'peace' });
+    },
+    honk: (x, z) => traffic.honk?.(x, z),
+    door: (x, z, shut) => { const y = me(); if (Math.hypot(x - y.x, z - y.z) < 25) (shut ? audio.doorShut : audio.doorOpen)?.call(audio); },
+    thud: (k) => audio.thud?.(k),
+    hurt: (share, x, z) => {
+      if (!onFoot.active || wastedAnim !== 0 || dying > 0) return;
+      const a = absorb(armour, share * Math.max(0.5, DIFF.hurtScale)); armour = Math.max(0, armour - a.toArmour); health = Math.max(0, health - a.toHealth); hud.setHealth(health);
+      onFoot.character?.flinch?.(); onFoot.kick(0.05); lastHurtAt = performance.now(); hurtPulse = Math.min(1, 0.5);
+      if (health <= 0) onDeath();
+    },
+    dent: (x, z) => { damageModel.hit(2.6, { x, z }, DIFF.crashScale); chase.shake = Math.max(chase.shake || 0, 0.35); },
+    call: (x, z, force) => traffic.reportCrime('traffic', force, { called: true }),
+    blocked: (x, z) => (world.nearbyBuildings?.(x, z) ?? []).some((b) => rayFree(b, x, z)),
+    cars: (x, z) => {
+      _rageCars.length = 0;
+      if (!activeVehicle || activeVehicle === carVehicle) box(car, 2.3, 0.95, !onFoot.active);
+      for (const l of [traffic.cars, traffic.police]) for (const v of l) if (v.live && Math.abs(v.x - x) < 14 && Math.abs(v.z - z) < 14) box(v, v.spec.L / 2, v.spec.wMax);
+      if (world.nearbyParked) for (const s of world.nearbyParked(x, z)) if (s.tag === 'parked' && Math.abs(s.x - x) < 14 && Math.abs(s.z - z) < 14) box(s, 2.3, 0.92);
+      return _rageCars;
+    } });
+  window._rage = rage;
+}
+function rayFree(b, x, z) { const c = Math.cos(b.angle), s = Math.sin(b.angle), dx = x - b.x, dz = z - b.z; return Math.abs(dx * c + dz * s) < b.hw + 0.35 && Math.abs(dz * c - dx * s) < b.hd + 0.35; }
+function updateRage(dt) {
+  if (!rage) return;
+  const w = onFoot.active, o = w ? onFoot : car, Y = _rageYou;
+  Y.x = o.x; Y.z = o.z; Y.yaw = o.yaw; Y.onFoot = w; Y.speed = w ? Math.hypot(onFoot.vx, onFoot.vz) : Math.abs(car.fwdSpeed || 0);
+  Y.gun = held === 'gun' && (aiming || (onFoot.ads || 0) > 0.3 || performance.now() - lastFiredAt < 900); Y.look = w ? onFoot.camYaw : undefined; Y.stars = traffic.wanted;
+  rage.update(dt, Y);
 }
 
 function onShot(gap, landed = null, damage = 26, from = null, kind = 'pistol') {
@@ -842,6 +889,7 @@ function onDeath() {
 /* The stores, once a frame (game/robbery.js). */
 const _me = {};
 const rideTrail = new RideTrail();           // what a train ride does to a chase (game/railPolice.js)
+let rage = null;                              // the people you run into, and what they do about it (game/roadRage.js)
 let railShot = false;                         // a shot from the railway's own police, which does reach you below ground
 let grabAt = null, grabT = 0;                 // hands in the till: your feet stay where they are
 function updateStores(dt) {
@@ -861,14 +909,14 @@ function updateStores(dt) {
   if (all !== robbery.line && !jobs?.job && !modes?.active) { robbery.line = all; hud.setJob(all ?? ''); }
 }
 
-/** What the guided first job can see of the world (game/firstTrain.js). */
+/** What the story can see of the world (game/firstTrain.js, game/storyMissions.js). */
 const _facts = {};
 function firstFacts(who) {
-  const w = _facts, t = rail.at === 'car' ? rail.ride : null, line = rail.by.local;
+  const w = _facts, t = rail?.at === 'car' ? rail.ride : null, line = rail?.by?.local;
   story.guide ||= guideOn;
   w.free = started && !net && !film && !jobs?.job && !modes?.active && !traffic.racePath && (raceCircuit?.state ?? 'idle') === 'idle' && !(mission.active && !mission.isStory);
   w.onFoot = onFoot.active; w.x = who.x; w.z = who.z; w.speed = Math.hypot(who.vx || 0, who.vz || 0); w.wanted = traffic.wanted;
-  w.inside = !!robbery?.inside; w.at = onFoot.active ? rail.at : null; w.rolling = !!t && t.now.at < 0; w.to = t ? rail.bound : ''; w.wait = line.table.wait(line.clock, 0);
+  w.inside = !!robbery?.inside; w.damage = damageModel.value; w.at = onFoot.active && rail ? rail.at : null; w.rolling = !!t && t.now.at < 0; w.to = t ? rail.bound : ''; w.wait = line?.table?.wait(line.clock, 0);
   return w;
 }
 
@@ -1086,7 +1134,8 @@ function pullTrigger() {
     if (rail?.at) { best = null; bd = 1.7; const near = []; rail.people?.targets(near, onFoot.y); for (const t of near) consider(t.x, t.z, 'rail', t.ref); }
     if (!best) return;
     audio.thud?.(6);
-    if (best.kind === 'person') { best.ref.down = 0.001; crowd?.panic(onFoot.x, onFoot.z, 14); traffic.reportCrime('person', 3); }
+    if (best.kind === 'person' && best.ref.scene) { rage?.struck(best.ref); if (best.ref.down) traffic.reportCrime('person', 1); }
+    else if (best.kind === 'person') { best.ref.down = 0.001; crowd?.panic(onFoot.x, onFoot.z, 14); traffic.reportCrime('person', 3); }
     else if (best.kind === 'rail') { traffic.reportCrime(rail.people.hit(best.ref, 18), 3); rail.people.alarm(onFoot.x, onFoot.y, onFoot.z, 10); }
     else if (best.kind === 'officer') { if (traffic.officerHit?.(best.ref, 18)) hud.flash('OFFICER DOWN'); traffic.reportCrime('police', 4); }
     else { traffic.reportCrime('traffic', 1); }
@@ -1367,9 +1416,10 @@ function carjackSequence(best) {
   /* One driver in three does not run: he squares up. Same eject, speed zero,
      facing you -- then a hit lands on you at 1.0s and he legs it at 1.6s.
      Police always fight. */
-  const fights = best.hunt || Math.random() < 0.3;
+  const empty = !!best.empty, fights = !empty && (best.hunt || Math.random() < 0.3);      // its driver may be out shouting at you already
   at(500, () => {
-    if (crowd) {
+    rage?.taken(best);
+    if (crowd && !empty) {
       crowd.eject(best.x, best.z, best.yaw);
       if (fights) {
         const p = crowd.people.find((q) => q.live && q.speed === 2.6 && Math.hypot(q.x - best.x, q.z - best.z) < 3);
@@ -1843,6 +1893,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
           useHumanOfficers(cast);
           if (rail?.frame) rail.people = new RailPeople(rail, cast);
           robbery?.useBodies(shop.make, shop.free, (n) => { const more = rail?.people?.lend(Math.max(0, n - 2)) ?? 0; shop.grow(3 + more); return Math.min(n, 2 + more); });      // two customers of the shop's own, the others on bodies the railway has to spare
+          startRage(bodies);
           if (!params.has('oldhero')) onFoot.character.become(new Hero(cast, 0, true));
         })
         .catch((e) => { console.warn('street people', e.message); bodies.dispose(); crowd.startCast(); });
@@ -1879,6 +1930,9 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
   story = new StoryManager(mission, traffic, hud, garage, audio, navigation); story.robbery = robbery;
   if (rail?.frame && !RACE_MODE && !params.has('nofirst')) story.useFirst(firstTrain(firstPlaces(district)));      // the first job, for whoever has never done one
   if (district.play) story.useArea(district.play, district.graph.nodes);   // outside targets move to junctions inside (world/playArea.js remapMission)
+  const baseSpots = null;   // HOOK: basePlan(district).spots from world/militaryBase.js; null plays the base jobs on Harbour Point streets
+  story.useCampaign(campaign({ base: baseSpots, rail: rail?.frame && !RACE_MODE ? firstPlaces(district) : null }));
+  story.talk = new Dialogue({ show: createSubtitles(), voice: (l) => chatter?.story(l.text, CAST[l.who], lineSeconds(l.text)), hush: () => chatter?.storyHush() });
   dispatch = new DispatchService(scene, world, garage, traffic, debris, hud, audio, navigation);
   window._dispatch = dispatch;
   if (params.has('debug')) window.addCash = (amount = 50000) => {
@@ -2636,6 +2690,11 @@ const onInputAction = (action) => {
       if (chase.inside(car)) hud.flash('COCKPIT');
     }
   }
+  if (action === 'lights' && onFoot.active) {        // H on foot: the next small natural movement (game/habits.js); in the car it is the lamps
+    const did = onFoot.character?.human?.habit?.();
+    hud.flash(did ? did.replace(/_/g, ' ').toUpperCase() : 'STAND STILL WITH EMPTY HANDS');
+    return;
+  }
   if (action === 'lights') {
     car.lightsUser = true;
     if (!car.headlights) {
@@ -2811,11 +2870,11 @@ const menu = createMenu(settings, {
   onOpen() {
     menuLock = document.pointerLockElement === canvas;
     if (menuLock) document.exitPointerLock();
-    letGo();
+    letGo(); story?.talk?.hold(true);
     if (!net) { pauseDraw = true; clockwork.stop(); audio.hold(true); }
   },
   onClose() {
-    clockwork.start(); audio.hold(false); letGo();
+    clockwork.start(); audio.hold(false); letGo(); story?.talk?.hold(false);
     lastTime = performance.now(); idleT = 0;
     if (!TOUCH && menuLock) grabPointer();
   },
@@ -3335,7 +3394,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     raceCircuit.update(dt, car);
   }
   if (jobs) jobs.update(playerTarget, dt);
-  if (story) story.update(playerTarget, dt, story.first && firstFacts(playerTarget));
+  if (story) story.update(playerTarget, dt, firstFacts(playerTarget));
   if (crowd && !onFoot.active && onPavementAtSpeed(car)) crowd.panic(car.x, car.z, 14);
   if (net) net.update(car, dt);
   if (weapon.reloading && !wasReloading) audio.reload?.(weapon.spec.reload);   // catches the automatic reload on an empty magazine
@@ -3376,7 +3435,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
       exhaustT = 0.22;
       const fx = Math.cos(car.yaw), fz = -Math.sin(car.yaw), sx = Math.sin(car.yaw), sz = Math.cos(car.yaw);
       const ex = car.x - fx * 2.2 + sx * 0.55, ez = car.z - fz * 2.2 + sz * 0.55;
-      puffs.puff(ex, hero.position.y + 0.3, ez, { r: 0.10, g: 0.10, b: 0.11, life: 0.7 + (1 - sp / 12) * 0.5, vy: 0.35, vx: -fx * 0.8, vz: -fz * 0.8 });
+      puffs.puff(ex, hero.position.y + 0.3, ez, { r: 0.03, g: 0.03, b: 0.034, life: 0.7 + (1 - sp / 12) * 0.5, vy: 0.35, vx: -fx * 0.8, vz: -fz * 0.8 });
     }
   }
   // tyre smoke: a sliding rear axle puts up pale puffs behind each wheel (car.slip is the dynamics' slip measure)
@@ -3459,6 +3518,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
      despawned and picked its detailed faces 50 m away by the parked car); the
      detailed-mesh set follows the camera, which is what a LOD is for. */
   if (crowd) crowd.focus = camera.position;
+  updateRage(dt);
   if (crowd) crowd.update(onFoot.active ? quarry : car, dt, (speed, p) => {
     traffic.reportCrime('person', speed);
     if (p && speed > 3) {   // a pedestrian under the car: blood where they fell, a scuff of dust, and it hurts to watch
@@ -3605,7 +3665,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
        bad"). ?rain brings the night spells back; __rain() still forces it. */
     weather.setEnabled(!rail?.hidden && (rainForce ?? (RAIN_ON && nightNow && (!DAY || rainSpell(now / 1000)))));
     weather.roofs = rail?.roofs(camera.position.x, camera.position.z) ?? null;      // dry under the stations' roofs and in the trains, wet beyond them
-    weather.update(camera, currentVehicle, dt); car.wet = weather.amount ?? 1; traffic.wet = car.wet; if (crowd) crowd.rain = car.wet; grade.setWet?.(car.wet);   // ?ssr: wet-street reflections follow the rain
+    weather.update(camera, currentVehicle, dt); car.wet = weather.amount ?? 1; traffic.wet = car.wet; if (crowd) crowd.rain = car.wet; if (crowd?.bodies) { const e = crowd.bodies.env, me = onFoot.character?.human; e.cold = clock.hour < 6.5 || clock.hour > 21; if (me) me.env = e; } grade.setWet?.(car.wet);   // ?ssr: wet-street reflections follow the rain
     if (Math.abs((weather.amount ?? 1) - (rainHeard ?? -1)) > 0.05) { rainHeard = weather.amount; audio.setRain(rainHeard); }
     // the road LOOKS wet: uniforms only, no recompile. Dry must stay the day
     // contract (matte, bump 0.28) — writing a half-wet gloss at wet=0 is what
@@ -3765,11 +3825,13 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     const pointsGeo = new THREE.BufferGeometry(); pointsGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, -50, 0, 1, -50, 0]), 3));
     pointsGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(6), 3));
     const instanced = new Set([weapon?.casings?.material, decals.mesh.material, bloodDecals.mesh.material]);
+    const paintBox = testBox.clone();
+    paintBox.setAttribute('color', new THREE.BufferAttribute(new Float32Array(paintBox.attributes.position.count * 3).fill(1), 3));
     for (const mat of compileMats) {
       if (mat.isPointsMaterial) dummyGroup.add(new THREE.Points(pointsGeo, mat));
       else if (mat.isLineBasicMaterial) dummyGroup.add(new THREE.LineSegments(pointsGeo, mat));
       else if (instanced.has(mat)) { const im = new THREE.InstancedMesh(testBox, mat, 1); im.setMatrixAt(0, new THREE.Matrix4().makeTranslation(0, -50, 0)); dummyGroup.add(im); }
-      else dummyGroup.add(new THREE.Mesh(testBox, mat));
+      else dummyGroup.add(new THREE.Mesh(mat.vertexColors ? paintBox : testBox, mat));
     }
     {
       const dg = wearDecalGeometry();
@@ -3782,8 +3844,6 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     /* Painted street furniture draws with vertexColors clones of the library
        materials; warmed on a box WITH a colour attribute, or it compiles the
        white-fallback variant no chunk uses. */
-    const paintBox = testBox.clone();
-    paintBox.setAttribute('color', new THREE.BufferAttribute(new Float32Array(paintBox.attributes.position.count * 3).fill(1), 3));
     for (const m of world?.catalogue?.paintedMaterials?.() ?? []) dummyGroup.add(new THREE.Mesh(paintBox, m));
     // Little Tokyo's boards, the same way: an InstancedMesh carrying aCell. Also paints their atlas now, not in the first Tokyo chunk.
     dummyGroup.add(tokyoBoardMesh([{ m: new THREE.Matrix4().makeTranslation(0, -50, 0), cell: [0, 0, 0.25, 0.0625] }]));
@@ -3931,6 +3991,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     traffic.reportCrime(car.hitTag, car.hitForce || 0, { crash: true });   // crash: on easy only a cruiser reports a bumped civilian car (traffic.js); shots, blasts and carjacks share the tag but not this flag
     damageModel.hit(car.hitForce || 0, car.hitAt, DIFF.crashScale);
     // ramming a car or a cruiser hurts ITS engine too: a hard hit is one or two of its eight points (PIT them back)
+    if (car.hitRef && car.hitTag === 'traffic' && !net && !traffic.racePath && !onFoot.active) rage?.bump(car.hitRef, car.hitForce || 0, car.hitAt);
     if (car.hitRef && (car.hitForce || 0) > 4.5) damageVehicle(car.hitRef, (car.hitForce || 0) > 9 ? 2 : 1, car.hitTag === 'police');
     car.hitTag = null; car.hitForce = 0; car.hitRef = null;
   }

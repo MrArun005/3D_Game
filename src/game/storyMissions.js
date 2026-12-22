@@ -1,4 +1,5 @@
 import { remapMission } from '../world/playArea.js';
+import { opensAfter, resolve } from './campaign.js';
 
 /* The crew's story (2026-12-22): four jobs in the stores you can really rob
    (world/stores.js, by block number). `after` keeps a job locked until the one
@@ -163,11 +164,22 @@ export class StoryManager {
        { step, off } in 'hb.first'. `off` is a player who said no; it stays on
        the phone. `guide` is main's: this session is the plain game. */
     this.first = null; this.guide = false; this.guideT = 0;
+    /* The campaign (game/campaign.js) and its voice (game/dialogue.js), both set by main. */
+    this.chapters = []; this.talk = null; this.idle = 0; this.rung = new Set();
     try { this.place = JSON.parse(localStorage.getItem('hb.first') || 'null') ?? {}; } catch { this.place = {}; }
   }
 
-  /** The jobs the phone lists. */
-  get missions() { return this.first ? [this.first, ...STORY_MISSIONS] : STORY_MISSIONS; }
+  /** The jobs the phone lists: of the campaign those done, those open, and the first one there is. What is done goes last. */
+  get missions() {
+    const list = this.all; if (!this.chapters.length) return list;
+    const seen = list.filter((m) => !m.campaign || m === this.chapters[0] || this.done.has(m.id) || !this.lockedBy(m));
+    return seen.sort((a, b) => this.done.has(a.id) - this.done.has(b.id));
+  }
+  get all() {
+    const crew = STORY_MISSIONS.filter((m) => m.id.startsWith('crew_')), rest = STORY_MISSIONS.filter((m) => !m.id.startsWith('crew_'));
+    return [...(this.first ? [this.first] : []), ...crew, ...this.chapters, ...rest];
+  }
+  useCampaign(list) { this.chapters = list; }
   /** The guided job goes at the head of the list. A player who has done other jobs already is not new. */
   useFirst(def) { this.first = def; }
   get #offered() { return !!this.first && this.playable(this.first) && !this.place.off && !this.done.has(this.first.id) && (this.place.step !== undefined || this.done.size === 0); }
@@ -187,16 +199,18 @@ export class StoryManager {
   useArea(area, nodes) { this.area = area; this.nodes = nodes; }
 
   /** The title of the job to do first, or null when this one is open. */
-  lockedBy(def) { return def.after && !this.done.has(def.after) ? STORY_MISSIONS.find((m) => m.id === def.after).title : null; }
+  lockedBy(def) { const a = opensAfter(def); return !a.length || a.some((id) => this.done.has(id)) ? null : this.all.find((m) => m.id === a[0]).title; }
   /** A job in a store needs the stores (?nostores, the race run and online rooms have none). */
-  playable(def) { return !!this.robbery || !def.steps.some((s) => s.rob); }
+  playable(def) { return !(def.unless && this.done.has(def.unless)) && (!!this.robbery || !def.steps.some((s) => s.rob)); }   // `unless`: the road not taken
   /** main.js: money has gone into the bag at this store. */
   onTake(block, n) { const s = this.active?.steps[this.stepIdx]; if (s?.rob === block) this.taken = (this.taken || 0) + n; }
 
   startMission(missionId, car) {
-    const def = this.missions.find((m) => m.id === missionId);
+    let def = this.all.find((m) => m.id === missionId);
     if (!def || this.lockedBy(def) || !this.playable(def)) return false;
-    this.active = this.area && this.nodes && !def.guided ? remapMission(def, this.area, this.nodes) : def;   // the guided job's places are all inside, the terminus on its own island
+    def = resolve(def, this.done);
+    this.talk?.stop(); this.talk?.say(def.call, { tag: 'call', first: 1, phone: true });
+    this.active = this.area && this.nodes && !def.guided && !def.campaign ? remapMission(def, this.area, this.nodes) : def;   // the guided job's and the campaign's places are inside already, or are islands of their own
     if (!def.guided) this.audio?.missionAccept?.();
     this.stepIdx = 0;
     if (def.guided) { this.guide = true; this.#keep({ off: false }); if (this.place.step && !this.done.has(def.id)) this.stepIdx = Math.max(0, this.#at(def.resume(this.place.step))); }
@@ -234,7 +248,8 @@ export class StoryManager {
       try { localStorage.setItem('hb.story', JSON.stringify([...this.done])); } catch { /* private mode */ }
       this.garage.addCash(reward, 'MISSION PASSED');
       if (this.active.guided) this.#keep({ step: undefined });
-      const next = STORY_MISSIONS.find((m) => m.after === this.active.id || m.id === this.active.next); if (next) this.unlocked = next.title;
+      const next = this.all.filter((m) => (opensAfter(m).includes(this.active.id) || m.id === this.active.next) && this.playable(m)); if (next.length) this.unlocked = next.map((m) => m.title).join(' OR ');
+      this.talk?.drop('call', 'step', 'drive'); this.talk?.say(this.active.end, { tag: 'end', first: 1.2 }); this.idle = 0;
       if (this.hud?.showVictoryBanner) {
         this.hud.showVictoryBanner(this.active.title, this.active.subtitle, reward);
       } else if (this.hud?.flash) {
@@ -252,6 +267,7 @@ export class StoryManager {
     }
 
     const step = this.active.steps[this.stepIdx];
+    this.#open(step);
     if (this.active.guided) this.#keep({ step: step.key });
     // Escalate heat if step specifies
     if (this.stepIdx === 1 && this.active.heat > 0 && this.traffic) {
@@ -268,6 +284,58 @@ export class StoryManager {
       this.navigation.setWaypoint(step.target.x, step.target.z);
       this.navigation.lastTarget = null;
     }
+  }
+
+  /* A step begins: its clocks, and what is said about it. */
+  #open(step) {
+    this.clock = step.within ?? null; this.held = 0; this.worn = undefined; this.wasNear = false; this.stepLabel = null;
+    const t = this.talk; if (!t) return;
+    t.drop('step', 'drive'); t.say(step.say);
+    if (step.hot && this.traffic?.wanted > 0) t.say(step.hot);
+    t.say(step.drive, { tag: 'drive', first: 5, gap: 2.5 });
+  }
+  /** The marker's line, with what is left of a clock. */
+  #label(n, text) {
+    const m = this.mission; if (!m || this.stepLabel === n) return;     // `text` is made only when its number has changed
+    this.stepLabel = n; text = text();
+    if (m.message === m.label) m.message = text;
+    m.label = text;
+  }
+  /** Somebody keeps calling it in, saying where you are. */
+  #callIn(car, floor) {
+    const t = this.traffic; if (!t) return;
+    if (t.wanted < 1) this.hud?.flash?.('THEY ARE CALLING IT IN · HOLD THE GROUND');
+    t.wanted = Math.max(t.wanted, floor);
+    if (!((t.coldFor ?? 0) <= 8)) { t.coldFor = 0; t.seenX = car.x; t.seenZ = car.z; }
+  }
+  /** Clocks and damage. True when that was the end of the job. */
+  #watch(step, near, dt, w) {
+    if (near && !this.wasNear) { this.wasNear = true; if (step.near) { this.talk?.drop('drive'); this.talk?.say(step.near); } }
+    if (this.clock !== null) {
+      this.clock -= dt; const s = Math.max(0, Math.ceil(this.clock));
+      this.#label(s, () => `${step.text} · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
+      if (this.clock <= 0) return this.#lose('TOO LATE');
+    }
+    if (step.intact && w?.damage !== undefined) {
+      this.worn = Math.min(this.worn ?? w.damage, w.damage);              // a repair starts the count again
+      const left = 1 - (w.damage - this.worn) / step.intact, pc = Math.max(0, Math.round(left * 100));
+      this.#label(pc, () => `${step.text} · CAR ${pc}%`);
+      if (left <= 0) return this.#lose('THE CAR IS A WRECK');
+    }
+    return false;
+  }
+  #lose(why) {
+    const lost = this.active.lost; this.abandon(); this.hud?.flash?.(`MISSION FAILED · ${why}`);
+    this.talk?.say(lost, { tag: 'end', first: 1.5 }); return true;
+  }
+  #nag(dt, text) { this._nag = (this._nag ?? 9) + dt; if (this._nag > 3) { this._nag = 0; this.hud?.flash?.(text); } }
+  /** The next job is open and nobody has rung about it: they ring, once a session. */
+  #ring(w, dt) {
+    if (!w?.free || w.wanted > 0 || this.talk?.busy) { this.idle = 0; return; }
+    if ((this.idle += dt) < 20) return; this.idle = 0;
+    const m = this.chapters.find((c) => c.ring && !this.done.has(c.id) && !this.lockedBy(c) && this.playable(c));
+    if (!m || this.rung.has(m.id)) return;
+    this.rung.add(m.id); this.talk?.say(m.ring, { tag: 'ring', phone: true }); this.hud?.flash?.(`JOB ON YOUR PHONE · ${m.title}`);
   }
 
   /** traffic.js calls this when an officer goes down; only firefight steps care. */
@@ -287,7 +355,7 @@ export class StoryManager {
 
   /** Arrested or killed. True when the job goes on from an earlier step; false: it is over (main says so). */
   fail(lost = false) {
-    if (!this.active?.guided) { const had = !!this.active; this.abandon(); return !had; }
+    if (!this.active?.guided) { const had = !!this.active, line = this.active?.lost; this.abandon(); if (had) this.talk?.say(line, { tag: 'end', first: 5 }); return !had; }
     const key = this.active.steps[this.stepIdx].key, to = this.active.retry(key, lost); this.#goto(to);
     this.audio?.missionFail?.(); this.hud?.flash?.(to === 'drive' && key !== 'drive' ? 'THE MONEY IS GONE · TRY BAY MART AGAIN' : 'NOT OVER YET · FOLLOW THE MARKER'); return true;
   }
@@ -316,8 +384,10 @@ export class StoryManager {
   }
 
   update(car, dt, w = null) {
+    this.talk?.update(dt);
     if (this.active?.guided) { if (w) this.#guided(w, dt); return; }
-    if (!this.active) {                                                   // the first one finds you, four seconds in
+    if (!this.active) {
+      if (this.chapters.length) this.#ring(w, dt);                        // the first one finds you, four seconds in
       if (!w || !this.guide || !w.free || !this.#offered) { this.guideT = 0; return; }
       if ((this.guideT += dt) > 4) { this.guideT = 0; this.startMission(this.first.id, car); }
       return;
@@ -330,6 +400,7 @@ export class StoryManager {
     const speed = Math.hypot(car.vx || 0, car.vz || 0) || Math.abs(car.fwdSpeed ?? car.speed ?? 0);
     const radius = step.radius || 24;
     const inRange = dist < radius;
+    if (this.#watch(step, inRange, dt, w)) return;
 
     // Visual marker & guidance for zero-heat requirements
     if (step.needZeroHeat) {
@@ -358,12 +429,7 @@ export class StoryManager {
          zone somebody keeps calling it in, saying where you are. Before, a
          meter that drained early (Easy: seconds) left "0/4 DOWN" and an empty
          yard for ever. Walk away and you can lose them; come back and it starts again. */
-      const t = this.traffic;
-      if (t && dist < radius + 60) {
-        if (t.wanted < 1) this.hud?.flash?.('THEY ARE CALLING IT IN · HOLD THE GROUND');
-        t.wanted = Math.max(t.wanted, FIGHT_HEAT);
-        if (!((t.coldFor ?? 0) <= 8)) { t.coldFor = 0; t.seenX = car.x; t.seenZ = car.z; }
-      }
+      if (dist < radius + 60) this.#callIn(car, FIGHT_HEAT);
       this._downWarn = (this._downWarn || 0) + dt;
       if (this._downWarn > 3.0 && dist < 80) { this._downWarn = 0; this.hud?.flash(`🎯 ${this.downed || 0}/${step.needDowned} DOWN · HOLD THE ZONE`); }
       return;
@@ -381,6 +447,20 @@ export class StoryManager {
       return;
     }
 
+    /* `ride`: off the train at that stop. Until you are on the railway the ring is the way up to it. */
+    if (step.ride) { if (w?.at === step.ride) this.#done(car); else this.#label(!!w?.at, () => (w?.at ? 'RIDE TO HALSTEAD SANDS' : step.text)); return; }
+
+    if (step.keepHeat && dist < radius + 60) this.#callIn(car, step.keepHeat);
+    if (inRange && w && step.onFoot && !w.onFoot) return this.#nag(dt, 'GET OUT · WALK THE LAST BIT');
+    if (inRange && w && step.needCar && w.onFoot) return this.#nag(dt, 'YOU NEED A CAR FOR THIS');
+    if (step.hold) {
+      if (inRange) this.held += dt;
+      const s = Math.max(0, Math.ceil(step.hold - this.held));
+      this.#label(s, () => `${step.text} · ${s} s`);
+      if (this.held >= step.hold) this.#done(car);
+      return;
+    }
+
     if (inRange) {
       const isRace = this.active.type === 'race';
       // In races, checkpoints trigger at full cruising speed without requiring stopping!
@@ -392,17 +472,20 @@ export class StoryManager {
         }
         return;
       }
-      // Step complete!
-      this.stepIdx++;
-      this.downed = 0;   // the next step's count starts clean
-      if (this.audio?.cash) this.audio.cash();
-      this.hud?.flash(`OBJECTIVE SECURED · STEP ${this.stepIdx}/${this.active.steps.length}`);
-      this.#advanceStep(car);
+      this.#done(car);
     }
+  }
+  #done(car) {
+    this.stepIdx++;
+    this.downed = 0;   // the next step's count starts clean
+    if (this.audio?.cash) this.audio.cash();
+    this.hud?.flash(`OBJECTIVE SECURED · STEP ${this.stepIdx}/${this.active.steps.length}`);
+    this.#advanceStep(car);
   }
 
   abandon() {
     if (this.active) {
+      this.talk?.stop(); this.idle = 0;
       if (this.active.guided) { this.#keep({ off: true }); this.said = null; }
       if (!this.active.guided) this.audio?.missionFail?.();
       if (this.mission) this.mission.stop(this.active.guided ? 'NO HURRY · IT IS ON YOUR PHONE (M)' : 'MISSION ABANDONED');

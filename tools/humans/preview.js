@@ -2,6 +2,9 @@
 import * as THREE from 'three';
 import { HumanFleet } from '/src/world/humans.js';
 import { DEMO, EXTREME } from '/tools/humans/demo-clips.mjs';
+import { Habits } from '/src/game/habits.js';
+import { MotionLibrary } from '/src/game/humanMotion.js';
+import { fleetClips } from '/src/game/streetPeople.js';
 
 const canvas = document.createElement('canvas'); document.body.append(canvas);
 const R = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: true }); await R.init();
@@ -22,6 +25,7 @@ const Q = new URLSearchParams(location.search);
 const fleet = new HumanFleet(scene, 160, { shadows: true, nearCap: 99, farShadows: true });
 await fleet.load(R, Q.has('png') ? { color: '/@fs' + Q.get('png') + '/atlas_color.png', data: '/@fs' + Q.get('png') + '/atlas_data.png' } : {});
 for (const c of [...DEMO, ...EXTREME]) fleet.addClip(c);
+const real = Object.fromEntries(fleetClips(await MotionLibrary.load()).map(c => [c.name, fleet.addClip({ ...c, name: 'real_' + c.name })]));      // the game's own clips, by 'real_' name
 window.fleet = fleet; window.names = fleet.variants.map(v => v.name);
 
 /** shot({ w, h, who: [{ v, seed, x, z, yaw, clip, t, lod, curl, look }], cam: [x,y,z], at: [x,y,z], fov, ortho }) -> PNG data URL */
@@ -33,7 +37,8 @@ window.shot = async (o) => {
   for (const p of o.who) {
     const id = fleet.spawn(p.v, p.seed ?? 0);
     if (p.curl !== undefined) fleet.setHands(id, p.curl); if (p.look) fleet.setLook(id, p.look, p.nod ?? 0);
-    fleet.setPose(id, p.x ?? 0, p.y ?? 0, p.z ?? 0, p.yaw ?? 0, p.clip ?? 'idle', p.t ?? 0, p.clipB, p.tB, p.mix);
+    fleet.setPose(id, p.x ?? 0, p.y ?? 0, p.z ?? 0, p.yaw ?? 0, real[p.clip?.replace('real_', '')] && p.clip.startsWith('real_') ? real[p.clip.slice(5)] : p.clip ?? 'idle', p.t ?? 0, p.clipB, p.tB, p.mix);
+    if (p.habit) { const H = new Habits(fleet.variants[p.v], p.hs ?? 3); H.lefty = false; H.start(p.habit); H.t = p.u * H.T; fleet.setHook(id, (q, h) => H.apply(q, h)); }   // game/habits.js, `u` of the way through
   }
   const t0 = performance.now(); fleet.flush(cam.position); const ms = performance.now() - t0;
   const c = new THREE.Vector3(...o.at), r = o.r ?? 3, l = o.sun ?? [.6, .8, .45];

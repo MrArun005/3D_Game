@@ -570,6 +570,8 @@ export class DistrictWorld {
       masts.instanceMatrix.needsUpdate = beacons.instanceMatrix.needsUpdate = true;
       masts.frustumCulled = beacons.frustumCulled = false;
       far.add(masts, beacons);
+      const at = new Int32Array(solids.length).fill(-1); tall.forEach((m, k) => { at[solids.indexOf(m)] = k; });      // a mast goes and comes back with its building (#cullFar)
+      this.farMasts = { masts, beacons, at, m: masts.instanceMatrix.array.slice(), b: beacons.instanceMatrix.array.slice() };
     }
     // matrices are rewritten by #cullFar as you move, so the sphere would go
     // stale -- this one genuinely has to opt out
@@ -617,6 +619,8 @@ export class DistrictWorld {
       if (inside === this.farHidden.has(i)) continue;
       if (inside) { this.farHidden.add(i); this.farMesh.setMatrixAt(i, zero); }
       else { this.farHidden.delete(i); this.farMesh.setMatrixAt(i, this.farSolids[i]); }
+      const F = this.farMasts, k = F ? F.at[i] : -1;
+      if (k >= 0) for (const [mesh, keep] of [[F.masts, F.m], [F.beacons, F.b]]) { const a = mesh.instanceMatrix; if (inside) a.array.fill(0, k * 16, k * 16 + 16); else a.array.set(keep.subarray(k * 16, k * 16 + 16), k * 16); a.needsUpdate = true; }
       dirty = true;
     }
     if (dirty) this.farMesh.instanceMatrix.needsUpdate = true;

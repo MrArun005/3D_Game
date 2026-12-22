@@ -29,7 +29,9 @@ let _poolGeo = null;   // the cruisers' light pool disc
    cruiser: two pipelines to compile up front instead of one per cruiser on
    the first frame it lights up mid-chase. */
 const _poolMat = {};
-const poolMat = (hex) => (_poolMat[hex] ??= glow(new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.20, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 }), 0.7));
+/* Bright in the middle, nothing at the rim: a flat disc had a hard edge on the road. */
+function poolDisc() { const g = new THREE.CircleGeometry(3.4, 24).rotateX(-Math.PI / 2), c = new Float32Array(g.attributes.position.count * 3); c.fill(1, 0, 3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; }
+const poolMat = (hex) => (_poolMat[hex] ??= glow(new THREE.MeshBasicMaterial({ color: hex, vertexColors: true, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 }), 0.7));
 
 /** The shared muzzle-flash sphere on a gun, placed at that weapon's muzzle. roadblock.js uses it too. */
 export function muzzleFlashMesh(kind = 'rifle') {
@@ -164,7 +166,7 @@ export class Traffic {
   /* `crash`: this report is a COLLISION (main.js's car.hitTag path), not one of
      the other crimes that borrow the 'traffic' tag for its 0.55 worth -- a
      gunshot, a grenade, a punched car, a carjack, a stolen parked car. */
-  reportCrime(tag, force, { crash = false } = {}) {
+  reportCrime(tag, force, { crash = false, called = false } = {}) {      // `called`: somebody rang it in, no other witness needed
     const worth = tag === 'police' ? 1.3
                 : tag === 'person' ? 1.5
                 : tag === 'traffic' ? 0.55
@@ -181,7 +183,7 @@ export class Traffic {
        grenade, carjack or car theft in front of a pavement full of people was
        worth 0 stars on easy (it was 40% of hard's before; review 2026-09-23). */
     const peds = (crash && tag === 'traffic' && this.difficulty?.pedsReportCrashes === false) ? [] : (this.crowd?.people ?? []);
-    if (!crimeWitnessed(tag, px, pz, peds, this.police, this.wanted, reach) && !(tag !== 'traffic' || !crash ? this.witness?.() : false)) return;   // nobody saw it (policeAi.crimeWitnessed)
+    if (!called && !crimeWitnessed(tag, px, pz, peds, this.police, this.wanted, reach) && !(tag !== 'traffic' || !crash ? this.witness?.() : false)) return;   // nobody saw it (policeAi.crimeWitnessed)
     // one pedestrian is about two stars, not five: `force` is m/s, so the
     // multiplier has to be gentle or a single hit at speed maxes the meter
     const gain = worth * Math.min(1.4, 0.5 + force * 0.05);
@@ -275,7 +277,7 @@ export class Traffic {
        takes the lit lens's colour each frame. At night the red/blue wash on the
        tarmac is most of what says 'police' from a distance; it is also what
        you see of a cruiser behind you. One quad per cruiser, six at most. */
-    const pool = new THREE.Mesh(_poolGeo ??= new THREE.CircleGeometry(3.4, 20).rotateX(-Math.PI / 2), poolMat(0xff2a1c));
+    const pool = new THREE.Mesh(_poolGeo ??= poolDisc(), poolMat(0xff2a1c));
     pool.position.set(0, 0.04, 0); pool.visible = false; pool.renderOrder = 3;
     c.mesh.add(pool); c.pool = pool;
 
@@ -362,7 +364,7 @@ export class Traffic {
     const paints = kit?.paints ?? PAINT_COLOURS;             // buses are red and cabs black: their own short list, one roll as before
     mat.color.setHex(paints[Math.floor(rand() * paints.length)]);
     if (kit?.finish) { mat.metalness = kit.finish.metalness; mat.roughness = kit.finish.roughness; }
-    let mesh, london = null;
+    let mesh, london = null, detailMesh = null, occupant = null;
     if (kit.group) {
       // a whole textured body (the owner's Sketchfab cars): one clone, its own materials, no paint tint
       /* Inside a unit-scale group. The kit's wrap carries the scale that
@@ -381,13 +383,13 @@ export class Traffic {
       mesh.receiveShadow = true;
       // a vendor kit's `glass` is its whole detail part (glass, tyres, trim) in the kit palette
       const detail = new THREE.Mesh(kit.glass, kit.detailMat ?? this.assets.mat.carGlass);
-      mesh.add(detail);
+      mesh.add(detail); detailMesh = detail;
       if (kit.occupant) {   // a London kit has none: its glazing is opaque, the driver would be a draw nobody sees
         const who = new THREE.Mesh(kit.occupant, this.assets.mat.parked.clone());
         who.material.color.setHex(OCCUPANT[Math.floor(rand() * OCCUPANT.length)]);
         who.material.metalness = 0.0;
         who.material.roughness = 0.85;
-        mesh.add(who);
+        mesh.add(who); occupant = who;
       }
       if (kit.london) {
         /* The London material reads these per OBJECT (world/londonVehicles.js):
@@ -460,6 +462,7 @@ export class Traffic {
       radius: Math.max(0.92, spec.wMax * 1.02),
       reach: spec.L * 0.5 + 0.6,
       x: 0, z: 0, yaw: 0, stopped: false,
+      kit, detail: detailMesh, occupant, held: false, empty: false,      // for a driver who gets out (game/roadRage.js)
       london, fixedPaint: !!kit?.paints,   // fixedPaint: Little Tokyo's taxi liveries leave a red bus red
     };
   }
@@ -638,7 +641,7 @@ export class Traffic {
     k = Math.max(0, Math.min(1, +k || 0));
     setLondonNight(k);   // bus blinds, saloon lights, TAXI signs: one uniform in the London material
     if (Math.abs(k - this.night) < 0.005 && (k > 0.02) === this.lamps[0]?.visible) return;
-    this.night = k;
+    this.night = k; for (const h in _poolMat) _poolMat[h].opacity = 0.05 + 0.27 * k;      // the sun drowns a lamp's pool
     this.lampMat.emissiveIntensity = 2.6 * k;
     const on = k > 0.02;
     for (const l of this.lamps) l.visible = on;
@@ -1402,6 +1405,8 @@ export class Traffic {
         car.lane = Math.max(car.lane, Math.max(1, this.E[car.edge]?.lanes || 1) - 1);   // car.edge is an INDEX into E
       }
 
+      if (car.held) limit = 0;                        // the driver has stopped to deal with you (game/roadRage.js)
+
       const accel = limit > car.speed ? 4.5 : 9.0;
       car.speed += Math.max(-accel, Math.min(accel, limit - car.speed)) * step * 2.2;
       car.stopped = car.speed < 0.4;
@@ -1877,7 +1882,14 @@ export class Traffic {
         const reach = Math.hypot(aimX - c.x, aimZ - c.z);
         // stop shoving once you are cornered: a pursuit that keeps ramming a
         // stationary car can never resolve into an arrest
-        const target = ram ? c.cruise * 1.2 : (!cold && gap < 7) ? 0 : reach < 8 ? reach * 1.1 : (cold ? c.cruise * 0.55 : c.cruise);   // a ram does not slow for the contact; a search is driven slowly
+        /* ...and it brakes in time to stop there (2026-12-22). It came on at full
+           pace to 8 m short of its slot, which at 26-31 m/s and 14 m/s2 is 20 m
+           too late: a car standing with one star on it was hit at 21 m/s and
+           thrown 48 m, in 29 of 40 runs (tools/sense). Only a ram may arrive fast.
+           `away`: how fast you are leaving it, so a chase keeps its pace. */
+        const away = ((player.vx || 0) * dx + (player.vz || 0) * dz) / Math.max(1, gap);
+        const pull = Math.max(0, away + Math.sqrt(2 * 10 * Math.max(0, gap - 7)));
+        const target = ram ? c.cruise * 1.2 : (!cold && gap < 7) ? 0 : reach < 8 ? reach * 1.1 : cold ? c.cruise * 0.55 : Math.min(c.cruise, pull);   // a ram does not slow for the contact; a search is driven slowly
         // a free-mode cruiser sitting still far from you has no other way out (stale is road-mode, lost needs 150 m): six seconds, then it re-spawns
         c.stuckT = (c.speed < 0.5 && gap > 40) ? (c.stuckT ?? 0) + dt : 0;
         if (c.stuckT > 6) { c.live = false; c.mesh.visible = false; c.mode = 'road'; c.stuckT = 0; continue; }

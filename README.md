@@ -28,6 +28,7 @@ The six free cars are the Riva Six, Kestrel R, Lumen Touring, Aeron RS, Aeron S8
 | Travel between city and pass / recover | [ / R |
 | Cycle cameras / look behind | C / Q |
 | Headlights / horn | H / I |
+| On foot: the next small natural movement | H |
 | Open or close map / phone | Tab / M |
 | Music and radio / mute all audio | L / U |
 | Enter or exit a vehicle | F |

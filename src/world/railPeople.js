@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { StoreBody } from './storePeople.js';
 import { scaredArms } from './scaredArms.js';
+import { Habits, handsFree } from '../game/habits.js';
 import { mulberry32 } from '../core/rng.js';
 import { KERB_H } from './metrics.js';
 import * as P from './railPlan.js';
@@ -185,13 +186,20 @@ export class RailPeople {
       const q = this.#pose(p), who = WALK[p.run ? 'run' : WOMEN.has(p.who) ? 'f' : 'm'][0], k = Math.min(1, p.v); if (k > 0) p.wt = (p.wt ?? 0) + dt * Math.max(0.5, p.v); 
       if (p.down && p.seat) { F.setHook?.(p.body, null); F.setPose(p.body, q.x, q.y, q.z, q.yaw, 'sit', p.t); F.setLook(p.body, 0, -Math.min(0.9, p.down * 3)); continue; }
       if (p.down) { const up = p.down > UP_AT && !p.dead; F.setPose(p.body, q.x, q.y, q.z, q.yaw, up ? 'getup_back' : 'fall_back', up ? Math.min(4.7, p.down - UP_AT) : Math.min(1.78, p.down * 1.3)); F.setHook?.(p.body, null); continue; }
-      const s = p.scared ?? 0; F.setHook?.(p.body, s > 0.02 ? (p.hook ??= (Q, h) => scaredArms(Q, h, F.variants[p.v_].offsets, p.how, p.scared)) : null);
+      const s = p.scared ?? 0; F.setHook?.(p.body, s > 0.02 ? (p.hook ??= (Q, h) => scaredArms(Q, h, F.variants[p.v_].offsets, p.how, p.scared)) : this.#fidget(p, dt, k) ? p.habits.hook : null);
       if (s > 0.02 && !k) { F.setPose(p.body, q.x, q.y, q.z, q.yaw, p.clip, p.t, p.seat || p.how === 'up' ? (p.seat ? p.clip : 'idle') : 'crouch', p.t, s); F.setLook(p.body, 0, 0); continue; }
       if (p.seat) F.setPose(p.body, q.x, q.y, q.z, q.yaw, p.clip, p.t); else F.setPose(p.body, q.x, q.y, q.z, q.yaw, p.clip, p.t, who, p.wt ?? 0, k);
       if (p.stare) { F.setLook(p.body, Math.max(-1, Math.min(1, turn(Math.atan2(-(me.z - q.z), me.x - q.x) - q.yaw))), 0); continue; }
       if (((p.seed * 7) % 10) < 4 && !k) F.setLook(p.body, 0.5 * Math.sin(p.t * 0.23 + p.seed) * (Math.sin(p.t * 0.11 + p.seed * 2) > 0 ? 1 : 0), 0); 
     }
     this.#work(dt, x, z, by, me);
+  }
+
+  /** Waiting for a train is when people scratch, yawn and stretch (game/habits.js). True while there is something to add. */
+  #fidget(p, dt, k) {
+    const who = this.fleet.variants[p.v_]; if (!who) return false;
+    if (p.habits?.who !== who) p.habits = new Habits(who, p.seed + 1);
+    return p.habits.update(dt, !!p.place && !p.fixed && !p.seat && !p.path && !p.fear && !p.stare && k < 0.05 && STAND.includes(p.clip) && handsFree(p.clip));
   }
 
   /* ----------------------------------------------------------- when you are trouble */

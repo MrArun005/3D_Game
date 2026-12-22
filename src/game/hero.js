@@ -1,5 +1,6 @@
 import { Mesh } from 'three';
 import { HumanOfficer } from '../world/officerHuman.js';
+import { Habits, HABIT_NAMES, handsFree } from './habits.js';
 
 /**
  * The player on the crowd's bodies (2026-12-22): motion-captured walking,
@@ -17,8 +18,22 @@ export class Hero extends HumanOfficer {
     this.styleKey = key;
     if (!this.dressAs(BODY[style.body] ?? 'leo', 11, { top: style.jacket, bottom: style.pants, hair: style.hair, shoe: style.shoes })) return false;
     this.motion.follow = true;                       // your feet do what your keys do: no easing on top of onfoot.js's
+    const M = this.motion;                           // you stand with your hands free: no phone, no folded arms
+    M.idleSet = M.idleSet.filter((c) => handsFree(c.name)); if (!M.idleSet.includes(M.idle)) M.idle = M.idleSet[0];
     this.yaw ??= 0;
+    if (this.habits?.who !== this.who) {
+      const stand = this.stand ??= this.hook, H = this.habits = new Habits(this.who, 11);
+      this.hook = (q, h) => { stand(q, h); H.apply(q, h); };          // over whatever the body is doing
+    }
     return true;
+  }
+
+  /** The next small natural movement, on request (H on foot). Its name, or null when your hands or feet are taken. */
+  habit() {
+    if (!this.idle) return null;
+    const name = HABIT_NAMES[this.nth = ((this.nth ?? -1) + 1) % HABIT_NAMES.length];
+    this.habits.start(name);
+    return name;
   }
 
   /**
@@ -54,6 +69,11 @@ export class Hero extends HumanOfficer {
     const p = -(m?.pitch || 0), a = camYaw - yaw, c = Math.cos(p);
     this.dir.set(Math.cos(a) * c, Math.sin(p) + this.recoil, -Math.sin(a) * c).normalize();
     if (work) this.dir.set(0.75, -0.65, 0);
+    /* Left alone you fidget, like anybody: after six seconds of standing still with
+       nothing in your hands. Any key, the sights or a knock takes the hand away. */
+    this.idle = grounded && !armed && !up && !work && !seat && !vault && !m?.swim && !m?.sit && !m?.crouch && !(m?.aim > 0.05) && !M.busy && !this.dying && !this.pack && !this.hurt && Math.abs(speed) < 0.2;
+    if (!this.idle && !this.habits.busy) this.habits.wait = Math.max(this.habits.wait, 6);
+    this.habits.update(dt, this.idle, false, this.env);
     this.free = !up && !work; this.root.visible = !!this.pack; this.hand.visible = !m?.sit;
     this.show(this.at3(x, y, z));
   }

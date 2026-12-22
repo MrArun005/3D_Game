@@ -250,8 +250,8 @@ export function buildSpecies(kind) {
     const fronds = [];
     for (let i = 0; i < 9; i++) {
       const f = new THREE.ConeGeometry(0.34, 3.0, 4);
-      f.applyMatrix4(M4(0, 6.6, 0, -1.15, (i / 9) * 6.283, 0, 1, 1, 0.28));
-      f.translate(Math.cos((i / 9) * 6.283) * 1.25, -0.35, Math.sin((i / 9) * 6.283) * 1.25);
+      // flat, base at the crown, laid outwards and drooping, and only then turned round the trunk
+      f.applyMatrix4(M4(0, 1.5, 0, 0, 0, 0, 0.28, 1, 1)); f.rotateZ(-1.75 - (i % 3) * 0.14); f.translate(0.24, 6.55, 0); f.rotateY((i / 9) * 6.283);
       fronds.push(f);
     }
     return { trunk: mergeGeos(parts), canopy: mergeGeos(fronds) };

@@ -1360,8 +1360,9 @@ export function tokyoFacadeMaterial() {
      night emit carries the same pattern. A dozen ALU a display pixel, no
      texture, no draws. */
   const dq = uv(), dr = dq.y.mul(3.0), drow = floor(dr), dfy = fract(dr);
-  const dcx = dq.x.mul(7.0).add(drow.mul(3.7)).add(vari.mul(11.0));
-  const dh = fract(sin(floor(dcx).mul(12.9898).add(drow.mul(78.233)).add(vari.mul(37.719))).mul(43758.5453));
+  const shop = floor(vari.mul(64.0).add(0.5)).div(64.0);      // whole steps: the seed is interpolated, and sin(...) * 43758 turned its last bits into noise
+  const dcx = dq.x.mul(7.0).add(drow.mul(3.7)).add(shop.mul(11.0));
+  const dh = fract(sin(floor(dcx).mul(12.9898).add(drow.mul(78.233)).add(shop.mul(37.719))).mul(43758.5453));
   const dFade = fadeOf(dcx);
   const stock = step(0.1, dfy).mul(step(dfy, mix(float(0.38), float(0.82), dh))).mul(step(0.14, fract(dcx))).mul(dFade);
   const shelfEdge = step(dfy, 0.06).mul(dFade);
