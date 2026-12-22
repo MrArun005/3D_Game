@@ -639,3 +639,8 @@ export function signatureBridge(seg, district) {
 /** Triangles in a built span -- the budget check, used by the tests and tools. */
 export const spanTris = (built) => built.parts.reduce(
   (n, p) => n + (p.geo.index ? p.geo.index.count : p.geo.attributes.position.count) / 3, 0);
+const UP = new Set(['freeway', 'ramp']);
+    /* A slip road coming up from under the expressway's edge: at up to 2.4 m
+       below, its cars are too tall to pass under this parapet, and it closed
+       the ramps at (3178,1379) and (3195,1320) (2026-12-22). */
+    if (UP.has(o.cls) && UP.has(seg.cls) && y - oy > 0 && y - oy < 2.4) return true;
