@@ -66,7 +66,7 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../core/rng.js';
 import { boxM, quadM, cylM, at, Parts } from './artKit.js';
-import { DECK_T, profileAt } from './district.js';
+import { DECK_T, FOOTWAY, profileAt } from './district.js';
 
 export const WATER_Y = -2.6;        // water.js WATER_Y, and districtWorld's `ground()` over water
 const BED_DROP = 3.4;               // how far a pier carries on below the waterline
@@ -77,7 +77,7 @@ export const LAMP_STEP = 26;        // lamp columns, alternating sides
 export const UPSTAND_H = 0.45;      // the solid part of the parapet
 export { DECK_STEP } from './district.js';
 const RIB_N = 4;                    // voussoir pieces per arch rib
-export const PARAPET_MIN = 1.0;     // a deck lower than this, on land, is a kerb-high embankment or the street itself: no parapet
+export const PARAPET_MIN = 0.6;     // a deck lower than this, on land, is a kerb-high embankment or the street itself: no parapet (1.0 until 2026-12-22: a car on the ground beside was thrown up the side)
 const SOLID_STEP = 8;               // parapet collision boxes, each with its own baseY
 const UPSTAND_T = 0.34;
 const CAP_H = 0.9;                  // pier cap
@@ -231,17 +231,28 @@ export function buildSpan(seg, district, opts = {}) {
     for (let i = 0; i < ts.length - 1; i++) out.push([ts[i], ts[i + 1]]);
     return out;
   };
-  if (peak <= 0.12) return out;                   // not elevated: districtWorld already skips it
+  /* A road at street level over open water is a deck too (2026-12-22): the
+     boundary road round the bay, the Embankment over the river, the corner of
+     a street the bank cuts across. It gets the same soffit, fascia, columns
+     and parapet, over the water and nowhere else. */
+  /* Beside the lift bridge's twin deck world/liftBridge.js builds everything;
+     what such a road has beyond the deck's ends is built here, as a low one. */
+  const cut = liftStretch(seg, district);
+  const low = peak <= 0.12 || !!cut;
+  const overWater = cut ? (district.wetRuns?.(seg) ?? []).flatMap((r) => without(r, [cut])) : district.wetRuns?.(seg) ?? [];
+  if (low && !overWater.length) return out;       // on the ground, on land: nothing to build
   /* ...and not a DECK either, if its two kerbs disagree by more than it is
      thick: that quad is the elevation band's edge cutting the carriageway, not
      a bridge (see the header). Nothing false gets built on it. */
   /* (Not on the expressway or its ramps: there the kerbs disagree because a
      street passes UNDER a corner, which says nothing about the deck.) */
-  if (seg.cls !== 'freeway' && seg.cls !== 'ramp'
+  if (!cut && seg.cls !== 'freeway' && seg.cls !== 'ramp'
     && Math.max(Math.abs(yA[0] - yA[1]), Math.abs(yB[0] - yB[1])) > DECK_T) return out;
 
   const pt = (t, off, y) => [ax + ux * t + nx * off, y, az + uz * t + nz * off];
   const wet = (x, z) => !!district.inOpenWater?.(x, z);
+  /* Open water, and no carriageway over it: where a car that leaves this one goes. */
+  const drop = (x, z) => wet(x, z) && !district.onCarriageway?.(x, z);
   const groundY = (x, z) => (wet(x, z) ? WATER_Y : 0);
 
   /* Seeded from the segment's own endpoints, canonicalised so the order the
@@ -278,15 +289,18 @@ export function buildSpan(seg, district, opts = {}) {
     const [cx, , cz] = pt(t, o, 0);
     return !roadUnder(district, seg, cx, cz, colR + 0.6, midY(t) - DECK_T - 1);
   });
+  /* A low deck needs a column where there is water under its middle; a raised
+     one wherever it is a span and not an embankment. */
+  const stands = (t) => { if (cut) { const [px, , pz] = pt(t, 0, 0); return (t < cut[0] || t > cut[1]) && wet(px, pz); } if (midY(t) >= MIN_SPAN_H) return true; const [px, , pz] = pt(t, 0, 0); return midY(t) < 1 && wet(px, pz) && !district.archAt?.(px, pz); };
   const piers = [];
   for (let tc = pierStep * 0.5, n = 0; tc < L - 1 && n < 64; tc += pierStep, n++) {
     let t = tOf(tc);
-    if (midY(t) < MIN_SPAN_H) continue;           // below that it is an embankment, not a span
+    if (!stands(t)) continue;                     // below that it is an embankment, not a span
     if (!clearAt(t)) {
       let moved = null;
       for (let d = 2; d <= 12 && moved === null; d += 2) for (const sg of [1, -1]) {
         const u = t + sg * d;
-        if (moved === null && u > 1 && u < L - 1 && midY(u) >= MIN_SPAN_H && clearAt(u)) moved = u;
+        if (moved === null && u > 1 && u < L - 1 && stands(u) && clearAt(u)) moved = u;
       }
       if (moved === null) continue;
       t = moved;
@@ -296,9 +310,12 @@ export function buildSpan(seg, district, opts = {}) {
   piers.sort((p, q) => p - q);
   out.carried = piers.length > 0;
 
+  if (opts.probe) return out;                     // the caller only asks whether piers carry it
   const [tLo, tHi] = clipToBounds(ax, az, ux, uz, L, opts.bounds);
   if (tHi <= tLo) return out;
   const inChunk = (t) => t >= tLo && t < tHi;
+  /* Where there is a deck at all: everywhere on a raised road, over the water on a low one. */
+  const decked = low ? overWater.map(([a, b]) => [Math.max(a, tLo), Math.min(b, tHi)]).filter(([a, b]) => b > a + 0.05) : [[tLo, tHi]];
   const push = (mat, geo) => { if (geo) P.push(mat, geo); };
 
   for (const t of piers) {
@@ -382,7 +399,7 @@ export function buildSpan(seg, district, opts = {}) {
      between the two fascias closes it: one box, 12 triangles, and it follows
      the deck's own pitch. */
   const softW = 2 * half - 0.9;
-  if (softW > 0.5) for (const [a, b] of runs(tLo, tHi)) {
+  if (softW > 0.5) for (const [da, db] of decked) for (const [a, b] of runs(da, db)) {
     push('concrete', beam(pt(a, 0, midY(a) - DECK_T + 0.05), pt(b, 0, midY(b) - DECK_T + 0.05),
       softW, 0.1, CONCRETE_DARK));
   }
@@ -392,6 +409,31 @@ export function buildSpan(seg, district, opts = {}) {
   const railYs = rails === 3 ? [0.30, 0.62, 0.94] : [0.42, 0.90];
   const postH = railYs[railYs.length - 1] + 0.08;
 
+  /* Where the footway's outer edge is railed (below), by side: [[t0, t1], ...]. */
+  const foot = { 1: [], [-1]: [] };
+  if (!low && !UP.has(seg.cls)) for (const side of [1, -1]) {
+    const off = (half + FOOTWAY - UPSTAND_T * 0.5) * side;
+    const holds = (t) => {
+      const y = midY(t), [px, , pz] = pt(t, (half + FOOTWAY * 0.5) * side, 0), [ex, , ez] = pt(t, off, 0), [qx, , qz] = pt(t, (half + FOOTWAY + 0.8) * side, 0);
+      return y >= 0.3 && Math.abs(elev(px, pz) - y) < 0.15 && Math.abs(elev(ex, ez) - y) < 0.15 && (wet(qx, qz) || elev(qx, qz) < y - 0.25)
+        && district.tarmacDepth(px, pz) > 0.2 && district.tarmacDepth(ex, ez) > 0.3;
+    };
+    let from = null;
+    for (let t = tLo; ; t = Math.min(tHi, Math.floor(t + 1 + 1e-6))) {
+      const ok = holds(t);
+      if (ok && from === null) from = t;
+      if ((!ok || t >= tHi) && from !== null) { if (t - from > 0.5) foot[side].push([from, t]); from = null; }
+      if (t >= tHi) break;
+    }
+  }
+
+  /** The parapet across the road at `t`, from offset `a` to `b`: upstand, rails, posts and its solid. */
+  const across = (t, a, b, y) => {
+    fence(push, pt(t, a, y), pt(t, b, y), rails);
+    const [mx, , mz] = pt(t, (a + b) / 2, 0);
+    solids.push({ x: mx, z: mz, hw: (b - a) / 2, hd: UPSTAND_T * 0.5 + 0.15, angle: Math.atan2(nz, nx), baseY: y });
+  };
+
   for (const side of [1, -1]) {
     /* 0.29 back from the edge with a 0.5 m face puts the fascia's outer skin
        40 mm INSIDE the deck edge. districtWorld's skirt quad is exactly on
@@ -400,7 +442,7 @@ export function buildSpan(seg, district, opts = {}) {
        which is what a real deck edge has. */
     const off = (half - 0.29) * side;
     // fascia beam: the deck reads DECK_T thick from the bank and from a boat
-    for (const [a, b] of runs(tLo, tHi)) {
+    for (const [da, db] of decked) for (const [a, b] of runs(da, db)) {
       push('concrete', beam(pt(a, off, edgeY(side, a) - DECK_T * 0.5), pt(b, off, edgeY(side, b) - DECK_T * 0.5), 0.5, DECK_T, CONCRETE));
     }
     // haunch: the fascia deepens over each pier, the way a real girder does
@@ -419,7 +461,16 @@ export function buildSpan(seg, district, opts = {}) {
        where it is PARAPET_MIN up or over water -- which also takes it off the
        last few metres of every expressway ramp's foot, where it stood on the
        street the ramp lands on. */
-    const [gLo, gHi] = guardedRange(prof, (t) => { const p = pt(t, 0, 0); return wet(p[0], p[2]); }, tLo, tHi);
+    /* Asked metre by metre at THIS edge (2026-12-22). It was one range from the
+       first need to the last, asked on the centreline: a bank that cuts across
+       the road left one kerb open over the water, and a boundary road with a
+       bridge at one end and the bay at the other had a parapet along all the
+       land between. On the raceway island the ground is as high as the road. */
+    const open1 = (t) => { const [qx, , qz] = pt(t, (half + 0.4) * side, 0); return drop(qx, qz); };
+    const need = (t) => {
+      const [qx, , qz] = pt(t, (half + 0.4) * side, 0);
+      return (edgeY(side, t) >= PARAPET_MIN && !district.isRacewayLand?.(qx, qz));
+    };
     /* ...and it OPENS wherever another road's carriageway reaches this edge at
        the same level (2026-09-25): a junction on the deck (DOCK ROAD across
        the lift deck), an on-ramp's gore merging into the expressway. A parapet
@@ -427,25 +478,28 @@ export function buildSpan(seg, district, opts = {}) {
        UNDER the edge is at another level and keeps the parapet over it.
        Sampled every metre; the open stretches come back as intervals. */
     const ivs = [];
-    if (gHi > gLo + 0.5) {
+    /* On whole metres of the segment, so two chunks ask at the same places. A
+       run begins half a metre before the first metre that needs it. */
+    for (const [da, db] of low ? decked.map(([a, b]) => [Math.max(tLo, a - 2), Math.min(tHi, b + 2)]).flatMap((r) => (cut ? without(r, [cut]) : [r])) : decked) {
       let open = null;
-      for (let t = gLo; ; t = Math.min(gHi, t + 1)) {
+      for (let t = da; ; t = Math.min(db, Math.floor(t + 1 + 1e-6))) {
         const [px, , pz] = pt(t, uOff, 0);
-        const ok = !junctionAt(district, seg, px, pz, edgeY(side, t));
-        if (ok && open === null) open = t;
-        if ((!ok || t >= gHi) && open !== null) { if (t - open > 0.5) ivs.push([open, t]); open = null; }
-        if (t >= gHi) break;
+        // water right outside the kerb is never a junction, whatever road ends round the corner
+        const ok = open1(t) || (need(t) && !junctionAt(district, seg, px, pz, edgeY(side, t)));
+        if (ok && open === null) open = Math.max(da, t - 0.5);
+        if ((!ok || t >= db) && open !== null) { if (t - open > 0.5) ivs.push([open, t]); open = null; }
+        if (t >= db) break;
       }
     }
     for (const [ia, ib] of ivs) for (const [a, b] of runs(ia, ib)) {
       const ea = edgeY(side, a), eb = edgeY(side, b);
       push('concrete', beam(pt(a, uOff, ea + UPSTAND_H * 0.5), pt(b, uOff, eb + UPSTAND_H * 0.5), UPSTAND_T, UPSTAND_H, CONCRETE));
       // ...and a REAL railing above it: you can see the water through this one
-      for (const ry of railYs) {
-        push('metal', beam(pt(a, uOff, ea + UPSTAND_H + ry), pt(b, uOff, eb + UPSTAND_H + ry), 0.07, 0.05, STEEL));
+      for (const [p, q] of without([a, b], foot[side])) for (const ry of railYs) {
+        push('metal', beam(pt(p, uOff, edgeY(side, p) + UPSTAND_H + ry), pt(q, uOff, edgeY(side, q) + UPSTAND_H + ry), 0.07, 0.05, STEEL));
       }
     }
-    const inIv = (t) => ivs.some(([a, b]) => t >= a && t <= b);
+    const inIv = (t) => ivs.some(([a, b]) => t >= a && t <= b) && !foot[side].some(([a, b]) => t >= a && t <= b);
     const postAt = [];
     for (let tc = POST_STEP * 0.5, n = 0; tc < L && n < 400; tc += POST_STEP, n++) {
       const t = tOf(tc);
@@ -480,6 +534,47 @@ export function buildSpan(seg, district, opts = {}) {
         if (baseY < 2.4 && elev(mx, mz, baseY) < baseY - 0.3) continue;   // the surface on the parapet's own layer
         solids.push({ x: mx, z: mz, hw: (b - a) / 2, hd: UPSTAND_T * 0.5 + 0.15, angle: Math.atan2(dz, dx), baseY });
       }
+    }
+  }
+
+  /* THE FOOTWAY'S OUTER EDGE on a bridge (2026-12-22). The pavement beside a
+     raised street rides at the deck's height, 4.8 m wide, outside the parapet
+     and with nothing at its own edge: on the bank its side was a step of up to
+     2 m that a car on the ground was thrown onto ((1608,1071), (1756,1651)).
+     It has the parapet's upstand and rails now, and on land the wall under
+     them that holds it up. The parapet at the kerb keeps its upstand there and
+     leaves the rails to this one, so a bridge costs what it did. */
+  for (const side of [1, -1]) for (const [ia, ib] of foot[side]) {
+    const off = (half + FOOTWAY - UPSTAND_T * 0.5) * side;
+    /* In 16 m chords, not at every knot of the arch: 0.13 m off the deck at the
+       most, which the upstand's foot covers, for half the triangles. */
+    const m = Math.max(1, Math.ceil((ib - ia) / 16));
+    for (let i = 0; i < m; i++) {
+      const a = ia + ((ib - ia) * i) / m, b = ia + ((ib - ia) * (i + 1)) / m;
+      const ya = midY(a), yb = midY(b), [mx, , mz] = pt((a + b) / 2, off, 0), deep = wet(mx, mz) ? 0.35 : Math.max(ya, yb) + 0.1;
+      fence(push, pt(a, off, ya), pt(b, off, yb), 2, deep, b < ib - 0.01, 3.2);
+    }
+    const n = Math.max(1, Math.ceil((ib - ia) / SOLID_STEP));
+    for (let i = 0; i < n; i++) {
+      const a = ia + ((ib - ia) * i) / n, b = ia + ((ib - ia) * (i + 1)) / n, [mx, , mz] = pt((a + b) / 2, off, 0);
+      solids.push({ x: mx, z: mz, hw: (b - a) / 2, hd: UPSTAND_T * 0.5 + 0.15, angle: Math.atan2(dz, dx), baseY: wet(mx, mz) ? Math.min(midY(a), midY(b)) : 0 });
+    }
+  }
+
+  /* THE END of a road that stops over the water (2026-12-22): the parapet
+     carries on across it, as far as there is water in front. A quay street cut
+     off at a slant, the Embankment in mid-river, the expressway's stub. */
+  const dead = district.deadEnds?.(seg) ?? [false, false];
+  for (const end of [0, 1]) {
+    const t = end ? L : 0, out1 = end ? 1 : -1;
+    if (!dead[end] || (cut && t >= cut[0] && t <= cut[1]) || !inChunk(Math.min(t, L - 0.001))) continue;
+    const y = midY(t), n = Math.ceil(2 * half);
+    let from = null;
+    for (let i = 0; i <= n + 1; i++) {
+      const o = -half + (2 * half * Math.min(i, n)) / n, [qx, , qz] = pt(t + 0.5 * out1, o, 0);
+      const ok = i <= n && drop(qx, qz);
+      if (ok && from === null) from = Math.max(-half, o - 0.5);
+      if (!ok && from !== null) { if (o - from > 0.5) across(t - UPSTAND_T * 0.5 * out1, from, i > n ? half : o, y); from = null; }
     }
   }
 
@@ -555,6 +650,7 @@ function roadUnder(district, seg, x, z, r, below) {
   return false;
 }
 
+const UP = new Set(['freeway', 'ramp']);
 function junctionAt(district, seg, x, z, y) {
   if (!district?.segmentsNear) return false;
   for (const o of district.segmentsNear(x, z, 40)) {
@@ -565,17 +661,43 @@ function junctionAt(district, seg, x, z, y) {
     if (Math.hypot(x - o.ax - vx * t, z - o.az - vz * t) >= o.half - 0.3) continue;
     const oy = district.deckAt ? district.deckAt(o, t * Math.sqrt(l2)) : 0;
     if (Math.abs(oy - y) < 1.5) return true;
+    /* A slip road coming up from under the expressway's edge: at up to 2.4 m
+       below, its cars are too tall to pass under this parapet, and it closed
+       the ramps at (3178,1379) and (3195,1320) (2026-12-22). */
+    if (UP.has(o.cls) && UP.has(seg.cls) && y - oy > 0 && y - oy < 2.4) return true;
   }
   return false;
 }
 
-/** [lo, hi] of [tLo, tHi] where an arch deck needs a parapet: PARAPET_MIN up, or over water. */
-function guardedRange(prof, wetAt, tLo, tHi) {
-  const need = (t) => profileAt(prof, t) >= PARAPET_MIN || wetAt(t);
-  let lo = tLo, hi = tHi;
-  while (lo < hi && !need(lo)) lo += 0.5;
-  while (hi > lo && !need(hi)) hi -= 0.5;
-  return [lo, hi];
+/** The parts of [a, b] outside every interval of `cuts` (sorted, disjoint). */
+function without([a, b], cuts) {
+  const out = [];
+  for (const [c, d] of cuts) { if (d <= a || c >= b) continue; if (c - a > 0.3) out.push([a, c]); a = Math.max(a, d); }
+  if (b - a > 0.3) out.push([a, b]);
+  return out;
+}
+
+/**
+ * One straight run of the bridges' parapet from p0 to p1 ([x, y, z], y the
+ * ground): the solid upstand, the rails and a post every POST_STEP. What
+ * stands at a road's end and along a quay (world/waterEdge.js) is the same
+ * thing that stands on the bridges. `deep`: metres the upstand carries on below
+ * the ground given, where it holds up a footway. `more`: another run goes on
+ * from p1, and has the post there.
+ */
+export function fence(push, p0, p1, rails = 2, deep = 0, more = false, pitch = POST_STEP) {
+  const ys = rails === 3 ? [0.30, 0.62, 0.94] : [0.42, 0.90], postH = ys[ys.length - 1] + 0.08;
+  const L = Math.hypot(p1[0] - p0[0], p1[2] - p0[2]);
+  if (L < 0.3) return;
+  const on = (p, h) => [p[0], p[1] + h, p[2]];
+  push('concrete', beam(on(p0, (UPSTAND_H - deep) * 0.5), on(p1, (UPSTAND_H - deep) * 0.5), UPSTAND_T, UPSTAND_H + deep, CONCRETE));
+  for (const h of ys) push('metal', beam(on(p0, UPSTAND_H + h), on(p1, UPSTAND_H + h), 0.07, 0.05, STEEL));
+  const n = Math.max(1, Math.round(L / pitch)), posts = [];
+  for (let i = 0; i <= (more ? n - 1 : n); i++) {
+    const k = Math.min(1 - 0.05 / L, Math.max(0.05 / L, i / n));
+    posts.push(new THREE.Matrix4().makeTranslation(p0[0] + (p1[0] - p0[0]) * k, p0[1] + (p1[1] - p0[1]) * k + UPSTAND_H + postH * 0.5, p0[2] + (p1[2] - p0[2]) * k));
+  }
+  push('metal', repeat(boxM(0.09, postH, 0.09, STEEL), posts));
 }
 
 /**
@@ -598,6 +720,23 @@ function guardedRange(prof, wetAt, tLo, tHi) {
  * The predicate stays because the caller still needs it: districtWorld must
  * not dress a bridge world/liftBridge.js has already built.
  */
+/** [t0, t1] of `seg` that runs beside the lift bridge's own deck, or null when it is none of its roads. */
+export function liftStretch(seg, district) {
+  const sys = district?.liftSystem;
+  if (!sys || !signatureBridge(seg, district)) return null;
+  const L = Math.hypot(seg.bx - seg.ax, seg.bz - seg.az), vx = sys.b[0] - sys.a[0], vz = sys.b[1] - sys.a[1], l2 = vx * vx + vz * vz;
+  const k = (x, z) => ((x - sys.a[0]) * vx + (z - sys.a[1]) * vz) / l2, ka = k(seg.ax, seg.az), kb = k(seg.bx, seg.bz);
+  const t = [0, 1].map((q) => Math.max(0, Math.min(L, (L * (q - ka)) / (kb - ka)))).sort((p, q) => p - q);
+  return t;
+}
+
+/** Is there nothing of this road for buildSpan to build: a signature bridge, and no water crossed beyond its ends? */
+export function builtElsewhere(seg, district) {
+  if (!signatureBridge(seg, district)) return false;
+  const cut = liftStretch(seg, district);
+  return !cut || !(district.wetRuns?.(seg) ?? []).some((r) => without(r, [cut]).length);
+}
+
 export function signatureBridge(seg, district) {
   /* The lift system's twin deck (district.js #liftSystem) is the bridge now:
      every road running with it inside its width -- the lift road AND the
@@ -639,8 +778,3 @@ export function signatureBridge(seg, district) {
 /** Triangles in a built span -- the budget check, used by the tests and tools. */
 export const spanTris = (built) => built.parts.reduce(
   (n, p) => n + (p.geo.index ? p.geo.index.count : p.geo.attributes.position.count) / 3, 0);
-const UP = new Set(['freeway', 'ramp']);
-    /* A slip road coming up from under the expressway's edge: at up to 2.4 m
-       below, its cars are too tall to pass under this parapet, and it closed
-       the ramps at (3178,1379) and (3195,1320) (2026-12-22). */
-    if (UP.has(o.cls) && UP.has(seg.cls) && y - oy > 0 && y - oy < 2.4) return true;

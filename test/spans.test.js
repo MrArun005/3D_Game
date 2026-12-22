@@ -169,7 +169,8 @@ test('pier spacing is inside 24-34 m and the whole span is carried', () => {
       n += b.piers.length;
     }
   }
-  assert.ok(n >= 10, `piers over all ten bridges: ${n}`);
+  // the two the lift bridge's roads had here were never built: liftBridge.js has its own
+  assert.ok(n >= 8, `piers over all ten bridges: ${n}`);
 });
 
 test('the same segment builds the same structure twice (seeded from its endpoints)', () => {

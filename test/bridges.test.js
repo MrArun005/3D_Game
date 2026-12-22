@@ -331,7 +331,7 @@ test('traffic on the expressway rides the deck, not the street under it; the cro
 test('off the side of a bridge is the river: the drowning test sees it', () => {
   // main.js starts drowning on district.inWater(car.x, car.z); a deck is land, the water beside it is not
   for (const s of full.spans.filter((q) => q.arch)) {
-    const [a, b] = s.pts, L = s.length, ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
+    const a = s.pts[0], b = s.pts.at(-1), L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
     const mx = a[0] + ux * L / 2, mz = a[1] + uz * L / 2;
     assert.equal(full.inWater(mx, mz), false, 'on the deck');
     assert.equal(full.inWater(mx - uz * (s.half + 12), mz + ux * (s.half + 12)), true, 'over the side');

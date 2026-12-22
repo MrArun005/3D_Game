@@ -83,7 +83,8 @@ test('no checkpoint stands inside a building footprint', () => {
   const boxes = data.buildings.map((bu) => {
     const blk = byBlock.get(bu.blockId);
     const c = Math.cos(blk.angle), s = Math.sin(blk.angle);
-    return { x: blk.x + bu.x * c - bu.y * s, z: blk.y + bu.x * s + bu.y * c, r: Math.hypot(bu.w, bu.d) / 2 };
+    const u = bu.x + bu.w / 2, v = bu.y + bu.d / 2;          // x, y are the footprint's MIN corner (see district.test.js), not its middle
+    return { x: blk.x + u * c - v * s, z: blk.y + u * s + v * c, r: Math.hypot(bu.w, bu.d) / 2 };
   });
   for (const room of [ROOM, OTHER, 'hbay']) {
     for (const kind of KINDS) {

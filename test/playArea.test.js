@@ -586,13 +586,21 @@ test('the faster water test answers exactly as the old least-distance walk', () 
   let wet = 0, river = 0, decks = 0;
   const check = (x, z) => {
     const inRiver = near(data.water.river.points, x, z) < data.water.river.width / 2;
-    const open = x > full.bounds.w + 20 || inRiver || inPoly(data.water.bay, x, z);
+    const open = x > full.bounds.w + 30 || inRiver || inPoly(data.water.bay, x, z);
     // (and the lift system's twin deck, 2026-09-25: its Embankment half is 15-30 m off the plan line)
     const ls = full.liftSystem;
     const onDeck = data.bridges.some((br) => near(br.points, x, z) < br.width / 2 + 2.5)
       || (ls && near([ls.a, ls.b], x, z) < ls.width / 2 + 2.5);
     assert.equal(full.inOpenWater(x, z), open, `open water at (${x.toFixed(1)},${z.toFixed(1)})`);
-    assert.equal(full.inWater(x, z), onDeck ? false : open, `water at (${x.toFixed(1)},${z.toFixed(1)})`);
+    /* ...and every carriageway holds you (2026-12-22): square at a dead end, and
+       where two roads join, the corner between them, up to 3 m past the end. */
+    let onRoad = false, joint = false;
+    if (open && !onDeck) for (const r of full.segments) {
+      const vx = r.bx - r.ax, vz = r.bz - r.az, L = Math.hypot(vx, vz), t = ((x - r.ax) * vx + (z - r.az) * vz) / L, o = Math.abs((x - r.ax) * vz - (z - r.az) * vx) / L;
+      if (o <= r.half + 0.3 && t >= -0.3 && t <= L + 0.3) onRoad = true; else if (o <= r.half + 0.3 && t > -3 && t < L + 3) joint = true;
+    }
+    if (joint && !onRoad) return;
+    assert.equal(full.inWater(x, z), onDeck || onRoad ? false : open, `water at (${x.toFixed(1)},${z.toFixed(1)})`);
     wet += open; river += inRiver; decks += onDeck;
   };
   for (let i = 0; i < 20000; i++) check(rnd() * 4400 - 100, rnd() * 3200 - 100);

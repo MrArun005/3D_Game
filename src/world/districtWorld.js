@@ -25,7 +25,8 @@ import { boardCell, tokyoBoardMesh } from './tokyoSigns.js';
 import { buildDecals, decalMaterial, decalGeometry } from './decals.js';
 import { buildGlare, setGlareRing, setGlareClip } from './glare.js';
 import { keptCellSet, wallProps, ringHides, segmentSplit, pieceHas } from './playArea.js';
-import { buildSpan, signatureBridge, deckProfile, profileAt } from './spans.js';
+import { buildSpan, builtElsewhere, signatureBridge, deckProfile, profileAt } from './spans.js';
+import { buildQuay } from './waterEdge.js';
 import { skirtFoot } from './district.js';
 import { treeColour, BARK } from './foliage.js';
 import { wallTint } from './wallPalette.js';
@@ -299,6 +300,20 @@ export class DistrictWorld {
       bucketSeg(sp.key, i, [[sp.lo, sp.hi]]);
       if (sp.rest.length) bucketSeg(sp.mid, i, sp.rest);
     });
+    /* What stands under and beside a deck (world/spans.js) is built by EVERY
+       chunk the road runs through, each its own stretch (2026-12-22). It was
+       built by the owner alone and clipped to the owner's square, so a bridge
+       outside the middle cell of a long street had no parapet and no columns. */
+    this.spanByChunk = new Map();
+    district.segments.forEach((s, i) => {
+      const x0 = Math.min(s.ax, s.bx) - s.half, x1 = Math.max(s.ax, s.bx) + s.half, z0 = Math.min(s.az, s.bz) - s.half, z1 = Math.max(s.az, s.bz) + s.half;
+      const maybe = (district.isRacewayLand?.(s.bx, s.bz) ?? false) || (district.isRacewayLand?.(s.ax, s.az) ?? false) || district.spans.some((q) => q.minX < x1 && q.maxX > x0 && q.minZ < z1 && q.maxZ > z0);      // only then is its profile worth walking
+      if (builtElsewhere(s, district) || !((maybe && deckProfile(district, s).peak > 0.12) || district.wetRuns?.(s).length)) return;
+      const L = Math.hypot(s.bx - s.ax, s.bz - s.az), on = new Set();
+      for (let t = 0; ; t = Math.min(L, t + 4)) { on.add(ck(Math.floor((s.ax + ((s.bx - s.ax) * t) / L) / CHUNK), Math.floor((s.az + ((s.bz - s.az) * t) / L) / CHUNK))); if (t >= L) break; }
+      for (const k of on) (this.spanByChunk.get(k) ?? this.spanByChunk.set(k, []).get(k)).push(i);
+    });
+
     /* Kerbs and markings are built from graph EDGES, not road segments: an
        edge runs junction to junction, so it knows where to stop painting. A
        segment is just a polyline vertex pair and has no idea a crossroads is
@@ -1218,7 +1233,7 @@ export class DistrictWorld {
         const STEP = 6;
         const clear = (o, t0, t1) => {
           const [cx, cz] = at(o, (t0 + t1) / 2);
-          return this.district.tarmacDepth(cx, cz) > 0.2;
+          return this.district.tarmacDepth(cx, cz) > 0.2 && !this.district.afloat(cx, cz);   // no footpath out over the water beside a low deck
         };
         for (const side of [-1, 1]) {
           const o = side * (half - 0.45);
@@ -1659,6 +1674,15 @@ export class DistrictWorld {
     const boxes = [];              // solid obstacles and footprints in this chunk
     const spanParts = new Map(), spanHeads = [];   // world/spans.js: pier/fascia/railing/soffit geo by material key, and its lamp heads
     const segs = this.segByChunk.get(k) ?? [];
+    const square = { x0: ix * CHUNK, z0: iz * CHUNK, x1: (ix + 1) * CHUNK, z1: (iz + 1) * CHUNK };
+    const stand = (sp) => {
+      for (const p of sp.parts) (spanParts.get(p.mat) ?? spanParts.set(p.mat, []).get(p.mat)).push(p.geo);
+      for (const b of sp.solids) boxes.push(b);
+      for (const lp of sp.lamps ?? []) spanHeads.push(lp);
+    };
+    for (const id of this.spanByChunk.get(k) ?? []) { yield* tick('spans'); stand(buildSpan(D.segments[id], D, { bounds: square })); }
+    yield* tick('quay');
+    stand(buildQuay(D, square));                 // the parapet along the water beside a road
     if (segs.length) {
       const pos = [], nor = [], uv = [], lane = [];
       /* Structure under and beside any road that leaves the ground.
@@ -1789,17 +1813,10 @@ export class DistrictWorld {
         const e3 = deckY(q[3][0], q[3][1]), e2 = deckY(q[2][0], q[2][1]);
         if (Math.max(e0, e1, e2, e3, prof.peak) > 0.12) {   // peak: an arch segment is at grade at both ends
           /* Piers, fascia, railing, soffit, lamps, joints, abutment --
-             world/spans.js. Clipped to this chunk so the neighbour builds the
-             other half. NOT on the signature bridge: world/liftBridge.js
+             world/spans.js -- come from spanByChunk, above. Here only: does it
+             stand on piers? NOT on the signature bridge: world/liftBridge.js
              builds that one whole, its own piers and railings included. */
-          const sp = signatureBridge(s, D) ? null : buildSpan(s, D, {
-            bounds: { x0: ix * CHUNK, z0: iz * CHUNK, x1: (ix + 1) * CHUNK, z1: (iz + 1) * CHUNK },
-          });
-          if (sp) {
-            for (const p of sp.parts) (spanParts.get(p.mat) ?? spanParts.set(p.mat, []).get(p.mat)).push(p.geo);
-            for (const lp of sp.lamps) spanHeads.push(lp);
-            for (const b of sp.solids) boxes.push(b);
-          }
+          const sp = signatureBridge(s, D) ? null : buildSpan(s, D, { probe: true });
           const ground = (px, pz) => (D.inWater && D.inWater(px, pz) ? -2.6 : 0);
           for (const [a, b, ox, oz] of quads.flatMap((pq) => [
             [pq[0], pq[1],  nx / s.half,  nz / s.half],   // one edge, facing out
@@ -2215,7 +2232,7 @@ export class DistrictWorld {
                    : r < 0.55 ? 'plane' : r < 0.70 ? 'magnolia' : r < 0.85 ? 'autumn_oak' : r < 0.95 ? 'poplar' : 'pine';
           const sc = 0.85 + hash(px, pz) * 0.45;
           const tx = px + nx * 2.2 * side, tz = pz + nz * 2.2 * side;
-          if (this.district.tarmacDepth(tx, tz) > 0.2) {
+          if (this.district.tarmacDepth(tx, tz) > 0.2 && !D2.afloat?.(tx, tz)) {
             const ty = KERB_H + this.district.elevationAt(tx, tz);
             trees[sp].push(mat4(tx, ty, tz, hash(pz, px) * 6.28, sc, sc * (0.9 + hash(px, pz) * 0.3), sc));
             solidParked.push({ x: tx, z: tz, yaw: 0, offsets: [0],
@@ -2238,6 +2255,7 @@ export class DistrictWorld {
              -- a parked car in the middle of the crossing street. 1.5m keeps
              the body (±1.45m offsets, 0.98m radius) clear of the other kerb. */
           if (this.district.tarmacDepth(px, pz, s2) < 1.5) continue;
+          if (this.district.getawayBay?.(px, pz)) continue;       // where STICK-UP leaves your car (world/stores.js)
           /* Six silhouettes, not one. BODY_TYPES has had a hatch, wagon, suv,
              van and pickup in it the whole time and every parked car in
              Halstead Bay was a sedan -- the colours varied, so the street read
@@ -2255,7 +2273,6 @@ export class DistrictWorld {
             offsets: [-1.45, 0, 1.45], radius: 0.98, reach: 2.9, tag: 'parked',
             // enough to find and hide this exact instance when it gets stolen
             body: bk, index: parked[bk].length - 1, chunk: k,
-          if (this.district.getawayBay?.(px, pz)) continue;       // where STICK-UP leaves your car (world/stores.js)
             colour: parkedCol[bk][parkedCol[bk].length - 1],
           });
         }
