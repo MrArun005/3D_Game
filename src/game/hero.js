@@ -60,7 +60,7 @@ export class Hero extends HumanOfficer {
     const work = this.busy > 0;
     this.arms = this.swim > 0.4 ? 'swim' : work ? (this.job ? 'work' : 'bag') : m?.block && !armed ? 'block' : 'gun';
     this.fist = !!m?.fists;
-    if (work && this.job) this.handsTo(this.at3(x, y, z), this.job.cash, this.job.hold, false);       // facing the clerk's side, the till is on your left
+    if (work && this.job) this.handsTo(this.at3(x, y, z), this.job.cash, this.job.hold, !!this.job.right);       // facing the clerk's side, the till is on your left
     if (!work) this.job = null;
     this.stoop = ease(this.stoop, work ? 1 : 0, 8);
     /* A pistol comes down off the chest at a run: only the aim, the low ready and long guns take both arms. */

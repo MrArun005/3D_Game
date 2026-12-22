@@ -69,7 +69,7 @@ test('3. Garage has ownedCars getter and buyCar method', async () => {
   const garage = new Garage(mockJobs, {}, { userData: {} }, null, mockHud);
 
   assert.ok(Array.isArray(garage.ownedCars), 'ownedCars must be an array');
-  assert.ok(garage.ownedCars.includes('q-sports'), 'ownedCars includes default car');
+  assert.ok(garage.ownedCars.includes('riva-6'), 'ownedCars includes default car');
 
   // Buy a supercar
   const bought = await garage.buyCar('s-corvette-zr1', null, 25000);

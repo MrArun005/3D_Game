@@ -17,8 +17,19 @@ const pruneDist = () => ({
   closeBundle() { for (const f of DIST_PRUNE) rmSync(join('dist', f), { recursive: true, force: true }); },
 });
 
+/* main.js waits at its top level, so a chunk that imports the entry back can
+   never start while main waits for it: the boot stood at "Loading car fleet"
+   for ever (2026-12-22, vehicle/bodies.js behind an import()). Fail the build. */
+const noEntryLoop = () => ({
+  name: 'no-entry-loop',
+  generateBundle(_, bundle) {
+    const all = Object.values(bundle).filter((c) => c.type === 'chunk'), entry = new Set(all.filter((c) => c.isEntry).map((c) => c.fileName));
+    for (const c of all) if (!c.isEntry && c.imports.some((f) => entry.has(f))) this.error(`${c.fileName} imports the entry: the boot would wait for itself. Import it statically.`);
+  },
+});
+
 export default defineConfig({
-  plugins: [pruneDist()],
+  plugins: [pruneDist(), noEntryLoop()],
   /* Tier 0.3: the whole app builds against three/webgpu.
      `three/webgpu` is a SEPARATE module identity from `three` -- classes from
      one are not instanceof the other -- so there is no way to run both side

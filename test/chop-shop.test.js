@@ -7,9 +7,9 @@ import { crimeWitnessed } from '../src/game/policeAi.js';
    never under $200; it sits on the heist_2 warehouse. The Underworld Network
    perk halves how close a witness must be. */
 test('chop value is 35% of the showroom price, +20% for an outlaw, floored at $200', () => {
-  assert.equal(chopValue('q-suv'), Math.round(1800 * 0.35));
-  assert.equal(chopValue('q-suv', true), Math.round(Math.round(1800 * 0.35) * 1.2));
-  assert.equal(chopValue('q-sports'), 200, 'the free coupe still fetches the floor');
+  assert.equal(chopValue('h-suv'), Math.round(2200 * 0.35));
+  assert.equal(chopValue('h-suv', true), Math.round(Math.round(2200 * 0.35) * 1.2));
+  assert.equal(chopValue('riva-6'), 200, 'the free coupe still fetches the floor');
   assert.equal(chopValue('not-a-car'), Math.round(600 * 0.35), 'an unknown body is priced as a cheap one');
   assert.deepEqual([CHOP_SHOP.x, CHOP_SHOP.z], [3662, 1221], 'same address as the heist_2 stash');
 });
