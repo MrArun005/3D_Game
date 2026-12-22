@@ -99,6 +99,8 @@ export class RailPeople {
     const pl = this.rail.places[k], e = pl.edges[Math.floor(this.r() * pl.edges.length)], s = this.#spot(k, e);
     const way = WAY_IN[k], p = this.#add({ place: k, x: s.x, z: s.z, spot: s, edge: e, face: Math.PI / 2 + (this.r() - 0.5) * 1.6 }); if (fresh) { [p.x, p.z] = way[0]; p.path = [...way.slice(1), [s.x, s.z]]; p.away = true; } return p;
   }
+  /** Fewer waiting, or on their way to, than a place should have? */
+  #short(k) { let n = 0; for (const q of this.folk) if (q.place === k && q.edge) n++; return n < WAIT[k]; }
   /** A place to wait at an edge, SPACE from everybody else's and from where the staff are; the loneliest of the tries if it is that full. */
   #spot(k, e) {
     const pl = this.rail.places[k], cx = k === 'sands' ? -52 : k === 'el' ? 67 : 0; let best = { x: cx, z: e.v - 1.6 }, bd = -1;
@@ -166,8 +168,8 @@ export class RailPeople {
     this.you = me?.active && R.places[R.at] ? (([a, b]) => ({ place: R.at, x: a, z: b }))(P.into(R.places[R.at].frame, me.x, me.z)) : null; if ((this.roomy = (this.roomy ?? 0) - dt) <= 0) { this.roomy = 0.1; this.#makeRoom(me); }
     this.#menace(dt, me);
     for (let i = this.folk.length - 1; i >= 0; i--) {
-      const p = this.folk[i]; if (p.down || p.fear) p.hold = 0; if (p.place && !by[p.place]) { if (p.leaving || p.boarding || p.path) { if (p.leaving) { this.#drop(p); this.folk.splice(i, 1); this.#wait(p.place); } else { if (p.spot) { p.x = p.spot.x; p.z = p.spot.z; } p.path = p.boarding = null; p.away = false; p.hold = 0; } } continue; }
-      p.t += dt; if ((p.down || p.fear) && this.#afraid(p, dt, me)) { if (p.gone) { this.#drop(p); this.folk.splice(i, 1); if (p.place && !p.fixed) this.#wait(p.place, true).hold = 20; } continue; }
+      const p = this.folk[i]; if (p.down || p.fear) p.hold = 0; if (p.place && !by[p.place]) { if (p.leaving || p.boarding || p.path) { if (p.leaving) { this.#drop(p); this.folk.splice(i, 1); if (this.#short(p.place)) this.#wait(p.place); } else { if (p.spot) { p.x = p.spot.x; p.z = p.spot.z; } p.path = p.boarding = null; p.away = false; p.hold = 0; } } continue; }
+      p.t += dt; if ((p.down || p.fear) && this.#afraid(p, dt, me)) { if (p.gone) { this.#drop(p); this.folk.splice(i, 1); if (p.place && !p.fixed && this.#short(p.place)) this.#wait(p.place, true).hold = 20; } continue; }
       if (p.hold > 0) { p.hold -= dt; continue; }
       if (p.away) { const y = this.you; if ((y?.place === p.place && Math.hypot(y.x - p.x, y.z - p.z) < 1.4) || this.folk.some((q) => q.place === p.place && !q.away && !q.fixed && Math.hypot(q.x - p.x, q.z - p.z) < 1.1)) { p.hold = 0.6 + this.r(); continue; } p.away = false; }      // one after the other
       if (!p.path) {
@@ -177,7 +179,7 @@ export class RailPeople {
       if (p.boarding && (p.boarding.t.now.at < 0 || p.boarding.t.now.doors < 0.5) && p.z < p.edge.v + 0.2) { p.boarding = null; p.path = p.spot ? [[p.spot.x, p.spot.z]] : null; continue; }      // missed it
       const done = this.#walk(p, dt), b = p.boarding;
       if (b && (done || (b.t.now.at < 0 && p.z > p.edge.v + 0.2))) { const k = p.place, w = b.t.formation[b.i].turn; Object.assign(p, { train: b.t, car: b.i, place: null, x: b.q.x, z: b.q.z, face: p.face + (w < 0 ? Math.PI : 0), stand: b.q, edge: null, boarding: null, path: null, spot: null }); this.#wait(k, true).hold = 3 + this.r() * 14; }
-      else if (done && p.leaving) { this.#drop(p); this.folk.splice(i, 1); if (this.folk.filter((q) => q.place === p.place && q.edge).length < WAIT[p.place]) this.#wait(p.place, true).hold = 2 + this.r() * 9 + Math.max(0, (this.alarmed[p.place] ?? 0) - this.time); }
+      else if (done && p.leaving) { this.#drop(p); this.folk.splice(i, 1); if (this.#short(p.place)) this.#wait(p.place, true).hold = 2 + this.r() * 9 + Math.max(0, (this.alarmed[p.place] ?? 0) - this.time); }
     }
     for (const p of this.folk) if (p.body >= 0) {
       const q = this.#pose(p), who = WALK[p.run ? 'run' : WOMEN.has(p.who) ? 'f' : 'm'][0], k = Math.min(1, p.v); if (k > 0) p.wt = (p.wt ?? 0) + dt * Math.max(0.5, p.v); 

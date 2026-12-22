@@ -103,6 +103,14 @@ test('people wait apart, and never two in one place on the stairs', () => {
   assert.ok(came > 100 && out > 100, `nobody on the stairs: ${came} up, ${out} down`); assert.ok(worst > 0.5, `two stand ${worst.toFixed(2)} m apart`); assert.ok(close / all < 0.0015, `${close} of ${all} pairs in one another`);
   for (const k of ['el', 'sands', 'hall0', 'hall1']) { const w = s.q.folk.filter((p) => p.place === k && p.spot); for (const a of w) for (const b of w) if (a !== b) assert.ok(Math.hypot(a.spot.x - b.spot.x, a.spot.z - b.spot.z) > 0.75, k); }
 });
+test('coming and going again leaves no more people on a platform than it should have', () => {
+  const s = peopled(), t = s.rail.by.local; let left = 0;
+  for (let n = 0; n < 12; n++) {                                          // a train comes in, and you are gone while they are on the stairs
+    s.put('el', 70, -3.4); t.clock = t.table.calls(0)[0].t; for (let i = 0; i < 80; i++) { s.rail.at = 'el'; s.step(); } left += s.q.folk.filter((p) => p.place === 'el' && p.leaving).length;
+    s.rail.at = null; s.me.x = 0; s.me.z = 0; s.me.y = 0; for (let i = 0; i < 12; i++) s.step();
+  }
+  assert.ok(left > 5); assert.ok(s.q.folk.filter((p) => p.place === 'el' && p.edge).length <= 9);
+});
 test('whoever stands where you are steps aside, on a platform and in a car, and goes back when you have gone', () => {
   const s = peopled(); s.put('el', 60, -3); for (let i = 0; i < 40; i++) s.step(); const w = s.bodies().map((b) => b.p).filter((p) => p.place === 'el' && p.edge && !p.path)[0], was = { x: w.x, z: w.z }; assert.ok(w);
   s.put('el', w.x + 0.05, w.z); for (let i = 0; i < 40; i++) s.step(); const gap = (p, at) => Math.hypot(p.x - at.x, p.z - at.z); if (!w.path) assert.ok(gap(w, { x: was.x + 0.05, z: was.z }) > 0.7, 'inside you'); s.put('el', w.x + 6, w.z); for (let i = 0; i < 40; i++) s.step(); if (!w.path) assert.ok(gap(w, was) < 0.05, 'did not go back');
