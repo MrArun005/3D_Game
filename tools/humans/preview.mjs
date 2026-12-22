@@ -31,6 +31,8 @@ try {
   for (const e of ['squat', 'overhead', 'stride', 'wrists', 'sit', 'tpose', 'walk', 'run'])
     shots[`pose-${e}`] = { w: 1920, h: 900, who: names.map((_, i) => ({ v: i, x: i < half ? 0 : -2.6, z: ((i % half) - (half - 1) / 2) * 1.45 + (i < half ? 0 : .7), yaw: (e === 'tpose' ? 0 : -45) * D, clip: e, t: .13 * i })), cam: [16, 4.2, 0], at: [-1.2, e === 'overhead' ? 1.05 : e === 'squat' ? .5 : .8, .2], fov: 11.5, r: 6, lod: 0 };
   for (let i = 0; i < N; i += 4) shots[`bust-${i / 4}`] = { w: 1920, h: 800, who: [0, 1, 2, 3].map(k => ({ v: i + k, z: (k - 1.5) * .95, yaw: -30 * D, clip: 'idle' })), cam: [9, 1.75, 0], at: [0, 1.3, 0], fov: 9.6, r: 3, lod: 0 };
+  // both shoulders from in front, behind and above, walking and at rest: where shirts and skin come apart
+  names.forEach((n, v) => { for (const l of [0, 1, 2]) shots[`shoulders-${n}-${l}`] = { w: 1680, h: 460, who: [[-70, 'idle'], [70, 'idle'], [130, 'walk'], [-130, 'walk'], [20, 'run'], [200, 'sit']].map(([y, clip], i) => ({ v, z: (i - 2.5) * .72, yaw: y * D, clip, t: .1 * i })), cam: [9, 2.6, 0], at: [0, 1.32, 0], fov: 7.2, r: 3, lod: l }; });
   const sheets = Object.entries(shots).filter(([k, v]) => v && only.test(k));
   const save = async (k, o) => { const r = await p.evaluate(o => shot(o), typeof o === 'function' ? await o() : o); writeFileSync(`${out}/${k}.png`, Buffer.from(r.url.split(',')[1], 'base64')); console.log(k, JSON.stringify(r.stats), r.ms.toFixed(2) + ' ms flush'); };
   for (const [k, o] of sheets) await save(k, o);

@@ -227,7 +227,14 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
     texture (calculated). fps and the WebGPU backend NOT measured (no GPU).
   - People keep out of buildings now (`crowd.solids` = `world.nearbyBuildings`,
     `inWall`): in Little Tokyo the pavement line often ran through a shopfront.
-  - Weak: static faces, Andre's shoulder shows a speck of skin, no fingers.
+  - Weak: static faces, no fingers, collars and hair go ragged past the near LOD.
+  - **Skin and clothes that came through each other (2026-12-22, `pack.mjs`).**
+    Andre's shoulder lay 4 mm OUTSIDE the tee once the arms came down (in the
+    T-pose it did not, so test posed bodies); Kenji's trousers ran on up inside
+    the jacket and showed as black patches when walking; the build had left
+    pinholes in Amara's back. `tuck` moves what is under a garment 6 mm
+    beneath it and drops what is wholly covered, `close` fills pinholes. All
+    twelve checked by eye: `preview.mjs <out> shoulders-`.
 - **Block slabs were drawn one kerb (15 cm) too high (2026-12-22)**: a double
   lift in `districtWorld roundedSlab`; it buried the garage floor and shoes.
 

@@ -9,7 +9,7 @@ R.setPixelRatio(1); R.toneMapping = THREE.AgXToneMapping; R.toneMappingExposure 
 R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xb9c2cc);
 const cam = new THREE.PerspectiveCamera(20, 1, .05, 400);
-const sun = new THREE.DirectionalLight(0xfff0dc, 3.4); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0003; sun.shadow.normalBias = .01; scene.add(sun, sun.target);
+const sun = new THREE.DirectionalLight(0xfff0dc, 3.4); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0003; sun.shadow.normalBias = .01; sun.shadow.camera.layers.enable(4); scene.add(sun, sun.target);
 scene.add(new THREE.HemisphereLight(0xd3e0f0, 0x6a625a, .9));
 { const env = new THREE.Scene(), sky = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.MeshBasicMaterial({ side: THREE.BackSide, vertexColors: true }));
   const p = sky.geometry.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color();
