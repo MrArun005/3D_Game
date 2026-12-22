@@ -114,7 +114,7 @@ export class TrafficDoor {
     this.cabin = new THREE.Group(); add(c.cabin, dark, this.cabin);
     car.mesh.add(this.pivot, this.cabin);
   }
-  set(k) { this.open = k; this.pivot.rotation.y = -1.12 * k; }
+  set(k) { this.open = k; this.pivot.rotation.y = -1.22 * k; }
   /** Put the closed skin back. The cut geometry is shared by the style and stays. */
   shut() { [this.car.mesh.geometry, this.car.detail.geometry] = this.was; this.car.mesh.remove(this.pivot, this.cabin); }
 }
