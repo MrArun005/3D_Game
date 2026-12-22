@@ -1914,7 +1914,7 @@ export class DistrictWorld {
             const Mt = new THREE.Matrix4().makeRotationY(-bl.angle).multiply(new THREE.Matrix4().makeRotationY(rotT));
             Mt.setPosition(wx, KERB_H, wz);
             for (const p of tr.parts) { p.geo.applyMatrix4(Mt); (artParts.get(p.mat) ?? artParts.set(p.mat, []).get(p.mat)).push(p.geo); }
-            boxes.push({ x: wx, z: wz, angle: bl.angle, hw: swapT ? g.d / 2 : g.w / 2, hd: swapT ? g.w / 2 : g.d / 2, height: tr.height, district: bl.district, art: true });
+            boxes.push({ x: wx, z: wz, angle: bl.angle, hw: g.w / 2, hd: g.d / 2, height: tr.height, district: bl.district, art: true });
             continue;
           }
         }
@@ -2710,7 +2710,10 @@ export class DistrictWorld {
       for (let dz = -1; dz <= 1; dz++) {
         const list = this.solidsByChunk.get(ck(ix + dx, iz + dz));
         if (list) for (const b of list) {
-          if (Math.abs(b.x - x) < 60 && Math.abs(b.z - z) < 60) out.push(b);
+          /* 60 m from its middle, or 20 m from its nearest corner for the big ones: the
+             industrial yards are up to 197 m long and lost their ends (2026-12-22). */
+          const r = Math.max(60, 20 + b.hw + b.hd);
+          if (Math.abs(b.x - x) < r && Math.abs(b.z - z) < r) out.push(b);
         }
       }
     }
