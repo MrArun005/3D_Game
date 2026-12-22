@@ -2202,14 +2202,14 @@ export class DistrictWorld {
              as one model in eleven paint jobs. */
           const bk = BODY_KEYS[Math.floor(hash(s2.ax + t * 2.3, s2.bz) * BODY_KEYS.length)];
           (parked[bk] ?? (parked[bk] = [])).push(
-            mat4(px, 0, pz, -Math.atan2(uz, ux), 1, 1, 1));
+            mat4(px, 0, pz, Math.atan2(uz, ux), 1, 1, 1));   // along the street: mat4's angle runs +x towards +z (it was mirrored until 2026-12-22)
           // one shared white material would give us a street of identical
           // ghosts, which is exactly what it did
           (parkedCol[bk] ?? (parkedCol[bk] = [])).push(
             PAINT_COLOURS[Math.floor(hash(s2.az + t, s2.ax) * PAINT_COLOURS.length)]);
           solidParked.push({
             x: px, z: pz,
-            yaw: Math.atan2(uz, ux),
+            yaw: -Math.atan2(uz, ux),     // three's turn, the other way round
             offsets: [-1.45, 0, 1.45], radius: 0.98, reach: 2.9, tag: 'parked',
             // enough to find and hide this exact instance when it gets stolen
             body: bk, index: parked[bk].length - 1, chunk: k,
