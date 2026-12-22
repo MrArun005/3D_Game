@@ -2,6 +2,7 @@ import { HumanFleet } from '../world/humans.js';
 import { MotionLibrary, HumanMotion, motionInput } from './humanMotion.js';
 import { umbrellaOpen } from '../world/umbrellas.js';
 import { Habits, handsFree } from './habits.js';
+import { scaredArms } from '../world/scaredArms.js';
 
 /**
  * The crowd's bodies (2026-12-22): MakeHuman people (world/humans.js) moved by
@@ -26,6 +27,7 @@ export function fleetClips(lib) {
 
 /** What the crowd's flags mean as a posture. Pure; tested. */
 export function postureOf(p, moving) {
+  if (p.scene && p.posture) return p.posture;
   if (p.panic > 0) return 'panic';
   if (p.fighting) return 'guard';
   if (!moving && p.mate?.live && p.mate.mate === p && !p.mate.down) return p.mate.talks ? 'listen' : 'talk';
@@ -102,11 +104,31 @@ export class StreetPeople {
   pace(i, p, want, dt) {
     const m = this.motion[i], I = this.input;
     if (p.fell) { p.fell = false; m.play('getup_back', { fade: 0.2, rate: 1.7 }); }
-    I.speed = m.busy ? 0 : want; I.posture = postureOf(p, want > 0.15); I.dir = 0; I.turn = 0;
+    I.speed = m.busy ? 0 : want; I.posture = postureOf(p, want > 0.15); I.dir = p.scene ? p.dir : 0; I.turn = 0;
+    if (p.scene) this.staged(i, p);
     this.calm[i] = I.posture === 'normal' && !m.busy ? 1 : 0;
     m.update(dt, I);
     return m.speed;
   }
+
+  /** What a scene (game/roadRage.js) wants of this body besides walking: where to look, bent under a door frame, hands up. */
+  staged(i, p) {
+    const id = this.ids[i], who = this.fleet.variants[this.fleet.variant[id]], S = (this.stage ??= new Map()).get(i) ?? { up: 0, lean: 0, nod: 0 };
+    if (!this.stage.has(i)) {
+      S.hook = (q, h) => {
+        if (S.lean) for (const j of [1, 2, 3]) { const a = -S.lean / 6, s = Math.sin(a), c = Math.cos(a), o = j * 4, x = q[o], y = q[o + 1], z = q[o + 2], w = q[o + 3]; q[o] = c * x - s * y; q[o + 1] = c * y + s * x; q[o + 2] = c * z + s * w; q[o + 3] = c * w - s * z; }      // about Z: bent forward
+        if (S.up > 0.01) scaredArms(q, h, who.offsets, 'up', S.up); else if (this.habits[i].busy) this.habits[i].hook(q, h);
+      };
+      this.stage.set(i, S);
+    }
+    S.up = p.up; S.lean = p.lean;
+    if (p.pin) this.yawed(i, p.yaw);
+    this.fleet.setLook(id, p.headYaw, p.headNod);
+  }
+  /** The scene is over: an ordinary pedestrian again. */
+  unstage(i) { this.stage?.delete(i); this.fleet.setLook(this.ids[i], 0, 0); this.habits[i].clear(); }
+  /** Lay one movement of habits.js over whatever they are doing. */
+  gesture(i, name) { return this.habits[i].start(name); }
 
   /** On the ground: knocked back, and staying there. */
   fall(i, p, dt) {
@@ -132,8 +154,10 @@ export class StreetPeople {
     const holds = state < 3 && umbrellaOpen(i, rain);
     const H = this.habits[i], eye = this.fleet.eye?.position ?? this.fleet._focus, near = !eye || (eye.x - x) ** 2 + (eye.z - z) ** 2 < HABIT_R * HABIT_R;
     this.env.rain = rain > 0.15;
-    const fidgets = !holds && H.update(dt, near && this.calm[i] === 1 && state < 2 && handsFree(this.lib.clips[m.clipB].name), m.speed > 0.15, this.env);
+    const fidgets = !holds && H.update(dt, (this.stage?.has(i) || (near && this.calm[i] === 1)) && state < 2 && handsFree(this.lib.clips[m.clipB].name), m.speed > 0.15, this.env);
     if (holds) H.clear();
+    const S = this.stage?.get(i);
+    if (S) { if (!H.busy) H.wait = 1e9; this.fleet.setHook(id, state < 3 ? S.hook : null); } else
     this.fleet.setHook(id, holds ? umbrellaArm : fidgets ? H.hook : null);
     this.fleet.setHands(id, holds ? 1 : HAND);
   }

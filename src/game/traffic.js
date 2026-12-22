@@ -164,7 +164,7 @@ export class Traffic {
   /* `crash`: this report is a COLLISION (main.js's car.hitTag path), not one of
      the other crimes that borrow the 'traffic' tag for its 0.55 worth -- a
      gunshot, a grenade, a punched car, a carjack, a stolen parked car. */
-  reportCrime(tag, force, { crash = false } = {}) {
+  reportCrime(tag, force, { crash = false, called = false } = {}) {      // `called`: somebody rang it in, no other witness needed
     const worth = tag === 'police' ? 1.3
                 : tag === 'person' ? 1.5
                 : tag === 'traffic' ? 0.55
@@ -181,7 +181,7 @@ export class Traffic {
        grenade, carjack or car theft in front of a pavement full of people was
        worth 0 stars on easy (it was 40% of hard's before; review 2026-09-23). */
     const peds = (crash && tag === 'traffic' && this.difficulty?.pedsReportCrashes === false) ? [] : (this.crowd?.people ?? []);
-    if (!crimeWitnessed(tag, px, pz, peds, this.police, this.wanted, reach) && !(tag !== 'traffic' || !crash ? this.witness?.() : false)) return;   // nobody saw it (policeAi.crimeWitnessed)
+    if (!called && !crimeWitnessed(tag, px, pz, peds, this.police, this.wanted, reach) && !(tag !== 'traffic' || !crash ? this.witness?.() : false)) return;   // nobody saw it (policeAi.crimeWitnessed)
     // one pedestrian is about two stars, not five: `force` is m/s, so the
     // multiplier has to be gentle or a single hit at speed maxes the meter
     const gain = worth * Math.min(1.4, 0.5 + force * 0.05);
@@ -362,7 +362,7 @@ export class Traffic {
     const paints = kit?.paints ?? PAINT_COLOURS;             // buses are red and cabs black: their own short list, one roll as before
     mat.color.setHex(paints[Math.floor(rand() * paints.length)]);
     if (kit?.finish) { mat.metalness = kit.finish.metalness; mat.roughness = kit.finish.roughness; }
-    let mesh, london = null;
+    let mesh, london = null, detailMesh = null, occupant = null;
     if (kit.group) {
       // a whole textured body (the owner's Sketchfab cars): one clone, its own materials, no paint tint
       /* Inside a unit-scale group. The kit's wrap carries the scale that
@@ -381,13 +381,13 @@ export class Traffic {
       mesh.receiveShadow = true;
       // a vendor kit's `glass` is its whole detail part (glass, tyres, trim) in the kit palette
       const detail = new THREE.Mesh(kit.glass, kit.detailMat ?? this.assets.mat.carGlass);
-      mesh.add(detail);
+      mesh.add(detail); detailMesh = detail;
       if (kit.occupant) {   // a London kit has none: its glazing is opaque, the driver would be a draw nobody sees
         const who = new THREE.Mesh(kit.occupant, this.assets.mat.parked.clone());
         who.material.color.setHex(OCCUPANT[Math.floor(rand() * OCCUPANT.length)]);
         who.material.metalness = 0.0;
         who.material.roughness = 0.85;
-        mesh.add(who);
+        mesh.add(who); occupant = who;
       }
       if (kit.london) {
         /* The London material reads these per OBJECT (world/londonVehicles.js):
@@ -460,6 +460,7 @@ export class Traffic {
       radius: Math.max(0.92, spec.wMax * 1.02),
       reach: spec.L * 0.5 + 0.6,
       x: 0, z: 0, yaw: 0, stopped: false,
+      kit, detail: detailMesh, occupant, held: false, empty: false,      // for a driver who gets out (game/roadRage.js)
       london, fixedPaint: !!kit?.paints,   // fixedPaint: Little Tokyo's taxi liveries leave a red bus red
     };
   }
@@ -1401,6 +1402,8 @@ export class Traffic {
         limit = Math.min(limit, 2.5);
         car.lane = Math.max(car.lane, Math.max(1, this.E[car.edge]?.lanes || 1) - 1);   // car.edge is an INDEX into E
       }
+
+      if (car.held) limit = 0;                        // the driver has stopped to deal with you (game/roadRage.js)
 
       const accel = limit > car.speed ? 4.5 : 9.0;
       car.speed += Math.max(-accel, Math.min(accel, limit - car.speed)) * step * 2.2;

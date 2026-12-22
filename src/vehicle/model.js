@@ -501,7 +501,7 @@ export function buildStuntGeometries() {
 function buildOccupant(spec) {
   // built directly in the final frame: +x forward, driver ahead of centre
   const parts = [];
-  const z = spec.wMax * 0.30;
+  const z = -spec.wMax * 0.42;                    // the driver side is -Z, as in your own car (it was +Z: the door they get out of is theirs)
   const seatX = spec.L * 0.08;
   const shoulders = new THREE.BoxGeometry(0.30, 0.32, 0.42);
   shoulders.applyMatrix4(M4(seatX, spec.bonnetY * 0.90, z));

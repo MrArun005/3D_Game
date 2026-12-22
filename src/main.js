@@ -90,6 +90,8 @@ import { Crowd } from './game/crowd.js';
 import { StreetPeople } from './game/streetPeople.js';
 import { Helicopter } from './game/helicopter.js';
 import { OnFoot, makeSolver } from './game/onfoot.js';
+import { RoadRage } from './game/roadRage.js';
+import { caption } from './ui/caption.js';
 import { CHARACTERS, NAMED_CHARACTERS, shippedPersonas } from './game/character.js';
 import { Navigation } from './game/navigation.js';
 import { GameClock } from './game/clock.js';
@@ -622,8 +624,50 @@ function damageVehicle(v, amount, isPolice) {
   v.vhp = Math.max(0, (v.vhp ?? 8) - amount);
   if (v.vhp === 0) {
     v.cruise = 0; v.baseCruise = 0; v.fleeT = 0; hud.flash(isPolice ? 'CRUISER DISABLED' : 'ENGINE OUT'); audio.thud?.(8);
-    if (!isPolice) crowd?.eject(v.x, v.z, v.yaw);
+    if (!isPolice && !v.empty && !rage?.sceneOf(v)) crowd?.eject(v.x, v.z, v.yaw);
   }
+}
+
+/** RoadRage's hands in the game: what a scene may do to it. */
+const _rageCars = [], _rageYou = {};
+function startRage(bodies) {
+  if (params.has('norage')) return;
+  const dark = assets.mat.parked.clone(); dark.color.setHex(0x17181b); dark.metalness = 0; dark.roughness = 0.9;
+  const me = () => (onFoot.active ? onFoot : car), box = (o, hl, hw, you = false) => _rageCars.push({ x: o.x, z: o.z, yaw: o.yaw, hl, hw, you });
+  rage = new RoadRage({ crowd, traffic, dark,
+    say: (line, s) => {
+      const at = s.p ?? s.v, y = me(); if (!at || Math.hypot(at.x - y.x, at.z - y.z) > 24) return;
+      const woman = s.i >= 0 && bodies.fleet.variants[bodies.fleet.variant[bodies.ids[s.i]]]?.sex === 'f';
+      caption(s.kind === 'car' ? 'DRIVER' : 'PASSER-BY', line); chatter?.person?.(line, { woman, angry: s.temper !== 'shaken' && s.temper !== 'peace' });
+    },
+    honk: (x, z) => traffic.honk?.(x, z),
+    door: (x, z, shut) => { const y = me(); if (Math.hypot(x - y.x, z - y.z) < 25) (shut ? audio.doorShut : audio.doorOpen)?.call(audio); },
+    thud: (k) => audio.thud?.(k),
+    hurt: (share, x, z) => {
+      if (!onFoot.active || wastedAnim !== 0 || dying > 0) return;
+      const a = absorb(armour, share * Math.max(0.5, DIFF.hurtScale)); armour = Math.max(0, armour - a.toArmour); health = Math.max(0, health - a.toHealth); hud.setHealth(health);
+      onFoot.character?.flinch?.(); onFoot.kick(0.05); lastHurtAt = performance.now(); hurtPulse = Math.min(1, 0.5);
+      if (health <= 0) onDeath();
+    },
+    dent: (x, z) => { damageModel.hit(2.6, { x, z }, DIFF.crashScale); chase.shake = Math.max(chase.shake || 0, 0.35); },
+    call: (x, z, force) => traffic.reportCrime('traffic', force, { called: true }),
+    blocked: (x, z) => (world.nearbyBuildings?.(x, z) ?? []).some((b) => rayFree(b, x, z)),
+    cars: (x, z) => {
+      _rageCars.length = 0;
+      if (!activeVehicle || activeVehicle === carVehicle) box(car, 2.3, 0.95, !onFoot.active);
+      for (const l of [traffic.cars, traffic.police]) for (const v of l) if (v.live && Math.abs(v.x - x) < 14 && Math.abs(v.z - z) < 14) box(v, v.spec.L / 2, v.spec.wMax);
+      if (world.nearbyParked) for (const s of world.nearbyParked(x, z)) if (s.tag === 'parked' && Math.abs(s.x - x) < 14 && Math.abs(s.z - z) < 14) box(s, 2.3, 0.92);
+      return _rageCars;
+    } });
+  window._rage = rage;
+}
+function rayFree(b, x, z) { const c = Math.cos(b.angle), s = Math.sin(b.angle), dx = x - b.x, dz = z - b.z; return Math.abs(dx * c + dz * s) < b.hw + 0.35 && Math.abs(dz * c - dx * s) < b.hd + 0.35; }
+function updateRage(dt) {
+  if (!rage) return;
+  const w = onFoot.active, o = w ? onFoot : car, Y = _rageYou;
+  Y.x = o.x; Y.z = o.z; Y.yaw = o.yaw; Y.onFoot = w; Y.speed = w ? Math.hypot(onFoot.vx, onFoot.vz) : Math.abs(car.fwdSpeed || 0);
+  Y.gun = held === 'gun' && (aiming || (onFoot.ads || 0) > 0.3 || performance.now() - lastFiredAt < 900); Y.look = w ? onFoot.camYaw : undefined; Y.stars = traffic.wanted;
+  rage.update(dt, Y);
 }
 
 function onShot(gap, landed = null, damage = 26, from = null, kind = 'pistol') {
@@ -842,6 +886,7 @@ function onDeath() {
 /* The stores, once a frame (game/robbery.js). */
 const _me = {};
 const rideTrail = new RideTrail();           // what a train ride does to a chase (game/railPolice.js)
+let rage = null;                              // the people you run into, and what they do about it (game/roadRage.js)
 let railShot = false;                         // a shot from the railway's own police, which does reach you below ground
 let grabAt = null, grabT = 0;                 // hands in the till: your feet stay where they are
 function updateStores(dt) {
@@ -1086,7 +1131,8 @@ function pullTrigger() {
     if (rail?.at) { best = null; bd = 1.7; const near = []; rail.people?.targets(near, onFoot.y); for (const t of near) consider(t.x, t.z, 'rail', t.ref); }
     if (!best) return;
     audio.thud?.(6);
-    if (best.kind === 'person') { best.ref.down = 0.001; crowd?.panic(onFoot.x, onFoot.z, 14); traffic.reportCrime('person', 3); }
+    if (best.kind === 'person' && best.ref.scene) { rage?.struck(best.ref); if (best.ref.down) traffic.reportCrime('person', 1); }
+    else if (best.kind === 'person') { best.ref.down = 0.001; crowd?.panic(onFoot.x, onFoot.z, 14); traffic.reportCrime('person', 3); }
     else if (best.kind === 'rail') { traffic.reportCrime(rail.people.hit(best.ref, 18), 3); rail.people.alarm(onFoot.x, onFoot.y, onFoot.z, 10); }
     else if (best.kind === 'officer') { if (traffic.officerHit?.(best.ref, 18)) hud.flash('OFFICER DOWN'); traffic.reportCrime('police', 4); }
     else { traffic.reportCrime('traffic', 1); }
@@ -1367,9 +1413,10 @@ function carjackSequence(best) {
   /* One driver in three does not run: he squares up. Same eject, speed zero,
      facing you -- then a hit lands on you at 1.0s and he legs it at 1.6s.
      Police always fight. */
-  const fights = best.hunt || Math.random() < 0.3;
+  const empty = !!best.empty, fights = !empty && (best.hunt || Math.random() < 0.3);      // its driver may be out shouting at you already
   at(500, () => {
-    if (crowd) {
+    rage?.taken(best);
+    if (crowd && !empty) {
       crowd.eject(best.x, best.z, best.yaw);
       if (fights) {
         const p = crowd.people.find((q) => q.live && q.speed === 2.6 && Math.hypot(q.x - best.x, q.z - best.z) < 3);
@@ -1843,6 +1890,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
           useHumanOfficers(cast);
           if (rail?.frame) rail.people = new RailPeople(rail, cast);
           robbery?.useBodies(shop.make, shop.free, (n) => { const more = rail?.people?.lend(Math.max(0, n - 2)) ?? 0; shop.grow(3 + more); return Math.min(n, 2 + more); });      // two customers of the shop's own, the others on bodies the railway has to spare
+          startRage(bodies);
           if (!params.has('oldhero')) onFoot.character.become(new Hero(cast, 0, true));
         })
         .catch((e) => { console.warn('street people', e.message); bodies.dispose(); crowd.startCast(); });
@@ -3464,6 +3512,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
      despawned and picked its detailed faces 50 m away by the parked car); the
      detailed-mesh set follows the camera, which is what a LOD is for. */
   if (crowd) crowd.focus = camera.position;
+  updateRage(dt);
   if (crowd) crowd.update(onFoot.active ? quarry : car, dt, (speed, p) => {
     traffic.reportCrime('person', speed);
     if (p && speed > 3) {   // a pedestrian under the car: blood where they fell, a scuff of dust, and it hurts to watch
@@ -3936,6 +3985,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     traffic.reportCrime(car.hitTag, car.hitForce || 0, { crash: true });   // crash: on easy only a cruiser reports a bumped civilian car (traffic.js); shots, blasts and carjacks share the tag but not this flag
     damageModel.hit(car.hitForce || 0, car.hitAt, DIFF.crashScale);
     // ramming a car or a cruiser hurts ITS engine too: a hard hit is one or two of its eight points (PIT them back)
+    if (car.hitRef && car.hitTag === 'traffic' && !net && !traffic.racePath && !onFoot.active) rage?.bump(car.hitRef, car.hitForce || 0, car.hitAt);
     if (car.hitRef && (car.hitForce || 0) > 4.5) damageVehicle(car.hitRef, (car.hitForce || 0) > 9 ? 2 : 1, car.hitTag === 'police');
     car.hitTag = null; car.hitForce = 0; car.hitRef = null;
   }

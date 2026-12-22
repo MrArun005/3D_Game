@@ -84,11 +84,13 @@ export class Crowd {
   startCast() { this.cast ??= new StreetCast(this.scene); }
 
   #hide(i) { this.fleet.hide(i); this.bodies?.hide(i); }
+  /** Slot i has got into a car. */
+  gone(i) { this.#hide(i); this.people[i].met = false; }
 
   #write(i, p, dt, state) {
     const lift = this.district?.elevationAt?.(p.x, p.z) ?? 0;   // bridge pavements
     // lift by FOOT_DROP or they hover 11.5 cm above the pavement
-    const y = this.bodies ? groundHeightAt(p.x, p.z) : FOOT_DROP * p.height + lift;
+    const y = this.bodies ? groundHeightAt(p.x, p.z) + (p.scene ? p.lift : 0) : FOOT_DROP * p.height + lift;
     this.fleet.write(i, p.x, y, p.z, p.yaw, p.phase, state, this.bodies ? this.bodies.reach[i] : p.height);   // umbrellas read this
     this.bodies?.write(i, p.x, y, p.z, p.yaw, dt, state, this.rain || 0);
   }
@@ -187,9 +189,21 @@ export class Crowd {
     }
   }
 
+  /** A free body for somebody who steps out of a car, or null when everybody is in use close by. */
+  stepOut(x, z, yaw, eye, fit = null) {
+    const F = this.bodies?.fleet, ok = (k) => !fit || !F?.variants?.length || fit(F.variants[F.variant[this.bodies.ids[k]]]);
+    let i = this.people.findIndex((q, k) => !q.live && ok(k)); if (i < 0) i = this.people.findIndex((q) => !q.live);
+    if (i < 0) { let far = 45; this.people.forEach((q, k) => { const d = Math.hypot(q.x - eye.x, q.z - eye.z); if (!q.scene && !q.mate && d > far) { far = d; i = k; } }); }
+    if (i < 0) return null;
+    const p = this.people[i];
+    Object.assign(p, { live: true, down: 0, dead: false, x, z, hx: x, hz: z, yaw, mate: null, met: true, panic: 0, watch: 0, speed: 0, phase: 0, fighting: false, cross: null, crossed: true, j: null, walls: this.#walls(x, z), look: 0.5 });
+    this.bodies?.arrive(i, p);
+    return p;
+  }
+
   /** Turf a driver out onto the road and let them run for it. */
   eject(x, z, yaw) {
-    const p = this.people.find((q) => !q.live) || this.people[0];
+    const p = this.people.find((q) => !q.live) || this.people.find((q) => !q.scene) || this.people[0];
     p.live = true; p.down = 0; p.dead = false;
     p.x = x + Math.cos(yaw + Math.PI / 2) * 1.9;
     p.z = z - Math.sin(yaw + Math.PI / 2) * 1.9;
@@ -227,7 +241,7 @@ export class Crowd {
          Going down removes them from bodies(), so the collision pass never
          sees the impact it would have had to infer the crime from -- and a
          0.36m circle barely registers against the hull probes anyway. */
-      if (!p.down && gap < 1.7 && car.speed > 2.2 && !car.onFoot) {   // on foot main passes the walker: a jog into someone is not a hit-and-run
+      if (!p.down && gap < (p.scene ? 3 : 1.7) && car.speed > 2.2 && !car.onFoot && (!p.scene || p.scene.under(car, p))) {      // somebody standing at your window is beside the car, not under it   // on foot main passes the walker: a jog into someone is not a hit-and-run
         p.down = 0.001;
         p.dead = car.speed > 12.5;   // ~45 km/h and up is fatal (2026-09-22): nobody used to die, everyone stood up after 4.8 s
         const push = Math.max(3.0, car.speed * 0.48);
@@ -251,6 +265,12 @@ export class Crowd {
           p.down = 0;
           p.panic = 5.0;
         }
+      } else if (p.scene) {                          // in the middle of something (game/roadRage.js): it says where, this walks them there
+        const v = this.bodies ? this.bodies.pace(i, p, p.want, dt) : p.want, h = p.yaw + p.dir;
+        const x = p.x + Math.cos(h) * v * dt, z = p.z - Math.sin(h) * v * dt;
+        if (!inWall(p.walls, x, z, 0.25)) { p.x = x; p.z = z; }
+        this.#write(i, p, dt, v > 0.15 ? 1 : 0);
+        continue;
       } else {
         /* Kerb wave (Phase 4b, first cut): within 7m of a junction node,
            the crowd holds on the kerb during the red half of the signal cycle
@@ -258,6 +278,7 @@ export class Crowd {
         let speed = p.speed;
         if ((this.rain || 0) > 0.4 && speed > 0.15) speed *= 1 + 0.35 * this.rain;   // in the rain people hurry (main sets crowd.rain from the weather)
         if (p.panic > 0) { p.panic -= dt; speed = 2.8; }   // running
+        if (p.watch > 0 && !(p.panic > 0)) { p.watch -= dt; speed = 0; p.phase += dt; if (p.watch <= 0) p.yaw = p.wasYaw; }      // stopped to look at a row
         const atKerb = p.j && Math.hypot(p.j.x - p.x, p.j.y - p.z) < 7;
         /* Wait for the light. The road being crossed runs across the crossing
            vector (ox, oz); its cars are held when that axis reads red, and that

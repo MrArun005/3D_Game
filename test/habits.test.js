@@ -41,7 +41,7 @@ test('picked by what fits: no rain, no looking up; cold hands only in the cold; 
   const H = new Habits(who('omar'), 9), seen = new Set();
   for (let i = 0; i < 900; i++) { const n = H.pick(false, {}); assert.notEqual(n, H.last); seen.add(n); H.last = n; }
   assert.ok(!seen.has('look_up') && !seen.has('rub_hands'));
-  assert.equal(seen.size, HABIT_NAMES.filter((n) => !HABITS[n].when).length);
+  assert.equal(seen.size, HABIT_NAMES.filter((n) => !HABITS[n].when && HABITS[n].w).length);
   for (let i = 0; i < 300; i++) assert.ok(HABITS[H.pick(true, { rain: true, cold: true })].walk);
 });
 

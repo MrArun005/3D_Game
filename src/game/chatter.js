@@ -189,6 +189,12 @@ export class ChatterEngine {
     this.#speak(line, { rate: 1.15, pitch: 1.25, volume: 0.6 });
   }
 
+  /** A person you have upset, face to face (game/roadRage.js). They are allowed to interrupt themselves; `woman` only sets the pitch. */
+  person(line, { woman = false, angry = true } = {}) {
+    this.chat?.post?.('STREET', line);
+    this.#speak(line, { rate: angry ? 1.2 : 1.02, pitch: woman ? 1.35 : 0.8, volume: 0.85 });
+  }
+
   /** One dispatch line from the firefight AI, with the squelch, at most one a second. */
   radio(line) {
     const now = performance.now();
