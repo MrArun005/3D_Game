@@ -65,3 +65,16 @@ test('photo mode, a pad stick and a finger agree with the mouse', () => {
   const touch = fs.readFileSync(new URL('../src/game/touch.js', import.meta.url), 'utf8');
   assert.match(touch, /\(e\.clientY - f\.ly\) \* g\.lookGain/, 'a finger going up is mouse up');
 });
+
+import { photoAllows } from '../src/game/photo.js';
+test('photo mode: of all the keys only light, sound and the way out still reach the game', () => {
+  const input = fs.readFileSync(new URL('../src/game/input.js', import.meta.url), 'utf8');
+  const all = new Set([...input.matchAll(/onAction\((?:e\.shiftKey \? '(\w+)' : )?'(\w+)'\)/g)].flatMap((m) => [m[1], m[2]]).filter(Boolean));
+  assert.ok(all.size > 30, `${all.size} actions`);
+  for (const a of ['sedan', 'pass', 'phone', 'use', 'garage', 'buy', 'reset', 'map', 'radio', 'fire', 'weapon1', 'intel', 'run', 'horn', 'camera', 'focus', 'video', 'film']) {
+    assert.ok(all.has(a), a);
+    assert.equal(photoAllows(a), false, a);
+  }
+  assert.deepEqual([...all].filter(photoAllows).sort(), ['chatClose', 'cinematic', 'mute', 'photo', 'time']);
+  assert.match(main, /const onInputAction = \(action\) => \{\n  idleT = 0;\n  if \(photo\.on && !photoAllows\(action\)\) return;/);
+});

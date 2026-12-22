@@ -125,7 +125,7 @@ import { Chat } from './ui/chat.js';
 import { CommandEngine, LANDMARKS } from './game/commands.js';
 import { ChatterEngine } from './game/chatter.js';
 import { Stats } from './ui/stats.js';
-import { Photo } from './game/photo.js';
+import { Photo, photoAllows } from './game/photo.js';
 import { buildRoute, Autopilot, useGraphForRoutes } from './game/autopilot.js';
 import { Cinematic } from './game/cinematic.js';
 import { Recorder } from './game/recorder.js';
@@ -2596,6 +2596,7 @@ applyPerk(NAMED_CHARACTERS[0]);
 
 const onInputAction = (action) => {
   idleT = 0;
+  if (photo.on && !photoAllows(action)) return;
   // C: cycle the chase camera; on foot it is the crouch toggle. (The handler was lost in a headlight edit; the key still sent 'camera'.)
   if (action === 'camera') {
     if (onFoot.active) { crouch = !crouch; onFoot.crouch = crouch; hud.flash(crouch ? 'CROUCH' : 'STAND'); }
@@ -2626,7 +2627,10 @@ const onInputAction = (action) => {
       hud.flash('HEADLIGHTS · OFF');
     }
   }
-  if (action === 'photo') photo.toggle();
+  if (action === 'photo') {
+    if (!photo.on) { if (phone?.open) phone.toggle(false); if (hud.mapOpen) hud.toggleMap(); firing = aiming = false; }   // their keys are the camera's now
+    photo.toggle();
+  }
   // \ : cinematic HUD -- speed and objective only (style.css body.cinematic)
   if (action === 'cinematic' && started) hud.flash(hud.setCinematic() ? 'CINEMATIC HUD' : 'HUD RESTORED');
   if (action === 'tour' && DEBUG_KEYS) {   // O and T are dev tools: ?debug only
@@ -2784,12 +2788,12 @@ canvas.addEventListener('click', () => {
   if (document.pointerLockElement !== canvas) canvas.requestPointerLock();
 });
 addEventListener('mousedown', (e) => {
-  if (document.pointerLockElement !== canvas || e.button !== 0) return;
+  if (document.pointerLockElement !== canvas || e.button !== 0 || photo.on) return;
   firing = true;
 });
 addEventListener('mouseup', (e) => { if (e.button === 0) firing = false; if (e.button === 2) aiming = false; });
 addEventListener('mousedown', (e) => {
-  if (document.pointerLockElement === canvas && e.button === 2) {
+  if (document.pointerLockElement === canvas && e.button === 2 && !photo.on) {
     aiming = true;
     if (onFoot.active && held === 'gun') { crowd?.panic(onFoot.x, onFoot.z, 9); if (crowd?.people.some((p) => p.live && !p.down && Math.hypot(p.x - onFoot.x, p.z - onFoot.z) < 9)) chatter?.civilian?.('gun'); }   // raising a gun clears the pavement around you, GTA-style
   }
@@ -2964,6 +2968,7 @@ function frameBody() {
     const k = dt / focusScale * (ads > 0.5 ? 0.45 : 1), dx = c.lookX * k, dy = c.lookY * k;
     if (photo.on) photo.look(dx, dy); else if (onFoot.active) onFoot.look(dx, dy); else chase.look(dx, dy);
   }
+  if (photo.on) c = { throttle: 0, brake: 0, steer: 0, handbrake: 0, hold: false };   // the keys fly the camera: nobody walks, drives or shoots
   if (featureTour?.active) {
     featureTour.applyInput(c, dt);
   }
@@ -2982,7 +2987,7 @@ function frameBody() {
   if (!started && (c.throttle > 0.08 || c.brake > 0.25 || Math.abs(c.steer) > 0.3)) start();
   if (rail) { const q = onFoot.active ? onFoot : activeVehicle ?? car; rail.update(dt, q.x, q.z, onFoot); }   // before you move: aboard, the train carries you
   if (activeVehicle && activeVehicle.type === 'helicopter') {
-    activeVehicle.update(c, dt, { keys: input.keys });
+    activeVehicle.update(c, dt, { keys: photo.on ? {} : input.keys });
     /* the helicopter may range up to 150 m past the wall (over the river) up high, and is back
        inside by the time it is low enough to step out of -- so every exit lands inside (heliInset) */
     if (wall && holdInside(activeVehicle, wall, heliInset(activeVehicle.altitudeAboveGround), dt)) hud.roadClosed('RESTRICTED AIRSPACE · ?fullmap FOR THE WHOLE BAY');
@@ -2999,7 +3004,7 @@ function frameBody() {
     const below = rail?.at ?? null;                                          // on a platform or a train: the railway answers for floor, walls and lens
     onFoot.indoors = below ? rail.indoors : stores?.at(onFoot.x, onFoot.z) ?? null; onFoot.armed = held === 'gun'; onFoot.raise = performance.now() - lastFiredAt < 1100;
     if (grabAt && (c.throttle || c.brake || c.steer || aiming)) { robbery.cancel(); grabT = 0; grabAt = null; const h = onFoot.character?.human; if (h) h.busy = 0; }     // you can always break off
-    onFoot.update(grabT > 0 ? {} : c, dt, camera, below ? (x, z, r) => rail.solid(x, z, r) : walkSolid,
+    onFoot.update(grabT > 0 ? {} : c, dt, photo.on ? null : camera, below ? (x, z, r) => rail.solid(x, z, r) : walkSolid,
       (x,z,y) => rail?.floor(x, z) ?? Math.max(world.district?.elevationAt?.(x,z,y) ?? 0,groundHeightAt(x,z,y)),   // y: under the expressway you stay under it
       (x,z) => !below && !!world.district?.inWater?.(x,z),
       (x, y, z, dx, dy, dz, r) => {
