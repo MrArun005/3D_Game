@@ -110,6 +110,8 @@ export function resolveBoxes(car, boxes) {
          Only boxes that declare a `baseY` are skipped: a building's footprint
          has no base to be above, and must keep blocking at every height. */
       if (b.baseY !== undefined && (car.y ?? 0) + 1.7 < b.baseY) continue;
+      /* ...nor is the railway's bank, to a car on the expressway above it (2026-12-22): it closed the deck at (3164, 2100). */
+      if (b.rail && (car.y ?? 0) - 0.7 > b.height) continue;
       /* Broad phase first, trig after (2026-09-22). hw+hd >= hypot(hw, hd), so
          this L1 reject keeps every box the old circle kept and the exact
          probe-in-box test below still decides -- same contacts, same pushes.

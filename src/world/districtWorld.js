@@ -150,6 +150,22 @@ export function slabPieces(bl, holes) {
   return rects.map(([x0, y0, x1, y1]) => { const m = (x0 + x1) / 2, n = (y0 + y1) / 2; return { x: bl.x + m * c - n * s, z: bl.y + m * s + n * c, w: x1 - x0, d: y1 - y0 }; });
 }
 
+/**
+ * A solid drawn in from any side that stands on tarmac, a metre at a time: two
+ * Harbour Point yards are plotted over a street, and the street must stay open.
+ */
+export function offTheRoad(b, depth, most = 45) {
+  const c = Math.cos(b.angle), s = Math.sin(b.angle), o = { ...b };
+  const onRoad = (u, v) => depth(o.x + u * c - v * s, o.z + u * s + v * c) < -0.5;
+  for (const [along, sign] of [[0, 1], [0, -1], [1, 1], [1, -1]]) for (let cut = 0; cut < most; cut++) {
+    const end = along ? o.hd : o.hw, side = along ? o.hw : o.hd; let hit = false;
+    for (let t = -side + 0.5; t < side && !hit; t += 1) hit = along ? onRoad(t, sign * end) : onRoad(sign * end, t);
+    if (!hit || end < 8) break;
+    if (along) { o.hd -= 0.5; o.x += sign * 0.5 * s; o.z -= sign * 0.5 * c; } else { o.hw -= 0.5; o.x -= sign * 0.5 * c; o.z -= sign * 0.5 * s; }
+  }
+  return o;
+}
+
 export class DistrictWorld {
   constructor(scene, assets, district, opts = {}) {
     this.scene = scene;
@@ -1934,7 +1950,7 @@ export class DistrictWorld {
             const My = new THREE.Matrix4().makeRotationY(-bl.angle);
             My.setPosition(wx, KERB_H, wz);
             for (const p of yard.parts) { p.geo.applyMatrix4(My); (artParts.get(p.mat) ?? artParts.set(p.mat, []).get(p.mat)).push(p.geo); }
-            boxes.push({ x: wx, z: wz, angle: bl.angle, hw: g.w / 2, hd: g.d / 2, height: yard.height, district: bl.district, art: true });
+            boxes.push(offTheRoad({ x: wx, z: wz, angle: bl.angle, hw: g.w / 2, hd: g.d / 2, height: yard.height, district: bl.district, art: true }, (x, z) => this.district.tarmacDepth(x, z)));
             continue;
           }
         }
@@ -1949,7 +1965,7 @@ export class DistrictWorld {
             const Mt = new THREE.Matrix4().makeRotationY(-bl.angle).multiply(new THREE.Matrix4().makeRotationY(rotT));
             Mt.setPosition(wx, KERB_H, wz);
             for (const p of tr.parts) { p.geo.applyMatrix4(Mt); (artParts.get(p.mat) ?? artParts.set(p.mat, []).get(p.mat)).push(p.geo); }
-            boxes.push({ x: wx, z: wz, angle: bl.angle, hw: swapT ? g.d / 2 : g.w / 2, hd: swapT ? g.w / 2 : g.d / 2, height: tr.height, district: bl.district, art: true });
+            boxes.push({ x: wx, z: wz, angle: bl.angle, hw: g.w / 2, hd: g.d / 2, height: tr.height, district: bl.district, art: true });
             continue;
           }
         }
@@ -2736,7 +2752,10 @@ export class DistrictWorld {
       for (let dz = -1; dz <= 1; dz++) {
         const list = this.solidsByChunk.get(ck(ix + dx, iz + dz));
         if (list) for (const b of list) {
-          if (Math.abs(b.x - x) < 60 && Math.abs(b.z - z) < 60) out.push(b);
+          /* 60 m from its middle, or 20 m from its nearest corner for the big ones: the
+             industrial yards are up to 197 m long and lost their ends (2026-12-22). */
+          const r = Math.max(60, 20 + b.hw + b.hd);
+          if (Math.abs(b.x - x) < r && Math.abs(b.z - z) < r) out.push(b);
         }
       }
     }

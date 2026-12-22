@@ -22,6 +22,7 @@ const WALK = 3.2;
 const RUN = 6.0;        // 21.6 km/h: still a clear sprint, and the run clip plays at ~1.15x instead of 1.35x (character.js)
 const ACCEL = 32;
 const RADIUS = 0.42;
+const LEDGE = 1.6;                     // the highest thing you walk up without climbing
 export const SHOULDER = 0.5;
 const GRAVITY = 18.0;
 const JUMP_VELOCITY = 5.6;
@@ -93,18 +94,30 @@ export class OnFoot {
   exit(car, elevationAt = null, resolvePosition = null, canStandAt = null) {
     const yaw = car.yaw || 0;
     const side = yaw + Math.PI / 2; // driver's side (the hero uses doorFL)
+    const feet = car.y !== undefined ? car.y - 0.62 : undefined;            // which layer: on the expressway or under it
     const candidates = [
       { x: car.x + Math.cos(side) * 1.85, z: car.z - Math.sin(side) * 1.85 },
       { x: car.x - Math.cos(side) * 1.85, z: car.z + Math.sin(side) * 1.85 },
       { x: car.x - Math.cos(yaw) * 2.55, z: car.z + Math.sin(yaw) * 2.55 },
+      { x: car.x + Math.cos(yaw) * 2.9, z: car.z - Math.sin(yaw) * 2.9 },       // walled in on three sides: over the bonnet
     ];
+    /* A shop wall is 0.3 m thick, so a spot 1.85 m out can be free and on the
+       far side of it. The way there has to be free as well. */
+    const walled = (x, z) => {
+      const dx = x - car.x, dz = z - car.z, L = Math.hypot(dx, dz), n = Math.ceil(L / 0.12);
+      for (let i = Math.floor(n * 0.45); i <= n; i++) {
+        const px = car.x + (dx * i) / n, pz = car.z + (dz * i) / n, [qx, qz] = resolvePosition(px, pz, 0.03, null, feet);
+        if (Math.hypot(qx - px, qz - pz) > 0.005) return true;
+      }
+      return false;
+    };
     let chosen = null;
     let fallback = null;
     for (const candidate of candidates) {
       if (canStandAt && !canStandAt(candidate.x, candidate.z)) continue;
-      const resolved = resolvePosition ? resolvePosition(candidate.x, candidate.z, RADIUS) : [candidate.x, candidate.z];
+      const resolved = resolvePosition ? resolvePosition(candidate.x, candidate.z, RADIUS, null, feet) : [candidate.x, candidate.z];
       const x = resolved[0], z = resolved[1];
-      const correction = Math.hypot(x - candidate.x, z - candidate.z);
+      const correction = Math.hypot(x - candidate.x, z - candidate.z) + (resolvePosition && walled(x, z) ? 10 : 0);
       if (!fallback || correction < fallback.correction) fallback = { x, z, correction };
       // Kerbs may require a tiny correction; a larger correction means this
       // lane is occupied, so try the next exit position.
@@ -117,7 +130,7 @@ export class OnFoot {
     this.resetMotion();
     this.x = chosen.x;
     this.z = chosen.z;
-    this.groundY = elevationAt ? elevationAt(this.x, this.z) : (car.y !== undefined ? car.y - 0.62 : 0);
+    this.groundY = elevationAt ? elevationAt(this.x, this.z, feet) : (car.y !== undefined ? car.y - 0.62 : 0);
     this.y = this.groundY;
     this.vy = 0;
     this.isGrounded = true;
@@ -230,11 +243,20 @@ export class OnFoot {
     } else {
       const nx = this.x + this.vx * dt;
       const nz = this.z + this.vz * dt;
-      const [px, pz] = solid ? solid(nx, nz, RADIUS) : [nx, nz];
+      let [px, pz] = solid ? solid(nx, nz, RADIUS, null, this.y) : [nx, nz];
+      /* The side of a ramp or a deck is a wall to someone at its foot: more
+         than LEDGE up is not a step (2026-12-22; it used to put you on top).
+         Along it if you can; and never a trap, for you only refuse to go up. */
+      if (elevationAt && !this.swimming) {
+        const up = (x, z) => elevationAt(x, z, this.y) - this.y > LEDGE;
+        if (up(px, pz) && !up(this.x, this.z)) {
+          if (!up(px, this.z)) pz = this.z; else if (!up(this.x, pz)) px = this.x; else { px = this.x; pz = this.z; }
+        }
+      }
       const water = !!wet?.(px,pz);
       if (!water && this.swimming) {
         // Plant the hands on the bank, raise the torso, then bring the feet up.
-        this.climb = {x:this.x,z:this.z,y:this.y,ex:px,ez:pz,ey:elevationAt?.(px,pz)??0,time:0};
+        this.climb = {x:this.x,z:this.z,y:this.y,ex:px,ez:pz,ey:elevationAt?.(px,pz,this.y)??0,time:0};
       } else {
         this.x = px; this.z = pz;
       }
@@ -249,7 +271,7 @@ export class OnFoot {
       } else {
 
         // Elevation & ground tracking
-        this.groundY = elevationAt ? elevationAt(this.x, this.z) : 0;
+        this.groundY = elevationAt ? elevationAt(this.x, this.z, this.y) : 0;
         /* Fell through: more than 2.5 m under the ground the sampler reports
            (a hill edge, a quay lip, an elevation seam) and gravity would only
            take you further. Put you back on it. */
@@ -403,11 +425,14 @@ export class OnFoot {
  * so a wall that stops the car stops you -- there is no second notion of what
  * the world is made of.
  */
+/** Someone with their feet at `y` goes under a deck's parapet, and over the railway's bank on the expressway. */
+const passes = (b, y, tall) => (b.baseY !== undefined && y + tall < b.baseY) || (!!b.rail && y > b.height);
 export function makeSolver(getBoxes, getBodies) {
-  const solve = (x, z, r, skip = null) => {
+  const solve = (x, z, r, skip = null, y = undefined) => {
     let px = x, pz = z;
     const boxes = getBoxes(px, pz) || [];
     for (const b of boxes) {
+      if (y !== undefined && passes(b, y, 1.7)) continue;
       const ca = Math.cos(b.angle), sa = Math.sin(b.angle);
       const hw = b.hw + r, hd = b.hd + r;
       const dx = px - b.x, dz = pz - b.z;
