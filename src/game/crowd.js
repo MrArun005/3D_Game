@@ -192,7 +192,9 @@ export class Crowd {
   /** A free body for somebody who steps out of a car, or null when everybody is in use close by. */
   stepOut(x, z, yaw, eye, fit = null) {
     const F = this.bodies?.fleet, ok = (k) => !fit || !F?.variants?.length || fit(F.variants[F.variant[this.bodies.ids[k]]]);
-    let i = this.people.findIndex((q, k) => !q.live && ok(k)); if (i < 0) i = this.people.findIndex((q) => !q.live);
+    const n = this.people.length, from = Math.floor(this.rand() * n);      // from anywhere in the list, or it is the same person every time
+    const free = (test) => { for (let c = 0; c < n; c++) { const k = (from + c) % n; if (!this.people[k].live && test(k)) return k; } return -1; };
+    let i = free(ok); if (i < 0) i = free(() => true);
     if (i < 0) { let far = 45; this.people.forEach((q, k) => { const d = Math.hypot(q.x - eye.x, q.z - eye.z); if (!q.scene && !q.mate && d > far) { far = d; i = k; } }); }
     if (i < 0) return null;
     const p = this.people[i];

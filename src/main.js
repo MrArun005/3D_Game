@@ -620,7 +620,7 @@ let dying = 0;
 /** The hero's paint as a word for the radio: nearest of a small palette, from whichever mesh carries the paint (Kenney skin body or the loft hull). */
 function paintName() {
   const col = hero?.userData?.body?.material?.color ?? hero?.userData?.hull?.material?.color;
-  if (!col) return '';
+  if (!col || hero.userData.body?.material?.map || (hero.userData.skin && !hero.userData.body?.visible)) return '';      // its colour is in a picture: say nothing rather than call a blue car black
   const NAMES = [['black', 0.05, 0.05, 0.06], ['white', 0.9, 0.9, 0.9], ['silver', 0.6, 0.62, 0.66], ['red', 0.7, 0.08, 0.08], ['blue', 0.1, 0.2, 0.7], ['green', 0.1, 0.5, 0.2], ['yellow', 0.9, 0.75, 0.1], ['orange', 0.9, 0.4, 0.05], ['grey', 0.35, 0.36, 0.38]];
   let best = '', bd = Infinity;
   for (const [n, r, g, b] of NAMES) { const d = (col.r - r) ** 2 + (col.g - g) ** 2 + (col.b - b) ** 2; if (d < bd) { bd = d; best = n; } }
@@ -3700,7 +3700,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     landmarks?.update(camera.position.x, camera.position.z);   // the Sketchfab props load inside 900 m and hide past 1200 m (world/landmarks.js); the camera, so photo presets see what they frame
     const here = placeAt(districtRef, rail, onFoot.active ? onFoot.x : car.x, onFoot.active ? onFoot.z : car.z);
     // the first star: dispatch puts out the description -- on foot or in a vehicle, and where
-    if (traffic.wanted >= 1 && wantedWas < 1) chatter?.radio?.(`All units: suspect ${onFoot.active ? 'on foot' : 'in a ' + paintName() + ' vehicle'}${here ? ', ' + spoken(here) : ''}. Respond.`);
+    if (traffic.wanted >= 1 && wantedWas < 1) chatter?.radio?.(`All units: suspect ${onFoot.active ? 'on foot' : ['in a', paintName(), 'vehicle'].filter(Boolean).join(' ')}${here ? ', ' + spoken(here) : ''}. Respond.`);
     // three stars makes the news: the station you are listening to breaks in
     if (traffic.wanted >= 3 && wantedWas < 3) radio?.news?.(`Police are pursuing an armed suspect${here ? ' through ' + spoken(here) : ' across the city'}. Residents are asked to stay indoors.`);
     wantedWas = traffic.wanted;
