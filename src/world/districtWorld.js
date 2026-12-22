@@ -2255,6 +2255,7 @@ export class DistrictWorld {
             offsets: [-1.45, 0, 1.45], radius: 0.98, reach: 2.9, tag: 'parked',
             // enough to find and hide this exact instance when it gets stolen
             body: bk, index: parked[bk].length - 1, chunk: k,
+          if (this.district.getawayBay?.(px, pz)) continue;       // where STICK-UP leaves your car (world/stores.js)
             colour: parkedCol[bk][parkedCol[bk].length - 1],
           });
         }

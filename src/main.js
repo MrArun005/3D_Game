@@ -36,7 +36,7 @@ import { loadKitBuildings } from './world/kitBuildings.js';
 import { Metro } from './world/metro.js';
 import { Landmarks } from './world/landmarks.js';
 import { Showroom } from './world/showroom.js';
-import { Stores, toWorld as storeSpot } from './world/stores.js';
+import { GETAWAY, Stores, toWorld as storeSpot } from './world/stores.js';
 import { Robbery, doorstep, StoreEntry } from './game/robbery.js';
 import { TokyoRail } from './world/tokyoRail.js';
 import { RailPeople } from './world/railPeople.js';
@@ -2380,7 +2380,7 @@ const MENU_MODES = {
     const d = doorstep(at);
     if (!onFoot.active) exitCarOnFoot(activeVehicle || car);
     onFoot.x = d.x; onFoot.z = d.z; onFoot.yaw = onFoot.camYaw = d.yaw; onFoot.camSnap = true; held = 'gun'; refreshHeldGun();
-    const [cx, cz] = storeSpot(at, 7, 10.8); car.x = cx; car.z = cz; car.yaw = at.yaw(0); resetCar(car);      // the getaway car, at the kerb
+    const [cx, cz] = storeSpot(at, GETAWAY.x, GETAWAY.z); car.x = cx; car.z = cz; car.yaw = at.yaw(0); resetCar(car);      // the getaway car, at the kerb
     hud.flash(`${at.name} · GO IN AND AIM AT THE CLERK`);
   },
   range: () => { cityLife(); if (!onFoot.active) useVehicle(); if (onFoot.active) modes.startRange(onFoot.x, onFoot.z, onFoot.camYaw); },

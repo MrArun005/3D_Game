@@ -61,6 +61,9 @@ test('the robot finds what is planted for it, says where, and finds nothing in t
     assert.equal(b.confirm().length, 0, 'and not without the cage');
   });
   await t.test('a car with a wall at each end', () => {
+  await t.test('nobody is parked where the getaway car waits', () => {
+    for (const s of city.stores.list) { const [x, z] = S.toWorld(s, S.GETAWAY.x, S.GETAWAY.z); for (const p of world.nearbyParked(x, z)) assert.ok(p.tag !== 'parked' || Math.hypot(p.x - x, p.z - z) > 5, `${s.name}: a car ${Math.hypot(p.x - x, p.z - z).toFixed(1)} m away`); }
+  });
     const b = new Robot(city), d = b.driver; plant(() => { d.put(yard.x, yard.z, 0); assert.ok(d.way() < 3); }, box(yard.x + 3, yard.z, 0.3, 6), box(yard.x - 3, yard.z, 0.3, 6), box(yard.x, yard.z + 2, 6, 0.3), box(yard.x, yard.z - 2, 6, 0.3));
     d.put(yard.x, yard.z, -Math.PI / 2); assert.ok(d.way() > 3);
   });

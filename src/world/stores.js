@@ -21,6 +21,8 @@ import { robberyProps, propAtlas, counterDressing, till, join } from './robberyP
  * by stores of one kind; the stock is drawn inside STOCK_R only and the whole
  * building inside SHELL_R. No downloads: the packaging is one canvas atlas.
  */
+/** Where the getaway car waits, in a store's frame: at the kerb, by the door (main.js puts it there). */
+export const GETAWAY = { x: 7, z: 10.8 };
 export const HW = 7.4, HD = 5.6, CEIL = 3.4, TOP = 4.7, DOOR = 1.3;
 const SHELL_R = 420, STOCK_R = 75;
 export const TILL = { x: -4.55, z: 0.9 }, CLERK = { x: -5.36, z: 0.9, yaw: 0 };
@@ -284,6 +286,8 @@ export class Stores {
       this.list.push(s); this.#raise(scene, s);
       (world.heroLightsByChunk ??= new Map()).set('store' + spec.block, [toWorld(s, -2, 1), toWorld(s, 0, HD + 1.5)].map(([wx, wz], i) => ({ x: wx, y: KERB_H + (i ? 2.9 : CEIL - 0.3), z: wz, colour: 0xfff0d8 })));
     }
+    /* Nobody parks there: at Harbour Liquor a wagon stood 1.5 m into the car (2026-12-22). Two car lengths' room, and across the lane. */
+    district.getawayBay = (x, z) => this.list.some((s) => { const [lx, lz] = toLocal(s, x, z); return Math.abs(lx - GETAWAY.x) < 6.5 && Math.abs(lz - GETAWAY.z) < 2.6; });
     const before = district.landmarkKeepOut;
     district.landmarkKeepOut = (x, z, pad = 1.5) => this.list.some((s) => { const [lx, lz] = toLocal(s, x, z); return Math.abs(lx) < HW + pad && lz > -HD - pad && lz < HD + 5 + pad; }) || (before?.(x, z, pad) ?? false);
   }

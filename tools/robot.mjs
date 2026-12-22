@@ -439,7 +439,7 @@ export class Robot {
     for (const p of D.places) { if (!['hosp', 'police'].includes(p.type) || !this.inside(p.x, p.y)) continue; again(p.x, p.y + 12); this.spawn(`waking at ${p.name}`, 0, 0, null); }
     for (const [k, l] of Object.entries(LANDMARKS)) if (!D.wall || D.wall.contains(l.x, l.z)) this.spawn(`/tp ${k}`, l.x, l.z, l.yaw);
     let k = 0; for (const n of D.graph.nodes) { if (!['cross', 'tee'].includes(n.kind) || k++ % every) continue; again(n.x, n.y); this.spawn('respawn at a junction', 0, 0, null); }
-    for (const s of this.city.stores.list) { const [x, z] = S.toWorld(s, 7, 10.8); this.spawn(`the getaway car at ${s.name}`, x, z, s.yaw(0)); }
+    for (const s of this.city.stores.list) { const [x, z] = S.toWorld(s, S.GETAWAY.x, S.GETAWAY.z); this.spawn(`the getaway car at ${s.name}`, x, z, s.yaw(0)); }
   }
 
   /* ------------------------------------------------------------------ the end */
