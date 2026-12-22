@@ -80,6 +80,7 @@ export function createMenu(settings, o) {
       <button type="button" class="go" data-do="resume" data-pad-default>Resume</button>
       <div class="row"><span>Invert vertical look</span><button type="button" class="wide" data-do="invert"></button></div>
       ${slider('sens', 'Look sensitivity')}${slider('volume', 'Master volume')}
+      <div class="row"><span>Story marker</span><button type="button" class="wide" data-do="story"></button></div>
       ${o.phone?.buzz.has ? '<div class="row"><span>Vibration</span><button type="button" class="wide" data-do="buzz"></button></div>' : ''}
       <div class="row"${o.phone ? ' hidden' : ''}><span>Quality<small data-qnote></small></span><button type="button" class="wide" data-do="quality"></button><button type="button" data-do="apply" hidden>Reload</button></div>
       <p class="note" data-note hidden>Others are in this room, so the city keeps moving.</p>
@@ -90,6 +91,7 @@ export function createMenu(settings, o) {
       const d = b.dataset;
       if (d.do === 'resume') return api.close();
       if (d.do === 'invert') change('invert', !settings.invert);
+      if (d.do === 'story') change('story', !settings.story);
       if (d.do === 'buzz') { o.phone.buzz.on = !o.phone.buzz.on; o.phone.buzz.play('bump'); }
       if (d.do === 'quality') o.quality.next();
       if (d.do === 'apply') return o.quality.apply();
@@ -106,6 +108,7 @@ export function createMenu(settings, o) {
     $('[data-title]').textContent = live ? 'Menu' : 'Paused';
     $('[data-note]').hidden = !live;
     const inv = $('[data-do=invert]'); inv.textContent = settings.invert ? 'ON' : 'OFF'; inv.classList.toggle('on', settings.invert); inv.setAttribute('aria-pressed', settings.invert);
+    const st = $('[data-do=story]'); st.textContent = settings.story ? 'ON' : 'OFF'; st.classList.toggle('on', settings.story); st.setAttribute('aria-pressed', settings.story);
     for (const n of ['sens', 'volume']) $(`[data-range=${n}]`).value = settings[n];
     $('[data-out=sens]').textContent = settings.sens.toFixed(1) + '×';
     $('[data-out=volume]').textContent = Math.round(settings.volume * 100) + '%';

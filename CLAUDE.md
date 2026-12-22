@@ -108,6 +108,28 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **One next story, a till that opens, and a line that says which key (2026-12-22;
+  Arun: "i dont see stories, i cant open drawer ... i am not even running").**
+  Tests: test/findTheStory.test.js.
+  - **Why no story showed** (read from the code; his save was not seen): the
+    first job came by itself only with an EMPTY `hb.story` and no `hb.first.off`,
+    THE CREW I-IV only from the phone, the campaign only after THE CREW IV. One
+    job done or one Backspace in an old save, and nothing was offered again.
+  - **`game/nextStory.js`** picks one story (`nextStory`) and a kerb-lane spot
+    near you (`spotFor`): S on both maps, a gold ring (`world/storyRing.js`, one
+    draw, 384 triangles), one HUD line. F in the ring, or stopping in it, starts
+    it. Nothing while a job, race, chase or fight is on. Backspace hides it until
+    you reload; the menu's "Story marker" is the lasting switch. A new story def
+    is offered by itself: `story.all` in order.
+  - **Till**: `game/grab.js Hands`. Only a key pressed AFTER your hands are in
+    breaks it off, held 0.12 s; sights already up do not either. Reach 2.4 m,
+    both sides of the counter; a brave clerk waits 3 s (`GRAB_DARE_S`).
+  - **`game/coach.js`** fills the bottom line (`hud.setPrompt`): what F does,
+    then Shift, 0 / 1, Tab, M, three at most, each gone after a few uses
+    (`hb.coach`). Desktop only; `phone/words.js` turns the same lines into taps.
+  - **Running** was a run already: 6.0 m/s, clip `sprint` (a walk is 3.2, clip
+    `jog`). C, the car's camera key, crouches on foot and slowed it to 0.55:
+    Shift with a movement key now stands you up.
 - **Cars drawn as one skin (2026-12-22; Arun: "use only cars with proper
   detailing not a bunch of things sticking together").** Three for the garage
   (BRACKEN 4X4, DRAYMAN HD, MORROW V8) and the whole street: `h-saloon`,
@@ -392,7 +414,7 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   then THE CREW I is named). `game/firstTrain.js` is the job (pure: steps with
   `pass`, `line`, `back`), `storyMissions.js` runs it (`guided`), `main.js
   firstFacts()` is what it can see. It is only a marker and a line: Backspace
-  or SKIP on the phone ends it for good (`hb.first.off`; the phone still
+  or SKIP on the phone stops it coming by itself (`hb.first.off`; the ring and the phone still
   starts it), another job or race pauses it, and every step works on foot.
   Arrest or death goes back to the shop if the takings were lost, otherwise to
   the station; a reload does the same (`hb.first.step`); a missed train is the
@@ -548,7 +570,8 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   zero stars, away from the store; busted or dead loses it. F also empties the
   till by hand and smashes the jeweller's cases. Restocks after 5 minutes.
   `?nostores` is the switch. There is no title menu (see the opening, below):
-  the way in is the phone (M), THE CREW I, or walking through a shop door.
+  the way in is the ring on the street (`game/nextStory.js`), the phone (M), or
+  walking through a shop door.
   - **Hands at the till**: `robbery.js tillWork(u)` is the one timeline (drawer
     open, five handfuls across, drawer shut, zip run) and `handsAt` the two hand
     targets; body, drawer, notes, bag and money all read it, for the clerk

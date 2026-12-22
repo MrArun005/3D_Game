@@ -125,7 +125,7 @@ export class Hud {
         + 'border-radius:20px;padding:6px 18px;color:#cfe0f5;font:600 11px/1.4 system-ui,-apple-system,sans-serif;'
         + 'letter-spacing:.04em;box-shadow:0 6px 24px rgba(0,0,0,0.65);display:flex;align-items:center;gap:12px;pointer-events:none;white-space:nowrap;';
       document.body.appendChild(p);
-      this.promptBar = p;
+      this.promptBar = p; p.style.display = 'none';
     }
   }
 
@@ -153,7 +153,6 @@ export class Hud {
     if (this.flightBanner) {
       this.flightBanner.style.display = vehicleType === 'helicopter' ? 'flex' : 'none';
     }
-    if (this.promptBar) this.promptBar.style.display = 'none';
     this.#drawWanted(traffic);
     this.#drawMission(mission);
     this.#drawCircuitRace(car);
@@ -302,6 +301,7 @@ export class Hud {
         g.beginPath(); g.arc(p[0], p[1], i === mission.index ? 5.5 : 3.5, 0, 7); g.fill();
       });
     }
+    if (this.storyAt) this.#letterS(g, ...clampR(toMap(this.storyAt.x, this.storyAt.z), C - 11), 9);
     // they lost you: a search ring where they last had you, growing as it goes cold (policeAi.searchRadius)
     if (traffic?.wanted > 0 && traffic.coldFor > 3 && traffic.seenX !== undefined) {
       const r = searchRadius(traffic.coldFor) * SC, p = toMap(traffic.seenX, traffic.seenZ);
@@ -570,6 +570,8 @@ export class Hud {
       g.beginPath(); g.arc(X(p.x), Z(pz), i === mission.index ? 7 : 4, 0, 7); g.fill();
     });
 
+    if (this.storyAt) this.#letterS(g, X(this.storyAt.x), Z(this.storyAt.z), 13);
+
     // the police, as on the minimap: red dots, and the search ring where they last had you
     if (traffic?.police) {
       const scale = X(1) - X(0);
@@ -610,7 +612,7 @@ export class Hud {
       ['#ffffff', 'tri', 'You'],
       ['#b026ff', 'dot', 'GPS waypoint'],
       ['#ff2d95', 'line', 'Route'],
-      ['#ffc23c', 'dot', 'Objective'],
+      ['#ffc23c', 'dot', 'Objective, S: next story'],
       ['#2fbf6a', 'dot', 'Hospital'],
       ['#3f7dff', 'dot', 'Police station'],
       ['#ff6b6b', 'dot', 'Police cruiser'],
@@ -779,6 +781,23 @@ export class Hud {
     this.cinematic = on === undefined ? !this.cinematic : !!on;
     document.body.classList.toggle('cinematic', this.cinematic);
     return this.cinematic;
+  }
+  /** The keys that do something now: [[key, words], ...] from game/coach.js. The DOM is written only when they change. */
+  setPrompt(list) {
+    if (list === this._prompt || !this.promptBar) return;
+    this._prompt = list;
+    this.promptBar.replaceChildren(...list.map(([key, words]) => {
+      const s = document.createElement('span'), k = document.createElement('kbd'), main = key === 'F';
+      k.textContent = key; s.append(k, ` ${words}`);
+      s.style.cssText = main ? 'font-size:15px;font-weight:700;color:#fff' : 'color:#b8c6da'; if (main) k.style.cssText = 'font-size:15px;font-weight:800;color:#14080c;background:#ffc23c;border-color:#ffc23c';
+      return s;
+    }));
+    this.promptBar.style.display = list.length ? 'flex' : 'none';
+  }
+  /** The S of the next story (game/nextStory.js): a letter on a gold disc. */
+  #letterS(g, x, z, r) {
+    g.fillStyle = '#ffc23c'; g.beginPath(); g.arc(x, z, r, 0, 7); g.fill(); g.strokeStyle = 'rgba(6,8,12,.9)'; g.lineWidth = 1.5; g.stroke();
+    g.fillStyle = '#14080c'; g.font = `800 ${Math.round(r * 1.55)}px ui-sans-serif,system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('S', x, z + 0.5);
   }
   /** Cash and the current job, first line of the mission drawer (jobs.js). */
   setJob(text) { this.jobLine = text; }
