@@ -19,7 +19,7 @@ import { warmArtMaterials } from './world/artBuildings.js';
 import { ultraOffer } from './ui/ultraOffer.js';
 import { setAnisotropy, setTexScale, wetTarmacLook } from './world/textures.js';
 import { createAssets } from './world/assets.js';
-import { HOSTED, loadVendorCars, preloadBody, loadHeroSkin, KENNEY_CARS, DEFAULT_BODY, tooHeavy, heroBrake } from './world/vendorCars.js';
+import { HOSTED, loadVendorCars, preloadBody, loadHeroSkin, KENNEY_CARS, DEFAULT_BODY, tooHeavy, modern, heroBrake } from './world/vendorCars.js';
 import { loadTreeModels } from './world/treeModels.js';
 import { LightPool } from './game/lighting.js';
 import { Jobs, onPavementAtSpeed } from './game/jobs.js';
@@ -390,7 +390,7 @@ const grade = createGrade(renderer, scene, camera, {
   blur: (new URLSearchParams(location.search).has('blur') || (!new URLSearchParams(location.search).has('noblur') && Q.blur)),   // high-speed radial blur: 7-tap full-screen pass; high preset only (was !isLite)
   post: !new URLSearchParams(location.search).has('nopost'),
 });
-const initialBody = (() => { const b = localStorage.getItem('hb.body'); return b && !tooHeavy(b) ? b : DEFAULT_BODY; })();
+const initialBody = (() => { const b = modern(localStorage.getItem('hb.body')); return b && !tooHeavy(b) ? b : DEFAULT_BODY; })();
 // Start the selected body while procedural textures are being painted.
 preloadBody(initialBody).catch(() => {}); // loadHeroSkin handles failure on the shared promise
 if (pixels) kit.shareTextures(renderer, shareCompressed);
@@ -985,7 +985,7 @@ const bloodDecals = new DecalPool(scene, { color: 0x4a0709, radius: 0.32, roughn
 const grenades = new Grenades(scene, weapon.light);   // shares the muzzle-flash light
 /* What is in your hands: 'fists' | 'gun' | 'grenade'. One value, so the
    three cannot disagree the way two booleans could after a pickup or a buy. */
-let held = TOUCH ? 'fists' : 'gun', punchCool = 0;   // a phone starts unarmed: FIRE and the ammo readout appear once you pick a gun
+let held = 'fists', punchCool = 0;   // everybody starts with bare hands (a gun in hand makes the whole street give up): 1 draws the pistol
 let wasReloading = false;
 let lastArsKey = '';
 let wastedTimer = 0;  // the clip's respawn timer, so a bust or a second death cannot double it
@@ -1540,6 +1540,9 @@ function driverDoor(hold = 0.9) {
   }, hold * 1000);
 }
 
+/* F at speed: the brakes go on and you get out when the car stands. 1 while the
+   throttle you were holding is still down, 2 once it is up: then W calls it off. */
+let pullUp = 0;
 function useVehicle() {
   if (onFoot.door || onFoot.vault || onFoot.swimming || onFoot.climb) return;
   if (!started) { started = true; hud.dismiss(); }
@@ -1642,7 +1645,7 @@ function useVehicle() {
     onFoot.doorMotion(car,true);
     hero.visible = true;
   } else {
-    if (Math.abs(car.fwdSpeed) > 4) return;          // not at speed
+    if (Math.abs(car.fwdSpeed) > 4) { pullUp = 1; hud.flash('PULLING OVER'); return; }          // not at speed: brake first, then out (frameBody)
     // Check if parked right next to a dispatched helicopter or tank
     if (dispatch?.dispatchedVehicles?.length) {
       for (const v of dispatch.dispatchedVehicles) {
@@ -1976,6 +1979,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
   window._reputation = reputation;
   window._intel = intelScanner;
   phone = new Phone(story, garage, hero, traffic, dispatch, car, reputation, intelScanner, navigation);
+  phone.onToggle = screenUp;
   vehicleVFX = new VehicleVFX(scene, hero);
   window.vehicleVFX = vehicleVFX;
   if (params.has('puddles')) puddles = new PuddleSystem(scene, district);
@@ -2989,6 +2993,18 @@ const letGo = () => { input.release(); touch?.release(); firing = clicked = aimi
 function grabPointer() {
   if (document.pointerLockElement !== canvas) { try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* no pointer to lock */ } }
 }
+/* The map and the phone are for clicking: with the pointer locked there was no
+   cursor to click with. Let go of it while one is up, take it back after. */
+let freed = false, letLoose = false;
+function screenUp(open) {
+  if (TOUCH) return;
+  firing = clicked = aiming = false;
+  if (open) { if (document.pointerLockElement === canvas) { freed = letLoose = true; document.exitPointerLock(); } }
+  else if (freed && !hud.mapOpen && !phone?.open && !menu.open) { freed = false; grabPointer(); }
+}
+hud.onMap = screenUp;
+/* A button let go outside the window is never heard of: without this you came back still aiming, and walked. */
+addEventListener('blur', () => letGo());
 const scripted = () => !!(dying || wastedAnim || performance.now() < controlsLockedUntil);
 const screenNow = () => ({ menu: menu.open, started: started && !titleOn && !boot, dialog: closet.open, chat: !!chat?.isOpen, film: !!film || !!featureTour?.active, bench: !!document.getElementById('bench'), map: hud.mapOpen, phone: !!phone?.open, photo: photo.on, scripted: scripted() });
 function openMenu() {
@@ -3024,7 +3040,9 @@ addEventListener('keydown', (e) => {
 /* With the pointer locked the browser keeps Escape for itself: losing the lock
    with nothing else open IS the Escape. */
 document.addEventListener('pointerlockchange', (e) => {
-  if (document.pointerLockElement || menu.open || escapeTo(screenNow()) !== 'menu') return;
+  if (document.pointerLockElement) { if (hud.mapOpen || phone?.open || menu.open || closet.open) { letLoose = true; document.exitPointerLock(); } return; }
+  const ours = letLoose; letLoose = false;
+  if (ours || menu.open || escapeTo(screenNow()) !== 'menu') return;
   lockLostAt = e.timeStamp;
   openMenu();
   menuLock = true;
@@ -3239,6 +3257,12 @@ function frameBody() {
     aimHelp(dt);
   }
   if (closet.open || menu.open) c = { throttle: 0, brake: 0, steer: 0, handbrake: false, hold: false };
+  if (pullUp) {
+    if (c.throttle < 0.1) pullUp = 2;
+    if (onFoot.active || (activeVehicle && activeVehicle !== carVehicle) || scripted() || (pullUp === 2 && c.throttle > 0.1)) pullUp = 0;
+    else if (Math.abs(car.fwdSpeed) < 1.5) { pullUp = 0; useVehicle(); }
+    else c = { ...c, throttle: 0, brake: car.fwdSpeed > 0 ? 1 : 0, handbrake: car.fwdSpeed < 0 ? 1 : 0 };
+  }
   if (c.lookX || c.lookY) {   // right stick: the mouse-look path at a rate, slower with sights up
     idleT = 0;
     const k = dt / focusScale * (ads > 0.5 ? 0.45 : 1), dx = c.lookX * k, dy = c.lookY * k;

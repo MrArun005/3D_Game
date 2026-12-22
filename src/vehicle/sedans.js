@@ -1,3 +1,4 @@
+import { playerKit } from './bodies.js';
 import { coupes, coupeProfile, dressCoupe } from './coupes.js';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -18,7 +19,7 @@ export const sedans = {
 export const isBuilt = (id) => Object.hasOwn(sedans,id)||Object.hasOwn(drawn,id);
 /** Any built car by id. Those in bodySpecs.js are built by a file of their own, fetched when first needed. */
 export async function builtKit(id,u) {
-  return Object.hasOwn(drawn,id)?(await import('./bodies.js')).playerKit(id,u):sedanKit(id,u);
+  return Object.hasOwn(drawn,id)?playerKit(id,u):sedanKit(id,u);
 }
 export function sedanKit(id,u) {
   const spec=sedans[id], gt=id==='vela-gt', sport=id==='alpine-rs';

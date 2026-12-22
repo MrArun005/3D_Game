@@ -134,12 +134,22 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
     with THE CREW I done): the S on both maps, the ring, starting by standing in
     it, Backspace and the next offer, BAY MART's till with W held ($570), 3.2 ->
     6.0 m/s with Shift. Not seen: fps, WebGPU, a phone, a pad.
-- **A built game that hung at "Loading car fleet" (2026-12-22).** main.js awaits
-  the lazy `vehicle/bodies.js` at its top level, and that chunk imported config,
-  carRig and livery from main.js's OWN chunk: each waited for the other, with no
-  error. Only a build shows it, never `npm run dev` or the tests. They have the
-  chunk `car-parts` now, and `noEntryCycle` (vite.config.js) fails the build on
-  any such cycle: give the shared module a chunk in `manualChunks`.
+- **After Arun played the live build (2026-12-22): what stopped him.**
+  - **The map could not be marked**: the pointer stayed locked, so there was no
+    cursor. `screenUp` (main.js) frees it while the map or the phone is up and
+    takes it back after. Anything new to click on goes through it.
+  - **F at speed did nothing, in silence.** Now it brakes and gets you out
+    (`pullUp`); a fresh press of W calls it off. Losing the window lets every
+    button go (`blur`): an aim that stuck made you walk instead of run.
+  - **You start with bare hands** (`held`): with a pistol out everybody gave up.
+  - **Police on easy**: `sight` 0.9 in a car, `footSight` 0.65 on foot, `pursuit`
+    0.95, stars come at 0.6 and drain at 1.5.
+  - **No toy cars**: `q-`/`k-` bodies only with `?oldcars`; `modern(id)`
+    (vendorCars.js) turns an old save's into the drawn car.
+  - **Never `import()` a module during boot that main.js also imports from**: the
+    chunk imports the entry back, main waits at its top level, and the game
+    stands at 75% for ever. `noEntryLoop` (vite.config.js) fails the build. Tests
+    in node cannot see this: boot the PUBLIC build before a deploy.
 - **Cars drawn as one skin (2026-12-22; Arun: "use only cars with proper
   detailing not a bunch of things sticking together").** Three for the garage
   (BRACKEN 4X4, DRAYMAN HD, MORROW V8) and the whole street: `h-saloon`,

@@ -17,21 +17,19 @@ const pruneDist = () => ({
   closeBundle() { for (const f of DIST_PRUNE) rmSync(join('dist', f), { recursive: true, force: true }); },
 });
 
-/* main.js waits at its top level, some of it for lazy chunks. A lazy chunk that
-   imports anything back from the entry chunk then waits for main.js, main.js for
-   it, and the boot hangs for ever with no error (2026-12-22, the built cars; the
-   dev server has no chunks and never shows it). Such a build fails here: give
-   the shared module its own chunk in manualChunks. */
-const noEntryCycle = {
-  name: 'no-entry-cycle',
+/* main.js waits at its top level, so a chunk that imports the entry back can
+   never start while main waits for it: the boot stood at "Loading car fleet"
+   for ever (2026-12-22, vehicle/bodies.js behind an import()). Fail the build. */
+const noEntryLoop = () => ({
+  name: 'no-entry-loop',
   generateBundle(_, bundle) {
-    const entry = Object.values(bundle).filter((c) => c.isEntry).map((c) => c.fileName);
-    for (const c of Object.values(bundle)) if (c.type === 'chunk' && !c.isEntry) for (const f of c.imports) if (entry.includes(f)) this.error(`${c.fileName} imports from the entry chunk ${f}: the boot would deadlock`);
+    const all = Object.values(bundle).filter((c) => c.type === 'chunk'), entry = new Set(all.filter((c) => c.isEntry).map((c) => c.fileName));
+    for (const c of all) if (!c.isEntry && c.imports.some((f) => entry.has(f))) this.error(`${c.fileName} imports the entry: the boot would wait for itself. Import it statically.`);
   },
-};
+});
 
 export default defineConfig({
-  plugins: [pruneDist(), noEntryCycle],
+  plugins: [pruneDist(), noEntryLoop()],
   /* Tier 0.3: the whole app builds against three/webgpu.
      `three/webgpu` is a SEPARATE module identity from `three` -- classes from
      one are not instanceof the other -- so there is no way to run both side
@@ -80,7 +78,6 @@ export default defineConfig({
           if (id.includes('node_modules/three/examples')) return 'three-addons';
           if (id.includes('node_modules/three')) return 'three';
           if (id.includes('node_modules/trystero')) return 'net';
-          if (/src\/vehicle\/(config|carRig|livery|bodySpecs)\.js$/.test(id)) return 'car-parts';   // main.js and the lazy bodies.js both use them: see noEntryCycle
         },
       },
     },

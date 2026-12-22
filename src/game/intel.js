@@ -192,7 +192,7 @@ export class IntelScanner {
             b.label.textContent = `🚨 POLICE CRUISER · ${speedKmh}KM/H · [THREAT: HIGH]`;
           } else {
             // what the Steelgate chop shop would actually pay for it (garage.js chopValue) -- it used to be a hash of the car's x
-            const chop = chopValue(KENNEY_CARS[c.style] ?? 'q-normal1', (typeof window !== 'undefined' && (window._reputation?.score ?? 0) <= -80));
+            const chop = chopValue(KENNEY_CARS[c.style] ?? 'h-saloon', (typeof window !== 'undefined' && (window._reputation?.score ?? 0) <= -80));
             b.el.style.borderColor = '#00e5ff';
             b.label.style.borderColor = '#00e5ff';
             b.label.style.color = '#00e5ff';

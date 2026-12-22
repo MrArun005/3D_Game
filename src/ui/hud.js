@@ -225,7 +225,7 @@ export class Hud {
         const wz = (py - oz) / sc;
         if (this.navigation) {
           this.navigation.setWaypoint(wx, wz);
-          this.flash('GPS WAYPOINT SET');
+          this.flash('MARKER SET · FOLLOW THE LINE');
         }
       });
       document.body.appendChild(el);
@@ -248,6 +248,7 @@ export class Hud {
     }
     this.mapEl.style.display = this.mapOpen ? 'block' : 'none';
     if (this.mapClose) this.mapClose.style.display = this.mapOpen ? 'block' : 'none';
+    this.onMap?.(this.mapOpen);                                          // main.js: the mouse needs a cursor to mark a place
   }
 
   /* On top of the rotating minimap: the job marker (and the next one), live

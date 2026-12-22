@@ -1,3 +1,4 @@
+import { streetBuilding, streetMaterials, paced } from '../vehicle/bodies.js';   // not import(): see noEntryLoop in vite.config.js
 import { builtKit, isBuilt } from '../vehicle/sedans.js';
 import { rigWheels, rigDoors } from '../vehicle/carRig.js';
 import * as THREE from 'three';
@@ -206,6 +207,11 @@ export const KENNEY_CARS = {
    scaled onto the 4.6 m hero hull is a toy; stealing a bus leaves you in your
    own body (main.js warns 'no body for style bus'). A drivable bus would be
    its own vehicle, like the tank. */
+/* What the downloaded toy bodies became. A save, a command or a phone card that
+   still names one gets the car this game draws itself; `?oldcars` keeps them. */
+const NOW = { 'q-sports': 'riva-6', 'q-sports2': 'kestrel-r', 'q-normal1': 'h-saloon', 'q-normal2': 'h-hatch', 'q-suv': 'h-suv', 'q-taxi': 'h-taxi', 'q-cop': 'h-police',
+  'k-hatch': 'h-hatch', 'k-van': 'h-van', 'k-truck': 'drayman', 'k-suv-luxury': 'h-suv' };
+export const modern = (file) => (OLD_FLEET ? file : NOW[file] ?? file);
 export const FLEET_ONLY = { bus: 'l-bus' };
 /* Spawn weights: the pooled fleet picks a style per car at start, so common
    bodies are listed several times and the heavy textured ones once. */
@@ -563,11 +569,11 @@ export async function fetchKit(id, spec, assets, opts = {}) {
    before load, and it read 's-corvette-zr1' again 24 s later.
    camaro-350 is the deep blue one: `CarPaint` #001b8a, the only shipped body
    whose most-saturated material is paint rather than lights or calipers. */
-/* A phone wears the light Quaternius coupe (2026-09-24): the Camaro is a
+/* A phone wears the RIVA SIX, built on the spot: the Camaro is a
    7.5 MB textured GLB, and the iPhone tab was being killed for memory. */
 export const PHONE = (() => { try { return isTouchDevice(); } catch { return false; } })();
 export const HOSTED = import.meta.env?.VITE_HOSTED === '1';
-export const DEFAULT_BODY = HOSTED ? 'riva-6' : PHONE ? 'q-sports' : 's-camaro-350';
+export const DEFAULT_BODY = HOSTED ? 'riva-6' : PHONE ? 'riva-6' : 's-camaro-350';
 /** A saved body this device or edition cannot wear: the Sketchfab GLBs are too big for a phone and not in the public edition at all. */
 export const tooHeavy = (file) => (PHONE || HOSTED) && /^s-/.test(file || '');
 
@@ -673,7 +679,6 @@ export const bootBodyIds = () => [...new Set(bootStyles().map(([, id]) => id))].
 /** A body of vehicle/bodies.js in the contract of the fleet. One at a time, in slices: the loading bar keeps moving. */
 let queue = Promise.resolve();
 const drawnKit = (id, assets) => (queue = queue.catch(() => {}).then(async () => {
-  const { streetBuilding, streetMaterials, paced } = await import('../vehicle/bodies.js');
   const mats = streetMaterials({ attribute }), k = await paced(streetBuilding(id), 24), dress = drawn[id].dress;
   const finish = { metalness: 0.45, roughness: 0.3, env: 1 };
   assets.mat.parkedFar ??= Object.assign(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.42, envMapIntensity: 0.6 }), { name: 'street_car_far' });

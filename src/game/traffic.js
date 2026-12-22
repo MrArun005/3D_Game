@@ -1670,7 +1670,7 @@ export class Traffic {
       // a cruiser at speed scatters the pavement it passes: pedestrians within 10 m break into a run
       if (c.speed > 8) { c.panicT = (c.panicT ?? 0) - dt; if (c.panicT <= 0) { c.panicT = 0.5; this.crowd?.panic?.(c.x, c.z, 10); } }
       // a cruiser with a line on you inside 70 m has eyes on you as much as an officer on foot does
-      c.seesYou = !c.deployed && gap < 70 * (this.difficulty?.sight ?? 1) && !(apart && this.entry.blocks(c.x, 1.2, c.z, player.x, player.y ?? 0, player.z)) && hasLineOfSight(c.x, 1.2, c.z, player.x, (player.y ?? 0) + 1.0, player.z, this._bldg, [], null);
+      c.seesYou = !c.deployed && gap < 70 * ((player.onFoot && this.difficulty?.footSight) || (this.difficulty?.sight ?? 1)) && !(apart && this.entry.blocks(c.x, 1.2, c.z, player.x, player.y ?? 0, player.z)) && hasLineOfSight(c.x, 1.2, c.z, player.x, (player.y ?? 0) + 1.0, player.z, this._bldg, [], null);
       if (c.seesYou) this.hot = true;
       /* From three stars the passenger leans out and fires on the move: a
          pistol from a swerving car, so the jitter is wide (1.6x). GTA's cops
@@ -1756,7 +1756,7 @@ export class Traffic {
         if (parked !== this._losParkedSrc) { this._losParkedSrc = parked; this._losBlockers = [...this.cars, ...((parked || []).filter((s) => s.tag === 'parked').map((s) => ({ x: s.x, z: s.z, r: (s.radius ?? 1) + 0.3, y: 0.8 })))]; }
         const blockers = this._losBlockers || this.cars;
         const mate = apart && this.entry.together(c), dgap = apart ? (mate ? reach : Math.max(reach, 30)) : player.onFoot ? reach : gap;
-        const canSee = mate ? true : foot && this.difficulty?.sight && reach > 70 * this.difficulty.sight ? false : apart && this.entry.blocks(c.coverX, gunY, c.coverZ, player.x, player.y ?? 0, player.z) ? false : c.state === 'cover' ? hasLineOfSight(c.coverX, gunY, c.coverZ, player.x, ty, player.z, bldg, blockers, null) : hasLineOfSight(c.officer.position.x, gunY, c.officer.position.z, player.x, ty, player.z, bldg, blockers, null);
+        const canSee = mate ? true : foot && this.difficulty?.footSight && reach > 70 * this.difficulty.footSight ? false : apart && this.entry.blocks(c.coverX, gunY, c.coverZ, player.x, player.y ?? 0, player.z) ? false : c.state === 'cover' ? hasLineOfSight(c.coverX, gunY, c.coverZ, player.x, ty, player.z, bldg, blockers, null) : hasLineOfSight(c.officer.position.x, gunY, c.officer.position.z, player.x, ty, player.z, bldg, blockers, null);
         if (canSee) this.hot = true;
         /* Four stars: a tactical officer who has had no line on you for four
            seconds, with you 10-28 m away and behind something, lobs a grenade

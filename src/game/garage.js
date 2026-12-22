@@ -1,6 +1,6 @@
 import { sedans } from '../vehicle/sedans.js';
 import { street } from '../vehicle/bodySpecs.js';
-import { HOSTED, loadHeroSkin, DEFAULT_BODY, bodyNeedsDownload, tooHeavy } from '../world/vendorCars.js';
+import { HOSTED, loadHeroSkin, DEFAULT_BODY, bodyNeedsDownload, tooHeavy, modern, OLD_FLEET } from '../world/vendorCars.js';
 import { getVehicleProfile } from '../vehicle/config.js';
 import { COMPACT_CHOP } from '../world/playArea.js';
 
@@ -35,17 +35,19 @@ export const CATALOGUE = [
   { file: 's-porsche-gt3r',  name: '992 GT3 R',         price: 7500 },
   { file: 's-f40-comp',      name: 'F40 COMPETIZIONE',  price: 9000 },
   // Standard & Street Fleet
-  { file: 'q-sports',     name: 'SPORTS COUPE',  price: 0 },
-  { file: 'q-normal1',    name: 'SALOON',        price: 500 },
-  { file: 'q-normal2',    name: 'COMPACT',       price: 700 },
-  { file: 'k-hatch',      name: 'HOT HATCH',     price: 900 },
-  { file: 'q-taxi',       name: 'TAXI',          price: 1000 },
-  { file: 'k-van',        name: 'VAN',           price: 1200 },
-  { file: 'k-truck',      name: 'PICKUP',        price: 1500 },
-  { file: 'q-suv',        name: 'SUV',           price: 1800 },
-  { file: 'k-suv-luxury', name: 'LUXURY SUV',    price: 2600 },
-  { file: 'q-sports2',    name: 'SUPERCAR',      price: 3800 },
-  { file: 'q-cop',        name: 'CRUISER',       price: 4000 },
+  ...(OLD_FLEET ? [
+    { file: 'q-sports',     name: 'SPORTS COUPE',  price: 0 },
+    { file: 'q-normal1',    name: 'SALOON',        price: 500 },
+    { file: 'q-normal2',    name: 'COMPACT',       price: 700 },
+    { file: 'k-hatch',      name: 'HOT HATCH',     price: 900 },
+    { file: 'q-taxi',       name: 'TAXI',          price: 1000 },
+    { file: 'k-van',        name: 'VAN',           price: 1200 },
+    { file: 'k-truck',      name: 'PICKUP',        price: 1500 },
+    { file: 'q-suv',        name: 'SUV',           price: 1800 },
+    { file: 'k-suv-luxury', name: 'LUXURY SUV',    price: 2600 },
+    { file: 'q-sports2',    name: 'SUPERCAR',      price: 3800 },
+    { file: 'q-cop',        name: 'CRUISER',       price: 4000 },
+  ] : []),
   // what the traffic drives (vehicle/bodySpecs.js): take one off the street, or buy it
   ...Object.entries({ 'h-saloon': 600, 'h-hatch': 800, 'h-estate': 1100, 'h-taxi': 1000, 'h-van': 1300, 'h-suv': 2200, 'h-police': 4200 }).map(([file, price]) => ({ file, name: street[file].name, price })),
 ].filter(c => !HOSTED || !c.file.startsWith('s-'));
@@ -74,7 +76,7 @@ export const RACE_CAR = RACE_CLASS[0];
 export const RACE_NAME = HOSTED ? carName(RACE_CAR) : 'PORSCHE 992 GT3 R';
 /** What the phone delivers: { id, name, cost }. */
 export const PHONE_CARS = HOSTED
-  ? ['kestrel-r', 'alpine-rs', 'lumen-t', 'morrow-v8', 'bracken', 'drayman', 'q-sports2', 'k-suv-luxury', 'q-cop'].map((id) => ({ id, name: carName(id), cost: CATALOGUE.find((c) => c.file === id).price }))
+  ? ['kestrel-r', 'alpine-rs', 'lumen-t', 'morrow-v8', 'bracken', 'drayman', 'h-suv', 'h-estate', 'h-police'].map((id) => ({ id, name: carName(id), cost: CATALOGUE.find((c) => c.file === id).price }))
   : [
     { id: 's-corvette-zr1', name: 'Corvette ZR1 Supercar', cost: 25000 },
     { id: 's-camaro-patrol', name: 'Camaro ZL1 Interceptor', cost: 18000 },
@@ -100,11 +102,11 @@ export class Garage {
 
     /* The default body and premier race cars are owned by default for instant track readiness.
        Parsed under a guard: a corrupt hb.garage threw inside the district init and the city never loaded. */
-    let owned = HOSTED ? ['q-sports', DEFAULT_BODY] : ['q-sports', DEFAULT_BODY, 's-porsche-gt3r', 's-corvette-c6r'];
-    try { const v = JSON.parse(localStorage.getItem('hb.garage') || 'null'); if (Array.isArray(v)) owned = v; } catch { /* corrupt or private mode */ }
+    let owned = HOSTED ? [DEFAULT_BODY] : [DEFAULT_BODY, 's-porsche-gt3r', 's-corvette-c6r'];
+    try { const v = JSON.parse(localStorage.getItem('hb.garage') || 'null'); if (Array.isArray(v)) owned = v.map(modern); } catch { /* corrupt or private mode */ }
     const gone = HOSTED ? owned.filter((id) => !inGarage(id)) : [];   // an old save's: the driver gets a real car (DEFAULT_BODY below)
     this.owned = new Set([...owned.filter((id) => !gone.includes(id)),...Object.keys(sedans)]);
-    this.fitted = localStorage.getItem('hb.body') || DEFAULT_BODY;   // ONE default: vendorCars.DEFAULT_BODY
+    this.fitted = modern(localStorage.getItem('hb.body')) || DEFAULT_BODY;   // ONE default: vendorCars.DEFAULT_BODY
     if (!inGarage(this.fitted) || tooHeavy(this.fitted)) this.fitted = DEFAULT_BODY;
     if (gone.length) {                                                 // and their money back, once: the save is rewritten first
       this.#save();
@@ -114,7 +116,7 @@ export class Garage {
     if (hud) hud.garage = this;                                        // the HUD names what is fitted
     this.cursor = CATALOGUE.findIndex((c) => c.file === this.fitted);
     this.browsing = false;
-    this.lastOwned = this.owned.has(this.fitted) ? this.fitted : 'q-sports';   // what the chop shop hands you back
+    this.lastOwned = this.owned.has(this.fitted) ? this.fitted : DEFAULT_BODY;   // what the chop shop hands you back
 
     if (this.car) {
       this.car.profile = getVehicleProfile(this.fitted);
@@ -132,6 +134,7 @@ export class Garage {
   }
 
   async buyCar(carId, hero = null, cost = 0) {
+    carId = modern(carId);
     if (!inGarage(carId)) { this.hud?.flash?.('NOT FOR SALE HERE'); return false; }   // before any money moves
     const name = carName(carId);
     if (this.owned.has(carId)) {
@@ -177,7 +180,7 @@ export class Garage {
 
   /** Fit the persisted body at start-up (the default is already on). */
   async restore() {
-    if (this.fitted !== 'q-sports') await this.#fit(this.fitted);
+    await this.#fit(this.fitted);
   }
 
   async nextSedan() {
@@ -253,6 +256,7 @@ export class Garage {
 
   /** Drive what you stole: fit a body without buying it. */
   async wear(file) {
+    file = modern(file);
     if (!file || file === this.fitted || (HOSTED && file.startsWith('s-'))) return;
     if (this.owned.has(this.fitted)) this.lastOwned = this.fitted;   // remember what to come back to
     await this.#fit(file);

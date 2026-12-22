@@ -13,7 +13,7 @@ test('easy is the default; ?hard, ?easy and the stored choice pick the other', (
 
 test('easy: crimes bring 40% of the heat and never pass two stars', () => {
   const e = DIFFICULTY.easy;
-  assert.ok(Math.abs(addHeat(0, 1, e) - 0.4) < 1e-9);
+  assert.ok(Math.abs(addHeat(0, 1, e) - 0.6) < 1e-9);
   let w = 0;
   for (let i = 0; i < 50; i++) w = addHeat(w, 1.5, e);   // fifty pedestrians later
   assert.equal(w, 2);
