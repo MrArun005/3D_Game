@@ -14,7 +14,7 @@ export const CONTROLS = {
   'ON FOOT': [['W A S D', 'Walk'], ['SHIFT', 'Run'], ['SPACE', 'Jump, vault'], ['MOUSE', 'Look'], ['LEFT / RIGHT BUTTON', 'Fire / aim'], ['C', 'Crouch'], ['F', 'Get in, doors, trains'], ['1-6, 0', 'Weapons, fists'], ['X', 'Reload'], ['K', 'Clothes'], ['Z', 'Scanner'], ['M', 'Phone']],
   HELICOPTER: FLIGHT_KEYS,
   GAMEPAD: [['R2 / L2', 'Go / brake · fire / aim'], ['L STICK', 'Steer · walk'], ['R STICK', 'Look'], ['✕', 'Handbrake · run'], ['□', 'Lights · jump'], ['△', 'Get out / in'], ['○', 'Camera · reload'], ['L1 / R1', 'Hold gear, nitrous / fire'], ['L3 / R3', 'Horn · crouch / look back'], ['D-PAD', 'Phone, Focus, radio · weapon'], ['TOUCHPAD', 'Map'], ['OPTIONS', 'Tap: job. Hold: this menu']],
-  TOUCH: [['LEFT THUMB', 'Steer, up gas, down brake · walk'], ['RIGHT HALF', 'On foot: look'], ['GAS / BRAKE / DRIFT', 'Pedals, handbrake'], ['CAM', 'Camera'], ['EXIT / ENTER', 'Out of and into the car'], ['☰', 'Phone, radio, lights, Focus'], ...FLIGHT_TOUCH.map(([k, t]) => [k, `Helicopter: ${t.toLowerCase()}`])],
+  TOUCH: [['LEFT THUMB', 'Steer: up is gas, down is brake. On foot: walk, push past the ring to run'], ['RIGHT SIDE', 'Drag to look round'], ['GAS, BRAKE, DRIFT', 'Slide from one to the other'], ['FIRE, AIM', 'Keep the finger down and drag to turn'], ['WEAPON, AMMO', 'Tap: the next one, reload'], ['SMALL MAP', 'Tap: the big map, tap that for GPS'], ['☰', 'Radio, lights, cars, clothes, back to the road, skip a job'], ...FLIGHT_TOUCH.map(([k, t]) => [k, `Helicopter: ${t.toLowerCase()}`])],
 };
 
 /** What Escape means right now: the topmost open thing closes first, and only a clear screen brings the menu. */
@@ -31,7 +31,7 @@ const CSS = `
 #menu{position:fixed;inset:0;z-index:110;overflow:auto;color:#dbe6f5;-webkit-user-select:none;user-select:none;touch-action:manipulation;
   background:linear-gradient(90deg,rgba(5,6,13,.95) 0%,rgba(5,6,13,.88) 60%,rgba(5,6,13,.78) 100%);
   padding:clamp(14px,5vh,52px) max(4.5vw,20px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(4.5vw,20px,env(safe-area-inset-left))}
-#menu[hidden]{display:none}
+#menu[hidden],#menu .row[hidden]{display:none}
 #menu .in{display:grid;grid-template-columns:minmax(290px,430px) minmax(260px,560px);gap:20px clamp(24px,5vw,80px);align-items:start}
 #menu .eyebrow{font-size:12px;font-weight:600;letter-spacing:.34em;color:#ffb27a}
 #menu h2{font:italic 800 clamp(38px,min(6vw,12vh),84px)/.9 "Barlow Condensed",sans-serif;text-transform:uppercase;color:#fff;margin:6px 0 clamp(8px,2.4vh,22px)}
@@ -64,6 +64,7 @@ const CSS = `
  * @param o.onOpen, o.onClose   main.js stops and starts the game
  * @param o.changed(name)       a setting moved: apply it
  * @param o.quality             { label(), next(), pending(), apply() }
+ * @param o.phone               on a touch screen only: { buzz } (src/phone/buzz.js); its own page of controls, no quality row
  * @param o.live()              true in a room with others: the city cannot stop for one
  */
 export function createMenu(settings, o) {
@@ -79,15 +80,17 @@ export function createMenu(settings, o) {
       <button type="button" class="go" data-do="resume" data-pad-default>Resume</button>
       <div class="row"><span>Invert vertical look</span><button type="button" class="wide" data-do="invert"></button></div>
       ${slider('sens', 'Look sensitivity')}${slider('volume', 'Master volume')}
-      <div class="row"><span>Quality<small data-qnote></small></span><button type="button" class="wide" data-do="quality"></button><button type="button" data-do="apply" hidden>Reload</button></div>
+      ${o.phone?.buzz.has ? '<div class="row"><span>Vibration</span><button type="button" class="wide" data-do="buzz"></button></div>' : ''}
+      <div class="row"${o.phone ? ' hidden' : ''}><span>Quality<small data-qnote></small></span><button type="button" class="wide" data-do="quality"></button><button type="button" data-do="apply" hidden>Reload</button></div>
       <p class="note" data-note hidden>Others are in this room, so the city keeps moving.</p>
-    </div><div><div class="tabs">${Object.keys(CONTROLS).map((k) => `<button type="button" data-tab="${k}">${k}</button>`).join('')}</div><dl></dl></div></div>`;
+    </div><div><div class="tabs">${Object.keys(CONTROLS).filter((k) => !o.phone || k === 'TOUCH').map((k) => `<button type="button" data-tab="${k}">${k}</button>`).join('')}</div><dl></dl></div></div>`;
     document.body.appendChild(el);
     el.addEventListener('click', (e) => {
       const b = e.target.closest?.('button'); if (!b) return;
       const d = b.dataset;
       if (d.do === 'resume') return api.close();
       if (d.do === 'invert') change('invert', !settings.invert);
+      if (d.do === 'buzz') { o.phone.buzz.on = !o.phone.buzz.on; o.phone.buzz.play('bump'); }
       if (d.do === 'quality') o.quality.next();
       if (d.do === 'apply') return o.quality.apply();
       if (d.step) change(d.step, settings[d.step] + LIMITS[d.step][2] * +d.by);
@@ -106,6 +109,7 @@ export function createMenu(settings, o) {
     for (const n of ['sens', 'volume']) $(`[data-range=${n}]`).value = settings[n];
     $('[data-out=sens]').textContent = settings.sens.toFixed(1) + '×';
     $('[data-out=volume]').textContent = Math.round(settings.volume * 100) + '%';
+    const bz = $('[data-do=buzz]'); if (bz) { bz.textContent = o.phone.buzz.on ? 'ON' : 'OFF'; bz.classList.toggle('on', o.phone.buzz.on); bz.setAttribute('aria-pressed', o.phone.buzz.on); }
     const wait = o.quality.pending();
     $('[data-do=quality]').textContent = o.quality.label();
     $('[data-qnote]').textContent = wait ? 'Needs a reload' : '';
@@ -119,7 +123,7 @@ export function createMenu(settings, o) {
     show(first = 'CAR') {
       if (api.open) return;
       if (!el) build();
-      tab = first; draw(); el.hidden = false; el.scrollTop = 0;
+      tab = o.phone ? 'TOUCH' : first; draw(); el.hidden = false; el.scrollTop = 0;
       $('.go').focus({ preventScroll: true });
       o.onOpen?.();
     },

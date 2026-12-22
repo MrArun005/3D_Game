@@ -23,14 +23,15 @@ const flashKey = (t) => t.replace(/[\d.,]+/g, '#');
  * The whole bay is b = (0, 0, w, h) -- the old transform exactly; the compact
  * city (world/playArea.js) passes its own box and the map zooms ~2x onto it.
  * Pure, so the click-to-waypoint inverse can be tested against it.
+ * `left`: a phone keeps the legend in a column there (the title bar is too short).
  */
-export function mapTransform(elW, elH, b) {
+export function mapTransform(elW, elH, b, left = 0) {
   const PAD_X = 26, PAD_TOP = 54, PAD_BOT = 26;      // room for the title bar
   const bw = b.x1 - b.x0, bh = b.z1 - b.z0;
-  const sc = Math.min((elW - PAD_X * 2) / bw, (elH - PAD_TOP - PAD_BOT) / bh);
+  const sc = Math.min((elW - left - PAD_X * 2) / bw, (elH - PAD_TOP - PAD_BOT) / bh);
   return {
     sc,
-    ox: (elW - bw * sc) / 2 - b.x0 * sc,
+    ox: left + (elW - left - bw * sc) / 2 - b.x0 * sc,
     oz: PAD_TOP + (elH - PAD_TOP - PAD_BOT - bh * sc) / 2 - b.z0 * sc,
   };
 }
@@ -84,6 +85,9 @@ export function missionLine(mission, st = mission?.status?.()) {
 }
 
 export class Hud {
+  /* Set by src/phone/kit.js on a touch screen only: { say(text), map() }. Null keeps every line and pixel here as it was. */
+  phone = null;
+
   constructor() {
     this.dials = document.getElementById('dials').getContext('2d');
     this.map = document.getElementById('minimap').getContext('2d');
@@ -214,8 +218,9 @@ export class Hud {
       el.addEventListener('click', (e) => {
         if (!this.district) return;
         const rect = el.getBoundingClientRect();
-        const px = (e.clientX - rect.left) * (el.width / rect.width);
-        const py = (e.clientY - rect.top) * (el.height / rect.height);
+        const px = (e.clientX - rect.left) * ((this.mapView?.w ?? el.width) / rect.width);
+        const py = (e.clientY - rect.top) * ((this.mapView?.h ?? el.height) / rect.height);
+        if (this.mapView && (px < this.mapView.left || py < 54)) return;     // a thumb on the legend or the title is not a place
         const { sc, ox, oz } = this.#mapTransform();
         const wx = (px - ox) / sc;
         const wz = (py - oz) / sc;
@@ -238,6 +243,10 @@ export class Hud {
       this.mapClose = x;
     }
     this.mapOpen = !this.mapOpen;
+    if (this.phone && this.mapOpen) {                                     // drawn at the size it is shown, so a 13 px word is 13 px
+      const v = this.mapView = this.phone.map(), el = this.mapEl;
+      if (el.width !== v.w * v.k || el.height !== v.h * v.k) { el.width = v.w * v.k; el.height = v.h * v.k; this._mapBase = null; }
+    }
     this.mapEl.style.display = this.mapOpen ? 'block' : 'none';
     if (this.mapClose) this.mapClose.style.display = this.mapOpen ? 'block' : 'none';
   }
@@ -319,7 +328,7 @@ export class Hud {
         this._distAt = t;
         this._dist = car.z < -18 && this.district.passRoad ? 'KESAR · '+Math.round(car.y)+' M' : placeAt(this.district, this.rail, car.x, car.z);
       }
-      if (this._dist) {
+      if (this._dist && !this.phone) {                                    // on a phone the map is half as big, and the line at the top says both
         g.fillStyle = 'rgba(8,11,16,0.55)'; g.fillRect(C - 60, S - 18, 120, 15);
         g.fillStyle = 'rgba(232,238,247,0.95)'; g.font = '600 10px ui-monospace,Menlo,monospace';
         g.fillText(this._dist, C, S - 10.5);
@@ -327,7 +336,7 @@ export class Hud {
     }
 
     // --- Task 2.1: Game Clock Time on Minimap ---
-    if (this.clock) {
+    if (this.clock && !this.phone) {
       g.fillStyle = 'rgba(8,11,16,0.65)'; g.fillRect(C - 28, 5, 56, 15);
       g.fillStyle = '#ffd98a'; g.font = '700 11px ui-monospace,Menlo,monospace';
       g.textAlign = 'center';
@@ -342,7 +351,8 @@ export class Hud {
     const box = pb
       ? { x0: pb.x0 - PLAY_MARGIN, z0: pb.z0 - PLAY_MARGIN, x1: pb.x1 + PLAY_MARGIN, z1: pb.z1 + PLAY_MARGIN }
       : { x0: 0, z0: this.district.passRoad ? -970 : 0, x1: b.w, z1: b.h };
-    return mapTransform(el.width, el.height, box);
+    const v = this.mapView;
+    return v ? mapTransform(v.w, v.h, box, v.left) : mapTransform(el.width, el.height, box);
   }
 
   /** The static half of the map: ground, blocks, roads, labels, places, legend.
@@ -354,7 +364,8 @@ export class Hud {
     const c = document.createElement('canvas');
     c.width = el.width; c.height = el.height;
     const g = c.getContext('2d');
-    const W = c.width, H = c.height;
+    const v = this.mapView, W = v?.w ?? c.width, H = v?.h ?? c.height;
+    if (v) g.scale(v.k, v.k);
     const { sc, ox, oz } = this.#mapTransform();
     const X = (x) => ox + x * sc, Z = (z) => oz + z * sc;
 
@@ -496,17 +507,19 @@ export class Hud {
     }
 
     // title bar and scale
+    if (v) { g.fillStyle = '#0a0d13'; g.fillRect(0, 0, W, 54); }
     g.textAlign = 'left'; g.textBaseline = 'middle';
     g.fillStyle = '#f0d49a'; g.font = '750 25px system-ui,sans-serif';
     const title = play ? 'Kingsway   /   Little Tokyo' : 'Halstead Bay';
-    g.fillText(title, 26, 28);
+    const tx = 26 + (v?.inset ?? 0);
+    g.fillText(title, tx, 28);
     const titleW = g.measureText(title).width;
     g.fillStyle = '#aab9cd'; g.font = '500 16px system-ui,sans-serif';
-    const hint = 'Click for GPS   ·   Tab to close', hintX = Math.max(250, 26 + titleW + 24);
+    const hint = v ? 'Tap for GPS' : 'Click for GPS   ·   Tab to close', hintX = Math.max(v ? 0 : 250, tx + titleW + 24);
     g.fillText(hint, hintX, 29);
     const barEnd = hintX + g.measureText(hint).width + 28;
     const barM = 500, barPx = barM * sc;
-    const bx = 32, by = H - 30;
+    const bx = 32 + (v?.left ?? 0), by = H - 30;
     g.strokeStyle = 'rgba(190,205,225,0.8)'; g.lineWidth = 1.5;
     g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + barPx, by); g.moveTo(bx, by - 5); g.lineTo(bx, by + 5);
     g.moveTo(bx + barPx, by - 5); g.lineTo(bx + barPx, by + 5); g.stroke();
@@ -521,12 +534,13 @@ export class Hud {
   #drawBigMap(car, mission, traffic = null) {
     car = this.you ?? car;
     if (!this.mapOpen || !this.district) return;
-    const g = this.mapEl.getContext('2d'), W = this.mapEl.width, H = this.mapEl.height;
+    const v = this.mapView, g = this.mapEl.getContext('2d'), W = v?.w ?? this.mapEl.width, H = v?.h ?? this.mapEl.height;
+    if (v) g.setTransform(v.k, 0, 0, v.k, 0, 0);
     const { sc, ox, oz } = this.#mapTransform();
     const X = (x) => ox + x * sc, Z = (z) => oz + z * sc;
 
     g.clearRect(0, 0, W, H);
-    g.drawImage(this.#mapBaseLayer(), 0, 0);
+    g.drawImage(this.#mapBaseLayer(), 0, 0, W, H);
 
     // route: a dark casing under the magenta so it reads over pale arterials too
     const rp = this.navigation?.routePoints;
@@ -608,7 +622,10 @@ export class Hud {
     if (this.district?.play) items.push(['rgba(255,176,32,0.9)', 'line', 'City boundary']);
     g.textAlign = 'left'; g.textBaseline = 'middle';
     g.font = '500 15px system-ui,sans-serif';
-    const at = legendRows(items.map(([, , text]) => g.measureText(text).width), left, W - 26);
+    const v = this.mapView;
+    if (v) { g.fillStyle = '#0a0d13'; g.fillRect(0, 44, v.left, v.h); g.font = '500 13px system-ui,sans-serif'; }
+    const at = v ? items.map((_, i) => ({ x: v.inset + 32, y: 64 + i * Math.min(22, (v.h - 84) / items.length) }))
+      : legendRows(items.map(([, , text]) => g.measureText(text).width), left, W - 26);
     for (const [i, [col, kind, text]] of items.entries()) {
       const { x: ix, y: iy } = at[i];
       g.fillStyle = col; g.strokeStyle = col; g.lineWidth = 3; g.lineCap = 'round';
@@ -662,8 +679,10 @@ export class Hud {
   /** `visible` false hides it (in a car, until you use the gun). Rebuilt only when the text changes: this runs every frame. */
   setAmmo(name, ammo, reserve, reloading, armour = 0, magSize = 12, visible = true) {
     const mag = reserve;   // the second number is now the reserve, not the magazine size
+    this.phone?.armour(armour);
     if (!this.ammoEl) {
       const el = document.createElement('div');
+      el.id = 'hud-ammo';
       el.style.cssText = 'position:fixed;right:26px;bottom:190px;z-index:40;text-align:right;'
         + 'font:700 13px ui-monospace,Menlo,monospace;letter-spacing:.08em;color:#dbe4f2;'
         + 'text-shadow:0 2px 8px rgba(0,0,0,.75);pointer-events:none;display:none';
@@ -688,6 +707,7 @@ export class Hud {
   setHealth(v) {
     if (!this.healthEl) {
       const el = document.createElement('div');
+      el.id = 'hud-health';
       el.style.cssText = 'position:fixed;left:24px;bottom:172px;width:180px;height:7px;'
         + 'background:rgba(10,14,20,.7);border-radius:4px;overflow:hidden;pointer-events:none';
       const bar = document.createElement('div');
@@ -972,7 +992,7 @@ export class Hud {
     }
     const line = missionLine(mission, st);
     if (line) lines.push(line);
-    this.missionEl.textContent = lines.join('\n');
+    this.missionEl.textContent = this.phone ? this.phone.say(lines.join('\n')) : lines.join('\n');
     this.missionEl.style.fontSize = '13px';
     this.missionEl.style.letterSpacing = '1px';
     this.missionEl.style.color = '#e8eef4';
@@ -1061,7 +1081,7 @@ export class Hud {
       this.raceHudEl.innerHTML = `
         <div style="font-weight:800;font-size:12px;color:#ffd700;letter-spacing:1px">HALSTEAD RACEWAY</div>
         <div style="font-size:11px;color:#8899aa;margin-top:2px">3-Lap Circuit Race</div>
-        <div style="font-size:11px;color:#39ffb0;margin-top:4px">Press <b>[G]</b> or <b>/track</b> to Race</div>
+        <div style="font-size:11px;color:#39ffb0;margin-top:4px">${this.phone ? 'PHONE · START RACE' : 'Press <b>[G]</b> or <b>/track</b> to Race'}</div>
       `;
     } else {
       this.raceHudEl.style.display = 'none';

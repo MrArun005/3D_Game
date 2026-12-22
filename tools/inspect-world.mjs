@@ -50,6 +50,7 @@ const { COMPACT_POLY, RACEWAY_POLY, makePlayArea } = await import('../src/world/
 const { useDistrict } = await import('../src/world/metrics.js');
 const { Landmarks } = await import('../src/world/landmarks.js');
 const { Showroom } = await import('../src/world/showroom.js');
+const { MilitaryBase } = await import('../src/world/militaryBase.js');
 const { Stores } = await import('../src/world/stores.js');
 const { TokyoRail } = await import('../src/world/tokyoRail.js');
 const { registerRaceTrackPhysics } = await import('../src/world/raceTrack.js');
@@ -96,6 +97,7 @@ export async function bootWorld({ full = false, landmarks = true } = {}) {
     });
     const lm = landmarks ? new Landmarks(scene, district, world, { search: '' }) : null;
     const showroom = new Showroom(scene, district, world, CATALOGUE.filter((c) => c.file in sedans || c.file.startsWith('s-')));
+    const base = new MilitaryBase(scene, district, world);
     const stores = new Stores(scene, district, world);
     rail = new TokyoRail(scene, district, world, {});
     await new Promise((r) => setTimeout(r, 1500));                    // towers, terraces and yards: read off the disk before the first chunk, as a warm cache has them
@@ -108,6 +110,6 @@ export async function bootWorld({ full = false, landmarks = true } = {}) {
     }
     where = null;
     const street = new StreetLife(scene, district);
-    return { district, world, landmarks: lm, showroom, stores, rail, route, props, trees, parked, solids: [...new Set(solids)], street, chunks: keys.length };
+    return { district, world, landmarks: lm, showroom, base, stores, rail, route, props, trees, parked, solids: [...new Set(solids)], street, chunks: keys.length };
   } finally { InstanceBatch.prototype.add = add; InstanceBatch.prototype.emit = emit; Forest.prototype.add = plant; console.info = info; console.warn = warn; }
 }

@@ -7,7 +7,7 @@ import { buildHeliModel } from '../world/heliModel.js';
 export const FLIGHT_KEYS = [
   ['SPACE', 'Up'], ['SHIFT', 'Down'], ['W / S', 'Forward / back'], ['A / D', 'Turn'], ['Q / E', 'Sideways'], ['F', 'Get out'],
 ];
-export const FLIGHT_TOUCH = [['DRIFT', 'Up'], ['STICK UP', 'Forward'], ['STICK DOWN', 'Slow, then down'], ['STICK LEFT / RIGHT', 'Turn']];
+export const FLIGHT_TOUCH = [['UP / DOWN', 'Up, down'], ['STICK UP / DOWN', 'Forward, back'], ['STICK LEFT / RIGHT', 'Turn']];
 export const FLIGHT_HELP = '🚁 ' + FLIGHT_KEYS.map(([k, t]) => `${k} ${t.toLowerCase()}`).join(' · ');
 
 /**

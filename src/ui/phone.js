@@ -195,7 +195,7 @@ export class Phone {
       nosCard.innerHTML = `
         <div>
           <div style="font-weight:800; font-size:12px; color:#3498db;">NITROUS OXIDE (NOS)</div>
-          <div style="font-size:11px; color:#888;">${this.garage.hasNos ? 'INSTALLED · HOLD SHIFT TO BOOST' : '$3,000 · Supercharged speed boost'}</div>
+          <div style="font-size:11px; color:#888;">${this.garage.hasNos ? `INSTALLED · HOLD ${TOUCHED() ? 'NITRO' : 'SHIFT'} TO BOOST` : '$3,000 · Supercharged speed boost'}</div>
         </div>
         <button id="buy-nos-btn" style="padding:6px 12px; border-radius:6px; border:none; background:${this.garage.hasNos ? '#555' : '#2980b9'}; color:#fff; font-weight:700; font-size:11px; cursor:pointer;">
           ${this.garage.hasNos ? 'OWNED' : 'BUY $3K'}
@@ -505,7 +505,7 @@ export class Phone {
             <div style="font-size:11px; color:#aaa;">Multimodal AR scanner · Chop values, police threat & safehouses</div>
           </div>
           <button id="scanner-toggle-btn" style="padding:8px 14px; border-radius:8px; border:none; background:${isScannerActive ? '#e74c3c' : '#00a8ff'}; color:#fff; font-weight:800; font-size:11px; cursor:pointer;">
-            ${isScannerActive ? 'DEACTIVATE' : 'ACTIVATE (Z)'}
+            ${isScannerActive ? 'DEACTIVATE' : TOUCHED() ? 'ACTIVATE' : 'ACTIVATE (Z)'}
           </button>
         </div>
       `;
@@ -622,6 +622,7 @@ export class Phone {
   toggle(force) {
     this.open = force !== undefined ? force : !this.open;
     this.el.style.bottom = this.open ? OPEN_BOTTOM : '-640px';
+    this.el.classList.toggle('open', this.open);
     if (this.open) {
       if (typeof document !== 'undefined' && document.pointerLockElement) {
         document.exitPointerLock();

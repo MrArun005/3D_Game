@@ -1,90 +1,85 @@
-# Mobile / touch build — 2026-09-09
+# The game on a phone
 
-Built without a phone or a browser in the session (Arun's no-Playwright rule),
-so every layout claim below is unverified until someone holds it. The maths
-is tested in node; the DOM is not.
+Rewritten 2026-12-22. Looked at in headless Chromium with touch emulation, at
+852 x 393 (3x) and 667 x 375 (2x), landscape, software GL. **Nobody has held it
+on a real phone since: frame rate, heat and how the thumbs feel are not known.**
 
-## What it is
+## Where things are
 
-- **Detection**: `src/core/device.js`. `isTouchDevice()` = any touch point or a
-  coarse primary pointer; `isMobile()` = touch AND the shorter screen side
-  under 900 CSS px, or a phone user agent. `?mobile` / `?desktop` override.
-  `main.js` adds `body.touch` and forces the lite tier on mobile.
-- **Tier (mobile = lite)**: GTAO off, crowd 160, 4 pooled lights, 8 near
-  pedestrians, pixel ratio 1.0 (already the desktop value). Bloom, SMAA and
-  the CSM sun stay. Nothing about a phone GPU has been measured: this is the
-  first knob. If it is still slow, the next knobs in order are `?nobloom`,
-  the chunk ring radius, and the parked-car LOD distance.
-- **Controls**: `src/game/touch.js`. Pure `mapTouches(state, geometry, dt,
-  ramp)` (tested: `test/touch.test.js`) plus a Pointer Events overlay
-  `#touch` that fills the state. `read()` returns the same shape as
-  `createInput().read()`; `main.js` merges it with `mergeDrive()` after the
-  keyboard/pad read, so a finger down wins the way a live pad does.
-- **Look**: dragging the right half of the screen on foot feeds the same
-  `onFoot.look()` / `chase.look()` / `photo.look()` the pointer-lock mouse
-  does, times `GEOMETRY.lookGain` (2.2). Pointer lock is never requested on
-  a touch device.
-- **Start**: TAP TO START; the title card dismisses on `pointerdown`, which
-  also resumes the AudioContext. The `<kbd>` list is replaced by a
-  three-line touch legend.
-- **Layout**: viewport `user-scalable=no`, `touch-action: none`, safe-area
-  insets on the overlay and the instruments, minimap scaled to 0.62, the
-  tachometer dial hidden (speed and gear stay as text), a ROTATE YOUR PHONE
-  card in portrait. `resize`, `orientationchange` (60 ms late, iOS reports the
-  old size on the event) and `visualViewport.resize` all resize the renderer.
+- `src/core/device.js`: `isTouchDevice()` (any touch screen: the overlay and the
+  `mobile` preset) and `isHandheld()` (a phone or tablet, not a laptop with a
+  touch screen: fewer pixels, compressed textures). `?mobile` / `?desktop`.
+- `src/phone/kit.js` is one chunk (JS + CSS) that only a touch screen imports.
+  A new thing for phones goes in there, never in `style.css` or a static import.
+- `src/game/touch.js`: the buttons. `layoutFor(ctx)` is pure and decides which
+  are there and what they say; `mapTouches` turns fingers into the same shape as
+  `createInput().read()`; `GEOMETRY` holds every number for the feel.
+- `src/phone/phone.css`: sizes and places. Nothing you press is under 44 px, and
+  the lower middle stays EMPTY: two lines of subtitles go there.
+- `aim.js` help with aiming, `buzz.js` vibration, `words.js` lines without key
+  names, `pixels.js` how many pixels.
 
 ## Layout (landscape)
 
 ```
- [CAM] [HORN] [LIGHTS] [EXIT] [PHONE] [MAP] [RADIO]          <- top row, driving
- [USE] [PHONE] [MAP] [WEAPON] [RELOAD]                        <- top row, on foot
+ [II] [PHONE] [menu]        mission line          [HORN] [CAM]        driving
+ [small map = MAP]  stars                    [EXIT] [speed gear]
+  health            one radio line                          [FIRE]
+                                              [FOCUS]  [DRIFT]
+   ( stick )           (subtitles)            [NITRO]  [BRAKE] [ GAS ]
 
- +---------------------------+          drive:  [HANDBRAKE]
- |   ---------o---------     |                  [BRAKE / REVERSE]  [FIRE] (armed)
- |         STEER             |                  [    GAS    ]
- +---------------------------+
- [minimap]  120 KM/H GEAR 3        foot:   (stick, jumps under thumb)   drag right half = look
-                                          [RUN] [CROUCH] [JUMP] [AIM] [FIRE]
+ [II] [PHONE] [menu]        mission line       [WEAPON] [AMMO]        on foot
+ [small map = MAP]                                   [GET IN ...]
+                                                       [CROUCH]
+   ( stick )           (subtitles)               [JUMP]
+                                                 [AIM]  [FIRE]
 ```
 
-Sign conventions follow `input.js`: keyboard A is steer +1, so a drag to the
-right is steer −1; on foot `onfoot.js` reads strafe = −steer, so the stick's
-+x is also steer −1 and the figure walks where the thumb points.
+- A button is there only while it would do something: EXIT below walking pace,
+  the gold one says what it does (GET IN, TAKE THE BAG, SIT DOWN), NITRO, FOCUS,
+  BUY, FIRE and AIM only with something in your hands. In the helicopter: UP, DOWN.
+- Stick: sideways steers with a curve (half the travel is a third of the lock),
+  up and down are gas and brake unless a finger is on a pedal; it follows a thumb
+  that goes too far. On foot, push past the ring to run.
+- Drag anywhere right of the stick to look, in the car too, and from FIRE and AIM
+  without lifting. A slow thumb is finer, a flick goes further, the sights halve
+  it; "Look sensitivity" and "Invert" in the pause menu apply on top.
+- Aim help: AIM brings the view to an officer, a range board or the clerk within
+  9 degrees, then stays on them lightly; a shot bends by at most 4. Never to
+  somebody on the street, never through a wall. Mouse and pad get none of it.
 
-Buttons reuse existing action names: `camera` (crouch on foot), `horn`,
-`lights`, `use`, `phone`, `map`, `radio`, `reload`, `fire`, `weaponN`
-(WEAPON cycles 0..6). JUMP holds `handbrake` (that is what `onfoot.js` jumps
-on). FIRE sets `firing` while held; AIM toggles `aiming`.
+## Leaving the app
+
+Another app, the lock button or turning the phone upright: fingers are let go,
+the pause menu opens, the sound is held. The screen stays awake while you play.
+Android goes full screen and landscape on the first tap; Safari on an iPhone has
+neither, nor vibration (add the page to the home screen for full screen).
+
+## Pixels
+
+`renderScale()` keeps the long edge at 3,840 px, wanted on a computer. A handheld
+drew 6.8 million pixels on a panel of 3.0. Now 1.8 million, then 1.3, 0.95 and
+0.66 if frames stay late (median over 20 ms in two windows of 90 frames). A step
+that did not help is taken back. Remembered three days (`hb.px`). `?px=1.3` fixes it.
 
 ## Known limits
 
-- WebGPU: iOS Safari 26+ and Android Chrome. three falls back to WebGL2
-  where it is absent; the post stack is the same TSL graph on both.
-- No haptics, no gyro steering, no gamepad-on-phone testing.
-- Performance on a phone is unmeasured. The 60 fps floor is a desktop rule;
-  expect 30 on a mid-range phone until the tier is tuned against a device.
-- The big map and the phone open on tap but close only via their own close
-  affordance or the same button; no tap-outside yet.
-- Multi-touch chording beyond two fingers (steer + gas + horn) depends on the
-  device's touch point count.
+- Not measured: frame rate, heat, touch feel, iOS Safari, Android Chrome.
+- The minimap's own place names are too small to read on a phone and are left out;
+  the big map has them.
+- No gyro steering, no moving of buttons, no left-handed layout.
+- Races against other people cannot pause: leaving the app there loses time.
 
-## Phone play-test checklist
+## Play-test on your phone (8 things)
 
-1. Load on a phone in landscape: title card shows the touch legend and TAP
-   TO START; a tap starts the game with sound.
-2. In portrait: ROTATE YOUR PHONE covers the screen; rotating back removes it
-   and the canvas fills the viewport (no letterbox, no scrolled URL bar).
-3. Drive: drag the steering strip; the knob follows the finger and springs
-   back on release. GAS ramps up over a quarter second; BRAKE stops, then
-   reverses. Pressing GAS never drops the steering finger.
-4. HANDBRAKE slides the tail. CAM cycles the chase camera. HORN, LIGHTS work.
-   RADIO cycles stations. PHONE and MAP open their panels.
-5. EXIT gets out of the car; the overlay switches to the on-foot layout. The
-   stick base jumps under the thumb; dragging the right half turns the view.
-   RUN toggles, JUMP jumps, CROUCH crouches, USE gets back in.
-6. WEAPON cycles fists → pistol → … → sniper; FIRE fires while held (auto),
-   AIM toggles the ADS zoom.
-7. Nothing in the HUD is hidden behind the overlay: minimap bottom-left at
-   0.62 scale, speed/gear text beside it, stars and health above.
-8. F3 (no key on a phone: add `?debug` and use the on-screen stats) frame
-   time: if it is not holding 30, try `?nobloom` and report both numbers.
+1. Drive for two minutes holding GAS and steering with the left thumb. Can you
+   stay in a lane at 100 km/h? Too sharp or too lazy?
+2. Turn hard, then the other way at once. Does the car answer at once?
+3. On foot: walk, push past the ring to run, look round with the right thumb.
+4. AIM at an officer or the clerk in BAY MART, then FIRE and drag. Does the help
+   feel right, too strong, or missing?
+5. Anything under the notch, the rounded corners or the home bar?
+6. In a chase, lock the phone, wait, unlock. Paused, silent, sound back after Resume?
+7. Is the picture sharp enough, and does it stay smooth after ten minutes? If not,
+   try `?px=0.95` and tell me both.
+8. Phone, big map (tap a street for GPS), pause menu: every tap on the right thing?

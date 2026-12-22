@@ -155,8 +155,8 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   - Tests: test/roadRage.test.js.
 - **The game in numbers (2026-12-22): docs/SENSES.md, `node tools/sense/play.mjs
   drive|drift|chase|walk --tell`.** Its first two finds are fixed: cruisers drove
-  into a stopped player, and the chase camera jammed off the road. Open:
-  `rayHitsBox` ignores `baseY`, so overhead parapets stop bullets at street level.
+  into a stopped player, and the chase camera jammed off the road.
+  Bullets now pass under a bridge's parapet (`rayHitsBox` reads `baseY`).
 - **What people do with their hands (2026-12-22; Arun: "every kind of normal
   human does").** `game/habits.js`: 30 small movements as data (`HABITS`), laid
   over whatever clip is playing by the fleet's hook: scratching from crotch to
@@ -193,6 +193,21 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   - `baseSpots` in main.js (marked HOOK) is null: the base jobs then run on
     Harbour Point streets. The compact map never moves a campaign target.
   - **Not done:** nobody has played it through in the game or heard the voices.
+- **On a phone (2026-12-22; docs/MOBILE.md).** Tests: touch, phoneKit. Seen in
+  headless Chromium with touch emulation only; no frame rate, no real thumb.
+  - **`src/phone/kit.js` is a chunk only a touch screen imports** (JS + CSS). A
+    static import of it, or `#touch` rules in style.css, would land on desktops:
+    tested. Desktop pixels, textures and controls are unchanged.
+  - **FIRE, AIM, JUMP and RUN could not be tapped at all**: the look area lay over
+    them. `layoutFor(ctx)` (touch.js) now decides which buttons exist and what
+    they say; main.js `touchLayout()` tells it. Lower middle: free for subtitles.
+  - **Pixels**: a handheld draws 1.8 MP, not 6.8 (`phone/pixels.js`; four rungs,
+    `?px=N`). Go through `drawScale()` in main.js, never `renderScale` directly.
+  - **Textures**: `core/pbrTexture.js loadTexture` is the way to load a library
+    PNG by hand: a handheld gets the KTX2 twin (23 PNGs, 6.2 MB not fetched).
+  - **Aim help** for a thumb (`phone/aim.js`); `fair()` is who it may lean to.
+  - **Left**: the gamepad's aim assist has no effect (`pullTrigger` copies the
+    direction before `aimAssist` bends it). Not touched: it changes desktop play.
 - **The phone, the shop and the text on screen (2026-12-22).** Tests:
   publicShop, garageText, jobText, mapNames, startArms, chatFade.
   - **Cars**: `garage.js inGarage` is the one list of what an edition has.
@@ -260,6 +275,20 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
     aside for you (`#makeRoom`, `freeSpot`) and goes round people (`#steer`);
     in and out on different sides of the stairs. `away` people have no body
     until the way in is clear.
+- **Fort Halstead, the army base (2026-12-22; `world/militaryBase.js`).** 132 x
+  100 m on the empty Harbour Point lot (block 498), gate on the street towards
+  the city: `/tp base`, `?nobase` leaves it out. All modelled in code. For
+  other systems: `basePlan(district).spots`, `base.inside(x, z)`; the name of
+  the place comes from `district.base`. No police logic.
+  - **`baseSolids()` and `baseParts()` are held together by the test**: move a
+    thing in one and it fails until the other follows.
+  - **Nothing is modelled at boot.** Inside 660 m it is built in ~600 steps at
+    `BUILD_MS` a frame, drawn inside 500 m, one mesh joining a frame. Lite on
+    the mobile and low presets (320 m). The spawn is 727 m off, outside both.
+    A new part goes behind a `yield` in `partSteps`.
+  - 14 draws is its ceiling and it has 14: new parts join a material it has.
+  - The wind turbine that had the lot's middle stands 74 m west (`shift`,
+    landmarks.js).
 - **The inspector: every placement against the plan (2026-12-22).**
   `node tools/inspect.mjs [section] [--full] [--hosted] [--all]` boots the
   city in node (`tools/inspect-world.mjs`; ~25 s, ~0.5 GB, whole bay ~45 s),

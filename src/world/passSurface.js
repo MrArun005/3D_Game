@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { loadTexture } from '../core/pbrTexture.js';
 
 // Distance-based strip tessellation and drainage/stud spacing adapted from
 // Leonxlnx/Strada src/road.js and road-detail.js (MIT, /licenses/Strada.txt).
@@ -46,7 +47,7 @@ export function passSurface(root,road,box) {
     const mesh=new T.Mesh(g,material);mesh.receiveShadow=true;root.add(mesh);
     p.length=uv.length=col.length=idx.length=0;
   }
-  const map=new T.TextureLoader().load('/textures/asphalt_albedo.png');
+  const map=loadTexture('/textures/asphalt_albedo.png');
   map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=8;
   finish(new T.MeshStandardMaterial({map,roughness:.82,vertexColors:true,side:T.DoubleSide}));
   for(const s of [0,-5.36,5.36]){

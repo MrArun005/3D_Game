@@ -2,6 +2,7 @@ import {plantTrail} from './trail.js';
 import { passSurface } from './passSurface.js';
 import { addRange } from './khumbu.js';
 import * as T from 'three';
+import { loadTexture } from '../core/pbrTexture.js';
 
 // A two-lane road from the existing north exit. All distances are metres.
 // Geometry, suspension, checkpoint markers and roadside barriers share one spline.
@@ -117,7 +118,7 @@ export function buildPass(scene,forest){
     g.setIndex(idx);g.computeVertexNormals();
     let material=mat;
     if(texture && typeof document!=='undefined'){
-      const map=new T.TextureLoader().load('/textures/'+texture+'_albedo.png');
+      const map=loadTexture('/textures/'+texture+'_albedo.png');
       map.colorSpace=T.SRGBColorSpace;
       map.wrapS=map.wrapT=T.RepeatWrapping;
       map.anisotropy=4;

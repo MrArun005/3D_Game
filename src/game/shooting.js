@@ -87,7 +87,8 @@ export function rayHitsBox(ox, oy, oz, dx, dy, dz, b, maxT = Infinity) {
   };
   if (!slab(lx, ldx, -b.hw, b.hw)) return Infinity;
   if (!slab(lz, ldz, -b.hd, b.hd)) return Infinity;
-  if (!slab(oy, dy, 0, b.height ?? 1e9)) return Infinity;
+  const y0 = b.baseY ?? 0;      // a bridge's parapet stops nothing in the street below it
+  if (!slab(oy, dy, y0, b.baseY === undefined ? b.height ?? 1e9 : y0 + (b.height ?? 1))) return Infinity;
   return t0 > 0 ? t0 : Infinity;   // a ray starting inside a box is not blocked by it
 }
 

@@ -37,6 +37,7 @@
  * (2026-09-12): the hero block is bought by holding the other rows down.
  */
 import * as THREE from 'three';
+import { loadTexture } from '../core/pbrTexture.js';
 import * as warehouse from './buildings/warehouse.js';
 import * as glassTower from './buildings/glassTower.js';
 import * as officeMidrise from './buildings/officeMidrise.js';
@@ -144,9 +145,8 @@ export const buildArt = (style, seed, hw, hd, h, opts) => STYLES[style].build(se
    are in metres (artKit boxM/quadM), so repeat = 1/tile. */
 const LIBRARY = { brick: ['brick_red', 2], concrete: ['concrete_precast', 2.4], plaster: ['plaster_worn', 2], metal: ['metal_painted', 1], timber: ['timber_bare', 1] };
 const MATS = new Map();
-let loader = null;
 function tex(path, srgb, tile) {
-  const t = (loader ??= new THREE.TextureLoader()).load(path);   // same recipe as assets.js loadPBR
+  const t = loadTexture(path);   // same recipe as assets.js loadPBR
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(1 / tile, 1 / tile);
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;

@@ -44,6 +44,9 @@ test('a ray into a building stops at its face; one that misses passes', () => {
   assert.equal(rayHitsBox(0, 1.4, 5, 1, 0, 0, box), Infinity, 'offset ray misses');
   assert.equal(rayHitsBox(0, 25, 0, 1, 0, 0, box), Infinity, 'over the roof');
   assert.equal(rayHitsBox(0, 1.4, 0, -1, 0, 0, box), Infinity, 'pointing away');
+  const parapet = { ...box, height: undefined, baseY: 7 };
+  assert.equal(rayHitsBox(0, 1.4, 0, 1, 0, 0, parapet), Infinity, 'under a bridge');
+  assert.ok(rayHitsBox(0, 7.5, 0, 1, 0, 0, parapet) < Infinity, 'on it');
 });
 
 test('a rotated building is tested in its own frame', () => {

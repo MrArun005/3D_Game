@@ -217,9 +217,12 @@ function texDaySky(sunDir) {
   const W = 2048, H = 1024;
   const c = cv(W, H), g = c.getContext('2d');
   // canvas y = 0 is the top of the texture = v = 1 = zenith
-  const gr = g.createLinearGradient(0, H, 0, 0);
-  for (const [at, col] of SKY_DAY) gr.addColorStop(at, col);
-  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  /* Row by row, not a canvas gradient: the browser dithers those, and the dome blew its pattern up into a grid of dots at dusk (2026-12-22). */
+  const stops = SKY_DAY.map(([at, col]) => [at, new THREE.Color(col).getHex()]);
+  for (let y = 0; y < H; y++) {
+    const v = 1 - (y + 0.5) / H, j = Math.max(1, stops.findIndex(([at]) => at >= v)), [a0, c0] = stops[j - 1], [a1, c1] = stops[j], k = Math.min(1, Math.max(0, (v - a0) / (a1 - a0)));
+    g.fillStyle = `rgb(${[16, 8, 0].map((s) => Math.round(((c0 >> s) & 255) * (1 - k) + ((c1 >> s) & 255) * k)).join(',')})`; g.fillRect(0, y, W, 1);
+  }
   /* Break the ramp before anything is painted on top of it. The noiseWash
      further down only ever covered the top half, so the horizon -- the half
      you actually see from a street -- had no dither at all. Seeded on its own

@@ -159,7 +159,7 @@ async function spawns(w) {
   };
   look('spawn', 'the first spawn', 2354, 1408, -Math.PI / 2);
   GRID_SLOTS.forEach((g, i) => look('spawn', `race grid ${i + 1}`, g.x, g.z, g.yaw));
-  for (const [k, l] of Object.entries(LANDMARKS)) if (!d.wall || d.wall.contains(l.x, l.z)) look('spawn', `/tp ${k}`, l.x, l.z, l.yaw, k !== 'garage');
+  for (const [k, l] of Object.entries(LANDMARKS)) if (!d.wall || d.wall.contains(l.x, l.z)) look('spawn', `/tp ${k}`, l.x, l.z, l.yaw, k !== 'garage' && k !== 'base');
   const near = (x, z) => d.graph.nodes.reduce((a, n) => (Math.hypot(n.x - x, n.y - z) < Math.hypot(a.x - x, a.y - z) ? n : a));
   const back = (id, best) => {                                         // main.js respawnCar
     const e = d.graph.edges.find((q) => q.a === best.id || q.b === best.id); if (!e) return mark('respawn', id, 'a junction with no street', [best.x, best.y]);
