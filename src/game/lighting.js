@@ -177,7 +177,7 @@ export class LightPool {
       if (b) {
         const fx = Math.cos(b.yaw + b.steer * 0.7), fz = -Math.sin(b.yaw + b.steer * 0.7);
         sp.position.set(b.x + fx * 0.75, b.y + 0.72, b.z + fz * 0.75); sp.target.position.set(b.x + fx * 9, b.y - 0.1, b.z + fz * 9); sp.target.updateMatrixWorld();
-        sp.color.setHex(0xfff0d8); sp.intensity = 26; continue;
+        sp.color.setHex(0xfff0d8); sp.intensity = 85; continue;
       }
       const c = nearest[i];
       if (!c) { sp.intensity = 0; continue; }

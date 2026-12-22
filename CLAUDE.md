@@ -124,6 +124,9 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
     bodies (`p.scene.kind` 'ride'), on the pavement; a wait at red, a bell, a fall.
   - The lamp is the fourth of LightPool's lent spots, no light added. That pool
     used to follow the car you had left; on foot it follows you now.
+  - Cost, counted in the game on Low (WebGL) beside a rack with five riders: 5 draws,
+    36k triangles, ~0.25 ms of CPU; near and mid ones cast shadows as well where the
+    preset has them. Seen: docs/shots/bicycle/. fps, WebGPU, sound, pad, thumb: not.
   - Not done: a rider you knock off walks away and leaves the bike; no police on bikes.
 - **After Arun played the live build (2026-12-22): what stopped him.**
   - **The map could not be marked**: the pointer stayed locked, so there was no
