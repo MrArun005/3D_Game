@@ -23,7 +23,7 @@ export class Hero extends HumanOfficer {
     this.yaw ??= 0;
     if (this.habits?.who !== this.who) {
       const stand = this.stand ??= this.hook, H = this.habits = new Habits(this.who, 11);
-      this.hook = (q, h) => { stand(q, h); H.apply(q, h); };          // over whatever the body is doing
+      this.hook = (q, h) => { stand(q, h); if (this.over) this.over(q, h); else H.apply(q, h); };          // over whatever the body is doing; `over`: on a bicycle (cycling.js)
     }
     return true;
   }
@@ -72,10 +72,10 @@ export class Hero extends HumanOfficer {
     if (work) this.dir.set(0.75, -0.65, 0);
     /* Left alone you fidget, like anybody: after six seconds of standing still with
        nothing in your hands. Any key, the sights or a knock takes the hand away. */
-    this.idle = grounded && !armed && !up && !work && !seat && !vault && !m?.swim && !m?.sit && !m?.crouch && !(m?.aim > 0.05) && !M.busy && !this.dying && !this.pack && !this.hurt && !m?.fists && Math.abs(speed) < 0.2;
+    this.idle = !this.over && grounded && !armed && !up && !work && !seat && !vault && !m?.swim && !m?.sit && !m?.crouch && !(m?.aim > 0.05) && !M.busy && !this.dying && !this.pack && !this.hurt && !m?.fists && Math.abs(speed) < 0.2;
     if (!this.idle && !this.habits.busy) this.habits.wait = Math.max(this.habits.wait, 6);
     this.habits.update(dt, this.idle, false, this.env);
-    this.free = !up && !work; this.root.visible = !!this.pack; this.hand.visible = !m?.sit;
+    this.free = !up && !work; this.root.visible = !!this.pack; this.hand.visible = !m?.sit && !this.over;
     this.show(this.at3(x, y, z));
   }
   at3(x, y, z) { this._p ??= this.root.position.clone(); return this._p.set(x, y, z); }

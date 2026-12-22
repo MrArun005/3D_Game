@@ -91,7 +91,7 @@ export class Crowd {
     const lift = this.district?.elevationAt?.(p.x, p.z) ?? 0;   // bridge pavements
     // lift by FOOT_DROP or they hover 11.5 cm above the pavement
     const y = this.bodies ? groundHeightAt(p.x, p.z) + (p.scene ? p.lift : 0) : FOOT_DROP * p.height + lift;
-    this.fleet.write(i, p.x, y, p.z, p.yaw, p.phase, state, this.bodies ? this.bodies.reach[i] : p.height);   // umbrellas read this
+    this.fleet.write(i, p.x, y, p.z, p.yaw, p.phase, p.scene?.kind === 'ride' ? 3 : state, this.bodies ? this.bodies.reach[i] : p.height);   // umbrellas read this
     this.bodies?.write(i, p.x, y, p.z, p.yaw, dt, state, this.rain || 0);
   }
 

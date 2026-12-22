@@ -9,7 +9,7 @@ const KEY = 'hb.coach';
 /** How often you do a thing before it is no longer mentioned, and how long it is mentioned to somebody who never does. */
 export const ENOUGH = { ride: 4, run: 3, guns: 3, map: 2, phone: 2 };
 export const PATIENCE_S = 150, MOST = 3, RUN_S = 1.2;
-const RIDES = new Set(['GET IN', 'GET OUT', 'TAKE CAR', 'BREAK IN']);
+const RIDES = new Set(['RIDE', 'GET OFF', 'GET IN', 'GET OUT', 'TAKE CAR', 'BREAK IN']);
 const ACTIONS = { map: 'map', phone: 'phone', weapon0: 'guns', weapon1: 'guns' };
 
 export class Coach {

@@ -22,6 +22,9 @@
  *              half a second, the menu
  *   Create     respawn                      respawn
  *
+ * On a bicycle the car's column holds (game/cycling.js): R2 pedals, L2 brakes,
+ * Cross hops, L1 sprints, Square lamps, L3 the bell, Triangle gets off.
+ *
  * While a menu has the pad (ui/padnav.js) its face buttons and D-pad belong
  * to the menu; on a modal one (title card, map) the sticks and triggers too.
  */
