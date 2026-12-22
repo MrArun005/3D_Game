@@ -2,6 +2,7 @@ import { StreetCast } from './streetCast.js';
 import * as THREE from 'three';
 import { FigureFleet, FOOT_DROP } from '../world/figure.js';
 import { CYCLE, signalState } from '../world/signals.js';
+import { groundHeightAt } from '../world/metrics.js';
 
 /**
  * People on the pavements.
@@ -46,7 +47,7 @@ export class Crowd {
     this.people = [];
     this.rand = mulberry(9137);
 
-    if (typeof window !== 'undefined' && count) this.cast = new StreetCast(scene);
+    this.scene = scene;
     this.fleet = new FigureFleet(scene, count, { shadows: true, umbrellas: true });   // umbrellas open with the rain (world/umbrellas.js)
     for (let i = 0; i < count; i++) {
       this.fleet.colour(i, WEAR[i % WEAR.length], SKIN[(i * 3) % SKIN.length], TROUSERS[(i * 7) % TROUSERS.length]);
@@ -54,11 +55,32 @@ export class Crowd {
                          height: 0.94 + this.rand() * 0.14 });
     }
     this.fleet.flush();
+    this.bodies = null;      // game/streetPeople.js, once main has loaded it: real bodies instead of the figures
     this.clock = 0;
     // junction nodes (degree >= 3): people gather at their kerbs and cross in waves
     const deg = new Map();
     for (const e of district.graph.edges) for (const id of [e.a, e.b]) deg.set(id, (deg.get(id) || 0) + 1);
     this.junctions = new Map(district.graph.nodes.filter((n) => (deg.get(n.id) || 0) >= 3).map((n) => [n.id, n]));
+  }
+
+  /** The captured people take over from the built figures; the fleet stays for its umbrellas and as the list of who is where. */
+  wear(bodies) {
+    this.bodies = bodies;
+    this.fleet.bare();
+    for (let i = 0; i < this.people.length; i++) if (this.people[i].live) bodies.arrive(i, this.people[i]);
+  }
+
+  /** No captured people (`?figures`, or the files did not come): the nearest six wear the rigged characters, as before. */
+  startCast() { this.cast ??= new StreetCast(this.scene); }
+
+  #hide(i) { this.fleet.hide(i); this.bodies?.hide(i); }
+
+  #write(i, p, dt, state) {
+    const lift = this.district?.elevationAt?.(p.x, p.z) ?? 0;   // bridge pavements
+    // lift by FOOT_DROP or they hover 11.5 cm above the pavement
+    const y = this.bodies ? groundHeightAt(p.x, p.z) : FOOT_DROP * p.height + lift;
+    this.fleet.write(i, p.x, y, p.z, p.yaw, p.phase, state, p.height);
+    this.bodies?.write(i, p.x, y, p.z, p.yaw, dt, state, this.rain || 0);
   }
 
   /** Something frightening happened at (x,z): everyone within r runs from it. */
@@ -122,7 +144,7 @@ export class Crowd {
          and more of its people stand -- shop windows, phones, queues. */
       const inTokyo = this.tokyo && this.district.districtAt?.(x, z) === 'LITTLE TOKYO';
       if (this.tokyo && !inTokyo && this.rand() < 0.6) continue;
-      p.live = true; p.x = x; p.z = z; p.down = 0; p.dead = false;
+      p.live = true; p.x = x; p.z = z; p.down = 0; p.dead = false; p.mate = null;
       p.hx = x; p.hz = z;          // leash anchor: the verified pavement spot
       // walk along the kerb, in the direction the pavement runs
       p.yaw = Math.atan2(-uz, ux) + (this.rand() < 0.5 ? 0 : Math.PI);
@@ -137,7 +159,9 @@ export class Crowd {
       // a companion: one in four spawns as a pair walking together
       if (this.rand() < 0.25) {
         const q = this.people.find((o) => !o.live && o !== p);
-        if (q) { Object.assign(q, { live: true, x: x + Math.cos(p.yaw + 1.57) * 0.7, z: z - Math.sin(p.yaw + 1.57) * 0.7, hx: x, hz: z, yaw: p.yaw, speed: p.speed, phase: this.rand() * 6.28, down: 0, wait: 0, jitter: p.jitter, j: p.j }); }
+        if (q) { p.mate = q; q.mate = p; p.talks = true; q.talks = false; Object.assign(q, { live: true, met: false, x: x + Math.cos(p.yaw + 1.57) * 0.7, z: z - Math.sin(p.yaw + 1.57) * 0.7, hx: x, hz: z, yaw: p.yaw, speed: p.speed, phase: this.rand() * 6.28, down: 0, wait: 0, jitter: p.jitter, j: p.j });
+          if (p.speed === 0) { p.yaw += Math.PI / 2; q.yaw = p.yaw + Math.PI; }   // standing, they are talking: face each other
+        }
       }
       return;
     }
@@ -151,6 +175,7 @@ export class Crowd {
     p.z = z - Math.sin(yaw + Math.PI / 2) * 1.9;
     p.hx = p.x; p.hz = p.z;
     p.yaw = yaw + Math.PI / 2;
+    p.mate = null; p.met = false; p.panic = 0;
     p.speed = 2.6;                       // running, not strolling
     p.phase = 0;
   }
@@ -165,7 +190,11 @@ export class Crowd {
     let spawns = 6;   // at most six new people a frame: a teleport or a fresh fill spreads over a few frames instead of spiking one
     for (let i = 0; i < this.people.length; i++) {
       const p = this.people[i];
-      if (!p.live) { if (spawns-- > 0) this.#spawn(p, car); if (!p.live) { this.fleet.hide(i); continue; } }
+      if (!p.live) {
+        if (spawns-- > 0) this.#spawn(p, car);
+        if (!p.live) { this.#hide(i); p.met = false; continue; }
+      }
+      if (!p.met) { p.met = true; this.bodies?.arrive(i, p); }
 
       const gap = Math.hypot(p.x - car.x, p.z - car.z);
       if (gap < 2.4 && gap > 1.7 && (car.speed || 0) > 7 && !p.down && this.onNear) this.onNear(p);   // a near miss at speed: somebody shouts (main throttles the voice)
@@ -189,6 +218,7 @@ export class Crowd {
           p.vx = (p.vx || 0) * Math.pow(0.18, dt);
           p.vz = (p.vz || 0) * Math.pow(0.18, dt);
         }
+        this.bodies?.fall(i, p, dt);
         if (p.dead) {
           if (p.down > 45) { p.live = false; p.dead = false; p.down = 0; }   // cleared a while later (also on DESPAWN, as for anyone)
         } else if (p.down > 4.8) {
@@ -223,15 +253,16 @@ export class Crowd {
         }
         if (p.cross) {
           const dx = p.cross.tx - p.x, dz = p.cross.tz - p.z, dist = Math.hypot(dx, dz);
-          const step = Math.min(dist, 1.4 * dt);
-          p.x += dx / dist * step; p.z += dz / dist * step;
+          const step = Math.min(dist, (this.bodies ? this.bodies.pace(i, p, 1.4, dt) : 1.4) * dt);
+          if (dist > 1e-4) { p.x += dx / dist * step; p.z += dz / dist * step; }
           p.yaw = Math.atan2(-dz, dx);
           if (dist < 0.3) { p.cross = null; p.crossed = true; p.hx = p.x; p.hz = p.z; p.yaw += Math.PI / 2 * (this.rand() < 0.5 ? 1 : -1); }
           p.phase += 1.4 * dt * 2.6;
-          if (gap > DESPAWN) { p.live = false; this.fleet.hide(i); continue; }
-          this.fleet.write(i, p.x, FOOT_DROP * p.height + (this.district?.elevationAt?.(p.x, p.z) ?? 0), p.z, p.yaw, p.phase, 1, p.height);
+          if (gap > DESPAWN) { p.live = false; this.#hide(i); continue; }
+          this.#write(i, p, dt, 1);
           continue;
         }
+        if (this.bodies) speed = this.bodies.pace(i, p, speed, dt);
         const nx = p.x + Math.cos(p.yaw) * speed * dt;
         const nz = p.z - Math.sin(p.yaw) * speed * dt;
         /* Walking in a straight line off a verified pavement spot eventually
@@ -242,7 +273,7 @@ export class Crowd {
         if (p.panic > 0 ? fromHome > 60 : (fromHome > 26 || this.district.roadDepth(nx, nz) < 0.5)) {
           p.yaw += Math.PI;
         } else { p.x = nx; p.z = nz; }
-        if (gap > DESPAWN) { p.live = false; this.fleet.hide(i); continue; }
+        if (gap > DESPAWN) { p.live = false; this.#hide(i); continue; }
       }
 
       // the stride advances with distance covered, so feet do not skate
@@ -250,14 +281,13 @@ export class Crowd {
       if (!p.down && moving) p.phase += p.speed * dt * 2.6;
       const state = p.down ? 3 : !moving ? 0 : (p.panic > 0 || p.speed > 2.2) ? 2 : 1;
       if (!p.down && state === 0) p.phase += dt * 1.4;      // idle breathing
-      // lift by FOOT_DROP or they hover 11.5 cm above the pavement
-      const lift = this.district?.elevationAt ? this.district.elevationAt(p.x, p.z) : 0;   // bridge pavements
-      this.fleet.write(i, p.x, FOOT_DROP * p.height + lift, p.z, p.yaw, p.phase, state, p.height);
+      this.#write(i, p, dt, state);
     }
     this.fleet.focus = this.focus ?? car;   // the nearest people get the detailed mesh (world/figure.js); main points focus at the camera
     this.fleet.rain = this.rain || 0;
     this.cast?.update(this.fleet, dt, this.people);
     this.fleet.flush();
+    this.bodies?.flush(this.fleet.focus);
   }
 }
 

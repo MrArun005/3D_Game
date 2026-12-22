@@ -54,3 +54,24 @@ test('the building stands on an empty lot in the compact city, off every road, a
   const g = LANDMARKS.garage, [wx, wz] = at(-21.5, 0);
   assert.ok(Math.hypot(g.x - wx, g.z - wz) < 1.5, `${wx} ${wz}`);
 });
+
+test('N in front of a car takes it, and its bay empties; pointing at nothing takes nothing', async () => {
+  const { Garage } = await import('../src/game/garage.js');
+  const said = [], g = Object.create(Garage.prototype);
+  Object.assign(g, { hud: { flash: (t) => said.push(t) }, fitted: 's-camaro-350', owned: new Set(['riva-6']), cursor: 0, browsing: false });
+  g.point('riva-6'); assert.equal(CATALOGUE[g.cursor].file, 'riva-6'); assert.ok(g.browsing); assert.match(said.at(-1), /N TO DRIVE/);
+  g.point('s-monza'); assert.match(said.at(-1), /\$4,500 · N TO BUY/);
+  g.point(null); assert.equal(g.browsing, false); assert.equal(CATALOGUE[g.cursor].file, 's-camaro-350');
+});
+
+test('the walls stop a car and the aisle does not', async () => {
+  const { resolveBoxes } = await import('../src/vehicle/collision.js');
+  const boxes = WALLS.map((w) => ({ ...w, angle: 0, height: 6 }));
+  const drive = (x, z, yaw, v) => {
+    const car = { x, z, yaw, vx: Math.cos(yaw) * v, vz: -Math.sin(yaw) * v, yawRate: 0, speed: v, y: 0.6, impact: 0 };
+    for (let i = 0; i < 600; i++) { car.x += Math.cos(yaw) * v / 120; car.z -= Math.sin(yaw) * v / 120; resolveBoxes(car, boxes); }
+    return car;
+  };
+  assert.ok(drive(0, 0, -Math.PI / 2, 15).z < 10.75, 'held by the brick wall');
+  assert.ok(drive(-25, 0, 0, 15).x > 40, 'straight through the two openings');
+});

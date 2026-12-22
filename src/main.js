@@ -76,6 +76,7 @@ import { createPadNav } from './ui/padnav.js';
 import { Traffic, policeMaterials } from './game/traffic.js';
 import { decalMaterial as wearDecalMaterial, decalGeometry as wearDecalGeometry } from './world/decals.js';
 import { Crowd } from './game/crowd.js';
+import { StreetPeople } from './game/streetPeople.js';
 import { Helicopter } from './game/helicopter.js';
 import { OnFoot, makeSolver } from './game/onfoot.js';
 import { CHARACTERS, NAMED_CHARACTERS, shippedPersonas } from './game/character.js';
@@ -1679,7 +1680,17 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
      mesh, so it only runs when asked for with `?people=N`. */
   if (crowdWanted) {
     crowd = new Crowd(scene, district, Q.crowd);   // preset: 80 / 110 / 160 / 320; the fleet is sized at construction, so boot-time
+    window._crowd = crowd;
     crowd.onNear = () => { if (DIFF.pedVoices) chatter?.civilian?.('near'); };   // just drive: no spoken shouts (difficulty.js pedVoices)
+    /* Real bodies, captured movement (game/streetPeople.js). They take over
+       when they are in and compiled; the built figures stand in until then,
+       and stay if the files never come. `?figures` keeps them. */
+    if (params.has('figures')) crowd.startCast();
+    else {
+      const bodies = new StreetPeople(scene, crowd.people.length, { shadows: true });
+      bodies.load(renderer).then(() => bodies.warm(prepareLandmark)).then(() => crowd.wear(bodies))
+        .catch((e) => { console.warn('street people', e.message); bodies.dispose(); crowd.startCast(); });
+    }
     if (params.has('people')) people = new People(scene, +(params.get('people') || 16));
   }
   heli = RACE_MODE ? null : new Helicopter(scene, DAY);

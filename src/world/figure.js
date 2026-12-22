@@ -562,8 +562,12 @@ export class FigureFleet {
 
   hide(i) { this.anim[i * 4 + 2] = 0; }
 
+  /** Somebody else draws the bodies now (game/streetPeople.js): keep only the umbrellas. */
+  bare() { this.bodiless = true; this.near.mesh.visible = this.far.mesh.visible = false; }
+
   flush() {
     const n = this.count, r = this.root, a = this.anim;
+    if (this.bodiless) { this.umbrellas?.update(r, a, n, this.rain); return; }
     const fx = this.focus?.x, fz = this.focus?.z, hasFocus = Number.isFinite(fx);
     // who is visible, and how far from the focus
     let live = 0;

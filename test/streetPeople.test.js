@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { MotionLibrary, HumanMotion } from '../src/game/humanMotion.js';
+import { StreetPeople, fleetClips, postureOf } from '../src/game/streetPeople.js';
+
+const DIR = 'public/models/humans/', bin = readFileSync(DIR + 'motion.bin');
+const lib = new MotionLibrary(JSON.parse(readFileSync(DIR + 'motion.json')), bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length));
+
+/** StreetPeople with the GPU half replaced by a recorder. */
+function people(n = 4) {
+  const s = Object.create(StreetPeople.prototype);
+  Object.assign(s, { count: n, ready: true, lib, clips: lib.clips, ids: Int16Array.from({ length: n }, (_, i) => i), input: { speed: 0, dir: 0, turn: 0, posture: 'normal' },
+    motion: Array.from({ length: n }, (_, i) => new HumanMotion(lib, i + 1)),
+    fleet: { live: new Uint8Array(n), poses: [], setPose(...a) { this.live[a[0]] = 2; this.poses[a[0]] = a; }, setHook(id, h) { this.hook = h; }, hide(id) { this.live[id] = 1; } } });
+  return s;
+}
+
+test('every clip reaches the fleet in its format', () => {
+  const clips = fleetClips(lib);
+  assert.equal(clips.length, lib.clips.length);
+  for (const c of clips) { assert.equal(c.rot.length, c.frames * 88); assert.equal(c.hips.length, c.frames * 3); assert.ok(c.rot.every(Number.isFinite), c.name); }
+});
+
+test('people take a step to start and to stop, and walk at their own pace', () => {
+  const s = people(), p = { speed: 1.2, live: true };
+  s.arrive(0, p); assert.ok(p.speed > 0.7 && p.speed < 1.8);
+  let v = 0; for (let i = 0; i < 120; i++) v = s.pace(0, p, p.speed, 1 / 60);
+  assert.ok(Math.abs(v - p.speed) < 1e-6);
+  const first = s.pace(0, p, 0, 1 / 60); assert.ok(first > 0 && first < p.speed, 'no dead stop');
+  for (let i = 0; i < 90; i++) v = s.pace(0, p, 0, 1 / 60);
+  assert.equal(v, 0);
+});
+
+test('someone knocked down faces what hit them, stays down, then gets up before walking on', () => {
+  const s = people(), p = { speed: 1.2, live: true, down: 0.1, vx: 6, vz: 0, yaw: 1 };
+  s.arrive(0, p);
+  for (let i = 0; i < 180; i++) s.fall(0, p, 1 / 60);
+  assert.ok(Math.abs(Math.cos(p.yaw) + 1) < 1e-6, 'thrown along +X, facing -X');
+  assert.equal(lib.clips[s.motion[0].clipB].name, 'fall_back'); assert.equal(s.motion[0].mix, 1);
+  p.down = 0; p.panic = 5;
+  assert.equal(s.pace(0, p, 2.8, 1 / 60), 0, 'on the ground');
+  let v = 0; for (let i = 0; i < 300; i++) v = s.pace(0, p, 2.8, 1 / 60);
+  assert.ok(v > 2.5, 'running');
+});
+
+test('postures: panic beats talking, a pair only talks to each other', () => {
+  const a = { live: true, talks: true }, b = { live: true, mate: a }; a.mate = b;
+  assert.equal(postureOf(a, false), 'talk'); assert.equal(postureOf(b, false), 'listen');
+  assert.equal(postureOf(a, true), 'normal'); assert.equal(postureOf({ ...a, panic: 2 }, false), 'panic');
+  a.mate = null; assert.equal(postureOf(b, false), 'normal', 'the other one was respawned elsewhere');
+});
+
+test('a person turned round in one frame turns over several', () => {
+  const s = people(); s.write(1, 0, 0, 0, 0, 1 / 60, 1, 0); s.write(1, 0, 0, 0, 3, 1 / 60, 1, 0);
+  const yaw = s.fleet.poses[1][4]; assert.ok(yaw > 0.1 && yaw < 1.5);
+});

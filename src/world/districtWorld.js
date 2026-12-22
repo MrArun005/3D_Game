@@ -2496,7 +2496,10 @@ export class DistrictWorld {
         const g = new THREE.ExtrudeGeometry(shape, { depth: KERB_H, bevelEnabled: false, curveSegments: 6 });
         // Extrude builds in XY and extrudes +Z; stand it up so the slab lies in XZ with its top at KERB_H
         g.rotateX(-Math.PI / 2);
-        g.translate(0, KERB_H, 0);
+        /* rotateX already turned the extrusion to 0..KERB_H. This used to lift it
+           ANOTHER kerb (2026-12-22): every block was drawn 15 cm above the
+           ground everything stands on. 8 mm under, so the pavement ribbons win. */
+        g.translate(0, -0.008, 0);
         // UVs in metres: the extrude writes shape-space XY into uv, so scale to the slab tile
         const uv = g.attributes.uv;
         for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 2.4, uv.getY(i) / 2.4);
