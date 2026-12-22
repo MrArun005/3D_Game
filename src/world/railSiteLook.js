@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { attribute, positionGeometry, normalGeometry, normalView, modelViewMatrix, texture, uv, vec2, vec3, vec4, float, abs, clamp, dot, floor, fract, fwidth, max, min, mix, mod, normalize, pow, select, sin, smoothstep, step, cameraPosition, modelWorldMatrixInverse } from 'three/tsl';
+import { attribute, positionGeometry, normalGeometry, normalView, modelViewMatrix, texture, uv, vec2, vec3, vec4, float, abs, clamp, cos, dot, floor, fract, fwidth, max, min, mix, mod, normalize, pow, select, sin, smoothstep, step, cameraPosition, modelWorldMatrixInverse, uniform } from 'three/tsl';
 import { mulberry32 } from '../core/rng.js';
 import { makeSheet, grain, SHADE, LINE_STOPS, JP, EN, fill, rr, text, lin, led } from './railLook.js';
 
@@ -10,7 +10,7 @@ import { makeSheet, grain, SHADE, LINE_STOPS, JP, EN, fill, rr, text, lin, led }
  * metres: glazed brick, pavers, mosaic, ballast, cast concrete with its form
  * lines and rain streaks. Signs, posters and screens come off one 2048 sheet.
  */
-export const SITE = { plain: 0, conc: 1, metal: 2, brick: 3, slab: 4, ballast: 5, wood: 6, tact: 7, grass: 8, mosaic: 9, tile: 10 };
+export const SITE = { plain: 0, conc: 1, metal: 2, brick: 3, slab: 4, ballast: 5, wood: 6, tact: 7, grass: 8, mosaic: 9, tile: 10, clock: 11 };
 const G = SHADE.commuter, B = SHADE.metro;
 const N = LINE_STOPS.metro.map(([jp, en]) => ({ jp, en }));                        // 0 Kingsway North, 1 Little Tokyo, 2 Halstead Sands
 const spread = (g, w, h, hue, k = 0) => { g.fillStyle = lin(g, 0, 0, w * 0.4, h, `hsl(${hue} 78% 58%)`, `hsl(${(hue + 48) % 360} 74% ${26 + k}%)`); g.fillRect(0, 0, w, h); };
@@ -78,7 +78,7 @@ const CELLS = {
   vend: [230, 86, (g, w, h) => { fill(g, '#e9eef0', 0, 0, w, h); for (let i = 0; i < 9; i++) { fill(g, '#c22', 10 + i * 24, 8, 18, 7); text(g, '$2', 19 + i * 24, 23, `800 10px ${EN}`, '#222'); } fill(g, '#101416', 12, 34, 90, 42); text(g, 'つめた〜い', 57, 54, `900 17px ${JP}`, '#7fd8ff'); fill(g, '#2a2f33', 150, 36, 64, 12); fill(g, '#c9a227', 150, 56, 20, 20); fill(g, '#22282c', 182, 56, 32, 20); }],
   tick: [230, 170, (g, w, h) => { fill(g, '#dfe4e6', 0, 0, w, h); fill(g, G.main, 0, 0, w, 18); fill(g, '#0b1016', 14, 30, 140, 84); fill(g, '#123a5c', 20, 36, 128, 72); text(g, 'きっぷ TICKETS', 84, 50, `800 14px ${JP}`, '#fff', 120); for (let i = 0; i < 6; i++) { rr(g, 26 + (i % 3) * 40, 62 + (i / 3 | 0) * 22, 34, 17, 3, ['#2aa198', '#d98e2b', '#cb4b16'][i % 3]); text(g, `$${1 + i}`, 43 + (i % 3) * 40, 71 + (i / 3 | 0) * 22, `800 11px ${EN}`, '#fff'); } fill(g, '#2a2f33', 172, 32, 44, 9); fill(g, '#2a2f33', 172, 54, 44, 26); fill(g, '#f0c011', 172, 92, 44, 20); fill(g, '#2a2f33', 24, 128, 120, 26); }],
   gate: [120, 120, (g, w, h) => { fill(g, '#0b1016', 0, 0, w, h); g.beginPath(); g.arc(60, 52, 36, 0, 7); g.fillStyle = '#1c9be0'; g.fill(); text(g, 'IC', 60, 54, `900 34px ${EN}`, '#fff'); text(g, 'タッチ', 60, 103, `800 20px ${JP}`, '#8fd4ff'); }], go: [90, 90, (g, w, h) => { fill(g, '#04140a', 0, 0, w, h); text(g, '↑', 45, 48, `900 78px ${EN}`, '#3cff8a'); }], stopx: [90, 90, (g, w, h) => { fill(g, '#1a0505', 0, 0, w, h); text(g, '×', 45, 48, `900 92px ${EN}`, '#ff4030'); }],
-  clock: [190, 190, (g, w, h) => { fill(g, '#fdfdfb', 0, 0, w, h); g.translate(95, 95); for (let i = 0; i < 60; i++) { g.save(); g.rotate(i * Math.PI / 30); fill(g, '#111', i % 5 ? -1 : -3, -88, i % 5 ? 2 : 6, i % 5 ? 8 : 18); g.restore(); } g.save(); g.rotate(0.35 + 5.236); fill(g, '#111', -5, -50, 10, 60); g.restore(); g.save(); g.rotate(0.95); fill(g, '#111', -3.5, -74, 7, 88); g.restore(); g.save(); g.rotate(3.9); fill(g, '#c22', -1.5, -78, 3, 96); g.restore(); g.beginPath(); g.arc(0, 0, 7, 0, 7); g.fillStyle = '#111'; g.fill(); }],
+  clock: [190, 190, (g, w, h) => { fill(g, '#fdfdfb', 0, 0, w, h); g.translate(95, 95); for (let i = 0; i < 60; i++) { g.save(); g.rotate(i * Math.PI / 30); fill(g, '#111', i % 5 ? -1 : -3, -88, i % 5 ? 2 : 6, i % 5 ? 8 : 18); g.restore(); } g.beginPath(); g.arc(0, 0, 7, 0, 7); g.fillStyle = '#111'; g.fill(); }],
   hazard: [128, 64, (g, w, h) => { fill(g, '#f7c40c', 0, 0, w, h); for (let x = -64; x < w; x += 64) { g.fillStyle = '#17191b'; g.beginPath(); g.moveTo(x, h); g.lineTo(x + 32, h); g.lineTo(x + 96, 0); g.lineTo(x + 64, 0); g.fill(); } }],
   low: [600, 44, (g, w, h) => { fill(g, '#f7c40c', 0, 0, w, h); for (let x = -40; x < w; x += 44) { g.fillStyle = '#15171a'; g.beginPath(); g.moveTo(x, h); g.lineTo(x + 22, h); g.lineTo(x + 44, 0); g.lineTo(x + 22, 0); g.fill(); } fill(g, '#f7c40c', w * 0.26, 0, w * 0.48, h); text(g, '桁下 6.3m  LOW BRIDGE', w / 2, h * 0.53, `900 28px ${JP}`, '#15171a', w * 0.46); }],
   grille: [128, 64, (g, w, h) => { fill(g, '#8d9498', 0, 0, w, h); for (let x = 4; x < w; x += 8) fill(g, '#30363a', x, 5, 4, h - 10); }],
@@ -105,6 +105,12 @@ function stones() {
 export function dropSite() { SIGNS.drop(); STONES?.dispose(); STONES = null; }
 
 const is = (k, n) => step(abs(k.sub(n)), 0.5);
+/** The hands of every station clock: how far round the hour and the minute hand are, clockwise from twelve, in radians. The dial is a picture; the shader lays the hands on it. */
+export const HANDS = uniform(new THREE.Vector2());
+export function setClocks(hour) { const h = ((hour % 24) + 24) % 24; HANDS.value.set(((h % 12) / 12) * Math.PI * 2, (h % 1) * Math.PI * 2); }
+const DIAL = SIGNS.cell('clock');
+/** 1 on a hand of half width w from `back` behind the middle to `tip`, the dial being 1 in radius. */
+const hand = (at, a, w, back, tip, px) => { const s = sin(a), c = cos(a), along = at.x.mul(s).add(at.y.mul(c)), off = abs(at.x.mul(c).sub(at.y.mul(s))); return smoothstep(px.negate(), px, float(w).sub(off)).mul(smoothstep(px.negate(), px, along.add(back))).mul(smoothstep(px.negate(), px, float(tip).sub(along))); };
 /**
  * where: 'day' lit by the sky; 'hall' underground, lit by tubes along x at each
  * [z] of `tubes`, height `top`; 'tunnel' only by what a vertex glows with.
@@ -131,6 +137,8 @@ export function siteMaterial(where = 'day', { tubes = [2, 6], top = 3.8 } = {}) 
   col = mix(col, mix(vec3(0.05, 0.075, 0.022), vec3(0.17, 0.17, 0.06), clamp(blot.mul(1.5).sub(0.4).add(fine.r.sub(0.5).mul(0.5)), 0, 1)), grass);
   col = col.mul(wood.mul(texture(grain(), vec2(q.x.mul(0.35), q.y.mul(7))).r.sub(0.5)).mul(0.5).add(1)); col = col.mul(tact.mul(dome.mul(0.5).sub(0.14)).add(1));
   col = col.mul(is(k, SITE.metal).mul(blot.sub(0.5).mul(0.2).sub(smoothstep(0.6, 0.9, drip).mul(0.16))).add(1));
+  const dial = uv().sub(vec2(DIAL[0], DIAL[1])).div(vec2(DIAL[2] - DIAL[0], DIAL[3] - DIAL[1])).mul(2).sub(1), px = max(fwidth(dial.x), fwidth(dial.y)).mul(0.7).add(1e-4);
+  col = mix(col, vec3(0.006), max(hand(dial, HANDS.x, 0.055, 0.12, 0.54, px), hand(dial, HANDS.y, 0.037, 0.16, 0.8, px)).mul(is(k, SITE.clock)));
   const wear = clamp(blot.sub(0.45).mul(2), 0, 1);
   m.roughnessNode = clamp(fx.y.add(laid.mul(joint.mul(0.5).add(wear.mul(0.12)))).add(conc.mul(fine.r.sub(0.5)).mul(0.15)), 0.05, 1); m.metalnessNode = where === 'day' ? fx.z : float(0);
   /* relief */

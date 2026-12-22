@@ -1731,7 +1731,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
     window._robbery = robbery; hud.stores = stores.list;
   }
   if (district.railHoles) {                                                  // the flyover, its trains and the metro under it (world/tokyoRail.js)
-    rail = new TokyoRail(scene, district, world, { flash: (t) => hud.flash(t), blackout: (fn) => hud.blackout(fn), prepare: prepareLandmark, sound: (n, ...a) => audio[n]?.(...a), eye: () => camera.position.y });
+    rail = new TokyoRail(scene, district, world, { flash: (t) => hud.flash(t), blackout: (fn) => hud.blackout(fn), prepare: prepareLandmark, sound: (n, ...a) => audio[n]?.(...a), eye: () => camera.position.y, hour: () => clock.hour });
     rail.hooks.fright = (n, x, z) => ears.fright(n, x, z);
     window._rail = rail; hud.rail = rail;
     /* What its people and its own police may know and do (world/railPeople.js). */

@@ -9,6 +9,8 @@ const { District } = await import('../src/world/district.js');
 const { TokyoRail } = await import('../src/world/tokyoRail.js');
 const { buildCar } = await import('../src/world/railCars.js');
 const { boardOf, goingOf, goingText, cell, sheetRoom, KIND } = await import('../src/world/railLook.js');
+const { HANDS, SITE, SIGNS } = await import('../src/world/railSiteLook.js');
+const { buildElevated, buildHall, buildSands } = await import('../src/world/railStations.js');
 const { shelter } = await import('../src/world/weather.js');
 const d = new District(JSON.parse(readFileSync(new URL('../public/halstead-bay.district.json', import.meta.url), 'utf8')));
 
@@ -52,4 +54,12 @@ test('the boards of a train say where it is going, and turn round with it', () =
     near(a[0] + move.x, b[0]); near(a[1] + move.y, b[1]); near(a[2] + move.x, b[2]); near(at.x + move.z, g[0] - h); near(at.y + move.w, g[1] - h); near(at.z + move.z, g[2] + h); near(at.w + move.w, g[3] + h); assert.ok(at.x > f[0] && at.z < f[2] && at.y > f[1] && at.w < f[3]);
   }
   for (const fam of ['commuter', 'metro']) for (const head of [true, false]) { const fx = buildCar(fam, head).body.attributes.fx; let n = 0; for (let i = 0; i < fx.count; i++) if (fx.getW(i) === KIND.sign) n++; assert.ok(n > 0, 'a sign on the side'); }
+});
+
+test('every station clock has the hands of the game\'s clock', () => {
+  let hour = 0; const r = new TokyoRail({ add() {} }, Object.create(d), {}, { hour: () => hour }), turn = (h) => { hour = h; r.update(0.02, 0, 0, null); return [HANDS.value.x, HANDS.value.y].map((a) => (a * 180) / Math.PI); }, near = (a, b) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 1e-3, `${a} is not ${b}`));
+  near(turn(3), [90, 0]); near(turn(15.5), [105, 180]); near(turn(21.75), [292.5, 270]); near(turn(24), [0, 0]);
+  /* the hands go on every dial and on nothing else */
+  const [u0, v0, u1, v1] = SIGNS.cell('clock');
+  for (const [b, faces] of [[buildElevated(), 2], [buildHall(0), 4], [buildHall(1), 4], [buildSands(), 6]]) { let n = 0; for (const k of [b.kit, b.trim]) for (let i = 0; k && i < k.F.length / 4; i++) { const on = k.U[i * 2] > u0 && k.U[i * 2] < u1 && k.U[i * 2 + 1] > v0 && k.U[i * 2 + 1] < v1; assert.equal(k.F[i * 4 + 3] === SITE.clock, on); if (on) n++; } assert.equal(n, faces * 28); }
 });

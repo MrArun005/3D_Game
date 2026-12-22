@@ -5,7 +5,7 @@ import { railRoute, services, trench, ACROSS, PIERS, BANK, GROUND } from './rail
 import { railPlaces, railRoofs, hold, holdAboard } from './railPlaces.js';
 import { buildCar } from './railCars.js';
 import { carMaterial, paneMaterial, boardOf, goingOf, dropLook } from './railLook.js';
-import { siteMaterial, glassMaterial, dropSite } from './railSiteLook.js';
+import { siteMaterial, glassMaterial, setClocks, dropSite } from './railSiteLook.js';
 import { CHUNK, SLEEPER_GAP, lineChunk, tunnelChunk, metroChunk, westBox, sleeperGeometry, clipGeometry } from './railWay.js';
 import { buildElevated, buildWay, buildHall, buildSands } from './railStations.js';
 import { seatsOf } from './railPeople.js';
@@ -33,7 +33,7 @@ const M4 = new THREE.Matrix4();
 export { KERB_H };
 
 export class TokyoRail {
-  /** hooks: flash(text), blackout(fn), prepare(group), sound(name, ...args) */
+  /** hooks: flash(text), blackout(fn), prepare(group), sound(name, ...args), hour() */
   constructor(scene, district, world, hooks = {}) {
     this.scene = scene; this.hooks = hooks; this.at = null; this.busy = false; this.car = 0; this.own = []; this.jobs = []; this.items = []; this.tick = 0; this.time = 0;
     this.stations = P.railStations(district).map((s) => ({ ...s, x: s.way.x, z: s.way.z })); this.route = this.stations.length ? railRoute(district) : null; this.frame = this.route?.frame ?? null;
@@ -263,7 +263,7 @@ export class TokyoRail {
   /** Once a frame, before OnFoot moves. `me` is OnFoot, `x, z` wherever the player is. */
   update(dt, x, z, me) {
     if (!this.frame) return;
-    this.time += dt; const was = this.ride && this.at === 'car' ? { ...this.ride.poses[this.car] } : null;
+    this.time += dt; if (this.hooks.hour) setClocks(this.hooks.hour()); const was = this.ride && this.at === 'car' ? { ...this.ride.poses[this.car] } : null;
     if (this.at && !me?.active) { this.at = null; this.lights.delete('railHeld'); }              // wasted, busted or sent somewhere else
     for (const t of this.trains) { t.was = t.now; t.clock = (t.clock + dt) % t.table.T; t.now = t.table.at(t.clock); this.#pose(t); }
     const pl = this.place;
