@@ -61,7 +61,7 @@ export class DispatchService {
 
     this.dispatchedVehicles.push(heli);
     const locationText = pad.isRoof ? 'ROOFTOP HELIPAD' : 'STREET CLEARING';
-    this.hud?.flash?.(`🚁 PEGASUS: HELICOPTER DELIVERED TO ${locationText} · PRESS F TO ENTER`);
+    this.hud?.flash?.(`🚁 HELICOPTER DELIVERED TO ${locationText} · PRESS F TO ENTER`);
     this.audio?.horn?.(0, 0);
 
     // Auto-map GPS route directly to the delivered helicopter
@@ -87,7 +87,7 @@ export class DispatchService {
     const hasWanted = wantedLevel >= 3;
 
     if (!canAfford && !hasWanted) {
-      this.hud?.flash?.('WARSTOCK LOCKED — REQUIRES $12,000 OR 3-STAR WANTED LEVEL');
+      this.hud?.flash?.('TANK DROP LOCKED — REQUIRES $12,000 OR 3-STAR WANTED LEVEL');
       return null;
     }
 
@@ -110,7 +110,7 @@ export class DispatchService {
     });
 
     this.dispatchedVehicles.push(tank);
-    this.hud?.flash?.('🛡️ WARSTOCK: 55T RHINO TANK DROPPED IN YOUR SECTOR · PRESS F TO ENTER');
+    this.hud?.flash?.('🛡️ 55T TANK DROPPED IN YOUR SECTOR · PRESS F TO ENTER');
     this.audio?.horn?.(0, 0);
 
     // Auto-map GPS route directly to the delivered tank

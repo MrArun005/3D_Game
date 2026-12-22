@@ -1,5 +1,10 @@
-import { REPAIR } from '../game/garage.js';
+import { REPAIR, PHONE_CARS } from '../game/garage.js';
 import { dropFacingIn, holdInside } from '../world/playArea.js';
+
+/* 28 px off the bottom where there is room, centred in what is left on a low
+   window (from 636 px down), and never off the top: the height gives way too. */
+const OPEN_BOTTOM = 'clamp(8px, calc(50dvh - 290px), 28px)';
+const TOUCHED = () => document.body?.classList?.contains('touch') ?? false;
 
 export class Phone {
   constructor(storyManager, garage, hero, traffic, dispatchService = null, car = null, reputation = null, intel = null, navigation = null) {
@@ -26,7 +31,7 @@ export class Phone {
       right: 28px;
       bottom: -640px;
       width: 320px;
-      height: 580px;
+      height: min(580px, calc(100dvh - 16px));
       background: rgba(15, 18, 26, 0.94);
       backdrop-filter: blur(14px);
       border: 2px solid rgba(130, 160, 210, 0.35);
@@ -57,16 +62,18 @@ export class Phone {
     const header = document.createElement('div');
     header.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding: 4px 18px 10px 18px; border-bottom: 1px solid rgba(255,255,255,0.08);';
     header.innerHTML = `
-      <div style="font-weight: 700; font-size: 13px; color: #5bc0be;">iFRUIT OS 5.1</div>
-      <div id="phone-cash" style="font-weight: 800; font-size: 15px; color: #2ecc71;">$${this.garage.cash.toLocaleString()}</div>
+      <div style="font-weight: 700; font-size: 13px; color: #5bc0be;">TIDELINE OS</div>
+      <div id="phone-cash" style="font-weight: 800; font-size: 15px; color: #2ecc71; margin-left:auto;">$${this.garage.cash.toLocaleString()}</div>
+      <button id="phone-close" type="button" aria-label="Close phone" style="min-width:${TOUCHED() ? '92px; height:44px' : '34px; height:30px'}; margin-left:12px; border:1px solid rgba(255,255,255,0.3); border-radius:10px; background:rgba(255,255,255,0.1); color:#fff; font-weight:800; font-size:12px; cursor:pointer;">${TOUCHED() ? 'CLOSE ✕' : '✕'}</button>
     `;
+    header.querySelector('#phone-close').onclick = () => this.toggle(false);
     el.appendChild(header);
 
     // App Navigation Tabs
     const nav = document.createElement('div');
     nav.style.cssText = 'display:flex; background:rgba(0,0,0,0.35); border-bottom:1px solid rgba(255,255,255,0.06);';
     nav.innerHTML = `
-      <button id="tab-missions" style="flex:1; padding:10px 4px; border:none; background:transparent; color:#fff; font-weight:700; font-size:10px; cursor:pointer; border-bottom: 2px solid #3498db;">HEISTS</button>
+      <button id="tab-missions" data-pad-default style="flex:1; padding:10px 4px; border:none; background:transparent; color:#fff; font-weight:700; font-size:10px; cursor:pointer; border-bottom: 2px solid #3498db;">HEISTS</button>
       <button id="tab-garage" style="flex:1; padding:10px 4px; border:none; background:transparent; color:#888; font-weight:700; font-size:10px; cursor:pointer;">TUNING</button>
       <button id="tab-contacts" style="flex:1; padding:10px 4px; border:none; background:transparent; color:#888; font-weight:700; font-size:10px; cursor:pointer;">SERVICES</button>
       <button id="tab-intel" style="flex:1; padding:10px 4px; border:none; background:transparent; color:#888; font-weight:700; font-size:10px; cursor:pointer;">INTEL</button>
@@ -82,7 +89,7 @@ export class Phone {
     // Bottom Close prompt
     const footer = document.createElement('div');
     footer.style.cssText = 'padding: 8px; text-align: center; font-size: 11px; color: #777; background: rgba(0,0,0,0.4);';
-    footer.textContent = 'PRESS M TO CLOSE PHONE · PAD: ✕ SELECT · ○ CLOSE';
+    footer.textContent = TOUCHED() ? 'TAP CLOSE ✕ TO GO BACK TO THE GAME' : 'PRESS M TO CLOSE PHONE · PAD: ✕ SELECT · ○ CLOSE';
     el.appendChild(footer);
 
     document.body.appendChild(el);
@@ -239,40 +246,37 @@ export class Phone {
       });
       this.content.appendChild(neonCard);
 
-      // Supercar Deliveries
-      const cars = [
-        { id: 's-corvette-zr1', name: 'Corvette ZR1 Supercar', cost: 25000 },
-        { id: 's-camaro-patrol', name: 'Camaro ZL1 Interceptor', cost: 18000 },
-        { id: 's-corvette-c6r', name: 'Corvette C6.R GT2 Race Car', cost: 35000 },
-      ];
-      cars.forEach((c) => {
+      // Car deliveries: only what this edition has (garage.js)
+      PHONE_CARS.forEach((c) => {
         const cCard = document.createElement('div');
         const owned = this.garage.ownedCars ? this.garage.ownedCars.includes(c.id) : (this.garage.owned ? this.garage.owned.has(c.id) : false);
         cCard.style.cssText = 'background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 10px; display:flex; justify-content:space-between; align-items:center;';
         cCard.innerHTML = `
           <div>
             <div style="font-weight:800; font-size:12px; color:#ecf0f1;">${c.name}</div>
-            <div style="font-size:11px; color:#888;">${owned ? 'DELIVER IMMEDIATELY' : '$' + c.cost.toLocaleString()}</div>
+            <div style="font-size:11px; color:#888;">${owned ? 'YOURS · BROUGHT TO YOU' : '$' + c.cost.toLocaleString()}</div>
           </div>
           <button class="buy-car-btn" style="padding:6px 12px; border-radius:6px; border:none; background:${owned ? '#27ae60' : '#8e44ad'}; color:#fff; font-weight:700; font-size:11px; cursor:pointer;">
             ${owned ? 'DELIVER' : 'BUY'}
           </button>
         `;
-        cCard.querySelector('.buy-car-btn').onclick = () => {
-          this.garage.buyCar(c.id, this.hero, c.cost);
-          this.#render();
+        cCard.querySelector('.buy-car-btn').onclick = async () => {
+          const done = this.garage.buyCar(c.id, this.hero, c.cost);
+          this.#render();                                                // the money is gone at once, the car follows
+          await done;
+          if (this.open && this.tab === 'garage') this.#render();
         };
         this.content.appendChild(cCard);
       });
     } else if (this.tab === 'contacts') {
       const DEBUG = typeof location !== 'undefined' && location.search.includes('debug');
-      // Maze Bank Tester Grant (One-touch test funds) -- dev card, ?debug only
+      // Tester grant (One-touch test funds) -- dev card, ?debug only
       if (DEBUG) {
       const fundCard = document.createElement('div');
       fundCard.style.cssText = 'background: rgba(46, 204, 113, 0.12); border: 1px solid rgba(46, 204, 113, 0.35); border-radius: 12px; padding: 12px; display:flex; justify-content:space-between; align-items:center;';
       fundCard.innerHTML = `
         <div>
-          <div style="font-weight:800; font-size:13px; color:#2ecc71;">MAZE BANK TEST GRANT</div>
+          <div style="font-weight:800; font-size:13px; color:#2ecc71;">TEST GRANT</div>
           <div style="font-size:11px; color:#bbb;">+$50,000 · Test Heli ($2.5k), Tank ($12k), Tuning</div>
         </div>
         <button id="claim-funds-btn" style="padding:8px 14px; border-radius:8px; border:none; background:#27ae60; color:#fff; font-weight:800; font-size:11px; cursor:pointer;">
@@ -420,20 +424,21 @@ export class Phone {
         const of = window.onFoot; const m = window.__modes; if (!m) return;
         if (of?.active) m.startRange(of.x, of.z, of.camYaw ?? 0); else m.hud.flash?.('RANGE · step out of the car first (F)');
       });
-      modeCard('AMMU-NATION · SMG', '$1,200 · 30 rounds, sprays, close work', '#8e44ad', () => window.__buyWeapon?.('smg', 1200));
-      modeCard('AMMU-NATION · RIFLE', '$3,000 · 30 rounds, tight, 120 m', '#8e44ad', () => window.__buyWeapon?.('rifle', 3000));
-      modeCard('AMMU-NATION · GRENADES x3', '$600 · slot 5, E throws, 2.2 s fuse, 6 m blast', '#8e44ad', () => window.__buyGrenades?.(600));
-      modeCard('AMMU-NATION · BODY ARMOUR', '$800 · soaks 60% of every hit until it is gone', '#8e44ad', () => window.__buyArmour?.(800));
-      modeCard('AMMU-NATION · SHOTGUN', '$1,800 · 6 shells, eight pellets each', '#8e44ad', () => window.__buyWeapon?.('shotgun', 1800));
-      modeCard('AMMU-NATION · SNIPER RIFLE', '$4,500 · key 6, 5 rounds, 240 m, a scope on right-click', '#8e44ad', () => window.__buyWeapon?.('sniper', 4500));
+      modeCard('BAYSIDE ARMS · PISTOL ROUNDS', '$100 · two magazines, 24 rounds', '#8e44ad', () => window.__buyWeapon?.('pistol', 100));
+      modeCard('BAYSIDE ARMS · SMG', '$1,200 · 30 rounds, sprays, close work', '#8e44ad', () => window.__buyWeapon?.('smg', 1200));
+      modeCard('BAYSIDE ARMS · RIFLE', '$3,000 · 30 rounds, tight, 120 m', '#8e44ad', () => window.__buyWeapon?.('rifle', 3000));
+      modeCard('BAYSIDE ARMS · GRENADES x3', '$600 · slot 5, E throws, 2.2 s fuse, 6 m blast', '#8e44ad', () => window.__buyGrenades?.(600));
+      modeCard('BAYSIDE ARMS · BODY ARMOUR', '$800 · soaks 60% of every hit until it is gone', '#8e44ad', () => window.__buyArmour?.(800));
+      modeCard('BAYSIDE ARMS · SHOTGUN', '$1,800 · 6 shells, eight pellets each', '#8e44ad', () => window.__buyWeapon?.('shotgun', 1800));
+      modeCard('BAYSIDE ARMS · SNIPER RIFLE', '$4,500 · key 6, 5 rounds, 240 m, a scope on right-click', '#8e44ad', () => window.__buyWeapon?.('sniper', 4500));
       modeCard('HOLD OUT', '3 minutes · wanted climbs every 40 s · officers down x50', '#c0392b', () => { window.__modes?.startHoldout(); });
 
-      // Pegasus Helicopter Dispatch
+      // Helicopter dispatch
       const heliCard = document.createElement('div');
       heliCard.style.cssText = 'background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 12px; display:flex; justify-content:space-between; align-items:center;';
       heliCard.innerHTML = `
         <div>
-          <div style="font-weight:800; font-size:13px; color:#3498db;">PEGASUS HELI DISPATCH</div>
+          <div style="font-weight:800; font-size:13px; color:#3498db;">HELICOPTER DISPATCH</div>
           <div style="font-size:11px; color:#aaa;">$2,500 · Direct delivery to nearest rooftop/clearing</div>
         </div>
         <button id="dispatch-heli-btn" style="padding:8px 14px; border-radius:8px; border:none; background:#2980b9; color:#fff; font-weight:800; font-size:11px; cursor:pointer;">
@@ -449,12 +454,12 @@ export class Phone {
       };
       this.content.appendChild(heliCard);
 
-      // Warstock Rhino Tank Drop
+      // Tank drop
       const tankCard = document.createElement('div');
       tankCard.style.cssText = 'background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 12px; display:flex; justify-content:space-between; align-items:center;';
       tankCard.innerHTML = `
         <div>
-          <div style="font-weight:800; font-size:13px; color:#27ae60;">WARSTOCK RHINO TANK</div>
+          <div style="font-weight:800; font-size:13px; color:#27ae60;">BATTLE TANK DROP</div>
           <div style="font-size:11px; color:#aaa;">$12,000 / 3★ · 55T armor & 120mm smoothbore cannon</div>
         </div>
         <button id="dispatch-tank-btn" style="padding:8px 14px; border-radius:8px; border:none; background:#27ae60; color:#fff; font-weight:800; font-size:11px; cursor:pointer;">
@@ -470,12 +475,12 @@ export class Phone {
       };
       this.content.appendChild(tankCard);
 
-      // Pay'n'Spray / Heat Clear
+      // Spray shop: lose the heat
       const sprayCard = document.createElement('div');
       sprayCard.style.cssText = 'background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 12px; display:flex; justify-content:space-between; align-items:center;';
       sprayCard.innerHTML = `
         <div>
-          <div style="font-weight:800; font-size:13px; color:#e74c3c;">PAY 'N' SPRAY HOTLINE</div>
+          <div style="font-weight:800; font-size:13px; color:#e74c3c;">SPRAY SHOP HOTLINE</div>
           <div style="font-size:11px; color:#aaa;">from $${REPAIR} · priced by damage · lose the heat (below 3★)</div>
         </div>
         <button id="spray-btn" style="padding:8px 14px; border-radius:8px; border:none; background:#c0392b; color:#fff; font-weight:800; font-size:11px; cursor:pointer;">
@@ -616,7 +621,7 @@ export class Phone {
 
   toggle(force) {
     this.open = force !== undefined ? force : !this.open;
-    this.el.style.bottom = this.open ? '28px' : '-640px';
+    this.el.style.bottom = this.open ? OPEN_BOTTOM : '-640px';
     if (this.open) {
       if (typeof document !== 'undefined' && document.pointerLockElement) {
         document.exitPointerLock();
