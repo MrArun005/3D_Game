@@ -42,9 +42,12 @@ const GROUND = {
 };
 const ROUGH = { grip: 0.45, drag: 16.0 };
 
+const LANE_TOP = { grip: 0.97, drag: 0, kerb: 0, off: 0 };   // a back lane: asphalt, at pavement height (world/tokyoPlan.js)
+
 export function surfaceAt(x, z) {
   const d = roadDepth(x, z);
   if (d <= 0) return { grip: 1.0, drag: 0, kerb: 0, off: 0 };
+  if (DISTRICT?.laneAt?.(x, z)) return LANE_TOP;
   if (d < WALK_W) return { grip: 0.62, drag: 5.5, kerb: 1, off: d };
   const g = GROUND[DISTRICT?.blockTypeAt?.(x, z)] ?? ROUGH;
   return { grip: g.grip, drag: g.drag, kerb: 1, off: d };

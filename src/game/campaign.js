@@ -57,7 +57,7 @@ export const CREW_LINES = {
 
 /* In the city: kerbs with a road beside them, measured off the district file (test/campaign.test.js). */
 export const PLACES = {
-  alley: { x: 2341, z: 1392 }, hotel: { x: 2288, z: 1546 }, kabukicho: { x: 2452, z: 1366 },
+  alley: { x: 2229, z: 1398 }, hotel: { x: 2293, z: 1546 }, kabukicho: { x: 2452, z: 1366 },
   teddys: { x: 1779, z: 1365 }, bins: { x: 1756, z: 1102 }, yard: { x: 2660, z: 1882 },
   hospital: { x: 2241, z: 1178 }, precinct: { x: 2858, z: 1346 }, plaza: { x: 2178, z: 1318 }, quay: { x: 2348, z: 1790 },
   wines: { x: 2249, z: 1074 }, liquor: { x: 2605, z: 1535 },

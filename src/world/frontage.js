@@ -11,17 +11,17 @@
  */
 
 /** How far a Little Tokyo building moves along its front (dirX, dirZ) from (x, z): up to the pavement, or back out of the road. */
-export function tokyoSlide(probe, x, z, dirX, dirZ, half) {
+export function tokyoSlide(probe, x, z, dirX, dirZ, half, line = 0.5) {   // `line`: the building line, metres behind the kerb
   const MAX_OUT = 6.0, MAX_BACK = 14.0;
   let sx = x, sz = z, out = 0, back = 0;
   for (let i = 0; i < 48; i++) {
     const d = probe(sx + dirX * half, sz + dirZ * half);
-    if (d < 0.5) {
+    if (d < line) {
       if (back >= MAX_BACK) break;
       sx -= dirX * 0.45; sz -= dirZ * 0.45; back += 0.45; out -= 0.45;
       continue;
     }
-    if (d < 1.15 || out >= MAX_OUT) break;
+    if (d < line + 0.65 || out >= MAX_OUT) break;
     sx += dirX * 0.55; sz += dirZ * 0.55; out += 0.55;
   }
   return [sx, sz];
@@ -70,7 +70,7 @@ function gridOf(district) {
   for (const bl of district.blocks ?? []) {
     const c = Math.cos(bl.angle || 0), s = Math.sin(bl.angle || 0), tokyo = bl.district === 'LITTLE TOKYO';
     for (const q of district.buildingsOf(bl.id)) {
-      const lx = q.x + q.w / 2, lz = q.y + q.d / 2, p = { x: bl.x + lx * c - lz * s, z: bl.y + lx * s + lz * c, hw: q.w / 2, hd: q.d / 2, c, s, slid: tokyo && q.w >= 4 && q.d >= 4 ? undefined : null };
+      const lx = q.x + q.w / 2, lz = q.y + q.d / 2, p = { x: bl.x + lx * c - lz * s, z: bl.y + lx * s + lz * c, hw: q.w / 2, hd: q.d / 2, c, s, slid: tokyo && !q.plan && q.w >= 4 && q.d >= 4 ? undefined : null };
       const r = Math.hypot(p.hw, p.hd) + (p.slid === null ? 1 : 15);
       for (let i = Math.floor((p.x - r) / CELL); i <= Math.floor((p.x + r) / CELL); i++) for (let j = Math.floor((p.z - r) / CELL); j <= Math.floor((p.z + r) / CELL); j++) { const k = i * 4096 + j; (g.get(k) ?? g.set(k, []).get(k)).push(p); }
     }
@@ -88,7 +88,7 @@ export function inBuilding(district, x, z, pad = 0.3) {
       const probe = (a, b) => district.tarmacDepth(a, b), rot = frontRotation(probe, (lx, lz) => [p.x + lx * p.c - lz * p.s, p.z + lx * p.s + lz * p.c], p.hw, p.hd);
       // the front, +X turned by `rot`, in the block's frame and then the world's
       const u = Math.cos(rot), v = -Math.sin(rot);
-      p.slid = tokyoSlide(probe, p.x, p.z, u * p.c - v * p.s, u * p.s + v * p.c, Math.abs(u) > 0.5 ? p.hw : p.hd);
+      p.slid = tokyoSlide(probe, p.x, p.z, u * p.c - v * p.s, u * p.s + v * p.c, Math.abs(u) > 0.5 ? p.hw : p.hd, district.narrowed ? 3.6 : 0.5);
     }
     if (holds(p, x, z, p.slid[0], p.slid[1], pad)) return true;
   }

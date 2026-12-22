@@ -22,7 +22,7 @@ import { robberyProps, propAtlas, counterDressing, till, join } from './robberyP
  * building inside SHELL_R. No downloads: the packaging is one canvas atlas.
  */
 /** Where the getaway car waits, in a store's frame: at the kerb, by the door (main.js puts it there). */
-export const GETAWAY = { x: 7, z: 10.8 };
+export const GETAWAY = { x: 7, z: 14.8 };   // the kerb went out 4 m when the streets were narrowed (district.js #narrowTokyo)
 export const HW = 7.4, HD = 5.6, CEIL = 3.4, TOP = 4.7, DOOR = 1.3;
 const SHELL_R = 420, STOCK_R = 75;
 export const TILL = { x: -4.55, z: 0.9 }, CLERK = { x: -5.36, z: 0.9, yaw: 0 };
@@ -288,6 +288,7 @@ export class Stores {
     }
     /* Nobody parks there: at Harbour Liquor a wagon stood 1.5 m into the car (2026-12-22). Two car lengths' room, and across the lane. */
     district.getawayBay = (x, z) => this.list.some((s) => { const [lx, lz] = toLocal(s, x, z); return Math.abs(lx - GETAWAY.x) < 6.5 && Math.abs(lz - GETAWAY.z) < 2.6; });
+    district.kerbOpen = (x, z) => this.list.some((s) => { const [lx, lz] = toLocal(s, x, z); return Math.abs(lx) < 12 && Math.abs(lz - 12) < 6; });   // no kerb rail between a shop door and the car
     const before = district.landmarkKeepOut;
     district.landmarkKeepOut = (x, z, pad = 1.5) => this.list.some((s) => { const [lx, lz] = toLocal(s, x, z); return Math.abs(lx) < HW + pad && lz > -HD - pad && lz < HD + 5 + pad; }) || (before?.(x, z, pad) ?? false);
   }

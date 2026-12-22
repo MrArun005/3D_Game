@@ -5,6 +5,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { step as tslStep, abs as tslAbs, float as tslFloat, normalLocal } from 'three/tsl';
 import { InstanceBatch } from './catalogue.js';
 import { inBuilding, tokyoSlide } from './frontage.js';
+import { faceRotation } from './tokyoPlan.js';
+import { buildLaneHouse, buildLanes, buildKerbside, localBlind, stripBlind } from './tokyoLane.js';
 import { Forest } from './forest.js';
 import { dressChunk, dressRoofs, dressFacades, place as placeAsset, farLampHeads } from './dressing.js';
 import { KERB_H, roadDepth } from './metrics.js';
@@ -82,6 +84,10 @@ const regentProxyMaterial = () => (REGENT_PROXY ??= new THREE.MeshBasicNodeMater
  * formula the massing uses -- so a sign placed here lands on a roof that exists.
  * Each: { x, z, h, w, d, angle } (centre, height, footprint, block yaw).
  */
+/** How tall a footprint is built: a set piece's own height, the plan's (world/tokyoPlan.js), or the block type's range by district. */
+export function plotHeight(bl, g, range, scale) {
+  return g.heroH ?? Math.min(g.capH ?? Infinity, g.planH ?? (range[0] + hash(g.x + bl.x, g.y + bl.y) * (range[1] - range[0])) * scale);
+}
 export function roofsNear(district, x, z, radius, n = 6) {
   const out = [];
   for (const bl of district.data.blocks) {
@@ -92,7 +98,7 @@ export function roofsNear(district, x, z, radius, n = 6) {
     const ca = Math.cos(bl.angle), sa = Math.sin(bl.angle);
     for (const g of district.buildingsOf(bl.id)) {
       if (g.hero) continue;   // a Shibuya set piece is not the formula height, and its roof is taken (screens, boards)
-      const h = Math.min(g.capH ?? Infinity, (range[0] + hash(g.x + bl.x, g.y + bl.y) * (range[1] - range[0])) * scale);
+      const h = plotHeight(bl, g, range, scale);
       const lx = g.x + g.w / 2, lz = g.y + g.d / 2;
       out.push({ x: bl.x + lx * ca - lz * sa, z: bl.y + lx * sa + lz * ca, h, w: g.w, d: g.d, angle: bl.angle });
     }
@@ -495,7 +501,7 @@ export class DistrictWorld {
       const tileW = spec.wide, tileH = spec.floors * spec.storey;
       for (const g of D.buildingsOf(bl.id)) {
         // a Shibuya set piece's stand-in is its own height (district.js heroH), not the formula's 100 m tower
-        const h = g.heroH ?? Math.min(g.capH ?? Infinity, (range[0] + hash(g.x + bl.x, g.y + bl.y) * (range[1] - range[0])) * scale);
+        const h = plotHeight(bl, g, range, scale);
         const lx = g.x + g.w / 2, lz = g.y + g.d / 2;
         const w = Math.max(1, g.w - 0.3), hh = Math.max(1, h - 0.4);
         solids.push(mat4(bl.x + lx * ca - lz * sa, KERB_H,
@@ -1170,8 +1176,9 @@ export class DistrictWorld {
       const aFirst = !nA || !nB || Math.hypot(nA.x - p0[0], nA.y - p0[1]) <= Math.hypot(nB.x - p0[0], nB.y - p0[1]);
       const trim0 = endTrim(aFirst ? e.a : e.b), trim1 = endTrim(aFirst ? e.b : e.a);
       // the kerb and the pavement keep the old, shorter setback: they must reach the corner
-      const kt = (id) => Math.min(Math.max(half, JH.get(id) ?? 0), 11) + 2;
+      const kt = (id) => this.#kerbStart(e, id);
       const kt0 = kt(aFirst ? e.a : e.b), kt1 = kt(aFirst ? e.b : e.a);
+      for (const id of [e.a, e.b]) if (this.district.narrowed && this.#firstArm(id) === ei) this.#kerbCorners(id, walk, walkN, walkUv, kerb, kerbN, wall);
       const style = this.#paintStyle(e);
       let done = 0;
       const total = e.length || this.#polyLen(pts);
@@ -1583,6 +1590,45 @@ export class DistrictWorld {
     this.signalsByChunk.set(key, { mesh: lensMesh, meta });
   }
 
+  /** Metres from a junction to where an edge's kerb and pavement begin. A narrowed street's start at the kerb of the road it meets. */
+  #kerbStart(e, id) {
+    const jh = Math.max(e.width / 2, (this.junctionHalf ??= junctionHalves(this.graph.edges)).get(id) ?? 0);
+    return e.narrow && jh > e.width / 2 ? jh : Math.min(jh, 11) + 2;
+  }
+  /**
+   * The pavement round the corners of a junction with a narrowed street. The
+   * ribbons beside the roads stop short of each other there, and the block's own
+   * corner no longer reaches the kerb: a rounded piece, and the kerb along it.
+   */
+  #kerbCorners(id, walk, walkN, walkUv, kerb, kerbN, wall) {
+    if (!this.edgesByNode) { this.edgesByNode = new Map(); for (const e of this.graph.edges) for (const n of [e.a, e.b]) (this.edgesByNode.get(n) ?? this.edgesByNode.set(n, []).get(n)).push(e); }
+    const node = this.nodeById.get(id), es = (this.edgesByNode.get(id) ?? []).filter((e) => e.class !== 'freeway' && e.class !== 'ramp');
+    if (!node || es.length < 2 || !es.some((e) => e.narrow)) return;
+    const arms = es.map((e) => { const p = this.#oriented(e, node); const dx = p[1][0] - p[0][0], dz = p[1][1] - p[0][1], l = Math.hypot(dx, dz) || 1; return { dx: dx / l, dz: dz / l, a: Math.atan2(dz, dx), h: e.width / 2, k: this.#kerbStart(e, id), narrow: e.narrow }; }).sort((p, q) => p.a - q.a);
+    for (let i = 0; i < arms.length; i++) {
+      const A = arms[i], B = arms[(i + 1) % arms.length];
+      let turn = B.a - A.a; if (turn <= 0) turn += 2 * Math.PI;
+      if (turn < 1.05 || turn > 2.1 || !(A.narrow || B.narrow)) continue;
+      // A's side towards B is +90 degrees of its heading, B's towards A is -90
+      const P = [node.x + A.dx * A.k - A.dz * A.h, node.y + A.dz * A.k + A.dx * A.h], Q = [node.x + B.dx * B.k + B.dz * B.h, node.y + B.dz * B.k - B.dx * B.h];
+      if (Math.hypot(P[0] - Q[0], P[1] - Q[1]) < 0.1) continue;
+      const s = Math.sin(turn), c = [(A.h * B.dx + B.h * A.dx) / s, (A.h * B.dz + B.h * A.dz) / s];   // the kerb lines' crossing, from the node
+      const C = [node.x + c[0], node.y + c[1]], I = [P[0] + Q[0] - C[0], P[1] + Q[1] - C[1]];
+      if (this.district.tarmacDepth((P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2) < -0.5) continue;           // a third road runs there
+      const N = 5, pts = [];
+      for (let j = 0; j <= N; j++) { const t = j / N, u = 1 - t; pts.push([u * u * P[0] + 2 * u * t * C[0] + t * t * Q[0], u * u * P[1] + 2 * u * t * C[1] + t * t * Q[1]]); }
+      for (let j = 0; j < N; j++) {
+        const a = pts[j], b = pts[j + 1], ex = b[0] - a[0], ez = b[1] - a[1], l = Math.hypot(ex, ez);
+        if (l < 1e-3) continue;
+        const mx = (a[0] + b[0]) / 2 - I[0], mz = (a[1] + b[1]) / 2 - I[1], sg = -ez * (node.x - a[0]) + ex * (node.y - a[1]) > 0 ? 1 : -1;
+        wall(kerb, kerbN, a[0], a[1], b[0], b[1], 0, KERB_H, (-ez / l) * sg, (ex / l) * sg);
+        if (Math.hypot(mx, mz) < 0.05) continue;
+        const up = (a[1] - I[1]) * (b[0] - I[0]) - (a[0] - I[0]) * (b[1] - I[1]) > 0, tri = up ? [I, a, b] : [I, b, a];
+        for (const q of tri) { walk.push(q[0], KERB_H, q[1]); walkN.push(0, 1, 0); walkUv.push(q[0] / 2.4, q[1] / 2.4); }
+      }
+    }
+  }
+
   /** The lowest-numbered street at a junction, the same from every chunk that asks. */
   #firstArm(id) {
     if (!this._firstArm) {
@@ -1905,6 +1951,7 @@ export class DistrictWorld {
         : mat4(p.x, p.y, p.z, -yaw, bd.w, bd.h, 1);
       tokyoBoards.push({ m, cell });
     };
+    const laneRoad = { pos: [], nor: [], uv: [], lane: [] }, laneLines = [], laneSolids = [];   // the back lanes (world/tokyoLane.js)
     const artParts = new Map();    // the self-built styles (world/artBuildings.js): material key -> [geo], one mesh per key per chunk; boards and lamps ride tokyoBoards / tokyoHeads
     const slabs = { block: [], park: [], lot: [], vacant: [] };
     const facades = {}, bases = {};
@@ -1917,7 +1964,9 @@ export class DistrictWorld {
       const kind = bl.type === 'park' ? 'park'
                  : bl.type === 'lot' ? 'lot'
                  : bl.type === 'vacant' ? 'vacant' : 'block';
-      slabs[kind].push(mat4(bl.x, 0, bl.y, bl.angle, bl.w, KERB_H, bl.h));
+      const slab = mat4(bl.x, 0, bl.y, bl.angle, bl.w, KERB_H, bl.h);
+      if (this.district.narrowed && bl.district === 'LITTLE TOKYO') slab.corner = 0.4;   // the kerb's curve is 4 m further out now (#kerbCorners)
+      slabs[kind].push(slab);
 
       // Little Tokyo's park block carries a small shrine at its centre, in the Tokyo mesh
       if (bl.district === 'LITTLE TOKYO' && bl.type === 'park' && !(typeof location !== 'undefined' && new URLSearchParams(location.search).has('notokyo'))) {
@@ -1933,11 +1982,20 @@ export class DistrictWorld {
       }
       const arch = ARCHETYPE[bl.type];
       if (!arch) continue;
+      if (this.district.lanes.length && bl.district === 'LITTLE TOKYO') {
+        const mine = this.district.lanes.filter((l) => l.block === bl.id);
+        if (mine.length) {
+          yield* tick('lanes');
+          const ln = buildLanes(mine, { seed: bl.id, inWall: (x, z, pad) => inBuilding(this.district, x, z, pad), offRoad: (x, z) => this.district.tarmacDepth(x, z) });
+          tokyoParts.push(...ln.parts); tokyoHeads.push(...ln.heads); for (const bd of ln.boards) pushTokyoBoard(bd, new THREE.Matrix4(), bd.yaw); laneSolids.push(...ln.solids); laneLines.push(...ln.lines);
+          for (const n of ['pos', 'nor', 'uv', 'lane']) for (const v of ln.road[n]) laneRoad[n].push(v);
+        }
+      }
       const range = HEIGHT[bl.type] || [10, 20];
       for (const g of this.district.buildingsOf(bl.id)) {
         yield* tick('massing/art/tokyo');
         const scale = DISTRICT_SCALE[bl.district] ?? 1;
-        const h = g.heroH ?? Math.min(g.capH ?? Infinity, (range[0] + hash(g.x + bl.x, g.y + bl.y) * (range[1] - range[0])) * scale);   // a set piece builds its own height
+        const h = plotHeight(bl, g, range, scale);   // a set piece builds its own height
         // local footprint -> world, through the block's own transform
         const ca = Math.cos(bl.angle), sa = Math.sin(bl.angle);
         const lx = g.x + g.w / 2, lz = g.y + g.d / 2;
@@ -1991,10 +2049,10 @@ export class DistrictWorld {
           }
         }
 
-        const artStyle = g.hero ? null : styleFor(bl, g, hash(wx * 0.53, wz * 0.91));   // a Shibuya set piece (district.js #carveShibuya) is never an art building
+        const artStyle = g.hero || g.plan ? null : styleFor(bl, g, hash(wx * 0.53, wz * 0.91));   // a Shibuya set piece (district.js #carveShibuya) is never an art building
         if (bl.district === 'LITTLE TOKYO' && !noTokyo && !artStyle && g.w >= 4 && g.d >= 4) {
           const toWorld = (lx, lz) => [wx + lx * ca - lz * sa, wz + lx * sa + lz * ca];
-          const rot = frontRotation((x, z) => this.district.tarmacDepth(x, z), toWorld, g.w / 2, g.d / 2);
+          const rot = g.plan ? faceRotation(g.face) : frontRotation((x, z) => this.district.tarmacDepth(x, z), toWorld, g.w / 2, g.d / 2);
           const swap = Math.abs(rot) > Math.PI / 4 && Math.abs(Math.abs(rot) - Math.PI) > 1e-6;   // a +/-90 turn swaps the footprint axes
           const fhw = swap ? g.d / 2 : g.w / 2, fhd = swap ? g.w / 2 : g.d / 2;
 
@@ -2019,7 +2077,7 @@ export class DistrictWorld {
             const nd = this.district.shibuya.node, vx = nd.x - wx, vz = nd.y - wz, vl = Math.hypot(vx, vz) || 1, ph = bl.angle - rot;
             toward = [(vx * Math.cos(ph) + vz * Math.sin(ph)) / vl, (-vx * Math.sin(ph) + vz * Math.cos(ph)) / vl];
           }
-          if (this.towers && !hero && !(near < 160) && hash(wx * 0.19, wz * 0.83) < 0.08) {
+          if (this.towers && !hero && !g.plan && !(near < 160) && hash(wx * 0.19, wz * 0.83) < 0.08) {
             // the plot's own world position is the seed, so the choice is stable per building
             const tw = towerFor(this.towers, wx * 7.31 + wz * 3.17, fhw, fhd, h);
             if (tw) {
@@ -2037,13 +2095,15 @@ export class DistrictWorld {
              the plot suits one; same record either way. `probe` is tarmac depth
              at a point in the building's own frame (+X the street), which the
              corner-seeking types use to find a side street. */
-          const b = buildTokyoLot(Math.floor(hash(wx * 0.71, wz * 0.29) * 1e9), fhw, fhd, h, {
+          const blind = localBlind(g.face, g.blind), seed = Math.floor(hash(wx * 0.71, wz * 0.29) * 1e9);
+          const b = g.plan === 'lane' ? buildLaneHouse(seed, fhw, fhd, h, { open: ['+z', '-z'].filter((q) => !blind.includes(q)) }) : buildTokyoLot(seed, fhw, fhd, h, {
             block: bl.type,
             hero,
             toward,
             near,
             probe: (bx, bz) => this.district.tarmacDepth(...toWorld(bx * Math.cos(rot) + bz * Math.sin(rot), -bx * Math.sin(rot) + bz * Math.cos(rot))),
           });
+          if (g.plan) stripBlind(b, fhw, fhd, blind);   // what stands in the 0.6 m gap to the next house is never seen (world/tokyoLane.js)
           // local (front +X) -> footprint local (turned onto the street side) -> world (the block's frame), same rotation sense as mat4()
           const M = new THREE.Matrix4().makeRotationY(-bl.angle).multiply(new THREE.Matrix4().makeRotationY(rot));
           /* Image 11 shops sit ON the kerb. Footprints are inset in the block,
@@ -2060,7 +2120,7 @@ export class DistrictWorld {
              street in front of it stays where the planner put it instead of
              drifting 15 m into its neighbour. */
           const dir = new THREE.Vector3(1, 0, 0).applyMatrix4(new THREE.Matrix4().makeRotationY(-bl.angle).multiply(new THREE.Matrix4().makeRotationY(rot)));
-          const [sx, sz] = tokyoSlide((x, z) => this.district.tarmacDepth(x, z), wx, wz, dir.x, dir.z, fhw);   // world/frontage.js, which tells the lamps and the trees where the walls ended up
+          const [sx, sz] = g.plan ? [wx, wz] : tokyoSlide((x, z) => this.district.tarmacDepth(x, z), wx, wz, dir.x, dir.z, fhw, this.district.narrowed ? 3.6 : 0.5);   // world/frontage.js, which tells the lamps and the trees where the walls ended up
           M.setPosition(sx, KERB_H, sz);
           b.geo.applyMatrix4(M);
           tokyoParts.push(b.geo);
@@ -2069,14 +2129,14 @@ export class DistrictWorld {
           for (const bd of b.boards) pushTokyoBoard(bd, M, bd.yaw + rot - bl.angle);   // the same two turns, applied to the board's facing
           boxes.push({ x: sx, z: sz, angle: bl.angle, hw: g.w / 2, hd: g.d / 2, height: b.height, district: bl.district, tokyo: true });
           // kerbside life in front of it (kit props, placed by us): a vending machine at one corner, sometimes an A-frame or a stall
-          {
+          if (g.plan !== 'lane') {
             const fw = swap ? g.w / 2 : g.d / 2, fhw = swap ? g.d / 2 : g.w / 2;   // the built building's half sizes
             const q = new THREE.Vector3(), r0 = hash(wz * 0.53, wx * 0.11);
             /* on the pavement or not at all: the front is walked to within
                0.5-1.15 m of the kerb, so 1.3 m out was always in the road */
-            const put = (name, lx, lz, room) => { q.set(lx, 0, lz).applyMatrix4(M); if (this.district.tarmacDepth(q.x, q.z) >= room) tokyoProps.push({ name, x: q.x, z: q.z, yaw: rot - bl.angle }); };
+            const put = (name, lx, lz, room) => { q.set(lx, 0, lz).applyMatrix4(M); if (this.district.tarmacDepth(q.x, q.z) >= room && !this.district.laneAt(q.x, q.z, 0.6)) tokyoProps.push({ name, x: q.x, z: q.z, yaw: rot - bl.angle }); };
             if (r0 < 0.45) put('props/a_frame_sign', fhw + 0.4, -fw * 0.3, 0.1);
-            if (r0 > 0.7 && fw > 3) put('props/market_stall', fhw + 1.9, 0.6, 1.0);
+            if (!g.plan && r0 > 0.7 && fw > 3) put('props/market_stall', fhw + 1.9, 0.6, 1.0);
           }
           continue;
         }
@@ -2171,6 +2231,15 @@ export class DistrictWorld {
       }
     }
 
+    if (this.district.narrowed) {
+      const D = this.district, own = segs.map((id) => D.segments[id]).filter((s) => s.narrow);
+      if (own.length) {
+        const at = new Map(segs.map((id) => [D.segments[id], id]));
+        const ks = buildKerbside(own, { trim: 21, pieces: (s) => this.segPieces.get(`${k}|${at.get(s)}`) ?? null,
+          clear: (x, z, pad) => !D.laneAt(x, z, pad) && D.tarmacDepth(x, z) > 0.2 && !D.railKeepOut?.(x, z) && !D.kerbOpen?.(x, z) && !inBuilding(D, x, z, 0.1) });
+        tokyoParts.push(...ks.parts); boxes.push(...ks.boxes);
+      }
+    }
     yield* brk('streetFurniture');
     yield* this.#streetFurniture(tick, this.edgeByChunk.get(k) ?? [], group);
     yield* brk('signals');
@@ -2181,7 +2250,7 @@ export class DistrictWorld {
        city got all its night light from these; the district world shipped
        without a single one, which is why Halstead Bay looked like a dark plain
        rather than a lit street. */
-    const lamps = [], heads = [], pools = [], solidParked = [];
+    const lamps = [], heads = [], pools = [], solidParked = laneSolids;
     const grilles = [];
     const parked = {}, parkedCol = {};       // keyed by silhouette
     const dressed = !!this.catalogue;
@@ -2205,7 +2274,7 @@ export class DistrictWorld {
         const pz = s2.az + uz * t + nz * off * side;
         const yaw = Math.atan2(-nz * side, -nx * side);
         const ly = this.district.elevationAt(px, pz);
-        const onTarmac = this.district.tarmacDepth(px, pz) <= 0.2;
+        const onTarmac = this.district.tarmacDepth(px, pz) <= 0.2 || !!this.district.laneAt(px, pz, 0.5);
         /* With a catalogue loaded the authored lamp and its light pool come
            from dressing.js instead, placed by the same loop -- keeping both
            would stand a box lamp inside every real one. Trees used to ride
@@ -2259,6 +2328,7 @@ export class DistrictWorld {
              -- a parked car in the middle of the crossing street. 1.5m keeps
              the body (±1.45m offsets, 0.98m radius) clear of the other kerb. */
           if (this.district.tarmacDepth(px, pz, s2) < 1.5) continue;
+          if (this.district.laneAt(px, pz, 4.5) || this.district.laneAt(px + nx * side * 2.6, pz + nz * side * 2.6, 2.6)) continue;   // nor across the mouth of a lane
           if (this.district.getawayBay?.(px, pz)) continue;       // where STICK-UP leaves your car (world/stores.js)
           /* Six silhouettes, not one. BODY_TYPES has had a hatch, wagon, suv,
              van and pickup in it the whole time and every parked car in
@@ -2453,12 +2523,20 @@ export class DistrictWorld {
       for (const p of dressPools) pools.push(flat(p.x, p.y, p.z, p.size));
     }
 
+    if (laneRoad.pos.length) {   // the lanes' asphalt, on the road's own material: +1 draw
+      const lg = new THREE.BufferGeometry();
+      lg.userData.owned = true;
+      for (const [name, arr, n] of [['position', laneRoad.pos, 3], ['normal', laneRoad.nor, 3], ['uv', laneRoad.uv, 2], ['aLane', laneRoad.lane, 2]]) lg.setAttribute(name, new THREE.BufferAttribute(new Float32Array(arr), n));
+      const lm = new THREE.Mesh(lg, A.mat.tarmac);
+      lm.name = 'lanes'; lm.receiveShadow = true;
+      group.add(lm);
+    }
     // Little Tokyo: every building in the chunk in one mesh, one material (tokyo.js)
     if (tokyoParts.length) {
       // the street's overhead: poles join the building mesh, the wires are one LineSegments
-      const tBoxes = boxes.filter((b) => b.tokyo);
+      const tBoxes = boxes.filter((b) => b.tokyo && !b.rail);
       const near = (x, z) => tBoxes.some((b) => Math.hypot(b.x - x, b.z - z) < Math.max(b.hw, b.hd) + 14);
-      const street = buildTokyoStreet(segs.map((id) => this.district.segments[id]).filter((s) => s && s.cls !== 'freeway' && s.cls !== 'ramp'), near, Math.floor(hash(tBoxes[0].x * 0.13, tBoxes[0].z * 0.47) * 1e9));   // seeded by the chunk's first building, not a chunk coordinate this scope does not have
+      const street = this.district.narrowed ? { parts: [], lines: new Float32Array(laneLines) } : buildTokyoStreet(segs.map((id) => this.district.segments[id]).filter((s) => s && s.cls !== 'freeway' && s.cls !== 'ramp'), near, Math.floor(hash(tBoxes[0].x * 0.13, tBoxes[0].z * 0.47) * 1e9));   // seeded by the chunk's first building, not a chunk coordinate this scope does not have
       tokyoParts.push(...street.parts);
       if (street.lines.length) {
         const lg = new THREE.BufferGeometry();
@@ -2549,7 +2627,7 @@ export class DistrictWorld {
       for (const m of list) {
         const e = m.elements;
         const w = Math.hypot(e[0], e[2]), d = Math.hypot(e[8], e[10]);   // scale x, z
-        const r = Math.min(3.5, Math.min(w, d) / 3);
+        const r = m.corner ?? Math.min(3.5, Math.min(w, d) / 3);
         const shape = new THREE.Shape();
         const hw = w / 2, hd = d / 2;
         shape.moveTo(-hw + r, -hd);

@@ -9,6 +9,8 @@
 
 import { fetchCached } from '../core/assetCache.js';
 import { makePlayArea, clipGraph, COMPACT_PLACES, RACEWAY_POLY } from './playArea.js';
+import { planTokyo, laneGrid, laneNear, TOKYO_STREET_W } from './tokyoPlan.js';
+import { BENTS } from './railPlan.js';
 
 const CELL = 96;                       // spatial hash cell, metres
 /* A NUMBER, not the old `${ix},${iz}` string: nearestRoad runs for every
@@ -55,14 +57,19 @@ export class District {
     this.places = data.places;
     if (!this.places.some((p) => p.district === 'LITTLE TOKYO')) {
       this.places.push(
-        { type: 'diner', name: 'Ramen Yokocho · ラーメン横丁', district: 'LITTLE TOKYO', x: 2320, y: 1410 },
+        { type: 'diner', name: 'Ramen Yokocho · ラーメン横丁', district: 'LITTLE TOKYO', x: 2240, y: 1398 },
         { type: 'club', name: 'Kabukicho Neon Lounge · 歌舞伎町', district: 'LITTLE TOKYO', x: 2450, y: 1405 },
-        { type: 'store', name: '24H Lawson Convenience · コンビニ', district: 'LITTLE TOKYO', x: 2280, y: 1395 },
+        { type: 'store', name: 'Hachi 24 Convenience · コンビニ', district: 'LITTLE TOKYO', x: 2280, y: 1395 },
         { type: 'arcade', name: 'Akiba Cyber Arcade · 秋葉原', district: 'LITTLE TOKYO', x: 2415, y: 1515 },
         { type: 'hotel', name: 'Shinjuku Capsule Hotel · カプセル', district: 'LITTLE TOKYO', x: 2285, y: 1510 },
         { type: 'pub', name: 'Shibuya Izakaya Alley · 居酒屋', district: 'LITTLE TOKYO', x: 2560, y: 1410 }
       );
     }
+    /* Little Tokyo as it is built (2026-12-22, docs/REF-TOKYO-STREETS.md):
+       narrower side streets with a pavement, and the blocks cut into lanes and
+       small plots (world/tokyoPlan.js). `?oldtokyo` / opts.oldTokyo is before. */
+    const newTokyo = !opts.oldTokyo && !(typeof location !== 'undefined' && new URLSearchParams(location.search).has('oldtokyo'));
+    if (newTokyo) this.#narrowTokyo(data);
     this.regentStreet = this.#regentStreet(data);   // before the graph is clipped: it narrows, splits and cuts roads and edges
     this.graph = data.graph;
     /* The compact city (2026-09-23, world/playArea.js). GAMEPLAY reads
@@ -95,6 +102,7 @@ export class District {
       for (let i = 0; i < road.points.length - 1; i++) {
         const a = road.points[i], b = road.points[i + 1];
         const seg = { ax: a[0], az: a[1], bx: b[0], bz: b[1], half, cls: road.class };
+        if (road.narrow) seg.narrow = true;
         const id = this.segments.push(seg) - 1;
         this.#bucket(seg, id, half + 6);
       }
@@ -200,6 +208,38 @@ export class District {
     }
     this.#infill(data);
     this.shibuya = this.#carveShibuya(data);
+    this.lanes = newTokyo ? planTokyo(this, BENTS.map((b) => b.u)) : [];
+    this.laneGrid = laneGrid(this.lanes);
+  }
+
+  /** The Little Tokyo lane at (x, z), `pad` metres round it included, or null (world/tokyoPlan.js). */
+  laneAt(x, z, pad = 0) { return laneNear(this.laneGrid, x, z, pad); }
+
+  /**
+   * A 26 m carriageway with one lane each way ran round every Little Tokyo
+   * block; the streets off the Shibuya crossing are 8-22 m from wall to wall,
+   * pavements included. The side streets become 18 m on the same centre line,
+   * which leaves a 4 m pavement to the block. NOT the cross street under the
+   * railway (its legs stand on that kerb, and one broad street is right by a
+   * station), nor the arterials. `narrow` on an edge and its segments says
+   * the block's edge is the building line.
+   */
+  #narrowTokyo(data) {
+    const blocks = data.blocks.filter((b) => b.district === 'LITTLE TOKYO');
+    /* Both sides ours: a street with Regent Street's kind of front on the other side keeps its width and its houses their line. */
+    const beside = (x, z) => blocks.some((b) => { const c = Math.cos(b.angle), s = Math.sin(b.angle), dx = x - b.x, dz = z - b.y; return Math.abs(dx * c + dz * s) < b.w / 2 + 4 && Math.abs(-dx * s + dz * c) < b.h / 2 + 4; });
+    const rail = data.blocks.find((b) => b.id === 300), rc = Math.cos(rail?.angle ?? 0), rs = Math.sin(rail?.angle ?? 0);
+    const N = new Map(data.graph.nodes.map((n) => [n.id, n]));
+    this.narrowed = 0;
+    for (const e of data.graph.edges.slice()) {
+      if (e.class !== 'street' || e.width !== 26) continue;
+      const a = N.get(e.a), b = N.get(e.b), x = (a.x + b.x) / 2, z = (a.y + b.y) / 2;
+      const l = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = -(b.y - a.y) / l * 30, nz = (b.x - a.x) / l * 30;
+      if (!beside(x + nx, z + nz) || !beside(x - nx, z - nz)) continue;
+      if (rail) { const u = (x - rail.x) * rc + (z - rail.y) * rs, v = -(x - rail.x) * rs + (z - rail.y) * rc; if (Math.abs(v - rail.h / 2 - 13) < 4 && u > -200 && u < 420) continue; }
+      this.#splitRoadAt(data, e, TOKYO_STREET_W); e.narrow = data.roads[e.road].narrow = true;
+      this.narrowed++;
+    }
   }
 
   /**

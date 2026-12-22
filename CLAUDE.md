@@ -108,6 +108,27 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **Little Tokyo is cut up like the real place (2026-12-22; Arun: "read a real map
+  from Tokyo streets ... try replicating").** Real numbers beside ours:
+  docs/REF-TOKYO-STREETS.md. Pictures: docs/shots/tokyo-real/. `?oldtokyo` is
+  the plan before. Tests: test/tokyoPlan.test.js.
+  - **`world/tokyoPlan.js`** (pure) replaces the plots of 18 blocks: a lane right
+    through each, two short ones off it, 848 plots for 201. `RESERVED` holds the
+    shops you rob and the station's strip. Set pieces, spawn, garage, stores and
+    station have not moved; the graph is still 320 / 497.
+  - **23 streets are 18 m wide, not 26** (`district.js #narrowTokyo`): only
+    those with Little Tokyo on both sides. `e.narrow` marks them.
+  - **Lanes are not road segments**: no traffic, `tarmacDepth` does not know
+    them. Ask `district.laneAt(x, z, pad)` before you put anything down.
+  - **`world/tokyoLane.js`**: lane houses, what lies and stands in a lane, poles
+    and wires (off the main streets now), kerb rails, yellow tactile line.
+    `stripBlind` takes the sides nobody can see off every planned building.
+  - Ramen alley and capsule hotel are real lanes now, so their targets moved.
+  - Traffic: a car turning a corner did not see a bus stopped past it
+    (`#leaderLimit`). Fixed; the plan only brought it out.
+  - Cost: being measured.
+  - **Not done:** cut corners, people walking in the lanes, bicycles. Streets
+    are still wider than Tokyo's. fps and WebGPU not measured (no GPU here).
 - **After Arun played the live build (2026-12-22): what stopped him.**
   - **The map could not be marked**: the pointer stayed locked, so there was no
     cursor. `screenUp` (main.js) frees it while the map or the phone is up and

@@ -9,7 +9,7 @@ import { opensAfter, resolve } from './campaign.js';
 /* At the kerb, not at the doors: both stand well inside their blocks (24 and
    40 m from the nearest tarmac), and a getaway ends in the car. The alley's is
    a little up its street, clear of where a new game starts. */
-const TOKYO_BASE = { x: 2341, z: 1385 }, HOTEL = { x: 2288, z: 1546 };
+const TOKYO_BASE = { x: 2229, z: 1398 }, HOTEL = { x: 2293, z: 1546 };
 /* The fight in Kabukicho: the pavement on the block's north street. It used to
    be the middle of the block (2450, 1405), inside a tower and 32 m from any
    road: 7% of its ring could be stood on. Here you can drive up or walk. */

@@ -382,6 +382,7 @@ function kerbside(batch, segments, district, solids, pools, heads) {
         if (district.afloat?.(px, pz)) continue;                // nor in the water beside a low deck
         if (district.railKeepOut?.(px, pz)) continue;            // nor up through the railway (world/railPlan.js)
         if (inBuilding(district, px, pz)) continue;   // nor a shop
+        if (district.laneAt?.(px, pz, 1)) continue;             // nor in the mouth of a lane
         // face the road; `align` rows run along the kerb instead
         const yaw = row.align
           ? Math.atan2(ux, uz)
@@ -951,7 +952,7 @@ export function farLampHeads(district, keptFor = null) {
         const side = hash(s.az + t, s.ax) < 0.5 ? 1 : -1;
         const off = (s.half + row.offset) * side;
         const px = s.ax + ux * t + nx * off, pz = s.az + uz * t + nz * off;
-        if (district.tarmacDepth(px, pz) <= 0.2) continue;
+        if (district.tarmacDepth(px, pz) <= 0.2 || district.laneAt?.(px, pz, 1)) continue;
         const yaw = Math.atan2(nx * -side, nz * -side);
         const y = KERB_H + district.elevationAt(px, pz);
         const hx = px + Math.sin(yaw) * reach, hz = pz + Math.cos(yaw) * reach;

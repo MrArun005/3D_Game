@@ -172,7 +172,7 @@ async function spawns(w) {
 
 /* ---------------------------------------------------------------- the stores: in, to the till, round the cases */
 async function stores(w) {
-  const { HW, HD, DOOR, CASES, CLERK, SHOPPERS, TILL, toWorld, furniture } = await import('../src/world/stores.js'), { Holdup } = await import('../src/game/robbery.js');
+  const { HW, HD, DOOR, CASES, CLERK, TILL, toWorld, furniture } = await import('../src/world/stores.js'), { Holdup } = await import('../src/game/robbery.js');
   const S = grid(w.solids.filter((b) => b.baseY === undefined)), bodies = w.parked;
   for (const s of w.stores.list) {
     const say = (what, ok, why, at) => mark(`store: ${what}`, `${s.name} ${what}`, ok ? null : why, at && toWorld(s, ...at));
@@ -191,7 +191,6 @@ async function stores(w) {
     say('till', got.has('till'), 'the till is out of reach', [TILL.x, TILL.z]);
     say('clerk', to(CLERK, 3), 'the clerk is over 3 m from anywhere you can stand', [CLERK.x, CLERK.z]);
     if (s.kind === 'jewel') CASES.forEach((c, i) => mark('store: case', `${s.name} case ${i}`, got.has(i) ? null : 'out of reach', toWorld(s, c.x, c.z)));
-    SHOPPERS.forEach((p, i) => { const f = furniture(s.kind).some((b) => Math.abs(p.x - b.x) < b.hw + 0.2 && Math.abs(p.z - b.z) < b.hd + 0.2); mark('store: people', `${s.name} shopper ${i}`, f ? 'stands in the furniture' : null, toWorld(s, p.x, p.z)); });
     mark('store: people', `${s.name} clerk`, furniture(s.kind).some((b) => Math.abs(CLERK.x - b.x) < b.hw + 0.2 && Math.abs(CLERK.z - b.z) < b.hd + 0.2) ? 'stands in the furniture' : null, toWorld(s, CLERK.x, CLERK.z));
     const aisle = HW * 2 * (HD * 2), can = inside.length * C * C; say('floor', can > 35, `only ${can.toFixed(0)} of ${aisle.toFixed(0)} m2 can be walked to`, [0, 0]);
   }

@@ -2038,14 +2038,15 @@ export class Traffic {
          it stands within 2.2 m of the path over the next `look` metres, at
          that path distance. Only for cars already inside the reach gate and
          heading the same way, so the corridor test still settles most pairs. */
-      const oy = Math.cos(other.yaw) * fx - Math.sin(other.yaw) * fz;
-      if (oy < 0.8) continue;
+      const ox = Math.cos(other.yaw), oz = -Math.sin(other.yaw);
+      if (ox * fx + oz * fz < 0) continue;
       const P = car.path;
       for (let k = 1; k < P.length; k++) {
         const a0 = P[k - 1], a1 = P[k];
         if (a1[2] < car.s) continue;
         if (a0[2] > car.s + look) break;
         const vx = a1[0] - a0[0], vz = a1[1] - a0[1], l2 = vx * vx + vz * vz || 1;
+        if (ox * vx + oz * vz < 0.8 * Math.sqrt(l2)) continue;   // heading the way the PATH goes there: a car half way round a corner points elsewhere, and did not see the bus standing past it (2026-12-22)
         const u = Math.max(0, Math.min(1, ((other.x - a0[0]) * vx + (other.z - a0[1]) * vz) / l2));
         const qx = a0[0] + vx * u - other.x, qz = a0[1] + vz * u - other.z;
         if (qx * qx + qz * qz < 2.2 * 2.2) {
