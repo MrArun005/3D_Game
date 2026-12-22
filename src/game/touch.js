@@ -175,6 +175,7 @@ export function layoutFor(c) {
     b.jump = 'JUMP'; b.crouch = c.crouch ? 'STAND' : 'CROUCH'; b.wardrobe = 'CLOTHES';
     b.nextgun = c.held === 'gun' ? c.gun : c.held === 'grenade' ? `GRENADES<b>${c.grenades}</b>` : 'FISTS';
     if (c.held === 'gun') { b.aim = 'AIM'; b.reload = c.reloading ? 'LOADING' : `<b>${c.ammo}</b><i>${c.reserve ?? ''}</i>`; }
+    if (c.held === 'fists') b.aim = 'BLOCK';                      // the same held button: a guard with bare hands (game/fists.js)
     if (c.use) b.use = c.use;
     if (c.buy) b.buy = c.buy;
     return b;

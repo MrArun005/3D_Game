@@ -259,6 +259,12 @@ export class RailPeople {
     if (p.hp <= 0 || !police) { p.down = 0.001; p.dead = p.hp <= 0; p.path = p.boarding = null; p.fear = 0; p.scared = 0; if (p.train && !p.seat) p.face = Math.abs(turn(p.face)) < Math.PI / 2 ? 0 : Math.PI; }      // along the car: there is no room across it
     return police ? 'police' : 'person';
   }
+  /** A fist (game/fists.js): the first ones put their hands up or send them running, the third puts them on the floor. Nobody dies of it. True when they went down. */
+  struck(p, power, x, z) {
+    if ((p.bruise = (p.bruise ?? 0) + power) < 3) { this.scare(p, p.seed % 5 < 2 ? 'up' : 'flee', 4, x, z); return false; }
+    p.bruise = 0; p.down = 0.001; p.dead = false; p.path = p.boarding = null; p.fear = 0; p.scared = 0; if (p.train && !p.seat) p.face = Math.abs(turn(p.face)) < Math.PI / 2 ? 0 : Math.PI;
+    return true;
+  }
   /** Is there anybody about who would tell? */
   get witnessed() { const mine = this.#mine; return !!mine && (this.folk.some((p) => p.body >= 0 && !p.down && this.#room(p) === mine) || this.posts.some((p) => p.crew && !p.down && p.place === mine)); }
   /**

@@ -451,8 +451,8 @@ export class Character {
   }
 
   /** A punch: the Punch clip if the rig has one, else a 0.4 s pause. Returns the swing time in ms. */
-  punch() {
-    if (this.human) return this.human.strike();
+  punch(clip, rate) {
+    if (this.human) return this.human.strike(clip, rate);
     if (!this.ready) return 0;
     const a = this.actions.punch;
     if (a) { this.play('punch', 0.06); const ms = Math.min(700, (a.getClip().duration * 1000) | 0); this.busyUntil = performance.now() + ms; return ms; }

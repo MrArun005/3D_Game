@@ -106,6 +106,7 @@ export class StreetPeople {
     if (p.fell) { p.fell = false; m.play('getup_back', { fade: 0.2, rate: 1.7 }); }
     I.speed = m.busy ? 0 : want; I.posture = postureOf(p, want > 0.15); I.dir = p.scene ? p.dir : 0; I.turn = 0;
     if (p.scene) this.staged(i, p);
+    (this.fighting ??= new Uint8Array(this.count))[i] = I.posture === 'guard' ? 1 : 0;      // fists, not fingers
     this.calm[i] = I.posture === 'normal' && !m.busy ? 1 : 0;
     m.update(dt, I);
     return m.speed;
@@ -159,7 +160,7 @@ export class StreetPeople {
     const S = this.stage?.get(i);
     if (S) { if (!H.busy) H.wait = 1e9; this.fleet.setHook(id, state < 3 ? S.hook : null); } else
     this.fleet.setHook(id, holds ? umbrellaArm : fidgets ? H.hook : null);
-    this.fleet.setHands(id, holds ? 1 : HAND);
+    this.fleet.setHands(id, holds || this.fighting?.[i] ? 1 : HAND);
   }
 
   /** One of each level on screen for the pipeline compile; nobody is posed yet, so nothing shows. */

@@ -214,6 +214,13 @@ export class Robbery {
   targets(out) { for (const p of this.people) if (!p.down && !(p.c?.gone > 0)) out.push({ x: p.x, z: p.z, y: p.y + 1.15, r: 0.36, kind: 'clerk', ref: p }, { x: p.x, z: p.z, y: p.y + 1.6, r: 0.14, kind: 'clerk', head: true, ref: p }); }
   hit(p) { if (p.down) return; p.down = true; if (p.c) p.c.down = true; if (p.role === 'clerk') this.store.hold.kill(); else this.store.hold.alarmIn = Math.min(this.store.hold.alarmIn, 0.8); }
 
+  /** A fist (game/fists.js): three and they are on the floor; before that the shop is in uproar. True when they went down. */
+  struck(p, power = 1) {
+    if (p.down) return false; const h = this.store.hold; p.body?.motion?.play?.('stagger', { fade: 0.05, rate: 1.4 });
+    if ((p.bruise = (p.bruise ?? 0) + power) >= 3) { this.hit(p); return true; }
+    if (h.state === 'calm') h.state = 'fled'; h.alarmIn = Math.min(h.alarmIn, 6); return false;
+  }
+
   prompt() {
     const s = this.store, h = s?.hold;
     if (!s || !this.inside) return this.loot ? (this.io.wanted() > 0 ? `TAKE $${this.loot.toLocaleString('en-US')} · LOSE THE POLICE` : `TAKE $${this.loot.toLocaleString('en-US')} · GET CLEAR OF THE STORE`) : null;
