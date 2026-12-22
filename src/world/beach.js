@@ -197,12 +197,19 @@ export function buildBeach(scene, district, day = true, catalogue = null) {
     return [r.a[0] + r.dx * r.L + r.nx * across, r.a[1] + r.dz * r.L + r.nz * across];
   };
 
+  /* The railway's terminus stands on this shore (world/tokyoRail.js): nothing
+     within `r` metres of a spot may be on its ground. */
+  const taken = (x, z, r) => {
+    const k = district.railKeepOut; if (!k) return false;
+    for (let i = 0; i < 8; i++) if (k(x + r * Math.cos(i * 0.785), z + r * Math.sin(i * 0.785), 0.5)) return true;
+    return k(x, z, 0.5);
+  };
   const poles = [], shades = [], towels = [], shadeCol = [], towelCol = [];
   const c = new THREE.Color();
   const SHADE = [0xe8503c, 0xf0b429, 0x2f9ed8, 0xe8e2d2, 0x35b57a];
   for (let i = 0; i < 46; i++) {
     const t = hash(i, 7) * total, across = 8 + hash(i, 13) * (DRY - 20);
-    const [x, z] = at(t, across);
+    const [x, z] = at(t, across); if (taken(x, z, 1.5)) continue;
     const sy = 0.06 + (across / DRY) * 0.12;
     poles.push(M4(x, sy, z, 0, 0, 0, 0.07, 2.4, 0.07));
     shades.push(M4(x, sy + 2.05, z, 0, hash(i, 31) * 6.28, 0, 1, 1, 1));
@@ -210,7 +217,7 @@ export function buildBeach(scene, district, day = true, catalogue = null) {
   }
   for (let i = 0; i < 90; i++) {
     const t = hash(i, 19) * total, across = 6 + hash(i, 23) * (DRY - 16);
-    const [x, z] = at(t, across);
+    const [x, z] = at(t, across); if (taken(x, z, 1)) continue;
     towels.push(M4(x, 0.09 + (across / DRY) * 0.12, z, -Math.PI / 2, 0, hash(i, 29) * 6.28, 1.9, 0.95, 1));
     towelCol.push(SHADE[(i * 3) % SHADE.length]);
   }
@@ -316,7 +323,7 @@ export function buildBeach(scene, district, day = true, catalogue = null) {
     const palm = buildSpecies('palm');
     const trunks = [], fronds = [];
     for (let t = 8; t < total - 8; t += 15) {
-      const [x, z] = at(t, DRY + 6);
+      const [x, z] = at(t, DRY + 6); if (taken(x, z, 2)) continue;
       const sc = 0.9 + hash(t, 61) * 0.3, yaw = hash(t, 67) * 6.28;
       trunks.push(M4(x, 0.22, z, 0, yaw, 0, sc, sc, sc));
       fronds.push(M4(x, 0.22, z, 0, yaw, 0, sc, sc, sc));
@@ -401,7 +408,7 @@ export function buildBeach(scene, district, day = true, catalogue = null) {
     group.add(props);
     // place a prop at arc length t, `off` metres seaward, turned to face the sea
     const put = (name, t, off, turn = 0, sc = 1) => {
-      const r = frameAt(t), [x, z] = at(t, off);
+      const r = frameAt(t), [x, z] = at(t, off); if (taken(x, z, 0.8)) return;
       batch.add(name, M4(x, 0.22, z, 0, seawardYaw(r) + turn, 0, sc, sc, sc));
     };
 
@@ -476,6 +483,7 @@ export function buildBeach(scene, district, day = true, catalogue = null) {
            the face these assets are modelled on (their ground floors sit at
            max +Z). Same turn the balustrade uses, one axis over. */
         const yaw = seawardYaw(r) + Math.PI / 2;
+        if (taken(x, z, Math.max(w, d) / 2 + 1.5) || [4, 24, 38, 52].some((q) => taken(x, z, q))) { t += w + 0.6 + hash(i, 137) * 1.2; i++; continue; }
         batch.add(asset, M4(x, 0.22, z, 0, yaw, 0, 1, 1, 1));
         if (!isSolid) {
           /* The body: a plain block filling the depth the facade only claims.

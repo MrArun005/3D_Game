@@ -27,7 +27,7 @@ import { buildElevated, buildWay, buildHall, buildSands } from './railStations.j
  * Pieces are built one at a time, nearest first, and drawn by distance:
  * structure 950 m, fittings 330 m, furniture 110 m, saloons 32 m.
  */
-const FAR = 950, FIT = 330, TRIM = 110, FINE = 32, MID = 130, C = P.CAR, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const FAR = 950, FIT = 200, TRIM = 75, FINE = 32, MID = 75, C = P.CAR, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const M4 = new THREE.Matrix4();
 export { KERB_H };
 
@@ -54,11 +54,11 @@ export class TokyoRail {
     const near = P.railKeepOut(district), cells = new Map(), key = (x, z) => `${Math.floor(x / 16)},${Math.floor(z / 16)}`, add = (x, z, r) => { const k = key(x, z); if (!cells.has(k)) cells.set(k, []); cells.get(k).push([x, z, r]); };
     for (let s = 380; s < R.line.length; s += 5) { const p = R.line.at(s); add(p.x, p.z, s > BANK ? 7.5 + Math.max(0, p.y) * 1.6 : 5.6); }
     for (let s = this.trench.a - 4; s < R.metro.length; s += 5) { const p = R.metro.at(s); add(p.x, p.z, 4.5); }
-    const [sx, sz] = P.out(R.sands, -40, 3), keep = (x, z, pad = 1.5) => {
-      if (near(x, z, pad)) return true; const [u, v] = P.into(R.sands, x, z); if (u > -110 && u < 48 && v > -20 && v < 26) return true;
+    const keep = (x, z, pad = 1.5) => {
+      if (near(x, z, pad)) return true; const [u, v] = P.into(R.sands, x, z); if ((u > -110 && u < 48 && v > -20 && v < 26) || (u > 19 && u < 39 && v >= 26 && v < 70)) return true;   // station, forecourt, path to the sand
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const [a, b, r] of cells.get(key(x + i * 16, z + j * 16)) ?? []) if ((a - x) ** 2 + (b - z) ** 2 < (r + pad) ** 2) return true;
       return false;
-    }; void sx; void sz;
+    };
     const before = district.landmarkKeepOut; district.landmarkKeepOut = (x, z, pad = 1.5) => keep(x, z, pad) || (before?.(x, z, pad) ?? false); district.railKeepOut = keep;
     this.lights = (world.heroLightsByChunk ??= new Map());
     const lamp = (fr, u, v, y, colour = 0xffe2b4) => { const [x, z] = P.out(fr, u, v); return { x, z, y, colour }; }, f = this.frame;
@@ -76,11 +76,11 @@ export class TokyoRail {
     const R = this.route, root = (this.root = new THREE.Group()), day = (this.day = siteMaterial('day')), glass = (this.glass = glassMaterial()), hallM = (this.hallMat = siteMaterial('hall', { tubes: [1.95, 6.0], top: 3.7 })), tun = (this.tunMat = siteMaterial('tunnel'));
     root.name = 'tokyo_rail'; this.scene.add(root); this.sleeper = sleeperGeometry(); this.own.push(this.sleeper);
     const at = (fr, y = 0) => M4.clone().makeRotationY(-fr.angle).setPosition(fr.x, y, fr.z), kits = (b, fr, y, mat, name, cast, ranges) => { const o = [{ mesh: this.#mesh(b.kit.geometry(), mat, name, root, { cast, matrix: at(fr, y) }), range: ranges[0] }]; if (b.trim) o.push({ mesh: this.#mesh(b.trim.geometry(), mat, name + '_trim', root, { matrix: at(fr, y) }), range: ranges[1] }); if (b.glass?.tris) o.push({ mesh: this.#mesh(b.glass.geometry(), glass, name + '_glass', root, { matrix: at(fr, y) }), range: ranges[1] * 2 }); return o; };
-    const chunk = (path, s0, s1, make, under) => { const p = path.at((s0 + s1) / 2), o = [p.x, p.z]; this.#piece(p.x, p.z, (s1 - s0) / 2, under, () => {
+    const chunk = (path, s0, s1, make, under) => { const p = path.at((s0 + s1) / 2), o = [p.x, p.z], low = Math.min(path.y(s0), path.y(s1)); this.#piece(p.x, p.z, (s1 - s0) / 2, under, () => {
       const c = make(s0, s1, o), m = M4.clone().makeTranslation(p.x, 0, p.z), parts = [];
       if (c.struct?.tris) parts.push({ mesh: this.#mesh(c.struct.geometry(), under ? tun : day, 'rail_way', root, { cast: true, matrix: m }), range: FAR });
       if (c.kit?.tris) parts.push({ mesh: this.#mesh(c.kit.geometry(), day, 'rail_fittings', root, { matrix: m }), range: FIT });
-      if (c.sleepers?.length) { const q = new THREE.InstancedMesh(this.sleeper, day, c.sleepers.length); c.sleepers.forEach((x, i) => q.setMatrixAt(i, x)); q.name = 'rail_sleepers'; q.receiveShadow = true; q.applyMatrix4(m); q.updateMatrix(); q.matrixAutoUpdate = false; q.visible = false; q.computeBoundingSphere(); root.add(q); (this.inst ??= []).push(q); parts.push({ mesh: q, range: 200 }); }
+      if (c.sleepers?.length) { const q = new THREE.InstancedMesh(this.sleeper, day, c.sleepers.length); c.sleepers.forEach((x, i) => q.setMatrixAt(i, x)); q.name = 'rail_sleepers'; q.receiveShadow = true; q.applyMatrix4(m); q.updateMatrix(); q.matrixAutoUpdate = false; q.visible = false; q.computeBoundingSphere(); root.add(q); (this.inst ??= []).push(q); parts.push({ mesh: q, range: 160, above: low }); }
       return parts;
     }); };
     for (let s = 0; s < R.line.length; s += CHUNK) chunk(R.line, s, Math.min(R.line.length, s + CHUNK), (a, b, o) => lineChunk(R, a, b, o), false);
@@ -128,6 +128,8 @@ export class TokyoRail {
   /* ------------------------------------------------------------------ you */
   get place() { return this.at && this.at !== 'car' ? this.places[this.at] : null; }
   /** Below ground: the street is neither drawn from here nor does it see you. */
+  /** Down below with no way to see out: main.js leaves the city's blocks out of the picture. */
+  get sealed() { if (!this.hidden) return false; const p = this.mouth ??= this.route.metro.at(this.trench.a), q = this.at === 'car' ? this.ride.poses[this.car] : this.place.frame; return Math.hypot(p.x - q.x, p.z - q.z) > 300; }
   get hidden() { return this.at === 'hall0' || this.at === 'hall1' || (this.at === 'car' && this.ride.poses[this.car].y < -3.4); }
   get indoors() { return this.at === 'car' || !!this.place?.under; }
   #put(me, x, z, y, yaw = null) { me.x = x; me.z = z; me.y = me.groundY = y; me.vx = me.vz = me.vy = 0; me.isGrounded = true; if (yaw !== null) { me.yaw = me.camYaw = yaw; me.camPitch = 0.08; me.camSnap = true; me.boom = undefined; } }
@@ -268,19 +270,20 @@ export class TokyoRail {
   /** Clips and pads on the sleepers round you. */
   #fasten(x, z) {
     const best = [[this.route.line, [ACROSS.a, ACROSS.b]], [this.route.metro, [0]]].map(([p, o]) => ({ p, o, n: p.near(x, z, 12) })).filter((q) => Math.abs(q.n.o) < 30 && (q.p !== this.route.metro || q.n.s > this.trench.a)).sort((a, b) => Math.abs(a.n.o) - Math.abs(b.n.o))[0];
-    this.clips.visible = !!best && !this.hidden; if (!best) return; const k = Math.round(best.n.s / 4); if (this.fastened === k && this.fastOn === best.p) return; this.fastened = k; this.fastOn = best.p;
+    this.clips.visible = !!best && !this.hidden && !(this.eye < best.p.at(best.n.s).y); if (!this.clips.visible) return; const k = Math.round(best.n.s / 4); if (this.fastened === k && this.fastOn === best.p) return; this.fastened = k; this.fastOn = best.p;
     let n = 0; const e = new THREE.Euler(), i0 = Math.round(best.n.s / SLEEPER_GAP); this.clips.position.set(x, 0, z); this.clips.updateMatrix();
     for (const o of best.o) for (let i = i0 - 46; i <= i0 + 46 && n < 190; i++) { const s = i * SLEEPER_GAP; if (s < 19 || s > best.p.length || (best.p === this.route.metro && s < this.trench.a)) continue; const p = best.p.at(s, o); this.clips.setMatrixAt(n++, M4.makeRotationFromEuler(e.set(0, -p.a, p.g)).setPosition(p.x - x, p.y, p.z - z)); }
     this.clips.count = n; this.clips.instanceMatrix.needsUpdate = true;
   }
   #show(x, z) {
     const hid = this.hidden, inTun = this.at === 'car' && this.ride.id === 'metro', p = this.route.metro.at(this.trench.a), mouth = Math.hypot(p.x - x, p.z - z), seeUnder = hid || (inTun && mouth < 260), seeDay = !hid || mouth < 220;
-    for (const it of this.items) { if (!it.parts) continue; const d = Math.max(0, Math.hypot(it.x - x, it.z - z) - it.r); for (const q of it.parts) q.mesh.visible = (it.under ? seeUnder || (mouth < 200 && it.r < CHUNK && d < 260 && Math.hypot(it.x - p.x, it.z - p.z) < 130) : seeDay) && d < q.range * (it.under && !this.place?.under ? 0.4 : 1); }
+    const eye = this.eye = this.hooks.eye?.() ?? 99;                      // the lens: from below nobody sees what lies on a viaduct
+    for (const it of this.items) { if (!it.parts) continue; const d = Math.max(0, Math.hypot(it.x - x, it.z - z) - it.r); for (const q of it.parts) q.mesh.visible = (it.under ? seeUnder || (mouth < 200 && it.r < CHUNK && d < 260 && Math.hypot(it.x - p.x, it.z - p.z) < 130) : seeDay) && d < q.range * (it.under && !this.place?.under ? 0.4 : 1) && !(eye < q.above); }
     this.lid.visible = hid; if (hid) { const fr = this.at === 'car' ? this.ride.poses[this.car] : this.place.frame, [a, b] = this.at === 'car' ? [fr.x, fr.z] : P.out(fr, 0, 2); this.lid.position.set(a, (this.at === 'car' ? fr.y + 5.6 : P.HALL.y + P.HALL.ceil + 0.5), b); this.lid.rotation.y = -fr.angle; }
     for (const t of this.trains) t.meshes.forEach((m, i) => {
       const q = t.poses[i], below = q.y < -4.4, d = Math.hypot(q.x - x, q.z - z), vis = d < 1300 && !(t.id !== 'metro' && q.at < 9.4) && (below ? seeUnder || mouth < 150 : seeDay); m.g.visible = vis; if (!vis) return;
       m.g.position.set(q.x, q.y, q.z); m.g.rotation.set(0, -q.angle + (m.turn < 0 ? Math.PI : 0), Math.atan(q.g) * m.turn);
-      const dd = d - 9, lod = dd < FINE * (m.lod === 0 ? 1.15 : 1) ? 0 : dd < MID * (m.lod <= 1 ? 1.08 : 1) ? 1 : 2; if (lod !== m.lod) { m.lod = lod; m.body.geometry = m.L[lod].body; if (m.L[lod].pane) m.pane.geometry = m.L[lod].pane; } m.pane.visible = lod < 2; m.body.castShadow = lod < 2;
+      const dd = d - 9, lod = dd < FINE * (eye < q.y - 1 ? 0.3 : 1) * (m.lod === 0 ? 1.15 : 1) ? 0 : dd < MID * (m.lod <= 1 ? 1.08 : 1) ? 1 : 2; if (lod !== m.lod) { m.lod = lod; m.body.geometry = m.L[lod].body; if (m.L[lod].pane) m.pane.geometry = m.L[lod].pane; } m.pane.visible = lod < 2; m.body.castShadow = lod < 2;
       m.u.doors.set(m.turn > 0 ? t.now.doors : 0, m.turn > 0 ? 0 : t.now.doors); m.u.lamps = t.formation[i].end ? m.turn * (t.now.dir || 1) : 0; m.u.under = clamp((-2.4 - q.y) / 2.4, 0, 1);
     });
   }

@@ -1672,7 +1672,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
     window._robbery = robbery; hud.stores = stores.list;
   }
   if (district.railHoles) {                                                  // the flyover, its trains and the metro under it (world/tokyoRail.js)
-    rail = new TokyoRail(scene, district, world, { flash: (t) => hud.flash(t), blackout: (fn) => hud.blackout(fn), prepare: prepareLandmark, sound: (n, ...a) => audio[n]?.(...a) });
+    rail = new TokyoRail(scene, district, world, { flash: (t) => hud.flash(t), blackout: (fn) => hud.blackout(fn), prepare: prepareLandmark, sound: (n, ...a) => audio[n]?.(...a), eye: () => camera.position.y });
     window._rail = rail; hud.rail = rail;
   }
   /* Always, not `if (!DAY)`. The pool was built only for a ?night boot, so a
@@ -3463,7 +3463,12 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   hurtPulse = Math.max(0, hurtPulse - dt * 2.2);
   if (onFoot.active) audio.heartbeat?.(health, dt);   // under 25% you hear your own heart, quickening toward the end
   grade.setHurt?.(Math.max(hurtPulse, onFoot.active && health < 0.4 ? (0.4 - health) * 1.6 : 0));   // a hit flashes it; under 40% it stays
+  /* In a metro hall or its tunnel the street above is out of sight: its blocks
+     sit this one picture out, and are as they were straight after it. */
+  const above = rail?.sealed && world.chunks ? [...world.chunks.values(), world.far].filter((g) => g?.visible) : null;
+  if (above) for (const g of above) g.visible = false;
   grade.render(renderer, now / 1000);
+  if (above) for (const g of above) g.visible = true;
   gate.submitted();
   const renderMs = performance.now() - tRender0;
   mark('render-end');

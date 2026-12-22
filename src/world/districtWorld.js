@@ -2496,7 +2496,7 @@ export class DistrictWorld {
         // the instance matrix carried the block's yaw and centre; apply it minus the scale
         const yaw = Math.atan2(e[8] / d, e[10] / d);
         const place = new THREE.Matrix4().makeRotationY(yaw).setPosition(e[12], e[13], e[14]);
-        for (const h of district.railHoles ?? []) {                          // stairs down to the metro (world/railPlan.js): a real hole
+        for (const h of this.district.railHoles ?? []) {                          // stairs down to the metro (world/railPlan.js): a real hole
           const back = place.clone().invert(), c = Math.cos(h.angle), s = Math.sin(h.angle);
           const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const p = new THREE.Vector3(h.x + c * i * h.hw - s * j * h.hd, 0, h.z + s * i * h.hw + c * j * h.hd).applyMatrix4(back); return new THREE.Vector2(p.x, -p.z); });
           if (pts.every((p) => Math.abs(p.x) < hw - 0.2 && Math.abs(p.y) < hd - 0.2)) shape.holes.push(new THREE.Path(pts));

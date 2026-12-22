@@ -15,7 +15,7 @@ import { hold } from './railPlaces.js';
  * Staff wear a cap, cleaners a yellow vest, police the full kit (3 draws each).
  * Not done: nobody here reacts to a gun or to your wanted level.
  */
-const BODIES = 34, CREW = 6, SEE = 75, WALK = { m: ['walk', 1.4367], f: ['walk_f', 1.0787] };
+const BODIES = 34, STREET = 20, CREW = 6, SEE = 75, WALK = { m: ['walk', 1.4367], f: ['walk_f', 1.0787] };
 const WHO = ['marcus', 'raj', 'andre', 'walter', 'kenji', 'omar', 'leo', 'emma', 'amara', 'yuki', 'priya', 'ruth'], WOMEN = new Set(['emma', 'amara', 'yuki', 'priya', 'ruth']);
 const STAND = ['idle', 'phone', 'idle_shift', 'idle_look', 'idle_hips', 'idle_folded', 'phone'], near = (a, b, k) => a + (b - a) * Math.min(1, k), turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -33,7 +33,7 @@ const S = P.SANDS, Z = P.SHOPS.v1, bay = (i) => P.SHOPS.u0 + (i + 0.5) * ((P.SHO
 const POSTS = {
   el: [['staff', 58.5, -1.75, 2.2], ['police', 74, -2.9, 0, { to: [102, -2.9] }], ['cleaner', 37.6, -4.7, 0.6],
     ['keeper', bay(0) + 0.6, Z - 2.2, Math.PI / 2, { who: 'kenji', top: '#f2f2ec', bottom: '#23262c', y: KERB_H }], ['keeper', bay(1) - 1.3, Z - 2.75, Math.PI / 2, { who: 'yuki', top: '#1f5a45', y: KERB_H }], ['keeper', bay(2) + 1.8, Z - 1.5, Math.PI / 2, { who: 'walter', top: '#6b5a3a', y: KERB_H }], ['keeper', bay(3) - 0.5, Z - 2.2, Math.PI / 2, { who: 'raj', top: '#2a2422', y: KERB_H }],
-    ...[[0, 1], [0, 3], [3, 0], [3, 2], [3, 3]].map(([b, k], i) => ['guest', P.SHOPS.u0 + b * ((P.SHOPS.u1 - P.SHOPS.u0) / 7) + 1.32 + 0.78 * k, Z - 0.93, -Math.PI / 2, { y: KERB_H + 0.28, clip: 'sit', seed: i * 5 + 2 }]), ['guest', bay(2) - 1.6, Z + 0.35, -Math.PI / 2, { y: KERB_H, clip: 'idle_look', seed: 9 }]],
+    ...[[0, 1], [0, 3], [3, 0], [3, 2], [3, 3]].map(([b, k], i) => ['guest', P.SHOPS.u0 + b * ((P.SHOPS.u1 - P.SHOPS.u0) / 7) + 1.32 + 0.78 * k, Z - 0.53, -Math.PI / 2, { y: KERB_H + 0.28, clip: 'sit', seed: i * 5 + 2 }]), ['guest', bay(2) - 1.6, Z + 0.35, -Math.PI / 2, { y: KERB_H, clip: 'idle_look', seed: 9 }]],
   hall0: [['staff', 5.9, 1.2, 1.9], ['police', -8, 2.6, 0, { to: [22, 2.6] }], ['cleaner', -27, 1.4, 0.3]],
   hall1: [['staff', -5.9, 1.2, 1.3], ['police', 26, 2.6, 0, { to: [-6, 2.6] }], ['cleaner', 29, 1.4, 2.6]],
   sands: [['staff', 5.9, -4.4, 0], ['staff', -13, -4.6, 2.4], ['keeper', 10.4, S.v0 + 1.25, Math.PI / 2, { who: 'priya', top: '#13969c' }], ['police', 8.6, -2, Math.PI / 2, { to: [8.6, 7] }], ['police', -24, 5.4, 0, { to: [-70, 5.4] }], ['cleaner', -49, -5.6, 0.4], ['keeper', 11.6, S.v1 - 0.9, -Math.PI / 2, { who: 'emma', top: '#26375c' }]],
@@ -74,9 +74,9 @@ export class RailPeople {
     const way = WAY_OUT[k].slice().reverse(), p = this.#add({ place: k, x: u, z: v, edge: e, face: Math.PI / 2 + (this.r() - 0.5) * 1.6 }); if (fresh) { [p.x, p.z] = way[0]; p.path = [...way.slice(1), [u, v]]; p.goal = [u, v]; } return p;
   }
 
-  /** The world: { x, y, z, yaw } of somebody. */
+  /** The world: { x, y, z, yaw } of somebody. Sitting puts the hips 0.44 m behind the feet's origin. */
   #pose(p) {
-    if (p.train) { const q = p.train.poses[p.car], w = p.turned ?? p.train.formation[p.car].turn, x = p.x * w, z = p.z * w, a = q.angle + p.face + (w < 0 ? Math.PI : 0); return { x: q.x + x * q.c - z * q.s, z: q.z + x * q.s + z * q.c, y: q.y + P.CAR.floor + q.g * x, yaw: -a }; }
+    if (p.train) { const q = p.train.poses[p.car], w = p.turned ?? p.train.formation[p.car].turn, f = p.seat ? 0.44 : 0, x = (p.x + Math.cos(p.face) * f) * w, z = (p.z + Math.sin(p.face) * f) * w, a = q.angle + p.face + (w < 0 ? Math.PI : 0); return { x: q.x + x * q.c - z * q.s, z: q.z + x * q.s + z * q.c, y: q.y + P.CAR.floor + q.g * x, yaw: -a }; }
     const pl = this.rail.places[p.place], [x, z] = P.out(pl.frame, p.x, p.z); return { x, z, y: p.y ?? pl.floor(p.x, p.z) , yaw: -(pl.frame.angle + p.face) };
   }
   /** Walk along p.path; true when there. */
@@ -126,8 +126,8 @@ export class RailPeople {
   #cast(x, y, z) {
     const R = this.rail, list = [];
     for (const p of this.folk) { if (p.place && !this.near[p.place]) { this.#drop(p); continue; } if (p.train) { const q = p.train.poses[p.car]; if (Math.hypot(q.x - x, q.z - z) > SEE || Math.abs(q.y - y) > 14 || (p.train.id !== 'metro' && q.at < 9.4) || (q.y < -4.4) !== R.hidden) { this.#drop(p); continue; } } const q = this.#pose(p), d = Math.hypot(q.x - x, (q.y - y) * 1.5, q.z - z) - (p.body >= 0 ? 2.5 : 0); if (d < SEE) list.push([d, p]); else this.#drop(p); }
-    list.sort((a, b) => a[0] - b[0]); for (const [, p] of list.slice(this.ids.length)) this.#drop(p);
-    for (const [, p] of list.slice(0, this.ids.length)) if (p.body < 0 && this.free.length) { const id = (p.body = this.free.pop()), v = this.fleet.variants.findIndex((q) => q.name === p.who); this.fleet.dress(id, v < 0 ? p.seed % 12 : v, p.seed, p.over); this.fleet.setLook(id, 0, 0); this.fleet.setHands(id, 0.3); }
+    list.sort((a, b) => a[0] - b[0]); const most = Math.min(this.ids.length, R.at ? BODIES : STREET); for (const [, p] of list.slice(most)) this.#drop(p);
+    for (const [, p] of list.slice(0, most)) if (p.body < 0 && this.free.length) { const id = (p.body = this.free.pop()), v = this.fleet.variants.findIndex((q) => q.name === p.who); this.fleet.dress(id, v < 0 ? p.seed % 12 : v, p.seed, p.over); this.fleet.setLook(id, 0, 0); this.fleet.setHands(id, 0.3); }
   }
   /** Staff and police: three-piece kit, so only a few at a time. */
   #work(dt, x, z, by) {

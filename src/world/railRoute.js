@@ -94,9 +94,9 @@ export function trenchHole(route) {
   const { a, b } = trench(route.metro), p = route.metro.at((a + b) / 2);
   return { x: p.x, z: p.z, hw: (b - a) / 2, hd: 2.72, angle: p.a };
 }
-/** Where the Sands' ground may be walked on (playArea.js): the terminus, its forecourt and the shore in front. */
+/** Where the Sands' ground may be walked on (playArea.js): the terminus, its forecourt, a path between the hotels, the promenade and the sand. */
 export function sandsPoly(route) {
-  const f = route.sands; return [[-8, -46], [150, -46], [150, 52], [60, 88], [-120, 88], [-120, 26], [-8, 26]].map(([u, v]) => out(f, u, v));
+  const f = route.sands; return [[-8, -18], [47, -18], [47, 26], [38.5, 26], [38.5, 45], [100, 45], [100, 72], [60, 88], [-120, 88], [-120, 45], [19.5, 45], [19.5, 26], [-8, 26]].map(([u, v]) => out(f, u, v));
 }
 
 /* ---------------------------------------------------------------- the clock */

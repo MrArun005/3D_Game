@@ -52,7 +52,11 @@ test('grades and curves a train could take, and columns no more than a girder ap
 test('the terminus is an island of the play area, apart from the raceway, on land', () => {
   const poly = RR.sandsPoly(route), W = makePlayArea([COMPACT_POLY, RACEWAY_POLY, poly]), alone = makePlayArea([COMPACT_POLY, RACEWAY_POLY]);
   for (const [x, z] of poly) { assert.ok(!alone.contains(x, z)); }
-  for (const [u, v] of [[16, 3], [40, 0], [30, 60]]) { const [x, z] = P.out(route.sands, u, v); assert.ok(W.contains(x, z) && !d.inWater(x, z)); }
+  for (const [u, v] of [[16, 3], [40, 0], [30, 35], [30, 60], [-60, 70], [80, 60]]) { const [x, z] = P.out(route.sands, u, v); assert.ok(W.contains(x, z) && !d.inWater(x, z)); }
+});
+test('the seafront keeps off the station, the forecourt and the path to the sand', () => {
+  const D = Object.create(d); new TokyoRail({ add() {} }, D, {}); const f = route.sands;
+  for (const [u, v, no] of [[20, 0, true], [40, -10, true], [30, 40, true], [-50, 20, true], [70, 30, false], [-50, 40, false]]) assert.equal(D.railKeepOut(...P.out(f, u, v), 0.5), no, `${u}, ${v}`);
 });
 test('the trains never jump, and open their doors only when standing at a platform', () => {
   for (const t of RR.services(route)) {
