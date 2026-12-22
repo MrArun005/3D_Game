@@ -1,3 +1,4 @@
+import { makePlayArea, RACEWAY_POLY } from './playArea.js';
 import { railFrame, out, LINE, HALL, run, doorsAt } from './railPlan.js';
 
 /**
@@ -66,8 +67,11 @@ export function railRoute(district) {
   const c2 = (() => { const ex = Math.cos(corner), ez = Math.sin(corner), dx = Math.cos(a2), dz = Math.sin(a2), D = ex * dz - ez * dx, t = ((p[0] - hall[0]) * dz - (p[1] - hall[1]) * dx) / D; return [hall[0] + ex * t, hall[1] + ez * t]; })();
   const metro = new Path([k0, [...c1, 118], [...c2, 215], [...knee, 185], shift(END, a3, ACROSS.metro)], [[0, DEEP], [(r) => r.near(...shift([3143, 2061], a2, m)).s, DEEP + 2.6], [(r) => r.near(...shift([3286, 2247], a2, m)).s, GROUND], [1e5, GROUND]], 50);
   const lt = metro.near(...hall).s - 9, turned = (path, s, o) => { const p = path.at(s, o); return { x: p.x, z: p.z, angle: p.a, c: Math.cos(p.a), s: Math.sin(p.a) }; };
+  /* where grass may grow: off the roads, the water, the raceway and the metro's own track */
+  const oval = makePlayArea(RACEWAY_POLY); let cut = null;
+  const open = (x, z) => { cut ??= trench(metro).a - 8; const q = metro.near(x, z, 6); return (q.s < cut || Math.abs(q.o) > 6.6) && district.tarmacDepth(x, z) > 1.5 && !district.inWater(x, z) && !(district.elevationAt(x, z) > 3) && !oval.contains(x, z); };
   return {
-    frame: f, line, metro, end: line.length,
+    open, frame: f, line, metro, end: line.length,
     /* where the trains stand, from the start of their path */
     stops: { line: [67 - LINE.u0, line.length - 53], metro: [90, lt, metro.length - 44] },
     /* frames: x along the track, z to the right of it. The halls' origin is the back wall, the terminus' the buffers. */

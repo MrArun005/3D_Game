@@ -1034,7 +1034,7 @@ export class Hud {
         </div>
         ${st.state === 'countdown' ? `<div style="color:#ffcc00;font-weight:800;font-size:14px;text-align:center;margin-top:4px">START IN ${st.countdown}…</div>` : ''}
       `;
-    } else if (st.inRaceway) {
+    } else if (st.inRaceway && !this.rail?.at) {
       this.raceHudEl.style.display = 'flex';
       this.raceHudEl.innerHTML = `
         <div style="font-weight:800;font-size:12px;color:#ffd700;letter-spacing:1px">HALSTEAD RACEWAY</div>

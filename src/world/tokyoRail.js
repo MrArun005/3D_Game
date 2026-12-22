@@ -27,7 +27,7 @@ import { buildElevated, buildWay, buildHall, buildSands } from './railStations.j
  * Pieces are built one at a time, nearest first, and drawn by distance:
  * structure 950 m, fittings 330 m, furniture 110 m, saloons 32 m.
  */
-const FAR = 950, FIT = 200, TRIM = 75, FINE = 32, MID = 75, C = P.CAR, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const FAR = 950, FIT = 200, TRIM = 75, FINE = 20, MID = 75, C = P.CAR, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const M4 = new THREE.Matrix4();
 export { KERB_H };
 
@@ -87,7 +87,11 @@ export class TokyoRail {
     for (let s = 0; s < this.trench.a; s += CHUNK) chunk(R.metro, s, Math.min(this.trench.a, s + CHUNK), (a, b, o) => ({ struct: tunnelChunk(R, a, b, o, { stub: a === 0 ? 0.5 : null }) }), true);
     for (let s = this.trench.a; s < R.metro.length; s += CHUNK) chunk(R.metro, s, Math.min(R.metro.length, s + CHUNK), (a, b, o) => metroChunk(R, a, b, o), false);
     { const p = R.line.at(10); this.#piece(p.x, p.z, 12, false, () => [{ mesh: this.#mesh(westBox(R.line, [p.x, p.z]).geometry(), day, 'rail_west', root, { cast: true, matrix: M4.clone().makeTranslation(p.x, 0, p.z) }), range: FAR }]); }
-    const f = this.places.el.frame, [ex, ez] = P.out(f, 67, -4); this.#piece(ex, ez, 50, false, () => kits(buildElevated(), f, 0, day, 'rail_little_tokyo', true, [700, TRIM]));
+    const f = this.places.el.frame, [ex, ez] = P.out(f, 67, -4); this.#piece(ex, ez, 50, false, () => {
+      const o = kits(buildElevated(), f, 0, day, 'rail_little_tokyo', true, [700, TRIM]), low = o.find((q) => q.mesh.name.endsWith('_trim')), g = low.mesh.geometry, y = g.attributes.position, up = [], down = [];
+      for (let i = 0; i < g.index.count; i += 3) { const t = [g.index.getX(i), g.index.getX(i + 1), g.index.getX(i + 2)]; (y.getY(t[0]) > P.EL.y - 1.5 ? up : down).push(...t); }
+      const top = g.clone(); top.setIndex(up); g.setIndex(down); low.below = P.EL.y + 0.8; o.push({ mesh: this.#mesh(top, day, 'rail_platform_trim', root, { matrix: at(f) }), range: TRIM, above: P.EL.y }); return o;      // the platform's furniture: not seen from the street
+    });
     const q = this.places.sands.frame, [tx, tz] = P.out(q, -30, 2); this.#piece(tx, tz, 80, false, () => kits(buildSands(), q, 0, day, 'rail_sands', true, [FAR, TRIM + 30]));
     for (const s of this.stations) this.#piece(s.x, s.z, 6, false, () => kits(buildWay(s.id), s.way, 0, day, 'rail_way_down', true, [320, 160]));
     for (const id of [0, 1]) { const pl = this.places[`hall${id}`]; const [hx, hz] = P.out(pl.frame, 0, 5); pl.piece = this.#piece(hx, hz, 50, true, () => { const o = kits(buildHall(id), pl.frame, P.HALL.y, hallM, `rail_hall_${id}`, true, [140, 140]); for (const p of o) this.#warm(p.mesh); return o; }); }
@@ -204,7 +208,7 @@ export class TokyoRail {
     let inside;
     if (this.at === 'car') {
       const t = this.ride, q = t.poses[this.car], c = t.formation[this.car], lo = c.end && c.turn < 0 ? -6.3 : -12, hi = c.end && c.turn > 0 ? 6.3 : 12;
-      inside = (px, py, pz) => { const [a, b] = P.into(q, px, pz), h = py - q.y - C.floor - q.g * a; return a > lo && a < hi && Math.abs(b) < (Math.abs(a) > 8.4 ? 0.5 : 1.12) && h > 0.1 && h < 1.96; };
+      inside = (px, py, pz) => { const [a, b] = P.into(q, px, pz), h = py - q.y - C.floor - q.g * a; return a > lo && a < hi && Math.abs(b) < (Math.abs(a) > 8.4 ? 0.5 : 1.12) && h > 0.1 && h < 1.8; };
     } else {
       const p = this.place; if (!p) return Infinity;
       const block = p.edges.map((e) => ({ e, t: this.by[e.sv] })).filter(({ e, t }) => Math.abs(t.now.s - t.table.stops[e.stop]) < 100).map(({ e, t }) => [t.now.s + e.u0 - (t.cars * C.L) / 2 - 0.4, t.now.s + e.u0 + (t.cars * C.L) / 2 + 0.4, e.v]);
@@ -272,18 +276,18 @@ export class TokyoRail {
     const best = [[this.route.line, [ACROSS.a, ACROSS.b]], [this.route.metro, [0]]].map(([p, o]) => ({ p, o, n: p.near(x, z, 12) })).filter((q) => Math.abs(q.n.o) < 30 && (q.p !== this.route.metro || q.n.s > this.trench.a)).sort((a, b) => Math.abs(a.n.o) - Math.abs(b.n.o))[0];
     this.clips.visible = !!best && !this.hidden && !(this.eye < best.p.at(best.n.s).y); if (!this.clips.visible) return; const k = Math.round(best.n.s / 4); if (this.fastened === k && this.fastOn === best.p) return; this.fastened = k; this.fastOn = best.p;
     let n = 0; const e = new THREE.Euler(), i0 = Math.round(best.n.s / SLEEPER_GAP); this.clips.position.set(x, 0, z); this.clips.updateMatrix();
-    for (const o of best.o) for (let i = i0 - 46; i <= i0 + 46 && n < 190; i++) { const s = i * SLEEPER_GAP; if (s < 19 || s > best.p.length || (best.p === this.route.metro && s < this.trench.a)) continue; const p = best.p.at(s, o); this.clips.setMatrixAt(n++, M4.makeRotationFromEuler(e.set(0, -p.a, p.g)).setPosition(p.x - x, p.y, p.z - z)); }
+    for (const o of best.o) for (let i = i0 - 28; i <= i0 + 28 && n < 190; i++) { const s = i * SLEEPER_GAP; if (s < 19 || s > best.p.length || (best.p === this.route.metro && s < this.trench.a)) continue; const p = best.p.at(s, o); this.clips.setMatrixAt(n++, M4.makeRotationFromEuler(e.set(0, -p.a, p.g)).setPosition(p.x - x, p.y, p.z - z)); }
     this.clips.count = n; this.clips.instanceMatrix.needsUpdate = true;
   }
   #show(x, z) {
     const hid = this.hidden, inTun = this.at === 'car' && this.ride.id === 'metro', p = this.route.metro.at(this.trench.a), mouth = Math.hypot(p.x - x, p.z - z), seeUnder = hid || (inTun && mouth < 260), seeDay = !hid || mouth < 220;
     const eye = this.eye = this.hooks.eye?.() ?? 99;                      // the lens: from below nobody sees what lies on a viaduct
-    for (const it of this.items) { if (!it.parts) continue; const d = Math.max(0, Math.hypot(it.x - x, it.z - z) - it.r); for (const q of it.parts) q.mesh.visible = (it.under ? seeUnder || (mouth < 200 && it.r < CHUNK && d < 260 && Math.hypot(it.x - p.x, it.z - p.z) < 130) : seeDay) && d < q.range * (it.under && !this.place?.under ? 0.4 : 1) && !(eye < q.above); }
+    for (const it of this.items) { if (!it.parts) continue; const d = Math.max(0, Math.hypot(it.x - x, it.z - z) - it.r); for (const q of it.parts) q.mesh.visible = (it.under ? seeUnder || (mouth < 200 && it.r < CHUNK && d < 260 && Math.hypot(it.x - p.x, it.z - p.z) < 130) : seeDay) && d < q.range * (it.under && !this.place?.under ? 0.4 : 1) && !(eye < q.above) && !(eye > q.below); }
     this.lid.visible = hid; if (hid) { const fr = this.at === 'car' ? this.ride.poses[this.car] : this.place.frame, [a, b] = this.at === 'car' ? [fr.x, fr.z] : P.out(fr, 0, 2); this.lid.position.set(a, (this.at === 'car' ? fr.y + 5.6 : P.HALL.y + P.HALL.ceil + 0.5), b); this.lid.rotation.y = -fr.angle; }
     for (const t of this.trains) t.meshes.forEach((m, i) => {
       const q = t.poses[i], below = q.y < -4.4, d = Math.hypot(q.x - x, q.z - z), vis = d < 1300 && !(t.id !== 'metro' && q.at < 9.4) && (below ? seeUnder || mouth < 150 : seeDay); m.g.visible = vis; if (!vis) return;
       m.g.position.set(q.x, q.y, q.z); m.g.rotation.set(0, -q.angle + (m.turn < 0 ? Math.PI : 0), Math.atan(q.g) * m.turn);
-      const dd = d - 9, lod = dd < FINE * (eye < q.y - 1 ? 0.3 : 1) * (m.lod === 0 ? 1.15 : 1) ? 0 : dd < MID * (m.lod <= 1 ? 1.08 : 1) ? 1 : 2; if (lod !== m.lod) { m.lod = lod; m.body.geometry = m.L[lod].body; if (m.L[lod].pane) m.pane.geometry = m.L[lod].pane; } m.pane.visible = lod < 2; m.body.castShadow = lod < 2;
+      const dd = d - 9, lod = dd < FINE * (eye < q.y - 1 ? 0.3 : 1) * (m.lod === 0 ? 1.15 : 1) ? 0 : dd < MID * (m.lod <= 1 ? 1.08 : 1) * (eye < q.y - 1 ? 0.3 : 1) ? 1 : 2; if (lod !== m.lod) { m.lod = lod; m.body.geometry = m.L[lod].body; if (m.L[lod].pane) m.pane.geometry = m.L[lod].pane; } m.pane.visible = lod < 2; m.body.castShadow = lod < 2;
       m.u.doors.set(m.turn > 0 ? t.now.doors : 0, m.turn > 0 ? 0 : t.now.doors); m.u.lamps = t.formation[i].end ? m.turn * (t.now.dir || 1) : 0; m.u.under = clamp((-2.4 - q.y) / 2.4, 0, 1);
     });
   }

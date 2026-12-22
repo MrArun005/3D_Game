@@ -169,6 +169,22 @@ function lineside(sh, path, s0, s1) {
   });
 }
 /** { struct, kit, sleepers } for the Harbour Line between s0 and s1. `road(s)`: true where a street lies below (a height board goes up). */
+/** Grass, bushes and trees beside the ground-level track: `open(x, z)` says where the ground is free. */
+const VERGE = [5.3, 14, 27, 44, 66], noise = (a, b) => { const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return n - Math.floor(n); };
+function verge(sh, route, s0, s1) {
+  const path = route.line, open = route.open, a = Math.max(BANK + 6, s0), b = Math.min(s1, path.length - 122); if (!open || b <= a) return;
+  const n = Math.ceil((b - a) / 12), g = { c: 0xffffff, r: 1, w: S.grass }, free = (p) => open(p.x, p.z);
+  for (let i = 0; i < n; i++) for (const q of [-1, 1]) for (let j = 0; j < VERGE.length - 1; j++) {
+    const u = a + ((b - a) * i) / n, v = a + ((b - a) * (i + 1)) / n, lift = (s) => (j ? 0 : Math.max(0, path.y(s) - 0.62) * 1.6), P = [path.at(u, q * (VERGE[j] + lift(u))), path.at(v, q * (VERGE[j] + lift(v))), path.at(v, q * VERGE[j + 1]), path.at(u, q * VERGE[j + 1])];
+    if (!P.every(free) || !free(path.at((u + v) / 2, (q * (VERGE[j] + VERGE[j + 1])) / 2))) continue;
+    const r = P.map((p) => [p.x, -0.012, p.z]); sh.face(q > 0 ? r.reverse() : r, g);
+    if (!j) continue; const k = noise(u, q * j); if (k < 0.3) continue;
+    const s = u + (v - u) * noise(k, 3), o = q * (VERGE[j] + (VERGE[j + 1] - VERGE[j]) * (0.2 + 0.6 * noise(k, 5))), p = path.at(s, o); if (!free(p)) continue;
+    const tree = k > 0.52, h = tree ? 3.2 + 2.6 * noise(k, 7) : 0.3, R = tree ? 1.7 + noise(k, 9) : 1.0, green = [0x4d7a34, 0x5d8a3a, 0x3f6d33, 0x76963f][Math.floor(noise(k, 11) * 4)];
+    if (tree) sh.lathe([p.x, -0.1, p.z], 'y', [[0.24, 0], [0.16, 0.6], [0.12, h]], { c: 0x6b5340, r: 1 }, 6);
+    for (let m = 0; m < (tree ? 3 : 2); m++) { const e = noise(k, 20 + m) * 6.28, d = m ? R * 0.6 : 0, z = R * (m ? 0.72 : 1), y = h + (m ? R * (0.1 + 0.5 * noise(k, 30 + m)) : 0.3); sh.lathe([p.x + Math.cos(e) * d, y - z * 0.6, p.z + Math.sin(e) * d], 'y', [[0, 0], [z * 0.8, z * 0.25], [z, z * 0.8], [z * 0.74, z * 1.35], [0, z * 1.65]], { c: green, r: 1 }, 8); }
+  }
+}
 export function lineChunk(route, s0, s1, origin) {
   const path = route.line, sh = sceneryShape(), kit = sceneryShape(), T = [ACROSS.a, ACROSS.b], M = new THREE.Matrix4().makeTranslation(-origin[0], 0, -origin[1]), inside = (s) => s >= s0 && s < s1;
   sh.in(M, () => {
@@ -188,6 +204,7 @@ export function lineChunk(route, s0, s1, origin) {
       sweep(sh, path, a, s1, [[[-4.55, -0.5], [-4.95, -0.5], CONC2], [[-4.95, -0.5], [-4.95, -0.64], CONC2], [[-4.55, -0.64], [-4.55, -0.5], CONC2]]);
       if (inside(BANK)) on(sh, path, BANK, 0, (p) => { sh.box(0.35, (p.y - 0.34) / 2, 0, 1.1, p.y - 0.34, 2 * E + 0.5, 0.05, CONC); for (const q of [-1, 1]) { const h = p.y - 0.34; sh.in(new THREE.Matrix4().makeRotationY(0).setPosition(0, 0, q * (E + 0.1)), () => sh.plate([[0, 0], [h * 1.55, 0], [0.5, h + 0.9], [0, h + 0.9]], -0.22, 0.22, CONC)); } }, true);
     }
+    verge(sh, route, s0, s1);
     ballast(sh, path, s0, s1, T, null); rails(sh, path, s0, s1, T);
   });
   kit.in(M, () => {

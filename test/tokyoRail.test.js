@@ -111,7 +111,7 @@ test('passengers sit on the seats, keep to the platform, get in and get out', ()
 test('what is drawn stays inside its budget, and no vertex is lost', () => {
   const ok = (sh, max, what) => { const g = sh.P ? sh : null, P0 = g ? sh.P : sh.attributes.position.array; assert.ok(!P0.some(Number.isNaN), what); const n = g ? sh.tris : (sh.index.count / 3); assert.ok(n > 0 && n <= max, `${what}: ${n} triangles`); };
   for (const f of ['commuter', 'metro']) for (const h of [true, false]) { const [a, b, c] = [true, 'mid', false].map((l) => buildCar(f, h, l).tris); assert.ok(a < 62000 && b < 33000 && c < 4000, `${f}: ${a}, ${b}, ${c}`); }
-  for (const s of [0, 125, 375, 1125, 1500]) { const c = lineChunk(route, s, s + 125, [2300, 1400]); ok(c.struct, 7000, 'way'); ok(c.kit, 26000, 'fittings'); }
+  for (const s of [0, 125, 375, 1125, 1500]) { const c = lineChunk(route, s, s + 125, [2300, 1400]); ok(c.struct, 12000, 'way'); ok(c.kit, 26000, 'fittings'); }
   ok(tunnelChunk(route, 700, 825, [0, 0]), 9000, 'tunnel'); ok(metroChunk(route, cut.a, cut.a + 125, [0, 0]).kit, 13000, 'cutting');
   for (const [b, k, t] of [[buildElevated(), 48000, 95000], [buildHall(0), 50000], [buildHall(1), 52000], [buildSands(), 66000, 50000], [buildWay(0), 6000]]) { ok(b.kit, k, 'station'); if (t) ok(b.trim, t, 'its furniture'); }
 });
