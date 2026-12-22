@@ -2270,7 +2270,7 @@ export class DistrictWorld {
           // one shared white material would give us a street of identical
           // ghosts, which is exactly what it did
           (parkedCol[bk] ?? (parkedCol[bk] = [])).push(
-            PAINT_COLOURS[Math.floor(hash(s2.az + t, s2.ax) * PAINT_COLOURS.length)]);
+            ((p) => p[Math.floor(hash(s2.az + t, s2.ax) * p.length)])(A.geo.stunt[bk]?.palette ?? PAINT_COLOURS));
           solidParked.push({
             x: px, z: pz,
             yaw: -Math.atan2(uz, ux),     // three's turn, the other way round
@@ -2625,7 +2625,7 @@ export class DistrictWorld {
        anything to keep, and the geometry is shared. */
     const nearParked = [], farParked = [], byBody = {};
     for (const bk of Object.keys(parked)) {
-      const kit = A.geo.stunt[bk];
+      const kit = A.geo.stunt[bk]?.kerb ?? A.geo.stunt[bk];   // `kerb`: a street car's own parked version (vendorCars.js)
       if (!kit) continue;
       inst(kit.body, A.mat.parked, parked[bk], true, parkedCol[bk]);
       const n = group.children[group.children.length - 1];
@@ -2638,7 +2638,7 @@ export class DistrictWorld {
         dm = group.children[group.children.length - 1];
         if (dm && dm !== n) { dm.name = `parkedNearDetail:${bk}`; nearParked.push(dm); } else dm = null;
       }
-      inst(kit.lodBody ?? kit.body, A.mat.parked, parked[bk], false, parkedCol[bk]);
+      inst(kit.lodBody ?? kit.body, kit.lodMat ?? A.mat.parked, parked[bk], false, parkedCol[bk]);
       const f = group.children[group.children.length - 1];
       if (f && f !== n && f !== dm) { f.name = `parkedFar:${bk}`; f.visible = false; farParked.push(f); }
       byBody[bk] = { near: n, detail: dm, far: f !== n && f !== dm ? f : null };

@@ -108,6 +108,31 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **Cars drawn as one skin (2026-12-22; Arun: "use only cars with proper
+  detailing not a bunch of things sticking together").** Three for the garage
+  (BRACKEN 4X4, DRAYMAN HD, MORROW V8) and the whole street: `h-saloon`,
+  `h-hatch`, `h-estate`, `h-suv`, `h-van`, `h-taxi`, `h-police`. `?oldcars` is
+  the CC0 fleet. Tests: test/newCars.test.js; numbers: `node tools/car-table.mjs [id,..]`.
+  - `vehicle/bodySpecs.js` sizes (boot bundle), `bodyShapes.js` lines and cuts,
+    `skin.js` sweeps a section and cuts gaps, lamps, glass and arches INTO it
+    (first cell to claim a triangle wins), `bodies.js` the kits. A car is built
+    when it is chosen, in 5 ms slices (`paced`); it is no download.
+  - Levels: 0 yours (up to 37k triangles, like the RIVA), 1 near (10-12.4k),
+    2 mid and kerb (2-3.6k), 3 far (<1k). `traffic.js #streetLod`: 32 / 92 m,
+    0.7 of that on touch. Parked cars are always the mid one.
+  - A street car is five draws near, two far. Glass, trim, lamps and wheels are
+    ONE vertex-coloured mesh; its glass is last in the index and writes depth, so
+    the driver has `renderOrder` -1 or he vanishes behind his own window.
+  - The paint carries a floor facing down (`fittings`): shadows are cast by back
+    faces, and without it the sun shone through the roof.
+  - Cruiser: one bar, its lenses are `c.bar`; the livery is a panel of the skin.
+    `spec.door` is the outline `trafficDoor.js` cuts along.
+  - Feel: three optional keys of a profile (`cgH`, `rearGrip`, `betaMax`,
+    config.js); no other car has them and the test pins those bit for bit.
+  - Garage hall: HL 21, 17 bays, 5 x 5 plates. `node tools/showroom-cars.mjs <id>`
+    redoes the display copy of one built car.
+  - Left: all cars share wheelbase, wheel radius, rear drive and collision hull
+    in the physics; the taxi sign has no lettering; fps not measured.
 - **People you run into answer back (2026-12-22; Arun: "they should come out
   and abuse me ... exactly like humans").** `game/roadRage.js`, sources and tuned
   numbers in docs/PEOPLE.md. Hit a traffic car: the driver stops, reacts, opens

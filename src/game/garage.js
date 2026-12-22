@@ -1,4 +1,5 @@
 import { sedans } from '../vehicle/sedans.js';
+import { street } from '../vehicle/bodySpecs.js';
 import { HOSTED, loadHeroSkin, DEFAULT_BODY, bodyNeedsDownload, tooHeavy } from '../world/vendorCars.js';
 import { getVehicleProfile } from '../vehicle/config.js';
 import { COMPACT_CHOP } from '../world/playArea.js';
@@ -45,6 +46,8 @@ export const CATALOGUE = [
   { file: 'k-suv-luxury', name: 'LUXURY SUV',    price: 2600 },
   { file: 'q-sports2',    name: 'SUPERCAR',      price: 3800 },
   { file: 'q-cop',        name: 'CRUISER',       price: 4000 },
+  // what the traffic drives (vehicle/bodySpecs.js): take one off the street, or buy it
+  ...Object.entries({ 'h-saloon': 600, 'h-hatch': 800, 'h-estate': 1100, 'h-taxi': 1000, 'h-van': 1300, 'h-suv': 2200, 'h-police': 4200 }).map(([file, price]) => ({ file, name: street[file].name, price })),
 ].filter(c => !HOSTED || !c.file.startsWith('s-'));
 
 /* The public edition has none of the `s-` bodies (vendorCars.js HOSTED), so
@@ -55,6 +58,7 @@ export const carName = (file) => CATALOGUE.find((c) => c.file === file)?.name ??
 const TAGS = {
   'riva-6': 'RIVA SIX · RWD', 'kestrel-r': 'KESTREL R · V8', 'lumen-t': 'LUMEN · GT',
   'alpine-rs': 'AERON RS · SIX', 'alpine-s': 'AERON S8 · V8', 'vela-gt': 'VELA GT · TURBO',
+  'bracken': 'BRACKEN · 4X4', 'drayman': 'DRAYMAN · PICKUP', 'morrow-v8': 'MORROW · V8',
   'q-sports': 'SPORTS COUPE · RWD', 'q-cop': 'CRUISER · POLICE',
   ...(HOSTED ? {} : {
     's-camaro-350': 'CAMARO 350 · V8', 's-corvette-zr1': 'CORVETTE C8 ZR1 · RWD', 's-monza': 'FERRARI MONZA SP1 · RWD',
@@ -70,11 +74,12 @@ export const RACE_CAR = RACE_CLASS[0];
 export const RACE_NAME = HOSTED ? carName(RACE_CAR) : 'PORSCHE 992 GT3 R';
 /** What the phone delivers: { id, name, cost }. */
 export const PHONE_CARS = HOSTED
-  ? ['kestrel-r', 'alpine-rs', 'lumen-t', 'q-sports2', 'k-suv-luxury', 'q-cop'].map((id) => ({ id, name: carName(id), cost: CATALOGUE.find((c) => c.file === id).price }))
+  ? ['kestrel-r', 'alpine-rs', 'lumen-t', 'morrow-v8', 'bracken', 'drayman', 'q-sports2', 'k-suv-luxury', 'q-cop'].map((id) => ({ id, name: carName(id), cost: CATALOGUE.find((c) => c.file === id).price }))
   : [
     { id: 's-corvette-zr1', name: 'Corvette ZR1 Supercar', cost: 25000 },
     { id: 's-camaro-patrol', name: 'Camaro ZL1 Interceptor', cost: 18000 },
     { id: 's-corvette-c6r', name: 'Corvette C6.R GT2 Race Car', cost: 35000 },
+    ...['morrow-v8', 'bracken', 'drayman'].map((id) => ({ id, name: carName(id), cost: 0 })),
   ];
 /* The public edition's phone once sold these two and brought a plain coupe. */
 const REFUND = { 's-corvette-zr1': 25000, 's-camaro-patrol': 18000 };

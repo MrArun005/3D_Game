@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import * as T from 'three';
-import { sedans, sedanKit } from '../src/vehicle/sedans.js';
+import { sedans, builtKit } from '../src/vehicle/sedans.js';
 
 const DIR = 'public/models/vendor/sketchfab/';
 const FILES = ['camaro-350', 'camaro-jewel', 'camaro-patrol', 'corvette-c6r', 'corvette-zr1', 'monza', 'porsche-gt3r', 'f40-comp'];
@@ -21,10 +21,10 @@ test('every downloaded car ships light, with wheels that turn and doors that ope
   }
 });
 
-test('the six built cars have doors that swing outwards and carry a lining', () => {
+test('the built cars have doors that swing outwards and carry a lining', async () => {
   const m = new T.MeshStandardMaterial();
   for (const id of Object.keys(sedans)) {
-    const { group, doors } = sedanKit(id, { headMat: m, tailMat: m, reverseMat: m });
+    const { group, doors } = await builtKit(id, { headMat: m, tailMat: m, reverseMat: m });
     for (const key of ['doorFL', 'doorFR']) {
       const d = doors[key], side = key.endsWith('L') ? -1 : 1, box = () => new T.Box3().setFromObject(d.pivot);
       group.updateMatrixWorld(true); const shut = box();

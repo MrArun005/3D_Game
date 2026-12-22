@@ -12,6 +12,7 @@ import * as THREE from 'three';
 
 /** Where the driver's door is, in car space (nose +X, driver -Z, ground 0). Pure. */
 export function doorBox(spec) {
+  if (spec.door) return spec.door;   // a body drawn in bodies.js knows its own shut lines
   const x1 = spec.L / 2 - (spec.axleF + spec.wheelR + 0.17), w = Math.min(1.08, spec.L * 0.24);
   return { x0: x1 - w, x1, z1: -spec.wMax * 0.5, y0: spec.ride + 0.07, y1: spec.roofY - 0.09 };
 }
@@ -27,14 +28,15 @@ export function cutBox(geo, box) {
   const pos = names.slice(0, names.indexOf('position')).reduce((a, n) => a + geo.attributes[n].itemSize, 0);
   // [axis, sign, limit]: inside is sign * v[axis] <= sign * limit
   const planes = [[0, -1, box.x0], [0, 1, box.x1], [2, 1, box.z1], [1, -1, box.y0], [1, 1, box.y1]];
+  if (box.pillar) planes.push(box.pillar);   // [nx, ny, c]: the slope of the screen pillar, below which it is door
   const count = geo.index ? geo.index.count : geo.attributes.position.count, door = [], rest = [];
   const read = (i) => { const v = new Float32Array(stride); let o = 0; names.forEach((n, k) => { const a = geo.attributes[n]; for (let c = 0; c < sizes[k]; c++) v[o++] = a.getComponent(i, c); }); return v; };
   const fan = (poly, out) => { for (let i = 2; i < poly.length; i++) for (const v of [poly[0], poly[i - 1], poly[i]]) out.push(v); };
   for (let t = 0; t < count; t += 3) {
     let poly = [0, 1, 2].map((k) => read(geo.index ? geo.index.getX(t + k) : t + k));
-    for (const [axis, s, lim] of planes) {
+    for (const plane of planes) {
       if (!poly.length) break;
-      const d = poly.map((v) => s * (v[pos + axis] - lim));
+      const [axis, s, lim] = plane, d = poly.map((v) => (plane === box.pillar ? axis * v[pos] + s * v[pos + 1] - lim : s * (v[pos + axis] - lim)));
       if (d.every((x) => x <= 1e-6)) continue;
       if (d.every((x) => x >= -1e-6)) { fan(poly, rest); poly = []; break; }
       const inn = [], outs = [];

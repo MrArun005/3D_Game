@@ -1,17 +1,18 @@
-/* Display copies of the 14 player cars for the garage (world/showroom.js):
-     node tools/showroom-cars.mjs
+/* Display copies of the player cars for the garage (world/showroom.js):
+     node tools/showroom-cars.mjs                  all of them (needs sharp)
+     node tools/showroom-cars.mjs bracken riva-6   only these built cars
    12k triangles (built cars) to 24-46k (liveries), one mesh per material, doors shut, wheels on.
    The eight vendor cars come from their light files and stay in that folder
-   (same licences); the six built in code are baked with vertex colours. */
+   (same licences); those built in code are baked with vertex colours. */
 import { Document, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTTextureWebP, KHRMaterialsClearcoat } from '@gltf-transform/extensions';
 import { quantize, prune, dedup } from '@gltf-transform/functions';
 import { MeshoptSimplifier } from 'meshoptimizer';
-import sharp from 'sharp';
 import { mkdirSync, statSync, readdirSync } from 'node:fs';
 import * as T from 'three';
 import { readCar } from './lib/carmesh.mjs';
 
+const only = process.argv.slice(2), sharp = only.length ? null : (await import('sharp')).default;
 const DIR = 'public/models/vendor/sketchfab/', OUT = DIR + 'show/', OWN = 'public/models/garage/';
 mkdirSync(OUT, { recursive: true }); mkdirSync(OWN, { recursive: true });
 await MeshoptSimplifier.ready;
@@ -41,7 +42,7 @@ async function write(file, groups, doc, budget) {
   console.log(file, (statSync(file).size / 1e6).toFixed(2) + ' MB', tris, 'tris', all.length, 'draws');
 }
 
-for (const f of readdirSync(DIR).filter((n) => n.endsWith('.glb'))) {
+for (const f of only.length ? [] : readdirSync(DIR).filter((n) => n.endsWith('.glb'))) {
   const { parts } = await readCar(DIR + f, { pose: false }), doc = new Document(), groups = new Map(), tex = new Map();
   doc.createExtension(EXTTextureWebP).setRequired(true); const ccx = doc.createExtension(KHRMaterialsClearcoat);
   const shrink = async (t, max) => { if (!t) return null; if (!tex.has(t)) tex.set(t, doc.createTexture(t.getName()).setMimeType('image/webp').setURI('t.webp').setImage(new Uint8Array(await sharp(Buffer.from(t.getImage())).resize(max, max, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82, alphaQuality: 90 }).toBuffer()))); return tex.get(t); };
@@ -59,15 +60,15 @@ for (const f of readdirSync(DIR).filter((n) => n.endsWith('.glb'))) {
   await write(OUT + f, groups, doc, 24000);
 }
 
-// the six built in code: every opaque finish becomes a vertex colour, so a car is two or three draws
+// those built in code: every opaque finish becomes a vertex colour, so a car is two or three draws
 const { buildCar, buildMaterials } = await import('../src/vehicle/model.js'), { sedans } = await import('../src/vehicle/sedans.js'), { loadHeroSkin } = await import('../src/world/vendorCars.js');
-for (const id of Object.keys(sedans)) {
+for (const id of only.length ? only : Object.keys(sedans)) {
   const carMats = buildMaterials();
   const hero = buildCar(carMats, 0xffffff); await loadHeroSkin({ carMats }, hero, id); hero.updateMatrixWorld(true);
   const doc = new Document(), groups = new Map(), ccx = doc.createExtension(KHRMaterialsClearcoat);
   hero.traverseVisible((o) => {
     if (!o.isMesh || !o.geometry.attributes.position) return;
-    const m = o.material; if (m.blending === T.AdditiveBlending) return;
+    const m = o.material; if (m.blending === T.AdditiveBlending || (m.transparent && m.opacity < 0.3)) return;   // a clear lamp cover would become a shut one
     const key = m.transparent ? 'glass' : m === hero.userData.finish ? 'paint' : (m.metalness ?? 0) > 0.5 ? 'metal' : 'trim';
     let g = groups.get(key);
     if (!g) { const o2 = doc.createMaterial(key).setDoubleSided(true).setRoughnessFactor(key === 'paint' ? 0.2 : key === 'metal' ? 0.25 : key === 'glass' ? 0.08 : 0.5).setMetallicFactor(key === 'paint' ? 0.6 : key === 'metal' ? 0.85 : 0.2); if (key === 'glass') o2.setAlphaMode('BLEND').setBaseColorFactor([1, 1, 1, 0.9]); if (key === 'paint') o2.setExtension('KHR_materials_clearcoat', ccx.createClearcoat().setClearcoatFactor(1).setClearcoatRoughnessFactor(0.1)); groups.set(key, (g = { mat: o2, P: [], N: [], U: [], C: [], I: [] })); }

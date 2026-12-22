@@ -34,9 +34,9 @@ export const LANDMARKS = {
 
 /* What /car and /racecar answer to. The public edition has its own cars only. */
 const CARS = HOSTED
-  ? { race: RACE_CAR, riva: 'riva-6', kestrel: 'kestrel-r', lumen: 'lumen-t', aeron: 'alpine-rs', s8: 'alpine-s', vela: 'vela-gt', supercar: 'q-sports2', suv: 'q-suv', taxi: 'q-taxi', patrol: 'q-cop' }
-  : { race: RACE_CAR, gt3: 's-porsche-gt3r', porsche: 's-porsche-gt3r', 992: 's-porsche-gt3r', c6r: 's-corvette-c6r', f40: 's-f40-comp', zr1: 's-corvette-zr1', corvette: 's-corvette-zr1', monza: 's-monza', patrol: 's-camaro-patrol', camaro: 's-camaro-350' };
-const CAR_LIST = HOSTED ? 'riva|kestrel|lumen|aeron|s8|vela|supercar|suv|taxi|patrol' : 'gt3|c6r|f40|zr1|monza|patrol';
+  ? { race: RACE_CAR, riva: 'riva-6', kestrel: 'kestrel-r', lumen: 'lumen-t', aeron: 'alpine-rs', s8: 'alpine-s', vela: 'vela-gt', bracken: 'bracken', drayman: 'drayman', morrow: 'morrow-v8', supercar: 'q-sports2', suv: 'h-suv', taxi: 'h-taxi', patrol: 'h-police' }
+  : { race: RACE_CAR, gt3: 's-porsche-gt3r', porsche: 's-porsche-gt3r', 992: 's-porsche-gt3r', c6r: 's-corvette-c6r', f40: 's-f40-comp', zr1: 's-corvette-zr1', corvette: 's-corvette-zr1', monza: 's-monza', patrol: 's-camaro-patrol', camaro: 's-camaro-350', bracken: 'bracken', drayman: 'drayman', morrow: 'morrow-v8' };
+const CAR_LIST = HOSTED ? 'riva|kestrel|lumen|aeron|s8|vela|bracken|drayman|morrow|supercar|suv|taxi|patrol' : 'gt3|c6r|f40|zr1|monza|patrol|bracken|drayman|morrow';
 
 /** 13 -> "13:00", 13.5 -> "13:30". */
 export const clockText = (hour) => { const m = Math.round(hour * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };

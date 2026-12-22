@@ -140,11 +140,20 @@ export function stepVehicle(car, dt) {
   const final = prof?.final || V.final;
   const brakeMax = prof?.brakeMax || V.brakeMax;
   const gripMult = prof?.gripMult || 1.0;
+  /* Three more a profile may carry (config.js, the 4x4, the pickup and the
+     long-bonnet coupe); left out, each is the constant every car had before.
+     cgH: how high it carries its weight, so how far it leans and dives.
+     rearGrip: the rear tyres' sideways grip against the front's: under 1 the
+     tail goes first (drive and brakes keep all of theirs).
+     betaMax: rad of body slip the stability control lets it hold. */
+  const cgH = prof?.cgH ?? V.cgH;
+  const rearGrip = prof?.rearGrip ?? 1;
   const torqueMult = (prof?.torqueMult || 1.0) * (car.damageTorqueScale ?? 1);
   /* The handling profile (config.js HANDLING): null is 'sim', the raw tyre
      model the 2026-09-09 harness pins; the game defaults to HANDLING.gta
      (main.js, ?sim to opt out). Every assist below is gated on it. */
   const A = car.assist || null;
+  const betaMax = prof?.betaMax ?? A?.betaMax;
 
   // --- Steering curve by speed: responsive, agile, preserving high-speed authority ---
   const speed = Math.hypot(car.vx, car.vz);
@@ -298,7 +307,7 @@ export function stepVehicle(car, dt) {
     const sr = (Math.min(car.wheelW[2], car.wheelW[3]) * WHEEL_R - u) / Math.max(1.2, Math.abs(u));
     const tc = Math.max(A.tcFloor, Math.min(1, 1 - (sr - A.tcSlip) / A.tcWidth));
     const bNow = Math.abs(Math.atan2(v, Math.max(1, Math.abs(u))));
-    const slide = car.hand > 0.1 ? 1 : Math.max(A.betaCutFloor, Math.min(1, 1 - (bNow - A.betaMax) / A.betaCut));
+    const slide = car.hand > 0.1 ? 1 : Math.max(A.betaCutFloor, Math.min(1, 1 - (bNow - betaMax) / A.betaCut));
     car.tcCut = tc * slide;
     engT *= car.tcCut;
   }
@@ -334,7 +343,7 @@ export function stepVehicle(car, dt) {
     const slipAngle = Math.atan2(-vL, denom);
 
     let Fl = tyreForce(slipRatio, V.Cx, Fz[i], mu);
-    let Fc = tyreForce(slipAngle, front ? V.Cf : V.Cr, Fz[i], mu);
+    let Fc = tyreForce(slipAngle, front ? V.Cf : V.Cr, Fz[i], front ? mu : mu * rearGrip);
     /* gta: a locked or spinning tyre cannot also corner (review branch
        d6c7ddf). Here a locked rear kept its full slip-angle force, the
        ellipse only rescaled the total, and up to 0.69 muFz of lateral
@@ -535,8 +544,8 @@ export function stepVehicle(car, dt) {
   // Assisted tyres generate extra lateral force. Apply it about the
   // suspension roll centre instead of the contact patch. Otherwise the
   // boosted grip can unload both inside tyres and feed a rollover.
-  const rollMoment = (A ? V.cgH - .28 : V.cgH) * Fy;
-  const pitchMoment = V.cgH * Fx;
+  const rollMoment = (A ? cgH - .28 : cgH) * Fy;
+  const pitchMoment = cgH * Fx;
   let transfer = 1;
   if (A) {
     // Bound the combined pitch and roll load shift during trail braking.
@@ -610,7 +619,7 @@ export function stepVehicle(car, dt) {
       const hi = Math.max(rRef, 0) + band, lo = Math.min(rRef, 0) - band;
       const over = car.yawRate > hi ? car.yawRate - hi : car.yawRate < lo ? car.yawRate - lo : 0;
       car.yawRate -= over * Math.min(1, A.esc * dt);
-      const ex = Math.abs(b) - A.betaMax;
+      const ex = Math.abs(b) - betaMax;
       if (ex > 0) {
         car.yawRate += Math.sign(b) * ex * A.straighten * dt;
         v -= Math.sign(v) * Math.min(Math.abs(v), ex * A.scrub * u * dt);

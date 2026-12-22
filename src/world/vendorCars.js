@@ -1,4 +1,4 @@
-import { sedanKit, sedans } from '../vehicle/sedans.js';
+import { builtKit, isBuilt } from '../vehicle/sedans.js';
 import { rigWheels, rigDoors } from '../vehicle/carRig.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -8,6 +8,7 @@ import { BODY_TYPES, BODY_KEYS } from '../vehicle/config.js';
 import { toTex } from './textures.js';
 import { texture, uv, attribute, uniform, vec3, max, mix, materialReference } from 'three/tsl';
 import { isTouchDevice } from '../core/device.js';
+import { drawn } from '../vehicle/bodySpecs.js';
 import { londonKitFor, londonEnabled, LONDON_SPECS } from './londonVehicles.js';
 
 /**
@@ -179,6 +180,16 @@ function mergeByMaterial(wrap, group) {
   console.info(`vendor body merged: ${before} parts -> ${wrap.children.length} draws`);
 }
 
+/* The streets run on the cars this game draws itself (vehicle/bodies.js,
+   2026-12-22; Arun: "use only cars with proper detailing"). `?oldcars` brings
+   back the downloaded Quaternius and Kenney bodies, which are fetched only then. */
+export const OLD_FLEET = (() => { try { return new URLSearchParams(location.search).has('oldcars'); } catch { return false; } })();
+const DRAWN_CARS = {
+  sedan: 'h-saloon', hatch: 'h-hatch', suv: 'h-suv', van: 'h-van', wagon: 'h-estate', pickup: 'drayman',
+  taxi: 'h-taxi', police: 'h-police', sports: 'morrow-v8', sports2: 'bracken', hatch2: 'h-hatch',
+};
+/** Paint of the street cars: what is on real streets, mostly quiet, some not. The taxi and the cruiser have their own. */
+const STREET_PAINT = [0x1b1e23, 0x2f343a, 0x6f7479, 0xa9acae, 0xd2d4d3, 0x27333f, 0x1f3f66, 0x5e1f22, 0x30392c, 0x55504a, 0x7c8a8a];
 export const KENNEY_CARS = {
   sedan: 'q-normal1', hatch: 'q-normal2', suv: 'q-suv', van: 'k-van',
   wagon: 'k-suv-luxury', pickup: 'k-truck',
@@ -187,6 +198,7 @@ export const KENNEY_CARS = {
   // the owner's Sketchfab cars, the three lightest, as rare traffic (whole textured groups)
   chev1: 's-camaro-jewel', chev2: 's-corvette-c6r', chev3: 's-camaro-350',
   cab: 'l-cab',   // the black cab: carjack one and you drive one (fitted over the hero hull, a near match at 4.58 m)
+  ...(OLD_FLEET ? {} : DRAWN_CARS),
 };
 /* Traffic styles that are NOT a body the hero can wear. KENNEY_CARS doubles
    as main.js's carjack map (style -> body id), and a 10.5 m double-decker
@@ -410,7 +422,7 @@ function buildKitFromObj(group, spec, { wheels: keepWheels = true } = {}) {
 
 // Share the parsed scene with fetchKit without cloning or fitting it twice.
 export async function preloadBody(id) {
-  if (Object.hasOwn(sedans,id)) return;
+  if (isBuilt(id)) return;
   if (HOSTED && id?.startsWith('s-')) id = 'q-sports';
   const def = BODIES[id] ?? BODIES['q-sports'];
   if (def.src === 'q') await fetchObj(def.file);
@@ -574,11 +586,11 @@ export async function loadHeroSkin(assets, hero, file = DEFAULT_BODY) {
   hull.geometry.computeBoundingBox();
   const bb = hull.geometry.boundingBox;                 // shell space: nose at 0, tail at +L
   const L = bb.max.x - bb.min.x, W = bb.max.z - bb.min.z;
-  const kit = Object.hasOwn(sedans,file) ? sedanKit(file,u) : await fetchKit(file, { L, wMax: W / 2 }, assets, { wheels: false, hero: true }).catch((e) => { console.warn('hero skin', file, e.message); return null; });
+  const kit = await (isBuilt(file) ? builtKit(file,u) : fetchKit(file, { L, wMax: W / 2 }, assets, { wheels: false, hero: true })).catch((e) => { console.warn('hero skin', file, e.message); return null; });
   if (u.skinGen !== gen) return null;                   // a newer fit landed while this one loaded (or failed: it is no longer the one being fitted): null, not false -- the garage leaves the flash to the newer fit
   if (!kit) return false;
-  if (u.skin && u.sedan) {
-    u.skin.traverse(o=>{
+  if (u.skin && u.sedan) for (const old of [u.skin, u.driveRig?.root]) {
+    old?.traverse(o=>{
       if(!o.isMesh)return;
       o.geometry.dispose();
       if (![u.headMat,u.tailMat,u.reverseMat].includes(o.material)) {
@@ -587,7 +599,7 @@ export async function loadHeroSkin(assets, hero, file = DEFAULT_BODY) {
       }
     });
   }
-  u.sedan = !!kit.standardWheels;
+  u.sedan = isBuilt(file);                 // built here, so ours to free
   if (u.skin) { u.skin.parent?.remove(u.skin); u.skin = null; }
 
   u.driveRig?.root.removeFromParent();
@@ -653,8 +665,23 @@ export async function loadHeroSkin(assets, hero, file = DEFAULT_BODY) {
    weight 0 in the random pick but still installs -- it arrives by quota. */
 export const bootStyles = () => Object.entries({ ...KENNEY_CARS, ...FLEET_ONLY })
   .filter(([k, id]) => ((STYLE_WEIGHT[k] ?? 1) > 0 || k in FLEET_ONLY) && (BODIES[id]?.src !== 'l' || londonEnabled()));
-/** Every body id the boot downloads, and nothing else (tested: no `s-` id). */
-export const bootBodyIds = () => [...new Set(bootStyles().map(([, id]) => id))];
+/** Every body id the boot downloads, and nothing else (tested: no `s-` id). The street cars are built, not fetched. */
+export const bootBodyIds = () => [...new Set(bootStyles().map(([, id]) => id))].filter((id) => !isBuilt(id) && BODIES[id]?.src !== 'l');
+
+/** A body of vehicle/bodies.js in the contract of the fleet. One at a time, in slices: the loading bar keeps moving. */
+let queue = Promise.resolve();
+const drawnKit = (id, assets) => (queue = queue.catch(() => {}).then(async () => {
+  const { streetBuilding, streetMaterials, paced } = await import('../vehicle/bodies.js');
+  const mats = streetMaterials({ attribute }), k = await paced(streetBuilding(id), 24), dress = drawn[id].dress;
+  const finish = { metalness: 0.45, roughness: 0.3, env: 1 };
+  assets.mat.parkedFar ??= Object.assign(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.42, envMapIntensity: 0.6 }), { name: 'street_car_far' });
+  return {
+    body: k.near.paint, glass: k.near.detail, detail: k.near.detail, detailMat: mats.seen, lodBody: k.far, lodMat: assets.mat.parkedFar, occupant: k.drivers[0], vendor: true,
+    street: k, spec: k.spec, lamps: k.near, finish, paints: dress === 'taxi' ? [drawn[id].color] : null, palette: STREET_PAINT,
+    // along the kerb: nobody inside, so the middle distance version and nothing to blend
+    kerb: { body: k.mid.paint, detail: k.mid.detail, detailMat: mats.shut, lodBody: k.far, lodMat: assets.mat.parkedFar },
+  };
+}));
 
 /**
  * Load every spawnable style's model and install it over assets.geo.stunt.
@@ -679,6 +706,7 @@ export async function loadVendorCars(assets) {
 
   await Promise.all(bootStyles().map(async ([key, id]) => {
     try {
+      if (isBuilt(id)) { assets.geo.stunt[key] = await drawnKit(id, assets); installed.push(key); return; }
       const spec = BODY_TYPES[key] ?? LONDON_SPECS[key] ?? BODY_TYPES[SPEC_OF[key]] ?? BODY_TYPES.sedan;
       const kit = await fetchKit(id, spec, assets);
       const old = assets.geo.stunt[key];
