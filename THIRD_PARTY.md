@@ -14,6 +14,7 @@ right about the column "Ship?".
 | Kenney Train Kit | `public/models/vendor/kenney/train/` | CC0 1.0 | yes |
 | Quaternius Realistic Car Pack | `public/models/vendor/quaternius/cars/` | CC0 1.0 (`LICENSE.txt`) | yes |
 | Quaternius Animated Men + Women | `public/models/characters/` | CC0 1.0 (`LICENSE-Quaternius.txt`) | yes |
+| People (12 bodies, clothes, hair, atlas) | `public/models/humans/` | built from MakeHuman data, CC0 1.0. The 2016 package the clothes and hair came from has older AGPLv3 text headers; `LICENSE.txt` there says why CC0 applies and what was not checked | yes |
 | Poly Haven `hidden_alley` set (27 models) | `public/models/vendor/polyhaven/` | CC0 1.0 (`NOTICE.md`); the GLBs are gitignored and nothing loads them yet | yes (unused) |
 | Sketchfab Chevrolet bodies (6, Ddiaz Design) | `public/models/vendor/sketchfab/*.glb` | five CC-BY-NC-SA-4.0, `corvette-c6r` CC-BY-4.0; all Chevrolet-branded (`NOTICE.md`) | **no** -- non-commercial, trademarked. Dev builds only |
 | Sketchfab landmarks `gun-shop`, `supermarket`, `street-set` | `public/models/vendor/sketchfab/props/` | "Sketchfab Standard" per `../NOTICE.md`: usable in the game, files not redistributable | **no** -- the deploy serves the raw GLBs, which is redistribution |

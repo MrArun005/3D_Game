@@ -1,0 +1,20 @@
+Halstead Bay people: humans.glb, skeleton.json, humans_color.ktx2, humans_data.ktx2
+Built by tools/humans from MakeHuman data. Released CC0 1.0:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Sources
+1. Base mesh, morph targets, rig weights: github.com/makehumancommunity/makehuman.
+   The files say "This asset was explicitly released as CC0 in september 2020".
+2. Clothes, shoes, hair, skins, brows, lashes, eyes: the Ubuntu package
+   makehuman-data 1.1.1-1 (sha256
+   881a79c3a6640e2ecc579093f6895d161fd902856504b123ef750e843f4304a7).
+
+Note on 2. The .mhclo/.mhmat text headers in that 2016 package still say AGPLv3.
+MakeHuman's own LICENSE.md (section C) places the bundled assets, "Clothes (any
+MHCLO-based asset)" and textures included, under CC0 1.0; the ones kept in
+source 1 had the same header replaced by the CC0 notice above; and the clothes
+and skin textures carry a "PUBLIC DOMAIN" badge. We rely on that later release.
+Not checked file by file: a per-asset CC0 statement for every hair style.
+
+No MakeHuman program code is used or shipped. MakeHuman logos and a shoe
+maker's mark in the source textures were painted out.
