@@ -253,13 +253,37 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
     terrace solids were turned a quarter; two yards stood on a street
     (`offTheRoad`); `/tp harbour` was in the water, `/tp airport` in a house.
   - **Left:** cars wedged between a street tree and a wall after a crash (9
-    confirmed in 701 cross-country runs; you can always get out on foot);
-    STICK-UP's getaway car starts 1.5 m into a parked wagon at Harbour Liquor
-    (2618, 1529); a 0.9 m step at the side of a bridge foot (1608, 1071); in
-    the full map only, 21 places where the driving lane is in the water.
+    confirmed in 701 cross-country runs; you can always get out on foot).
+    The rest of this list was fixed the same day: next note.
   - **It cannot see** what is drawn: a model with no solid, a texture, the
     camera. Nor traffic, crowds, police, missions, the tank, the helicopter or
     the raceway's own rules. Props are placed for real, meshes are stand-ins.
+- **Roads and water (2026-12-22; `world/waterEdge.js`, test/waterEdge.test.js).**
+  The robot drowned cars on the driving lane at 21 places of the full map. The
+  cars were on the road; the road was wrong. Same seed after: 276,873 m driven,
+  none in the water, and none with a second seed. Node only: nobody has looked
+  at the new parapets in a browser yet.
+  - **A carriageway is never water** (`district.inWater`, `onCarriageway`). The
+    plan runs roads over the river and the bay without listing them as bridges.
+    `wetRuns(seg)` finds those stretches; `spans.js` gives them soffit, fascia,
+    columns and parapet, and closes the end of a road that stops over water.
+  - **The bank has the bridges' parapet** wherever a road comes within 17 m, or
+    40 m round a dead end (`waterEdge.js`, `fence` in spans.js). Banks away from
+    roads stay open. A swimmer climbs over it (`onfoot.js`).
+  - **The sea starts at `COAST` (30 m past the edge)** for the drowning test too;
+    it was 20 there and 30 in the picture.
+  - **Every chunk builds its own stretch of a deck** (`spanByChunk`). Only the
+    owner did, so a long street's bridge elsewhere had no parapet or columns.
+  - **Steps:** the deck you ride ends where it is drawn (`spanHeight` band), and
+    a bridge's footway has a rail and a wall at its outer edge.
+  - The raceway island's road climbs to it (`meetIsland`); the lift bridge's
+    parapet meets DOCK ROAD's; one slip road up to the expressway is open again.
+  - **Nobody parks where the getaway car waits** (`stores.js GETAWAY`).
+  - **Left:** the slip road DOWN from (3191, 1346) runs into the expressway's
+    parapet at (3205, 1316), as before; two side streets end against the lift
+    deck's side at (1925, 2649) and (1930, 2640); three buildings stand in a road
+    (robot list). `tools/inspect.mjs stores` crashes: it reads `SHOPPERS`, which
+    `stores.js` no longer exports.
 - **Sit on the train (2026-12-22).** Aboard, F near an empty seat sits you down
   (`me.sit`, kept on the seat by `tokyoRail.js #hold`; posture 'sit' in
   `hero.js`); F, a step, a jump or the sights get you up. Trains only: the
