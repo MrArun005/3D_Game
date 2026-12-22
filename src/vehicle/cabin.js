@@ -25,7 +25,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
     window line; `belt` the window line; `back` the rear window's foot. */
 export function sedanFit({ roof, width, rear }, shift) {
   const at = (x) => shift - x;                                         // sedans.js counts from the front bumper back
-  return { cowl: [at(1.64), 0.945], head: [at(2.1), roof - 0.02], roof: roof + 0.03, half: width - 0.17, belt: 0.93, back: at(rear - 0.3) };
+  const h = Math.max(roof, 1.27);      // under the 1.18 m roof the road was a slit; nobody sees this roof from outside
+  return { cowl: [at(1.64), 0.945], head: [at(2.1), h - 0.02], roof: h + 0.03, half: width - 0.17, belt: 0.93, back: at(rear - 0.3) };
 }
 
 /** Top edge of `geos` (each [geometry, x offset, y offset]) along a slice at z = `z`: heights in 5 cm bins from x = -3. */
