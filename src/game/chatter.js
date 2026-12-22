@@ -210,6 +210,7 @@ export class ChatterEngine {
      narrator. One utterance at a time (a new call cancels the old). ?novoice
      turns it off; so does a browser without the API. */
   #speak(line, { rate = 1.18, pitch = 0.82, volume = 0.55 } = {}) {
+    if (this._story > performance.now()) return;
     try {
       if (typeof speechSynthesis === 'undefined' || typeof SpeechSynthesisUtterance === 'undefined') return;
       if (this._novoice === undefined) this._novoice = typeof location !== 'undefined' && new URLSearchParams(location.search).has('novoice');
@@ -220,6 +221,10 @@ export class ChatterEngine {
       speechSynthesis.speak(u);
     } catch { /* a browser that lists the API but refuses it */ }
   }
+
+  /** Somebody in the story (game/dialogue.js), under the same mute and ?novoice. While they speak the radio is only text. */
+  story(line, { rate, pitch }, seconds) { this._story = 0; this.#speak(line, { rate, pitch, volume: 0.85 }); this._story = performance.now() + seconds * 1000; }
+  storyHush() { if (!this._story) return; this._story = 0; try { speechSynthesis.cancel(); } catch { /* none */ } }
 
   updateWanted(wantedLevel, how = 'car') {
     const lvl = Math.floor(Math.max(0, Math.min(5, wantedLevel || 0)));

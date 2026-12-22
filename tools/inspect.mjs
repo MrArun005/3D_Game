@@ -275,7 +275,8 @@ async function rail(w) {
 /* ---------------------------------------------------------------- where the game sends you */
 async function targets(w) {
   const d = w.district, story = await import('../src/game/storyMissions.js'), { remapMission } = await import('../src/world/playArea.js'), { STORES } = await import('../src/world/stores.js');
-  const list = Object.values(story).find((v) => Array.isArray(v) && v[0]?.steps), S = grid(w.solids.filter((b) => b.baseY === undefined)), area = d.wall;
+  const { campaign } = await import('../src/game/campaign.js');
+  const list = [...story.STORY_MISSIONS, ...campaign()], S = grid(w.solids.filter((b) => b.baseY === undefined)), area = d.wall;
   const nodes = d.graph.nodes.filter((n) => n.kind === 'cross' || n.kind === 'tee');
   const drive = (x, z, r) => { let best = Infinity; for (const e of d.graph.edges) for (let i = 0; i < e.points.length - 1; i++) { const [ax, az] = e.points[i], [bx, bz] = e.points[i + 1], vx = bx - ax, vz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz || 1))); best = Math.min(best, Math.hypot(x - ax - vx * t, z - az - vz * t) - e.width / 2 + 1.5); } return best < r; };
   const walk = (x, z, r) => {                                           // on foot, from anywhere in its ring to a carriageway
@@ -292,7 +293,7 @@ async function targets(w) {
     if ([...S.at(x, z)].some((b) => !b.store && inBox(b, x, z) > r)) say('its whole ring is inside a building');
     if (d.elevationAt(x, z) > 0.5) say(`marker drawn at street level, ${d.elevationAt(x, z).toFixed(1)} m under the deck`);
   };
-  for (const m0 of list) { const m = d.play ? remapMission(m0, d.play, nodes) : m0; m.steps.forEach((s, i) => { if (!s.target) return; look('story target', `${m.id}:${i}`, s.target.x, s.target.z, s.radius ?? 24);
+  for (const m0 of list) { const m = d.play && !m0.campaign ? remapMission(m0, d.play, nodes) : m0; m.steps.forEach((s, i) => { if (!s.target) return; look('story target', `${m.id}:${i}`, s.target.x, s.target.z, s.radius ?? 24);
     if (s.rob) { const t = w.stores.list.find((q) => q.block === s.rob), gap = t && Math.hypot(t.x - s.target.x, t.z - s.target.z); mark('story target', `${m.id}:${i}`, !t ? 'no such store' : gap > (s.radius ?? 24) + 8 ? `${gap.toFixed(0)} m from the store it names` : null, [s.target.x, s.target.z]); } }); }
   for (const n of nodes) look('job target (junction)', `node ${n.id}`, n.x, n.y, 12);
   for (const p of d.places) if (p.type === 'garage') look('job target (chop shop)', p.name, p.x, p.y, 24);
