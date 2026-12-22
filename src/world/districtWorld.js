@@ -532,7 +532,7 @@ export class DistrictWorld {
        mountains, and at night they light up with the rest of the city. One
        material, one draw, and #cullFar's matrix bookkeeping is untouched. */
     const farGeo = box.clone();
-    farGeo.userData.owned = true;
+    farGeo.userData = { ...farGeo.userData, owned: true };
     farGeo.setAttribute('aUvScale', new THREE.InstancedBufferAttribute(new Float32Array(uvScale), 2));
     farGeo.setAttribute('aWall', new THREE.InstancedBufferAttribute(new Float32Array(farWall), 4));   // the far city in its districts' colours too
     /* Their OWN copy of the tower facade (2026-09-23): the near material lit
@@ -2469,7 +2469,7 @@ export class DistrictWorld {
          No shadow: a 0.85m board's shadow is a smear on the wall behind it. */
       if (signs.length) {
         const sg = A.geo.sign.clone();
-        sg.userData.owned = true;
+        sg.userData = { ...sg.userData, owned: true };
         const tiles = new Float32Array(signs.length * 2);
         const sm = new THREE.InstancedMesh(sg, A.mat.sign, signs.length);
         signs.forEach((s, i) => { sm.setMatrixAt(i, s.m); tiles[i * 2] = s.u; tiles[i * 2 + 1] = s.v; });
@@ -2492,7 +2492,7 @@ export class DistrictWorld {
       if (tokyoBoards.length) faces.add(tokyoBoardMesh(tokyoBoards));
       if (windows.length) {
         const wg = A.geo.sign.clone();
-        wg.userData.owned = true;
+        wg.userData = { ...wg.userData, owned: true };
         const tints = new Float32Array(windows.length * 3);
         const wm = new THREE.InstancedMesh(wg, A.mat.windowQuad, windows.length);
         windows.forEach((w, i) => { wm.setMatrixAt(i, w.m); tints.set(w.tint, i * 3); });
@@ -2762,7 +2762,7 @@ export class DistrictWorld {
     const tiled = (mat, bucket) => {
       if (!bucket.m.length) return;
       const geo = slabGeo.clone();
-      geo.userData.owned = true;
+      geo.userData = { ...geo.userData, owned: true };   // clone() shares userData with A.geo.box
       const m = new THREE.InstancedMesh(geo, mat, bucket.m.length);
       geo.setAttribute('aUvScale', new THREE.InstancedBufferAttribute(new Float32Array(bucket.uv), 2));
       const wall = new Float32Array(bucket.m.length * 4).fill(1);   // city.js makeTileable: per-building wall tint + grime

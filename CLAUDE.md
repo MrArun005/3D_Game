@@ -108,6 +108,16 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **Black screen on WebGPU (2026-12-22; Arun: "just black screeeen").** `geometry.clone()`
+  SHARES `userData` with the original, so `clone.userData.owned = true` marked
+  `A.geo.box` as a block's own, `useCityAttributes` wrote each block's matrices into
+  that one box, and the last block (one matrix) was everybody's: "Instance range
+  requires a larger buffer", the whole frame refused. WebGL says nothing. It was there
+  before; the new streets' build order set it off. Mark a clone with
+  `g.userData = { ...g.userData, owned: true }`. Test: test/ownedGeometry.test.js.
+  - **Check WebGPU before a deploy**: `node tools/webgpu-check.mjs <url>` counts the
+    validation errors on the software adapter. Headless has no swap chain, so it hands
+    the game an ordinary texture as the canvas.
 - **Little Tokyo is cut up like the real place (2026-12-22; Arun: "read a real map
   from Tokyo streets ... try replicating").** Real numbers beside ours:
   docs/REF-TOKYO-STREETS.md. Pictures: docs/shots/tokyo-real/. `?oldtokyo` is

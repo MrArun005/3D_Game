@@ -34,7 +34,7 @@ export function useCityAttributes(mesh) {
   // never destroy another recorded bundle's GPU vertex or index buffers.
   const wrap = a => new THREE.BufferAttribute(a.array,a.itemSize,a.normalized);
   if (source.userData.owned) {
-    g.attributes = source.attributes;
+    g.attributes = {...source.attributes};   // its own list: written into a shared one, the last block's matrices were everybody's (black screen on WebGPU, 2026-12-22)
     g.index = source.index;
   } else {
     if (Object.values(source.attributes).some(a=>a.isInterleavedBufferAttribute || a.isInstancedBufferAttribute)) return;
