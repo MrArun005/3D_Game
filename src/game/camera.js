@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { seatEye } from '../vehicle/cabin.js';
 import { roadDepth, WALK_W } from '../world/metrics.js';
 
 /**
@@ -171,9 +172,8 @@ export class ChaseCamera {
   recentre() { this.lookYaw = 0; this.lookPitch = 0; this.looking = false; this.mouseIdle = 0; }
 
   cycle() { this.mode = (this.mode + 1) % RIGS.length; }
-  /** True while the eye is inside the cabin: main.js hides the modelled driver,
-      whose head is otherwise exactly where the camera now is. */
-  get interior() { return !!RIGS[this.mode].cockpit; }   // car.customRig is a cinematic override; those keep the driver
+  /** Is the lens inside `car`'s cabin? main.js shows the cabin and the near plane comes in. */
+  inside(car) { return !!(car?.customRig ?? RIGS[this.mode]).cockpit; }
   /** Put the camera where it would settle, now. For spawns and respawns: the
       follow lag is what sends it flying across the city after a 2 km jump. */
   snap(car) { this.update(car, 60); }
@@ -183,7 +183,8 @@ export class ChaseCamera {
     /* A worn vendor body carries its own driver's-eye position (vendorCars.js
        fetchKit -> hero.userData.cockpit); the cockpit rig sits there instead of
        at the loft's seat. `this.hero` is set once by main. */
-    const eye = base.cockpit ? this.hero?.userData?.cockpit : null;
+    const seat = base.cockpit ? seatEye(this.hero) : null;       // the cabin made for this body (vehicle/cabin.js)
+    const eye = seat ? { back: -seat.x, up: seat.y - 0.62, side: seat.z } : base.cockpit ? this.hero?.userData?.cockpit : null;
     const rig = eye ? { ...base, ...eye } : base;
     const snapping = !(dt <= 0.25);   // snap() passes 60; a missing dt snaps rather than poisoning every follower with NaN
     const carYaw = car.renderYaw ?? car.yaw;
@@ -320,6 +321,11 @@ export class ChaseCamera {
          put a snap at 60 km/h 4.20 m behind the car, then drifted back to
          6.68; now 6.28 at the snap, 6.15 settled. */
       this.pos.set(tx - (car.vx || 0) / lambda, ty, tz - (car.vz || 0) / lambda);
+    } else if (eye && this.hero.userData.body) {
+      /* Bolted to the body as it is drawn, springs and all: a cabin half a metre
+         away swims against any follower. The head stays level, as yours does. */
+      this.pos.set(-rig.back, rig.up + 0.62, side);
+      this.hero.userData.body.localToWorld(this.pos);
     } else {
       const k = rig.rigid ? 1 : 1 - Math.pow(0.0016, dt * (rig.lag / 3.4));
       this.pos.x += (tx - this.pos.x) * k;
@@ -354,7 +360,7 @@ export class ChaseCamera {
     /* The impact jolt is three faster sines of the same clock (11-13 Hz),
        not a fresh Math.random() per frame: the same motion at 60 and 144 Hz,
        and no unseeded randomness. +-0.5 x shake per axis, as before. */
-    const j = this.shake * 0.5;
+    const j = this.shake * (rig.cockpit ? 0.08 : 0.5);   // 0.3 m of jolt puts your head through the dash
     /* Looking up drops the lens behind the car: it stops above the road
        (`groundAt`, set by main), and the aim below rises with it. */
     const floor = this.lookPitch < 0 && !onboard ? (this.groundAt?.(this.pos.x, this.pos.z, targetY) ?? targetY - 0.62) + 0.4 : -Infinity;

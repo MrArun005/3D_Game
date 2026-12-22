@@ -1,8 +1,8 @@
 // Original coupe bodywork. Coordinates run from front to rear in metres.
 export const coupes={
-  'riva-6':{name:'RIVA SIX',color:0xd31c12,roof:1.27,width:.974,plate:'RV  620',rear:4.12},
-  'kestrel-r':{name:'KESTREL R',color:0xffaa16,roof:1.18,width:.998,plate:'KR  810',rear:3.64},
-  'lumen-t':{name:'LUMEN TOURING',color:0xb9dddb,roof:1.35,width:.944,plate:'LT  420',rear:4.23}
+  'riva-6':{name:'RIVA SIX',color:0xd31c12,trim:0x8c5a3a,roof:1.27,width:.974,plate:'RV  620',rear:4.12},
+  'kestrel-r':{name:'KESTREL R',color:0xffaa16,trim:0x33363d,roof:1.18,width:.998,plate:'KR  810',rear:3.64},
+  'lumen-t':{name:'LUMEN TOURING',color:0xb9dddb,trim:0x6d7f83,roof:1.35,width:.944,plate:'LT  420',rear:4.23}
 };
 export function coupeProfile(id,h,r){
   const track=id==='kestrel-r', tour=id==='lumen-t';
@@ -11,7 +11,7 @@ export function coupeProfile(id,h,r){
     [2.77,h-.008],[3.03,h-.038],[r-.17,tour?1.01:.975],[r,.947],
     [4.32,tour?.912:.953],[4.55,.929],[4.64,.865]];
 }
-export function dressCoupe(id,w,{box,add,black,silver,finish,u,T}){
+export function dressCoupe(id,w,{box,add,black,inside,silver,finish,u,T}){
   const track=id==='kestrel-r', tour=id==='lumen-t';
   const riva=id==='riva-6';
   function disc(m,x,y,z,r,inner=0){
@@ -19,8 +19,8 @@ export function dressCoupe(id,w,{box,add,black,silver,finish,u,T}){
     if(inner)g.rotateY(Math.PI/2);else g.rotateZ(Math.PI/2);
     g.translate(x,y,z);add(g.toNonIndexed(),m);
   }
-  box(black,2.34,.415,0,3.99,.34,1.22);
-  box(black,2.32,.865,0,.61,.108,1.36);
+  box(inside,2.34,.415,0,3.99,.34,1.22);
+  box(inside,2.32,.865,0,.61,.108,1.36);
   box(finish,.059,.352,0,.171,.371,1.648,.084);
   box(black,-.021,.329,0,.087,.211,1.01,.043);
   for(let i=0;i<4;i++)box(silver,-.067,.266+i*.043,0,.009,.008,.852);
@@ -61,7 +61,7 @@ export function dressCoupe(id,w,{box,add,black,silver,finish,u,T}){
   box(u.tailMat,4.656,.925,0,.021,.02,.47);
   for(const s of [-1,1]){
     const side=s*w;
-    box(black,2.46,.864,s*.345,.175,.556,.385,.082);
+    box(inside,2.46,.864,s*.345,.175,.556,.385,.082);
     box(black,2.32,.162,side*.988,1.89,.106,.074,.031);
     box(black,1.855,.981,side*.916,.114,.051,.285,.022,-.13);
     box(finish,1.852,1.027,side*1.033,.184,.101,.227,.05);

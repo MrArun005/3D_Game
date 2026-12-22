@@ -125,6 +125,7 @@ import { Chat } from './ui/chat.js';
 import { CommandEngine, LANDMARKS } from './game/commands.js';
 import { ChatterEngine } from './game/chatter.js';
 import { Stats } from './ui/stats.js';
+import { seatView } from './vehicle/cabin.js';
 import { Photo, photoAllows } from './game/photo.js';
 import { buildRoute, Autopilot, useGraphForRoutes } from './game/autopilot.js';
 import { Cinematic } from './game/cinematic.js';
@@ -2604,14 +2605,7 @@ const onInputAction = (action) => {
     if (onFoot.active) { crouch = !crouch; onFoot.crouch = crouch; hud.flash(crouch ? 'CROUCH' : 'STAND'); }
     else if (!activeVehicle?.customRig) {   // the helicopter (C is down there) and the tank bring their own
       chase.cycle();
-      /* The cockpit rig puts the eye where the modelled driver's head is, so he
-         has to go -- otherwise you are looking at the inside of your own skull.
-         `visible = false` drops him from the shadow pass too, which is fine:
-         from inside the cabin nobody can see the driver-shaped shadow he was
-         casting on his own floor. */
-      const d = hero?.userData?.driver;
-      if (d) d.visible = !chase.interior;
-      if (chase.interior) hud.flash('COCKPIT');
+      if (chase.inside(car)) hud.flash('COCKPIT');
     }
   }
   if (action === 'lights') {
@@ -3407,6 +3401,8 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
 
   dome.position.set(currentVehicle.x, 0, currentVehicle.z);
 
+  const seated = !onFoot.active && !photo.on && !film?.shots && !idleCamShown && !titleOn && (!activeVehicle || activeVehicle === carVehicle) && chase.inside(car);
+  seatView(hero, seated, car);   // the cabin instead of the driver, the glass and the old trim, only while the lens is in there
   if (film && !film.shots && film.pilot.done) stopFilm();
   if (film?.shots) {
     film.shots.update(car, camera, dt);
@@ -3562,7 +3558,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   if (onFoot.active) audio.heartbeat?.(health, dt);   // under 25% you hear your own heart, quickening toward the end
   grade.setHurt?.(Math.max(hurtPulse, onFoot.active && health < 0.4 ? (0.4 - health) * 1.6 : 0));   // a hit flashes it; under 40% it stays
   /* Aboard and beside a train, seats and doors are an arm's length off: the lens may not cut them away. */
-  const nearest = rail?.at ? 0.18 : 0.5;
+  const nearest = seated ? 0.12 : rail?.at ? 0.18 : 0.5;
   if (camera.near !== nearest) { camera.near = nearest; camera.updateProjectionMatrix(); }
   /* In a metro hall or its tunnel the street above is out of sight: its blocks
      sit this one picture out, and are as they were straight after it. */

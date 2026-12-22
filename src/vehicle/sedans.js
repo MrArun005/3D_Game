@@ -3,12 +3,13 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { loft } from '../core/geometry.js';
+import { sedanFit } from './cabin.js';
 
 export const sedans = {
   ...coupes,
-  'alpine-rs': {name:'AERON RS',color:0x126eda,roof:1.39,width:.948,plate:'RS  630',rear:3.92},
-  'alpine-s': {name:'AERON S8',color:0x49706b,roof:1.47,width:.965,plate:'S8  850',rear:4.04},
-  'vela-gt': {name:'VELA GT',color:0xe42726,roof:1.46,width:.905,plate:'GT  160',rear:3.81}
+  'alpine-rs': {name:'AERON RS',color:0x126eda,trim:0x2b3d58,roof:1.39,width:.948,plate:'RS  630',rear:3.92},
+  'alpine-s': {name:'AERON S8',color:0x49706b,trim:0x8a6f52,roof:1.47,width:.965,plate:'S8  850',rear:4.04},
+  'vela-gt': {name:'VELA GT',color:0xe42726,trim:0x5a2022,roof:1.46,width:.905,plate:'GT  160',rear:3.81}
 };
 export function sedanKit(id,u) {
   const spec=sedans[id], gt=id==='vela-gt', sport=id==='alpine-rs';
@@ -16,6 +17,7 @@ export function sedanKit(id,u) {
   const group=new T.Group(), buckets=new Map();
   const finish=new T.MeshPhysicalMaterial({color:spec.color,roughness:.19,metalness:.62,envMapIntensity:1.35,clearcoat:1,clearcoatRoughness:.13});
   const black=new T.MeshStandardMaterial({color:0x101419,roughness:.34,metalness:.28});
+  const inside=black.clone();   // floor, seats and shelf: seen through the glass, put away when you sit in there (cabin.js)
   const silver=new T.MeshStandardMaterial({color:0xadb9c4,roughness:.22,metalness:.83});
   const glass=new T.MeshStandardMaterial({color:0x182933,metalness:.43,roughness:.075,envMapIntensity:1.8,side:T.DoubleSide,transparent:true,opacity:.95});
   const riders=new Map();   // mirrors, handles and trim that swing with a door
@@ -75,9 +77,10 @@ export function sedanKit(id,u) {
   },44,section);
   const hull=new T.Mesh(panels.body,finish);
   hull.castShadow=hull.receiveShadow=true;
-  group.add(hull,new T.Mesh(panels.glass,glass));
+  const hides=[new T.Mesh(panels.glass,glass)];
+  group.add(hull,hides[0]);
   const doors={};
-  const doorMesh=(pivot,g,m)=>{const o=new T.Mesh(g,m);o.receiveShadow=true;pivot.add(o);return o};
+  const doorMesh=(pivot,g,m)=>{const o=new T.Mesh(g,m);if(m===glass)hides.push(o);o.receiveShadow=true;pivot.add(o);return o};
   const hinge=key=>{
     const x=DOORS[key[4]][0], s=key[5]==='L'?1:-1, p=new T.Vector3(x+.012,0,s*(w-.07));
     const pivot=new T.Group();pivot.position.copy(p);group.add(pivot);
@@ -93,15 +96,15 @@ export function sedanKit(id,u) {
   };
   const hinges={};
   for(const k in DOORS)for(const s of 'LR')hinges['door'+k+s]=hinge('door'+k+s);
-  box(black,2.4,.235,0,1.86,.05,w*1.87);   // floor pan: an open door showed the road through the car
-  if(coupe) dressCoupe(id,w,{box,add,black,silver,finish,u,T});
+  box(inside,2.4,.235,0,1.86,.05,w*1.87);   // floor pan: an open door showed the road through the car
+  if(coupe) dressCoupe(id,w,{box,add,black,inside,silver,finish,u,T});
   else {
-  box(black,2.4,.42,0,3.85,.35,1.25);
-  box(black,2.15,.89,0,.52,.105,1.38);
+  box(inside,2.4,.42,0,3.85,.35,1.25);
+  box(inside,2.15,.89,0,.52,.105,1.38);
   for(const s of [-1,1]){
     const side=s*w;
-    box(black,2.52,.87,.35*s,.2,.57,.4,.08);
-    box(black,2.54,1.191,.35*s,.16,.19,.27,.055);
+    box(inside,2.52,.87,.35*s,.2,.57,.4,.08);
+    box(inside,2.54,1.191,.35*s,.16,.19,.27,.055);
     box(black,2.34,.177,side*.974,1.92,.084,.068);
     box(black,1.85,1.002,side,.168,.1,.245,.04);
     box(finish,1.84,1.037,side,.175,.054,.245,.025);
@@ -161,9 +164,9 @@ export function sedanKit(id,u) {
   }
   for(const [mat,parts] of buckets){
     const mesh=new T.Mesh(mergeGeometries(parts),mat);
-    mesh.receiveShadow=true;group.add(mesh);
+    mesh.receiveShadow=true;group.add(mesh);if(mat===inside)hides.push(mesh);
   }
   group.rotation.y=Math.PI;group.position.x=2.32;
   const wrap=new T.Group();wrap.add(group);
-  return {group:wrap,finish,hull,doors,standardWheels:true,cockpit:{back:.18,up:.54,side:-.36}};
+  return {group:wrap,finish,hull,doors,standardWheels:true,hides,fit:shift=>sedanFit(spec,shift+2.32),trim:spec.trim};
 }
