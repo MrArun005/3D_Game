@@ -212,7 +212,7 @@ export class TokyoRail {
     } else {
       const p = this.place; if (!p) return Infinity;
       const block = p.edges.map((e) => ({ e, t: this.by[e.sv] })).filter(({ e, t }) => Math.abs(t.now.s - t.table.stops[e.stop]) < 100).map(({ e, t }) => [t.now.s + e.u0 - (t.cars * C.L) / 2 - 0.4, t.now.s + e.u0 + (t.cars * C.L) / 2 + 0.4, e.v]);
-      inside = (px, py, pz) => { const [u, v] = P.into(p.frame, px, pz); if (!p.room(u, v, py)) return false; for (const [a, b, e] of block) if (u > a && u < b && v > e - 0.05 && v < e + 3 && py < p.floor(u, e - 1) + 2.9) return false; return true; };
+      inside = (px, py, pz) => { const [u, v] = P.into(p.frame, px, pz); if (!p.room(u, v, py)) return false; for (const [a, b, e] of block) if (u > a && u < b && v > e - 0.3 && v < e + 3 && py < p.floor(u, e - 1) + 2.9) return false; return true; };
     }
     for (let d = 0.12; d < r; d += 0.12) if (!inside(x + dx * d, y + dy * d, z + dz * d)) return d;
     return Infinity;

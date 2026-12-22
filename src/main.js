@@ -3506,8 +3506,8 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   hurtPulse = Math.max(0, hurtPulse - dt * 2.2);
   if (onFoot.active) audio.heartbeat?.(health, dt);   // under 25% you hear your own heart, quickening toward the end
   grade.setHurt?.(Math.max(hurtPulse, onFoot.active && health < 0.4 ? (0.4 - health) * 1.6 : 0));   // a hit flashes it; under 40% it stays
-  /* Aboard, seats and ceiling are an arm's length off: the lens may not cut them away. */
-  const nearest = rail?.at === 'car' ? 0.18 : 0.5;
+  /* Aboard and beside a train, seats and doors are an arm's length off: the lens may not cut them away. */
+  const nearest = rail?.at ? 0.18 : 0.5;
   if (camera.near !== nearest) { camera.near = nearest; camera.updateProjectionMatrix(); }
   /* In a metro hall or its tunnel the street above is out of sight: its blocks
      sit this one picture out, and are as they were straight after it. */

@@ -108,6 +108,43 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **The railway: a train and a metro from Little Tokyo to the beach
+  (2026-12-22; "train and metro needs A grade assets").** Two lines, both
+  ridden there and back, all modelled in code (no download, no licence).
+  - **Route** (`world/railRoute.js`, pure): `line` 2065 m, viaduct from the
+    spawn bridge, down a bank at s 1092 to level ground; `metro` 2276 m,
+    tunnel under Kingsway, out of a cutting at s 1614-1754 and beside the
+    railway to the same terminus, HALSTEAD SANDS (3712, 2160). That is outside
+    COMPACT_POLY: `district.railEnd` is its own island of the play area (an
+    array of polygons in `makePlayArea`), and main.js keeps city chunks built
+    within 140 m of the line. Move a leg in PIERS only with the test open.
+  - **Plan** `railPlan.js` (stations, edges, holes in the pavement), **places**
+    `railPlaces.js` (floor, walls, platform edges), **runtime** `tokyoRail.js`:
+    `rail.at` is null (street) | 'el' | 'sands' | 'hall0' | 'hall1' | 'car' and
+    answers for floor, walls and lens while set. Trains run by timetable
+    (`services`); one waits for you nearby, never jumps in sight. F boards,
+    alights, takes the metro stairs; open doors can also be walked through.
+  - **Models**: cars `railCars.js` (fine / mid / far), track `railWay.js`,
+    furniture `railParts.js`, stations `railStations.js`, materials
+    `railLook.js` (cars) and `railSiteLook.js` (sites). Geometry is made one
+    piece per quarter second, nearest first.
+  - **People** `railPeople.js`: up to 34 crowd-fleet bodies (20 seen from the
+    street) go to the nearest of ~200 passengers, shopkeepers and guests; six
+    officer kits do staff, cleaners and police. `sit` puts the hips 0.44 m
+    behind the origin. Nobody here reacts to a gun or a wanted level, and
+    police cannot see you while `rail.hidden`.
+  - **Cost**: what lies on a viaduct (sleepers, clips) is not drawn when the
+    lens is below it (`hooks.eye`), and `rail.sealed` leaves the city's chunks
+    out of the picture in the halls and the tunnel (main.js round
+    `grade.render`). Counted at
+    Medium, whole picture / without the railway: spawn with a train in 486
+    draws 4.23M / 458, 3.81M; on the platform 451, 4.15M / 423, 3.60M; riding
+    238, 2.74M / 221, 2.46M; metro hall 257, 2.33M / 241, 2.16M. Draws are
+    inside 1400; the first two are OVER the 4.0M triangles, and the city alone
+    leaves the railway only 0.2-0.4M there. fps NOT measured: no GPU here.
+  - `?norail` is the switch; `test/tokyoRail.test.js` pins clearances, the
+    timetable, a walk and ride through all of it, and triangle ceilings.
+
 - **The opening (2026-12-22; "make more aesthetics at the start").** Still no
   menu, as you decided on 2026-09-24: the first key, tap or button drives. Over
   the live city sit the name and one line, while `game/titleShots.js` (pure,
