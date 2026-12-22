@@ -1,4 +1,3 @@
-import { STORY_MISSIONS } from '../game/storyMissions.js';
 import { REPAIR } from '../game/garage.js';
 import { dropFacingIn, holdInside } from '../world/playArea.js';
 
@@ -153,7 +152,7 @@ export class Phone {
       };
       this.content.appendChild(raceCard);
 
-      STORY_MISSIONS.forEach((m) => {
+      this.story.missions.forEach((m) => {
         if (this.story.playable && !this.story.playable(m)) return;
         const locked = this.story.lockedBy?.(m), passed = this.story.done?.has(m.id);
         const card = document.createElement('div');
@@ -165,7 +164,7 @@ export class Phone {
           <div style="display:flex; justify-content:space-between; align-items:center; margin-top: 6px;">
             <div style="font-weight:800; color:#2ecc71; font-size:12px;">+$${(m.payout ?? m.pay ?? 0).toLocaleString()}</div>
             <button class="start-mission-btn" style="padding: 5px 12px; border-radius: 6px; border:none; background:${isCurrent ? '#e74c3c' : '#27ae60'}; color:#fff; font-weight:700; font-size:11px; cursor:pointer;">
-              ${isCurrent ? 'ABANDON' : locked ? 'LOCKED' : passed ? 'PLAY AGAIN' : m.type === 'heist' ? 'START HEIST' : 'START'}
+              ${isCurrent ? (m.guided ? 'SKIP' : 'ABANDON') : locked ? 'LOCKED' : passed ? 'PLAY AGAIN' : m.type === 'heist' ? 'START HEIST' : 'START'}
             </button>
           </div>
         `;

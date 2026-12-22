@@ -162,6 +162,9 @@ export class TokyoRail {
     this.hooks.flash?.(`${p.name}`); this.#lamps(me);
   }
 
+  /** The name of the next stop of the train you are in. */
+  get bound() { return this.at === 'car' ? this.#to(this.ride) : ''; }
+
   /** The nearest empty seat of the car you are in, within reach: { car, x, z, face } in that car's own frame. */
   #seat(me) {
     const c = this.ride.formation[this.car], w = c.turn < 0 ? -1 : 1, [a, b] = P.into(this.ride.poses[this.car], me.x, me.z); let best = null, bd = 0.95;

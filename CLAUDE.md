@@ -108,6 +108,18 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **The first five minutes: FIRST TRAIN OUT (2026-12-22).** Four seconds after
+  a plain free-roam start a player who has done no story job is given one:
+  drive to BAY MART, rob the till, get up to the elevated station at Little
+  Tokyo, ride to Halstead Sands, lose the police, walk out to the sand ($2,500,
+  then THE CREW I is named). `game/firstTrain.js` is the job (pure: steps with
+  `pass`, `line`, `back`), `storyMissions.js` runs it (`guided`), `main.js
+  firstFacts()` is what it can see. It is only a marker and a line: Backspace
+  or SKIP on the phone ends it for good (`hb.first.off`; the phone still
+  starts it), another job or race pauses it, and every step works on foot.
+  Arrest or death goes back to the shop if the takings were lost, otherwise to
+  the station; a reload does the same (`hb.first.step`); a missed train is the
+  next train. `?nofirst` is the switch. Tests: test/firstTrain.test.js.
 - **Sit on the train (2026-12-22).** Aboard, F near an empty seat sits you down
   (`me.sit`, kept on the seat by `tokyoRail.js #hold`; posture 'sit' in
   `hero.js`); F, a step, a jump or the sights get you up. Trains only: the

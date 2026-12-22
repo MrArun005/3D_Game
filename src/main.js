@@ -22,6 +22,7 @@ import { LightPool } from './game/lighting.js';
 import { Jobs, onPavementAtSpeed } from './game/jobs.js';
 import { Garage, CATALOGUE, CHOP_SHOP_COMPACT } from './game/garage.js';
 import { StoryManager } from './game/storyMissions.js';
+import { firstTrain, firstPlaces } from './game/firstTrain.js';
 import { ReputationSystem } from './game/reputation.js';
 import { IntelScanner } from './game/intel.js';
 import { Phone } from './ui/phone.js';
@@ -782,7 +783,7 @@ function respawnCar(nearX = car.x, nearZ = car.z, kinds = null) {
  * a fireball takes you to a hospital.
  */
 function onDeath() {
-  if (story?.active && wastedAnim !== 1) { story.abandon?.(); hud.flash('MISSION FAILED'); }   // a heist does not continue from the hospital
+  if (story?.active && wastedAnim !== 1 && !story.fail(robbery?.loot > 0)) hud.flash('MISSION FAILED');   // a heist does not continue from the hospital; the guided first job does (game/firstTrain.js)
   /* On foot, the body falls first and the fade follows: the Death clip runs,
      input is dead, then the respawn. In a car it is the old instant fade. */
   if (wastedAnim === 1) return;        // the clip is still playing; the timer will call us back
@@ -845,13 +846,24 @@ function updateStores(dt) {
   onFoot.watch = grabAt?.view ?? null;
   onFoot.holding = !!(robbery?.inside && aiming && ['handsup', 'bagging'].includes(robbery.store?.hold.state));
   onFoot.character?.human?.carry(robbery.loot > 0 && grabT <= 0 ? stores.bagGeo : null, stores.own.prop);
-  const line = rail?.at ? rail.prompt(onFoot) : robbery.prompt() ?? rail?.prompt(onFoot) ?? null;
-  if (line !== robbery.line && !jobs?.job && !modes?.active) { robbery.line = line; hud.setJob(line ?? ''); }
+  const line = rail?.at ? rail.prompt(onFoot) : robbery.prompt() ?? rail?.prompt(onFoot) ?? null, aim = story?.objective() ?? null, all = line && aim && !line.startsWith('TAKE $') && !aim.includes(line) ? `${aim}\n${line}` : aim ?? line;
+  if (all !== robbery.line && !jobs?.job && !modes?.active) { robbery.line = all; hud.setJob(all ?? ''); }
+}
+
+/** What the guided first job can see of the world (game/firstTrain.js). */
+const _facts = {};
+function firstFacts(who) {
+  const w = _facts, t = rail.at === 'car' ? rail.ride : null, line = rail.by.local;
+  story.guide ||= guideOn;
+  w.free = started && !net && !film && !jobs?.job && !modes?.active && !traffic.racePath && (raceCircuit?.state ?? 'idle') === 'idle' && !(mission.active && !mission.isStory);
+  w.onFoot = onFoot.active; w.x = who.x; w.z = who.z; w.speed = Math.hypot(who.vx || 0, who.vz || 0); w.wanted = traffic.wanted;
+  w.inside = !!robbery?.inside; w.at = onFoot.active ? rail.at : null; w.rolling = !!t && t.now.at < 0; w.to = t ? rail.bound : ''; w.wait = line.table.wait(line.clock, 0);
+  return w;
 }
 
 function onBust() {
   if (wastedAnim !== 0 || dying > 0) return;   // you are dying, not surrendering: the WASTED path owns this respawn
-  if (story?.active) { story.abandon?.(); hud.flash('MISSION FAILED'); }
+  if (story?.active && !story.fail(robbery?.loot > 0)) hud.flash('MISSION FAILED');
   /* The station takes your guns (GTA's classic): reserves to zero, grenades
      gone, armour off; you walk out with the pistol and one magazine. Cash
      stays -- the fine is the confiscation. */
@@ -1823,6 +1835,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
   if (params.has('metro')) metro = new Metro(scene, district, assets);
   if (!hero.userData.skin || garage.fitted !== initialBody) garage.restore();
   story = new StoryManager(mission, traffic, hud, garage, audio, navigation); story.robbery = robbery;
+  if (rail?.frame && !RACE_MODE && !params.has('nofirst')) story.useFirst(firstTrain(firstPlaces(district)));      // the first job, for whoever has never done one
   if (district.play) story.useArea(district.play, district.graph.nodes);   // outside targets move to junctions inside (world/playArea.js remapMission)
   dispatch = new DispatchService(scene, world, garage, traffic, debris, hud, audio, navigation);
   window._dispatch = dispatch;
@@ -2326,7 +2339,7 @@ for (const ev of ['click', 'pointerdown']) hud.overlay.querySelector('details')?
    its click, which would otherwise reach the overlay and start free roam --
    and ENTER, or any other click or key, starts; the chosen mode fires half a
    second in, once the HUD is up. Every mode already existed; none was findable. */
-let menuMode = 'free';
+let menuMode = 'free', guideOn = false;       // guideOn: plain free roam, so the first job may come and find you (game/firstTrain.js)
 const modeCards = document.querySelectorAll('#hud .mode');
 for (const b of modeCards) b.addEventListener('click', (e) => {
   e.stopPropagation();
@@ -2369,7 +2382,7 @@ const start = () => {
     location.replace(url.href);
     return;
   }
-  if (!started) { started = true; hud.dismiss(); if (MENU_MODES[menuMode]) setTimeout(MENU_MODES[menuMode], 500); }
+  if (!started) { started = true; hud.dismiss(); guideOn = menuMode === 'free'; if (MENU_MODES[menuMode]) setTimeout(MENU_MODES[menuMode], 500); }
   unlockSound();
 };
 hud.overlay.addEventListener('click', start);
@@ -2689,6 +2702,7 @@ const onInputAction = (action) => {
     muted = !muted; audio.mute(muted); if (!muted) unlockSound(); hud.flash(muted ? 'MUTED' : 'SOUND ON');
     try { localStorage.setItem('hb.muted', muted ? '1' : '0'); } catch { /* private mode */ }
   }
+  if (action === 'skip' && story?.active?.guided) story.abandon();
   if (action === 'offline') saveOffline();
   if (action === 'use' && !(onFoot.active && !onFoot.door && (rail?.use(onFoot) || robbery?.use(onFoot.x, onFoot.z)))) useVehicle();
   if (action === 'room') joinRoom(roomFromUrl());
@@ -3183,7 +3197,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     raceCircuit.update(dt, car);
   }
   if (jobs) jobs.update(playerTarget, dt);
-  if (story) story.update(playerTarget, dt);
+  if (story) story.update(playerTarget, dt, story.first && firstFacts(playerTarget));
   if (crowd && !onFoot.active && onPavementAtSpeed(car)) crowd.panic(car.x, car.z, 14);
   if (net) net.update(car, dt);
   if (weapon.reloading && !wasReloading) audio.reload?.(weapon.spec.reload);   // catches the automatic reload on an empty magazine

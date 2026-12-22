@@ -279,6 +279,7 @@ export function createInput(onAction, { chatAllowed = () => true } = {}) {
     if (e.code === 'Digit0' || e.code === 'Backquote') onAction('weapon0');   // fists
     if (e.code === 'KeyX') onAction('reload');
     if (e.code === 'Backslash') onAction('cinematic');   // clean frame: speed + objective only
+    if (e.code === 'Backspace') onAction('skip');  // the guided first job: not now (it stays on the phone)
     if (e.code === 'KeyZ') onAction('intel');   // Astra tactical AI scanner toggle
   });
   addEventListener('keyup', (e) => {
