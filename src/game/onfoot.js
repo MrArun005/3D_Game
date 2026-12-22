@@ -343,12 +343,16 @@ export class OnFoot {
       // which is what lets you fire round a corner without stepping into the road
       this.lean += (((c.lookBack ? 1 : 0) - this.lean)) * Math.min(1, dt * 10);
       const hipBack = this.indoors ? 2.7 : c.hold ? 4.5 : 3.7;
-      const back = hipBack + (this.adsBack - hipBack) * this.ads;   // over the shoulder when aiming
       const up = ((this.indoors ? 1.85 : 1.98) - (this.crouch ? 0.45 : 0)) - 0.35 * this.ads;
       const flat = Math.cos(this.camPitch);
       /* Over the right shoulder, and what the lens looks at slides with it, so
          the crosshair is clear of your own head (main.js fires from here too). */
-      const side = this.shoulder = SHOULDER + 0.15 * this.ads + 0.45 * this.lean;
+      /* Holding someone up (main.js sets `holding`): in close and further out to
+         the side, so you see their hands at the till and not your own back. */
+      this.near = Math.max(0, Math.min(1, (this.near ?? 0) + (this.holding ? dt : -dt) * 1.6));
+      const near = this.near * this.near * (3 - 2 * this.near);
+      const side = this.shoulder = SHOULDER + 0.15 * this.ads + 0.45 * this.lean + 0.42 * near;
+      const back = (hipBack + (this.adsBack - hipBack) * this.ads) * (1 - 0.42 * near);   // over the shoulder when aiming
       const lx = Math.sin(this.camYaw) * side, lz = Math.cos(this.camYaw) * side;
       const tx = this.x - Math.cos(this.camYaw) * back * flat + lx;
       const tz = this.z + Math.sin(this.camYaw) * back * flat + lz;
@@ -381,7 +385,7 @@ export class OnFoot {
         camera.lookAt(...this.seen.at); camera.quaternion.slerp(q, 1 - k);
       }
       const hipFov = c.hold && speed > 4.8 ? 66 : 60;
-      const targetFov = hipFov + (this.adsFov - hipFov) * this.ads;
+      const targetFov = (hipFov + (this.adsFov - hipFov) * this.ads) * (1 - 0.2 * near);
       if (camera.fov !== undefined && Math.abs(camera.fov - targetFov) > 0.05) {
         camera.fov += (targetFov - camera.fov) * Math.min(1, dt * (this.ads > 0 ? 14 : 8));
         camera.updateProjectionMatrix();

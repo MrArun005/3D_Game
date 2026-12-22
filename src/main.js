@@ -837,6 +837,7 @@ function updateStores(dt) {
   if (grabT <= 0) grabAt = null;
   else if (grabAt) { const k = Math.min(1, dt * 7); onFoot.x += (grabAt.x - onFoot.x) * k; onFoot.z += (grabAt.z - onFoot.z) * k; }       // a step up to the till
   onFoot.watch = grabAt?.view ?? null;
+  onFoot.holding = !!(robbery?.inside && aiming && ['handsup', 'bagging'].includes(robbery.store?.hold.state));
   onFoot.character?.human?.carry(robbery.loot > 0 && grabT <= 0 ? stores.bagGeo : null, stores.own.prop);
   const line = robbery.prompt();
   if (line !== robbery.line && !jobs?.job && !modes?.active) { robbery.line = line; hud.setJob(line ?? ''); }

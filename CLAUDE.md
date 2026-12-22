@@ -140,6 +140,8 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   - **Tempers** (`TEMPERS`, seeded per restock): meek; sly (presses the alarm
     while bagging unless you stand within WATCH_R); brave (draws when your gun
     has been off them DARE_S; aim back within DRAW_S and they give up).
+  - **Hold-up camera** (`onFoot.holding`): closer and further right while you
+    aim at a clerk, so their hands at the till are in view.
   - **Police use the door**: `StoreEntry` (robbery.js) is `traffic.entry`. Two
     come in, the rest cover it; `indoorsAt` keeps them out of the furniture.
     Officers still have no wall collision anywhere else.
