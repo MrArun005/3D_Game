@@ -256,7 +256,18 @@ export class OnFoot {
       const water = !!wet?.(px,pz);
       if (!water && this.swimming) {
         // Plant the hands on the bank, raise the torso, then bring the feet up.
-        this.climb = {x:this.x,z:this.z,y:this.y,ex:px,ez:pz,ey:elevationAt?.(px,pz,this.y)??0,time:0};
+        /* ...on the far side of a quay's parapet (world/waterEdge.js), which
+           stands at the very edge: feet put down inside it were pushed back
+           into the water, every time. */
+        let ex = px, ez = pz, ey = elevationAt?.(px,pz,this.y)??0;
+        const v = Math.hypot(this.vx,this.vz);
+        if (solid && v > 0.05) for (let d = 0; d <= 3; d += 0.2) {
+          const x = px + (this.vx/v)*d, z = pz + (this.vz/v)*d;
+          if (wet?.(x,z)) continue;
+          const y = elevationAt?.(x,z,this.y)??0, [qx,qz] = solid(x,z,RADIUS,null,y);
+          if (Math.hypot(qx-x,qz-z) < 0.02) { ex = x; ez = z; ey = y; break; }
+        }
+        this.climb = {x:this.x,z:this.z,y:this.y,ex,ez,ey,time:0};
       } else {
         this.x = px; this.z = pz;
       }
