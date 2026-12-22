@@ -22,6 +22,9 @@ import { LightPool } from './game/lighting.js';
 import { Jobs, onPavementAtSpeed } from './game/jobs.js';
 import { Garage, CATALOGUE, CHOP_SHOP_COMPACT } from './game/garage.js';
 import { StoryManager } from './game/storyMissions.js';
+import { campaign, CAST } from './game/campaign.js';
+import { Dialogue, lineSeconds } from './game/dialogue.js';
+import { createSubtitles } from './ui/subtitles.js';
 import { RailEntry, RideTrail, Entries } from './game/railPolice.js';
 import { firstTrain, firstPlaces } from './game/firstTrain.js';
 import { ReputationSystem } from './game/reputation.js';
@@ -861,14 +864,14 @@ function updateStores(dt) {
   if (all !== robbery.line && !jobs?.job && !modes?.active) { robbery.line = all; hud.setJob(all ?? ''); }
 }
 
-/** What the guided first job can see of the world (game/firstTrain.js). */
+/** What the story can see of the world (game/firstTrain.js, game/storyMissions.js). */
 const _facts = {};
 function firstFacts(who) {
-  const w = _facts, t = rail.at === 'car' ? rail.ride : null, line = rail.by.local;
+  const w = _facts, t = rail?.at === 'car' ? rail.ride : null, line = rail?.by?.local;
   story.guide ||= guideOn;
   w.free = started && !net && !film && !jobs?.job && !modes?.active && !traffic.racePath && (raceCircuit?.state ?? 'idle') === 'idle' && !(mission.active && !mission.isStory);
   w.onFoot = onFoot.active; w.x = who.x; w.z = who.z; w.speed = Math.hypot(who.vx || 0, who.vz || 0); w.wanted = traffic.wanted;
-  w.inside = !!robbery?.inside; w.at = onFoot.active ? rail.at : null; w.rolling = !!t && t.now.at < 0; w.to = t ? rail.bound : ''; w.wait = line.table.wait(line.clock, 0);
+  w.inside = !!robbery?.inside; w.damage = damageModel.value; w.at = onFoot.active && rail ? rail.at : null; w.rolling = !!t && t.now.at < 0; w.to = t ? rail.bound : ''; w.wait = line?.table?.wait(line.clock, 0);
   return w;
 }
 
@@ -1879,6 +1882,9 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
   story = new StoryManager(mission, traffic, hud, garage, audio, navigation); story.robbery = robbery;
   if (rail?.frame && !RACE_MODE && !params.has('nofirst')) story.useFirst(firstTrain(firstPlaces(district)));      // the first job, for whoever has never done one
   if (district.play) story.useArea(district.play, district.graph.nodes);   // outside targets move to junctions inside (world/playArea.js remapMission)
+  const baseSpots = null;   // HOOK: basePlan(district).spots from world/militaryBase.js; null plays the base jobs on Harbour Point streets
+  story.useCampaign(campaign({ base: baseSpots, rail: rail?.frame && !RACE_MODE ? firstPlaces(district) : null }));
+  story.talk = new Dialogue({ show: createSubtitles(), voice: (l) => chatter?.story(l.text, CAST[l.who], lineSeconds(l.text)), hush: () => chatter?.storyHush() });
   dispatch = new DispatchService(scene, world, garage, traffic, debris, hud, audio, navigation);
   window._dispatch = dispatch;
   if (params.has('debug')) window.addCash = (amount = 50000) => {
@@ -2811,11 +2817,11 @@ const menu = createMenu(settings, {
   onOpen() {
     menuLock = document.pointerLockElement === canvas;
     if (menuLock) document.exitPointerLock();
-    letGo();
+    letGo(); story?.talk?.hold(true);
     if (!net) { pauseDraw = true; clockwork.stop(); audio.hold(true); }
   },
   onClose() {
-    clockwork.start(); audio.hold(false); letGo();
+    clockwork.start(); audio.hold(false); letGo(); story?.talk?.hold(false);
     lastTime = performance.now(); idleT = 0;
     if (!TOUCH && menuLock) grabPointer();
   },
@@ -3335,7 +3341,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     raceCircuit.update(dt, car);
   }
   if (jobs) jobs.update(playerTarget, dt);
-  if (story) story.update(playerTarget, dt, story.first && firstFacts(playerTarget));
+  if (story) story.update(playerTarget, dt, firstFacts(playerTarget));
   if (crowd && !onFoot.active && onPavementAtSpeed(car)) crowd.panic(car.x, car.z, 14);
   if (net) net.update(car, dt);
   if (weapon.reloading && !wasReloading) audio.reload?.(weapon.spec.reload);   // catches the automatic reload on an empty magazine
