@@ -101,11 +101,14 @@ export const RIGS = [
 /**
  * Is (x, z) inside any collision box, grown by `pad`? The boxes are
  * districtWorld's { x, z, hw, hd, angle } footprints; a box's +X is
- * (cos a, sin a) as in vehicle/collision.js:resolveBoxes. Pure, tested.
+ * (cos a, sin a) as in vehicle/collision.js:resolveBoxes. With the lens's own
+ * height `y`, a bridge parapet (`baseY`) over or under it is not in its way.
+ * Pure, tested.
  */
-export function insideBoxes(x, z, boxes, pad = 0.6) {
+export function insideBoxes(x, z, boxes, pad = 0.6, y = undefined) {
   if (!boxes) return false;
   for (const b of boxes) {
+    if (y !== undefined && b.baseY !== undefined && (y < b.baseY - 0.5 || y > b.baseY + (b.height ?? 1) + 0.3)) continue;
     const dx = x - b.x, dz = z - b.z;
     const r = b.hw + b.hd + pad;
     if (Math.abs(dx) > r || Math.abs(dz) > r) continue;   // broad phase before trig
@@ -247,7 +250,11 @@ export class ChaseCamera {
       const boxes = this.buildings?.(carX, carZ);
       for (let i = 0; i < 3; i++) {
         const tx = carX - cy * back, tz = carZ + sy * back;
-        if (roadDepth(tx, tz) < WALK_W - 0.5 && !insideBoxes(tx, tz, boxes)) break;
+        /* The road test stands in for buildings where there is no list of them
+           (the old grid). With the list it only did harm (2026-12-22): on open
+           ground, a park or a plaza every place behind you is "off the road",
+           so the lens sat 2.8 m back and the car was wider than the frame. */
+        if (boxes ? !insideBoxes(tx, tz, boxes, 0.6, targetY + rig.up) : roadDepth(tx, tz) < WALK_W - 0.5) break;
         back *= 0.78;
       }
     }
