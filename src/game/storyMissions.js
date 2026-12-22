@@ -4,7 +4,10 @@ import { remapMission } from '../world/playArea.js';
    (world/stores.js, by block number). `after` keeps a job locked until the one
    before is done. A step with `rob` ends when `take` dollars have been taken
    from that store; `heat` is the least the police send when a step begins. */
-const TOKYO_BASE = { x: 2320, z: 1410 }, HOTEL = { x: 2285, z: 1510 };
+/* At the kerb, not at the doors: both stand well inside their blocks (24 and
+   40 m from the nearest tarmac), and a getaway ends in the car. The alley's is
+   a little up its street, clear of where a new game starts. */
+const TOKYO_BASE = { x: 2341, z: 1385 }, HOTEL = { x: 2288, z: 1546 };
 export const STORY_MISSIONS = [
   {
     id: 'crew_1', type: 'heist', title: 'THE CREW I: FIRST TILL', subtitle: 'Mika wants to see if you have the nerve. One corner store, one till.', payout: 1500, heat: 0,
@@ -98,9 +101,9 @@ export const STORY_MISSIONS = [
     payout: 9000,
     heat: 2,
     steps: [
-      { text: 'MEET THE COOK AT RAMEN YOKOCHO', target: { x: 2320, z: 1410 }, radius: 22 },
+      { text: 'MEET THE COOK AT RAMEN YOKOCHO', target: TOKYO_BASE, radius: 22 },
       { text: 'THE SYNDICATE CALLED IT IN · HOLD KABUKICHO · THREE DOWN', target: { x: 2450, z: 1405 }, radius: 36, needDowned: 3 },
-      { text: 'LOSE THE HEAT · LIE LOW AT THE CAPSULE HOTEL', target: { x: 2285, z: 1510 }, radius: 24, needZeroHeat: true },
+      { text: 'LOSE THE HEAT · LIE LOW AT THE CAPSULE HOTEL', target: HOTEL, radius: 24, needZeroHeat: true },
     ],
   },
   {
