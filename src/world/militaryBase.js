@@ -549,18 +549,27 @@ function* signCanvas() {
   const text = (k, t, size, fg, dy = 0.5) => { const [x, y, w, h] = CELLS[k]; g.fillStyle = fg; g.font = `800 ${size}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + w / 2, y + h * dy, w - 28); };
   const frame = (k, hex, t = 8) => { const [x, y, w, h] = CELLS[k]; g.strokeStyle = hex; g.lineWidth = t; g.strokeRect(x + t, y + t, w - 2 * t, h - 2 * t); };
   g.fillStyle = '#2c3327'; g.fillRect(0, 0, 1024, 1024);
+  yield;
   cell('name', '#2c3327'); frame('name', '#d8c78a', 6); text('name', NAME, 104, '#f0e6c4');
+  yield;
   cell('keep', '#f1efe6'); frame('keep', '#b5281f', 10); text('keep', 'RESTRICTED AREA', 52, '#b5281f', 0.3); text('keep', 'MILITARY PROPERTY', 40, '#1b1d1f', 0.56); text('keep', 'NO UNAUTHORISED ENTRY', 32, '#1b1d1f', 0.78);
+  yield;
   cell('stop', '#b5281f'); frame('stop', '#ffffff', 10); text('stop', 'STOP', 86, '#ffffff', 0.4); text('stop', 'SHOW PASS', 34, '#ffffff', 0.72);
+  yield;
   { const [x, y, w, h] = cell('flag', '#17305a'); g.fillStyle = '#eeece4'; g.fillRect(x, y + h * 0.38, w, h * 0.24); g.fillStyle = '#d9a520'; g.beginPath(); g.arc(x + w * 0.36, y + h / 2, h * 0.3, 0, 7); g.fill(); g.fillStyle = '#17305a'; g.beginPath(); g.arc(x + w * 0.36, y + h / 2, h * 0.2, 0, 7); g.fill(); }
   yield;
   for (const [k, t] of [['barracks1', 'BARRACKS A'], ['barracks2', 'MESS HALL']]) { cell(k, '#38442f'); text(k, t, 64, '#f0e6c4'); }
+  yield;
   cell('hangar', '#38442f'); frame('hangar', '#f0e6c4', 5); text('hangar', 'HANGAR 1', 88, '#f0e6c4');
+  yield;
   cell('armoury', '#1b1d1f'); text('armoury', 'ARMOURY', 88, '#e0a81e');
+  yield;
   cell('motor', '#38442f'); frame('motor', '#f0e6c4', 5); text('motor', 'MOTOR POOL', 74, '#f0e6c4');
   yield;
   cell('danger', '#e0a81e'); frame('danger', '#1b1d1f', 10); text('danger', 'DANGER', 54, '#1b1d1f', 0.36); text('danger', 'EXPLOSIVES', 36, '#1b1d1f', 0.66);
+  yield;
   cell('fuel', '#b5281f'); frame('fuel', '#ffffff', 10); text('fuel', 'DIESEL', 60, '#ffffff', 0.4); text('fuel', 'NO SMOKING', 34, '#ffffff', 0.7);
+  yield;
   cell('stencil', '#4f5a3e'); text('stencil', 'HB ARMY 498', 62, '#e6e1cb');
   return c;
 }
@@ -584,7 +593,7 @@ export class MilitaryBase {
     district.landmarkKeepOut = (x, z, pad) => this.keep(x, z, pad) || (before?.(x, z, pad) ?? false);
     district.base = { ...p, name: NAME };                    // world/placeNames.js
     // candidates for the night pool, as the garage's ceiling lights are: no light is made here
-    (world.heroLightsByChunk ??= new Map()).set('base', [[GX, 4.3, -47, 60, 20], [HG.x, 6.5, HG.z, 120, 26], [BK.x, 2.9, BK.z, 24, 12], [42, 4.2, -34, 60, 22], ...FLOODS.map(([x, z]) => [x, 8.6, z + (z < -20 ? 1 : -1), 260, 46])].map(([lx, y, lz, intensity, range]) => { const [x, z] = toWorld(p, lx, lz); return { x, y: KERB_H + y, z, colour: 0xfff0d8, intensity, range }; }));
+    (world.heroLightsByChunk ??= new Map()).set('base', [[GX, 4.3, -47, 60, 20], [HG.x, 6.5, HG.z, 120, 26], [BK.x, 2.9, BK.z, 24, 12], [42, 4.2, -34, 60, 22], ...FLOODS.map(([x, z]) => [x, 8.6, z + (z < -20 ? 1 : -1), 900, 60])].map(([lx, y, lz, intensity, range]) => { const [x, z] = toWorld(p, lx, lz); return { x, y: KERB_H + y, z, colour: 0xfff0d8, intensity, range }; }));
 
     this.group = new THREE.Group();
     this.group.name = 'military_base'; this.group.position.set(p.x, KERB_H + 0.012, p.z); this.group.rotation.y = -p.angle; this.group.visible = false;
