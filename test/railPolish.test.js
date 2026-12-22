@@ -13,6 +13,7 @@ const { HANDS, SITE, SIGNS } = await import('../src/world/railSiteLook.js');
 const { buildElevated, buildHall, buildSands } = await import('../src/world/railStations.js');
 const { legendRows, moveApart, mapTransform } = await import('../src/ui/hud.js');
 const { STORES } = await import('../src/world/stores.js');
+const { RailPeople } = await import('../src/world/railPeople.js');
 const { shelter } = await import('../src/world/weather.js');
 const d = new District(JSON.parse(readFileSync(new URL('../public/halstead-bay.district.json', import.meta.url), 'utf8')));
 
@@ -79,4 +80,39 @@ test('the big map: Kingsway North is beside the wine shop, not under it', () => 
   const { sc, ox, oz } = mapTransform(1680, 1200, { x0: 1500, z0: 700, x1: 3900, z1: 2400 }), put = (q) => ({ px: ox + q.x * sc, pz: oz + q.z * sc }), was = [...r.marks, shop].map(put), now = moveApart(was.map((q) => ({ ...q })));
   assert.ok(was.some((a, i) => was.some((q, j) => j > i && Math.hypot(a.px - q.px, a.pz - q.pz) < 14)), 'they never met'); now.forEach((a, i) => { assert.ok(Math.hypot(a.px - was[i].px, a.pz - was[i].pz) < 16, 'sent away'); now.forEach((q, j) => { if (j > i) assert.ok(Math.hypot(a.px - q.px, a.pz - q.pz) > 15.9); }); });
   const same = moveApart([{ px: 5, pz: 5 }, { px: 5, pz: 5 }, { px: 5, pz: 5 }]); assert.ok(Math.hypot(same[0].px - same[1].px, same[0].pz - same[1].pz) > 15 && Math.hypot(same[1].px - same[2].px, same[1].pz - same[2].pz) > 15);
+});
+
+/* the railway with people on it, no picture: `seen` is who has a body and where it stands */
+function peopled() {
+  const rail = new TokyoRail({ add() {} }, Object.create(d), {}), seen = new Map(); let n = 0;
+  const fleet = { ready: true, variants: [], spawn: () => n++, release() {}, hide: (i) => seen.delete(i), setPose: (i, x, y, z) => { assert.ok([x, y, z].every(Number.isFinite)); seen.set(i, { x, y, z }); }, setLook() {}, setHands() {}, dress() {}, setHook() {} };
+  const q = new RailPeople(rail, { fleet, scene: { add() {} } }), me = { active: true, x: 0, z: 0, y: 0, vx: 0, vz: 0, yaw: 0, camYaw: 0, isGrounded: true }; rail.people = q; q.posts = [];
+  const put = (k, u, v) => { rail.at = k; [me.x, me.z] = P.out(rail.places[k].frame, u, v); me.y = rail.places[k].floor(u, v); }, step = (dt = 0.05) => rail.update(dt, me.x, me.z, me);
+  return { rail, q, me, put, step, seen, bodies: () => q.folk.filter((p) => p.body >= 0 && seen.has(p.body) && !p.fixed).map((p) => ({ p, ...seen.get(p.body) })) };
+}
+test('people wait apart, and never two in one place on the stairs', () => {
+  const s = peopled(); let worst = 9, close = 0, all = 0, came = 0, out = 0; const f = s.rail.places.el.frame;
+  s.put('el', 70, -3.4); for (let i = 0; i < 20 * 400; i++) {
+    s.rail.at = 'el'; s.step(); const list = s.bodies().filter((b) => b.p.place === 'el');
+    for (let a = 0; a < list.length; a++) for (let b = a + 1; b < list.length; b++) {
+      const A = list[a], B = list[b], D = Math.hypot(A.x - B.x, A.z - B.z); if (A.p.v < 0.01 && B.p.v < 0.01 && !A.p.boarding && !B.p.boarding && !(A.p.hold > 0) && !(B.p.hold > 0)) worst = Math.min(worst, D);
+      all++; if (D < 0.35) close++;
+    }
+    for (const b of list) { const [, v] = P.into(f, b.x, b.z); if (v < -6) { if (b.p.leaving) out++; else came++; } }
+  }
+  assert.ok(came > 100 && out > 100, `nobody on the stairs: ${came} up, ${out} down`); assert.ok(worst > 0.5, `two stand ${worst.toFixed(2)} m apart`); assert.ok(close / all < 0.0015, `${close} of ${all} pairs in one another`);
+  for (const k of ['el', 'sands', 'hall0', 'hall1']) { const w = s.q.folk.filter((p) => p.place === k && p.spot); for (const a of w) for (const b of w) if (a !== b) assert.ok(Math.hypot(a.spot.x - b.spot.x, a.spot.z - b.spot.z) > 0.75, k); }
+});
+test('whoever stands where you are steps aside, on a platform and in a car, and goes back when you have gone', () => {
+  const s = peopled(); s.put('el', 60, -3); for (let i = 0; i < 40; i++) s.step(); const w = s.bodies().map((b) => b.p).filter((p) => p.place === 'el' && p.edge && !p.path)[0], was = { x: w.x, z: w.z }; assert.ok(w);
+  s.put('el', w.x + 0.05, w.z); for (let i = 0; i < 40; i++) s.step(); const gap = (p, at) => Math.hypot(p.x - at.x, p.z - at.z); if (!w.path) assert.ok(gap(w, { x: was.x + 0.05, z: was.z }) > 0.7, 'inside you'); s.put('el', w.x + 6, w.z); for (let i = 0; i < 40; i++) s.step(); if (!w.path) assert.ok(gap(w, was) < 0.05, 'did not go back');
+  /* in a car under way, at each of the places people stand */
+  const m = peopled(), t = m.rail.by.metro, run = () => { t.clock = t.table.calls(1).find((c) => c.dir > 0).t + t.table.dwell + 6; }; m.put('hall0', 0, 3); m.step(); run(); m.step();
+  let tried = 0; for (const p of m.q.folk.filter((q) => q.train === t && q.stand)) {
+    run(); const home = { x: p.stand.x, z: p.stand.z }, c = t.formation[p.car], k = c.turn < 0 ? -1 : 1, sit = () => { m.rail.ride = t; m.rail.car = p.car; m.rail.at = 'car'; const q = t.poses[p.car]; [m.me.x, m.me.z] = P.out(q, home.x * k, home.z * k); m.me.y = q.y + P.CAR.floor; };
+    sit(); for (let i = 0; i < 40; i++) m.step(); assert.equal(p.train, t); assert.ok(gap(p, home) > 0.7, `in your arms: ${gap(p, home)}`); tried++;
+    const others = m.q.folk.filter((q) => q !== p && q.train === t && q.car === p.car); assert.ok(others.every((q) => gap(q, p) > 0.45), 'into somebody else'); assert.ok(Math.abs(p.z) < 0.9 && Math.abs(p.x) < 8.3);
+    [m.me.x, m.me.z] = P.out(t.poses[p.car], home.x * k + (home.x > 0 ? -5 : 5) * k, 0); for (let i = 0; i < 40; i++) m.step(); assert.ok(gap(p, home) < 0.05, 'did not go back');
+  }
+  assert.ok(tried >= 9);
 });
