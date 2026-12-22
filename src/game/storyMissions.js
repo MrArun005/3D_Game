@@ -169,10 +169,11 @@ export class StoryManager {
     try { this.place = JSON.parse(localStorage.getItem('hb.first') || 'null') ?? {}; } catch { this.place = {}; }
   }
 
-  /** The jobs the phone lists: of the campaign those done, those open, and the first one there is. */
+  /** The jobs the phone lists: of the campaign those done, those open, and the first one there is. What is done goes last. */
   get missions() {
     const list = this.all; if (!this.chapters.length) return list;
-    return list.filter((m) => !m.campaign || m === this.chapters[0] || this.done.has(m.id) || !this.lockedBy(m));
+    const seen = list.filter((m) => !m.campaign || m === this.chapters[0] || this.done.has(m.id) || !this.lockedBy(m));
+    return seen.sort((a, b) => this.done.has(a.id) - this.done.has(b.id));
   }
   get all() {
     const crew = STORY_MISSIONS.filter((m) => m.id.startsWith('crew_')), rest = STORY_MISSIONS.filter((m) => !m.id.startsWith('crew_'));
@@ -294,10 +295,11 @@ export class StoryManager {
     t.say(step.drive, { tag: 'drive', first: 5, gap: 2.5 });
   }
   /** The marker's line, with what is left of a clock. */
-  #label(text) {
-    const m = this.mission; if (!m || this.stepLabel === text) return;
+  #label(n, text) {
+    const m = this.mission; if (!m || this.stepLabel === n) return;     // `text` is made only when its number has changed
+    this.stepLabel = n; text = text();
     if (m.message === m.label) m.message = text;
-    m.label = this.stepLabel = text;
+    m.label = text;
   }
   /** Somebody keeps calling it in, saying where you are. */
   #callIn(car, floor) {
@@ -311,13 +313,13 @@ export class StoryManager {
     if (near && !this.wasNear) { this.wasNear = true; if (step.near) { this.talk?.drop('drive'); this.talk?.say(step.near); } }
     if (this.clock !== null) {
       this.clock -= dt; const s = Math.max(0, Math.ceil(this.clock));
-      this.#label(`${step.text} · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
+      this.#label(s, () => `${step.text} · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
       if (this.clock <= 0) return this.#lose('TOO LATE');
     }
     if (step.intact && w?.damage !== undefined) {
       this.worn = Math.min(this.worn ?? w.damage, w.damage);              // a repair starts the count again
-      const left = 1 - (w.damage - this.worn) / step.intact;
-      this.#label(`${step.text} · CAR ${Math.max(0, Math.round(left * 100))}%`);
+      const left = 1 - (w.damage - this.worn) / step.intact, pc = Math.max(0, Math.round(left * 100));
+      this.#label(pc, () => `${step.text} · CAR ${pc}%`);
       if (left <= 0) return this.#lose('THE CAR IS A WRECK');
     }
     return false;
@@ -446,14 +448,15 @@ export class StoryManager {
     }
 
     /* `ride`: off the train at that stop. Until you are on the railway the ring is the way up to it. */
-    if (step.ride) { if (w?.at === step.ride) this.#done(car); else this.#label(w?.at ? 'RIDE TO HALSTEAD SANDS' : step.text); return; }
+    if (step.ride) { if (w?.at === step.ride) this.#done(car); else this.#label(!!w?.at, () => (w?.at ? 'RIDE TO HALSTEAD SANDS' : step.text)); return; }
 
     if (step.keepHeat && dist < radius + 60) this.#callIn(car, step.keepHeat);
     if (inRange && w && step.onFoot && !w.onFoot) return this.#nag(dt, 'GET OUT · WALK THE LAST BIT');
     if (inRange && w && step.needCar && w.onFoot) return this.#nag(dt, 'YOU NEED A CAR FOR THIS');
     if (step.hold) {
       if (inRange) this.held += dt;
-      this.#label(`${step.text} · ${Math.max(0, Math.ceil(step.hold - this.held))} s`);
+      const s = Math.max(0, Math.ceil(step.hold - this.held));
+      this.#label(s, () => `${step.text} · ${s} s`);
       if (this.held >= step.hold) this.#done(car);
       return;
     }

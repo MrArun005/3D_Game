@@ -102,7 +102,7 @@ test('they ring when you are idle, once, and not with police on you or a fare ab
 });
 test('the phone lists what is open, not the plot', () => {
   const g = make(), camp = () => g.s.missions.filter((m) => m.campaign).map((m) => m.id); assert.deepEqual(camp(), ['camp_1']); assert.equal(g.s.lockedBy(get('camp_1')), crew[3].title); g.s.useFirst(firstTrain(rail)); assert.equal(g.s.missions[0].id, 'first_train');
-  for (const id of ['crew_4', 'camp_1']) g.s.done.add(id); assert.deepEqual(camp(), ['camp_1', 'camp_2']);
+  for (const id of ['crew_4', 'camp_1']) g.s.done.add(id); assert.deepEqual(camp(), ['camp_2', 'camp_1']);
 });
 test('every fight of the campaign has open ground, a road, and officers enough, on easy and on hard', () => {
   const fights = jobs.flatMap((m) => m.steps.filter((s) => s.needDowned).map((s) => ({ m, s }))); assert.equal(fights.length, 4);
