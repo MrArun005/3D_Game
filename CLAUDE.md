@@ -108,6 +108,28 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **The inspector: every placement against the plan (2026-12-22).**
+  `node tools/inspect.mjs [section] [--full] [--hosted] [--all]` boots the
+  city in node (`tools/inspect-world.mjs`; ~25 s, ~0.5 GB, whole bay ~45 s),
+  builds every chunk and checks props, buildings, parked cars, spawns, stores,
+  doors, rail, targets, markers and asset paths. Tolerances: `TOL` at its top.
+  - **Fixed, compact city** (`test/inspect.test.js`): traffic lights stood
+    1.2 m out in the road (1,263 of 1,274; now 0.7 m behind the kerb, 1,004
+    masts: an approach with no pavement gets none); every parked car was
+    turned the wrong way about its street (1,123); Little Tokyo lanterns built
+    twice on a chunk seam; its shop signs and stalls in the road; lamps, trees,
+    benches and hydrants inside buildings; quay walls over the kerb; park
+    pieces in one another; `/tp tokyo` off the road.
+  - **`world/frontage.js`**: `inBuilding(district, x, z)` knows every plot in
+    the city, Little Tokyo's after its walk to the kerb. Ask it before putting
+    anything on a pavement: a chunk's own boxes miss the neighbour's. ~40 ms
+    once, then ~1 us a call.
+  - **Left:** 12 buildings with a wall in a road (nine over 3 m, plots in the
+    district file); metro floor 0.96-1.05 m above the platform at Little Tokyo
+    and 0.14-0.20 m at Kingsway North (`railRoute.js` climbs through both
+    halls); ~19 small overlaps; more in the whole bay (`--full`).
+  - **Not looked at in a browser:** how the moved lights, their lenses and the
+    turned cars look. Frame rate not measured (no new draws).
 - **Sit on the train (2026-12-22).** Aboard, F near an empty seat sits you down
   (`me.sit`, kept on the seat by `tokyoRail.js #hold`; posture 'sit' in
   `hero.js`); F, a step, a jump or the sights get you up. Trains only: the
