@@ -1100,7 +1100,11 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   parapet read the same `deckY`, so they cannot disagree with the tarmac.
   Anything new that stands on a deck (piers, railings, lamps) must use the
   segment's own deckY, never `elevationAt` at its own position.
-- **Resolution / 4K (2026-09-12)**: `renderScale()` caps the drawing buffer
+- **Resolution now (checked 2026-12-22): every preset draws 4K.** In a browser
+  `renderScale()` returns 3840 / long edge and ignores `pixelBudget`, and
+  main.js no longer calls `autoResolution()`: nothing scales it down. The next
+  note and the presets' megapixel comments describe what came before.
+- **Resolution / 4K (2026-09-12, superseded)**: `renderScale()` caps the drawing buffer
   at the 60 fps floor's pixel count (1.24 MP full, 0.78 MP lite) and lets the
   browser upscale. Escape hatches, in precedence: `?res=N` draws at N device
   pixels per CSS pixel (clamped to 2x the display ratio), `?native` is the
