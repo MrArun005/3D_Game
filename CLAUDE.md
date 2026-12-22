@@ -126,6 +126,14 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   - The balustrade by the sea: square balusters past 60 m, in 96 m stretches.
   - Left alone: parked cars' trim (~330k at the spawn), the Tokyo fronts.
   Pinned by `test/viewBudget.test.js`.
+- **The helicopter's searchlight is a light, not a disc (2026-12-22).**
+  `world/searchlight.js`: a hot middle in a dim skirt that reaches zero inside
+  its quad, long away from the lamp, plus a shaft that fades before it lands;
+  strong after dark, a pale patch by day (`heli.night`, set in main.js with
+  the other night values). The SpotLight used to be aimed in world axes under
+  a turned parent, so it pointed beside you: now `worldToLocal`. Nothing of it
+  shows past 200 m (`reach`). The pool is flat on `elevationAt`: it does not
+  climb walls (the spot does) and lies over nothing but ground.
 - **Sit on the train (2026-12-22).** Aboard, F near an empty seat sits you down
   (`me.sit`, kept on the seat by `tokyoRail.js #hold`; posture 'sit' in
   `hero.js`); F, a step, a jump or the sights get you up. Trains only: the

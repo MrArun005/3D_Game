@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { additive } from '../core/additive.js';
 import { buildHeliModel } from '../world/heliModel.js';
+import { Searchlight, HALF_ANGLE, reach } from '../world/searchlight.js';
 import { hasLineOfSight } from './policeAi.js';
 
 /**
@@ -26,6 +26,7 @@ import { hasLineOfSight } from './policeAi.js';
 const ALTITUDE = 34;
 const ORBIT = 84;
 const SPEED = 46;                  // m/s flat out; a car will not outrun it
+const LENS = new THREE.Vector3(1.66, -1.0, -0.78);   // the Nightsun's lens on heliModel.js
 const CALLED_AT = 3;               // stars
 
 export class Helicopter {
@@ -51,37 +52,18 @@ export class Helicopter {
     this.tail = model.tail;          // the fenestron fan: spins about Z (lateral)
     this.beacon = model.beacon;
 
-    /* The searchlight is two things: a real spot so the beam actually lands on
-       geometry, and an additive cone so the shaft is visible in the air. In
-       daylight the cone is nearly invisible, which is correct. */
-    const spot = new THREE.SpotLight(0xf2f6ff, day ? 120 : 900, 190, 0.20, 0.55, 1.3);
-    spot.position.set(1.66, -1.0, -0.78);   // from the Nightsun's lens
+    /* The searchlight: a real spot, so the beam lands on cars and walls, and
+       the pool and shaft of world/searchlight.js. `night` (0 noon .. 1 dark) is
+       set by main.js from the clock; by day it is only a pale patch. */
+    const spot = new THREE.SpotLight(0xf2f6ff, 0, 190, HALF_ANGLE * 1.15, 1, 1.3);
+    spot.position.copy(LENS);
     group.add(spot, spot.target);
     this.spot = spot;
-
-    const cone = new THREE.Mesh(
-      new THREE.ConeGeometry(1, 1, 20, 1, true),
-      additive(new THREE.MeshBasicMaterial({ color: 0xdfe9ff, transparent: true,
-        opacity: day ? 0.05 : 0.14, blending: THREE.AdditiveBlending,
-        depthWrite: false, side: THREE.DoubleSide })),
-    );
-    this.cone = cone;
-    scene.add(cone);
-
-    /* The pool on the road is the part you notice without looking up at all,
-       so in daylight it has to be strong enough to read against tarmac. */
-    const pool = new THREE.Mesh(
-      new THREE.CircleGeometry(1, 24),
-      additive(new THREE.MeshBasicMaterial({ color: 0xe8f0ff, transparent: true,
-        opacity: day ? 0.30 : 0.42, blending: THREE.AdditiveBlending, depthWrite: false })),
-    );
-    pool.rotation.x = -Math.PI / 2;
-    this.pool = pool;
-    scene.add(pool);
+    this.night = 0;
+    this.beam = new Searchlight(scene);
+    this._lens = new THREE.Vector3(); this._at = new THREE.Vector3();
 
     group.visible = false;
-    cone.visible = false;
-    pool.visible = false;
     scene.add(group);
     this.group = group;
   }
@@ -184,8 +166,7 @@ export class Helicopter {
       this.group.rotation.set(0, this.group.rotation.y, 0);
       this.rotor.rotation.y += dt * (this.pos.y < 2 ? 10 : 26);
       this.tail.rotation.z += dt * (this.pos.y < 2 ? 14 : 40);
-      this.cone.visible = false;
-      this.pool.visible = false;
+      this.beam.visible = false;
       this.spot.intensity = 0;
       this.landed = this.pos.y < 1.6;
       return;
@@ -198,11 +179,8 @@ export class Helicopter {
       this.pos.set(car.x + Math.cos(this.angle) * 320, ALTITUDE, car.z + Math.sin(this.angle) * 320);
       this.vel.set(0, 0, 0);
       this.group.visible = true;
-      this.cone.visible = true;
-      this.pool.visible = true;
       this.landing = false;
       this.landed = false;
-      this.spot.intensity = this.day ? 120 : 900;
       if (this.onArrive) this.onArrive();
     }
     if (!this.live) return;
@@ -253,17 +231,18 @@ export class Helicopter {
     // the anti-collision beacon: a short red flash about once a second
     this.beacon.material.emissiveIntensity = (this.t * 1.1) % 1 < 0.12 ? 6 : 0.25;
 
-    // searchlight, held on the car
-    this.spot.target.position.set(car.x - this.pos.x, -this.pos.y, car.z - this.pos.z);
+    /* Searchlight, held on the car. The target hangs on the machine, so it is
+       set in the machine's own frame: written in world axes it pointed the
+       light off to one side by whatever the heading was. When it has lost you
+       it sweeps round where you were last seen, like the machine itself. */
+    const lx = lost ? tx + Math.cos(this.t * 0.9) * 9 : car.x, lz = lost ? tz + Math.sin(this.t * 0.7) * 9 : car.z;
+    const jump = this.spotX === undefined || Math.hypot(lx - this.spotX, lz - this.spotZ) > 120, k = jump ? 1 : 1 - Math.exp(-dt * 12);
+    this.spotX = jump ? lx : this.spotX + (lx - this.spotX) * k; this.spotZ = jump ? lz : this.spotZ + (lz - this.spotZ) * k;
+    const x = this.spotX, z = this.spotZ, y = this.district?.elevationAt?.(x, z) ?? 0;
+    this.group.updateMatrixWorld();
+    this.beam.aim(this._lens.copy(LENS).applyMatrix4(this.group.matrixWorld), x, y, z, this.night);
+    this.group.worldToLocal(this.spot.target.position.set(x, y, z));
     this.spot.target.updateMatrixWorld();
-    const h = this.pos.y;
-    const beam = Math.hypot(car.x - this.pos.x, car.z - this.pos.z, h);
-    this.cone.position.set((this.pos.x + car.x) / 2, h / 2, (this.pos.z + car.z) / 2);
-    this.cone.scale.set(3.4, beam, 3.4);
-    this.cone.lookAt(car.x, 0, car.z);
-    this.cone.rotateX(-Math.PI / 2);
-    this.pool.position.set(car.x, 0.06, car.z);
-    const s = 4 + beam * 0.05;
-    this.pool.scale.set(s, s, 1);
+    this.spot.intensity = (60 + 640 * this.night) * reach(this._lens.distanceTo(this._at.set(x, y, z)));
   }
 }
