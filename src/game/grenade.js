@@ -55,6 +55,15 @@ export function blastFalloff(d, r) {
   return k * k;
 }
 
+/** One press, one throw (and one message). The trigger is read every frame while
+    it is down, which is right for a gun: `pull` answers yes once, then waits for
+    a frame with the trigger up. */
+export class PressLatch {
+  spent = false;
+  pull() { const yes = !this.spent; this.spent = true; return yes; }
+  frame(down) { if (!down) this.spent = false; return down; }
+}
+
 export class Grenades {
   constructor(scene, flashLight = null) {
     this.scene = scene;

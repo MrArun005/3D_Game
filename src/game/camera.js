@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { seatEye } from '../vehicle/cabin.js';
 import { roadDepth, WALK_W } from '../world/metrics.js';
 
 /**
@@ -154,10 +155,12 @@ export class ChaseCamera {
     this.wasBehind = false;  // look-back last frame: its change is a cut
   }
 
-  /** Mouse delta, in pixels. */
+  /** Mouse delta, in pixels, as the browser gives it: +x right, +y DOWN. A
+      positive lookPitch lifts the lens over the car and looks down, so mouse up
+      (dy < 0) lowers it. Pad and touch arrive with the same sign. */
   look(dx, dy) {
-    this.lookYaw -= dx * 0.0032;
-    this.lookPitch = Math.max(-0.5, Math.min(1.15, this.lookPitch - dy * 0.0026));
+    this.lookYaw += dx * 0.0032;   // the rig orbits to yaw - lookYaw: mouse right looks right, as on foot
+    this.lookPitch = Math.max(-0.5, Math.min(1.15, this.lookPitch + dy * 0.0026));
     this.looking = true;
     this.mouseIdle = 0;
   }
@@ -169,9 +172,8 @@ export class ChaseCamera {
   recentre() { this.lookYaw = 0; this.lookPitch = 0; this.looking = false; this.mouseIdle = 0; }
 
   cycle() { this.mode = (this.mode + 1) % RIGS.length; }
-  /** True while the eye is inside the cabin: main.js hides the modelled driver,
-      whose head is otherwise exactly where the camera now is. */
-  get interior() { return !!RIGS[this.mode].cockpit; }   // car.customRig is a cinematic override; those keep the driver
+  /** Is the lens inside `car`'s cabin? main.js shows the cabin and the near plane comes in. */
+  inside(car) { return !!(car?.customRig ?? RIGS[this.mode]).cockpit; }
   /** Put the camera where it would settle, now. For spawns and respawns: the
       follow lag is what sends it flying across the city after a 2 km jump. */
   snap(car) { this.update(car, 60); }
@@ -181,7 +183,8 @@ export class ChaseCamera {
     /* A worn vendor body carries its own driver's-eye position (vendorCars.js
        fetchKit -> hero.userData.cockpit); the cockpit rig sits there instead of
        at the loft's seat. `this.hero` is set once by main. */
-    const eye = base.cockpit ? this.hero?.userData?.cockpit : null;
+    const seat = base.cockpit ? seatEye(this.hero) : null;       // the cabin made for this body (vehicle/cabin.js)
+    const eye = seat ? { back: -seat.x, up: seat.y - 0.62, side: seat.z } : base.cockpit ? this.hero?.userData?.cockpit : null;
     const rig = eye ? { ...base, ...eye } : base;
     const snapping = !(dt <= 0.25);   // snap() passes 60; a missing dt snaps rather than poisoning every follower with NaN
     const carYaw = car.renderYaw ?? car.yaw;
@@ -286,7 +289,7 @@ export class ChaseCamera {
     const flat = Math.cos(this.lookPitch);
     const ox = Math.cos(ly) * (-cy) - Math.sin(ly) * (sy);
     const oz = Math.sin(ly) * (-cy) + Math.cos(ly) * (sy);
-    const side = rig.side ?? 0;
+    const side = rig.side ?? 0, onboard = rig.back < 0 || !!rig.rigid;
     /* Where the AIM point sits laterally. Defaults to the camera's own offset so
        the cockpit sights down its own lane; a side-tracking shot sets aimSide 0
        to look AT the car instead of running parallel to it (video.js). */
@@ -307,15 +310,22 @@ export class ChaseCamera {
        Not for rigid rigs -- they have no lag to compensate. */
     const lambda = 6.44 * (rig.lag / 3.4);
     const lead = rig.rigid ? 0 : 0.9 / lambda;
-    const tx = carX + ox * back * flat + rx * side + (car.vx || 0) * lead;
-    const tz = carZ + oz * back * flat + rz * side + (car.vz || 0) * lead;
-    const ty = targetY + rig.up + lift * back * 1.15;
+    const face = behind && !rig.rigid ? -1 : 1;
+    const mx = onboard ? -cy * face : ox * flat, mz = onboard ? sy * face : oz * flat;   // from the car to the lens
+    const tx = carX + mx * back + rx * side + (car.vx || 0) * lead;
+    const tz = carZ + mz * back + rz * side + (car.vz || 0) * lead;
+    const ty = targetY + rig.up + (onboard ? 0 : lift * back * 1.15);
     if (!rig.rigid && (snapping || cut)) {
       /* A snap or a cut lands where the follower SETTLES -- the target less
          the steady trail v / lambda. Landing on the lead-shifted target itself
          put a snap at 60 km/h 4.20 m behind the car, then drifted back to
          6.68; now 6.28 at the snap, 6.15 settled. */
       this.pos.set(tx - (car.vx || 0) / lambda, ty, tz - (car.vz || 0) / lambda);
+    } else if (eye && this.hero.userData.body) {
+      /* Bolted to the body as it is drawn, springs and all: a cabin half a metre
+         away swims against any follower. The head stays level, as yours does. */
+      this.pos.set(-rig.back, rig.up + 0.62, side);
+      this.hero.userData.body.localToWorld(this.pos);
     } else {
       const k = rig.rigid ? 1 : 1 - Math.pow(0.0016, dt * (rig.lag / 3.4));
       this.pos.x += (tx - this.pos.x) * k;
@@ -350,10 +360,14 @@ export class ChaseCamera {
     /* The impact jolt is three faster sines of the same clock (11-13 Hz),
        not a fresh Math.random() per frame: the same motion at 60 and 144 Hz,
        and no unseeded randomness. +-0.5 x shake per axis, as before. */
-    const j = this.shake * 0.5;
+    const j = this.shake * (rig.cockpit ? 0.08 : 0.5);   // 0.3 m of jolt puts your head through the dash
+    /* Looking up drops the lens behind the car: it stops above the road
+       (`groundAt`, set by main), and the aim below rises with it. */
+    const floor = this.lookPitch < 0 && !onboard ? (this.groundAt?.(this.pos.x, this.pos.z, targetY) ?? targetY - 0.62) + 0.4 : -Infinity;
+    const raise = Math.max(0, floor - this.pos.y);
     this.camera.position.set(
       this.pos.x + Math.sin(t * 71.0 + 0.3) * j + vx,
-      this.pos.y + Math.sin(t * 83.0 + 2.1) * j * 0.55 + vy,
+      this.pos.y + raise + Math.sin(t * 83.0 + 2.1) * j * 0.55 + vy,
       this.pos.z + Math.sin(t * 59.0 + 4.2) * j + vz,
     );
 
@@ -409,9 +423,16 @@ export class ChaseCamera {
     }
     this.aim.set(
       carX - ox * aimD * flat + rx * (look + aimSide) + slipX,
-      targetY + (rig.aimUp ?? 0.95) - lift * aimD * 0.4,
+      targetY + (rig.aimUp ?? 0.95) - lift * aimD * 0.4 + raise,
       carZ - oz * aimD * flat + rz * (look + aimSide) + slipZ,
     );
+    /* A lens ON the car (bonnet, bumper, cockpit) turns its head where it sits.
+       Orbited like a chase camera it swung round the car's middle, and looking
+       up pointed it at its own bonnet. */
+    if (onboard && (this.looking || behind)) {
+      const a = yaw - ly, p = Math.atan2((rig.aimUp ?? 0.95) - rig.up, rig.aim + rig.back) - this.lookPitch * 0.75, d = 10 * Math.cos(p);
+      this.aim.set(this.camera.position.x + Math.cos(a) * d, this.camera.position.y + 10 * Math.sin(p), this.camera.position.z - Math.sin(a) * d);
+    }
     this.camera.lookAt(this.aim);
     if (rig.tilt) {
       // Keep the horizon steady through a fast change of direction.

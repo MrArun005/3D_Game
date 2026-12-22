@@ -54,6 +54,12 @@ export const PRESETS = {
   'steelgate':       { pos: [3705, 2.4, 1219], look: [3792, 7, 1214], hour: 20.8 },  // STEEL MILE; sodium on rust
 };
 
+/* While photo mode is on its own keys fly the camera; of the game's actions
+   only these still answer (main.js onInputAction). `[` and `]` step through the
+   presets above and used to swap or move the car as well. */
+const ALLOWED = new Set(['photo', 'time', 'mute', 'cinematic', 'chatClose', 'menu']);
+export const photoAllows = (action) => ALLOWED.has(action);
+
 const _fwd = new THREE.Vector3(), _right = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
 
 export class Photo {
@@ -95,9 +101,10 @@ export class Photo {
 
   enter() {
     this.on = true;
+    this.keys = {};
     this.#fromCamera();
     document.body.classList.add('photo');
-    this.#say('photo mode  ·  WASD QZ move  ·  [ ] presets  ·  G grade filter  ·  Enter shot  ·  P exit');
+    this.#say('photo mode  ·  WASD QZ move  ·  [ ] presets  ·  G grade filter  ·  Enter shot  ·  P or Esc exit');
   }
 
   exit() {

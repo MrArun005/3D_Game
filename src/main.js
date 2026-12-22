@@ -73,7 +73,7 @@ import { useDistrict } from './world/metrics.js';
 import { buildCar } from './vehicle/model.js';
 import { createCarState, resetCar, stepVehicle } from './vehicle/dynamics.js';
 import { Vehicle, CarVehicle } from './game/vehicle.js';
-import { HelicopterVehicle } from './game/flight.js';
+import { HelicopterVehicle, FLIGHT_HELP } from './game/flight.js';
 import { TankVehicle } from './game/tank.js';
 import { buildTankModel } from './world/tankModel.js';
 import { pickDifficulty, DIFFICULTY_KEY, withCity, fireFromFor } from './game/difficulty.js';
@@ -104,7 +104,7 @@ import { officerMaterial } from './world/officer.js';
 import { officerPool, useHumanOfficers } from './world/officerSkinned.js';
 import { HumanOfficers } from './world/officerHuman.js';
 import { Modes } from './game/modes.js';
-import { Grenades, BLAST_R, KILL_R, HURT_R, blastFalloff } from './game/grenade.js';
+import { Grenades, PressLatch, BLAST_R, KILL_R, HURT_R, blastFalloff } from './game/grenade.js';
 import { Crosshair, DecalPool, ADS, ADS_BLEND_S, spreadToPixels, spreadFor, recoilFor, firstBuildingHit, swayFor, swayPhaseStep, reloadPose, movementSpread, aimAssist } from './game/shooting.js';
 import { Tracers } from './game/tracers.js';
 import { Puffs } from './world/puffs.js';
@@ -126,7 +126,11 @@ import { Chat } from './ui/chat.js';
 import { CommandEngine, LANDMARKS } from './game/commands.js';
 import { ChatterEngine, spoken } from './game/chatter.js';
 import { Stats } from './ui/stats.js';
-import { Photo } from './game/photo.js';
+import { createMenu, escapeTo } from './ui/menu.js';
+import { Settings } from './game/settings.js';
+import { stopClock } from './core/stopClock.js';
+import { seatView } from './vehicle/cabin.js';
+import { Photo, photoAllows } from './game/photo.js';
 import { buildRoute, Autopilot, useGraphForRoutes } from './game/autopilot.js';
 import { Cinematic } from './game/cinematic.js';
 import { Recorder } from './game/recorder.js';
@@ -442,6 +446,7 @@ if (new URLSearchParams(location.search).has('debug')) {
   // the chase rig and the car shell: functions, so this block can run before either is constructed
   window.__chase = () => chase;
   window.__hero = () => hero;
+  window.__fit = (id) => loadHeroSkin(assets, hero, id);   // wear any body without buying it: the cockpit pictures go through them all
   // shooting-layer state the harness cannot otherwise see or set (pointer lock is refused headless)
   window.__dbg = () => ({ started, aiming, ads, crouch, burst, heat: weapon.heat, ready: weapon.ready, kind: weapon.kind, ammo: weapon.ammo, health });
   window.__aim = (v) => { aiming = !!v; };
@@ -549,7 +554,7 @@ if (person) scene.add(person.root);
 const DEBUG_KEYS = new URLSearchParams(location.search).has('debug');
 let muted = false;
 try { muted = localStorage.getItem('hb.muted') === '1'; } catch { /* private mode */ }
-let firing = false;
+let firing = false, clicked = false;   // clicked: pressed since the last frame, however short the click
 let mission = null;
 let net = null;
 let bustFlash = 0;
@@ -648,7 +653,7 @@ function onShot(gap, landed = null, damage = 26, from = null, kind = 'pistol') {
   if (onFoot.active && landed) {
     onFoot.character?.flinch?.();   // the body reacts before the number does
     // and so does the camera: a pitch kick scaled by the round, recovering with the usual look damping
-    onFoot.camPitch = Math.min(0.9, onFoot.camPitch + 0.035 * Math.min(2, damage / 26));
+    onFoot.kick(0.035 * Math.min(2, damage / 26));
     onFoot.camYaw += (Math.random() - 0.5) * 0.05;
   }
   if (wastedAnim !== 0 || dying > 0) return;   // already dying: the clip plays out, nothing lands on the body
@@ -942,7 +947,7 @@ grenades.onBlast = (bx, by, bz) => {
   const px = onFoot.active ? onFoot.x : car.x, pz = onFoot.active ? onFoot.z : car.z;
   const dp = Math.hypot(px - bx, pz - bz);
   if (dp < HURT_R) onShot(dp, true, 26 * 3.5 * blastFalloff(dp, HURT_R), { x: bx, z: bz });
-  if (onFoot.active) onFoot.camPitch = Math.min(0.9, onFoot.camPitch + 0.08 * blastFalloff(dp, 14)); else chase.shake += 0.8 * blastFalloff(dp, 20);
+  if (onFoot.active) onFoot.kick(0.08 * blastFalloff(dp, 14)); else chase.shake += 0.8 * blastFalloff(dp, 20);
   crowd?.panic(bx, bz, 34); rail?.people?.alarm(bx, by, bz, 34);
   const dc = Math.hypot(car.x - bx, car.z - bz);
   if (dc < 9) damageModel?.hit?.(4 + 14 * blastFalloff(dc, 9), { x: bx, z: bz });   // your own car takes the blast, dents included
@@ -1062,8 +1067,9 @@ const damageModel = new Damage(scene);
  */
 const _triggerDir = new THREE.Vector3();
 const _triggerTargets = [];
+const nadePress = new PressLatch();
 function pullTrigger() {
-  if (!started || onFoot.door || onFoot.vault || onFoot.swimming || onFoot.climb || closet.open) return;
+  if (!started || flying || photo.on || onFoot.door || onFoot.vault || onFoot.swimming || onFoot.climb || closet.open) return;
   if (held === 'fists' && onFoot.active) {
     /* A swing: anyone within 1.7 m and 60 degrees of your facing takes 18. A
        pedestrian goes down, an officer staggers or drops, a car gets a dent
@@ -1088,6 +1094,7 @@ function pullTrigger() {
     return;
   }
   if (held === 'grenade') {
+    if (!nadePress.pull()) return;
     if (!grenades.ready) { hud.flash(grenades.count ? 'ARM IN THE AIR' : 'NO GRENADES'); return; }
     camera.getWorldDirection(_triggerDir);
     const gx = onFoot.active ? onFoot.x : car.x, gz = onFoot.active ? onFoot.z : car.z, gy = (onFoot.active ? (onFoot.y || 0) + 1.5 : 1.2);
@@ -1164,7 +1171,7 @@ function pullTrigger() {
   const rc = recoilFor(weapon.kind, burst++);
   sinceShot = 0;
   lastFiredAt = performance.now();
-  if (onFoot.active) { onFoot.camPitch = Math.min(0.9, onFoot.camPitch + rc.pitch * (1 - ads * 0.4)); onFoot.camYaw -= rc.yaw * (1 - ads * 0.4); }
+  if (onFoot.active) { onFoot.kick(rc.pitch * (1 - ads * 0.4)); onFoot.camYaw -= rc.yaw * (1 - ads * 0.4); }
   else chase.shake += weapon.spec.shake * 0.02;
   modes?.onShot(hit, hit ? oy + dy * ((hit.x - ox) * dx + (hit.z - oz) * dz) : 0);
   if (hit?.kind === 'clerk') { robbery.hit(hit.ref); traffic.reportCrime('person', 9); }
@@ -1487,7 +1494,7 @@ function useVehicle() {
           hero.visible = false;
           car.throttle = 0; car.brake = 1; car.hand = 1; car.vx = 0; car.vz = 0;
           if (v.type === 'helicopter') {
-            hud.flash('🚁 W fly forward · S brake · SPACE climb · SHIFT descend · A/D turn · F exit');
+            hud.flash(FLIGHT_HELP);
           } else if (v.type === 'tank') {
             hud.flash('HEAVY ARMOR — W/S drive, A/D pivot steer, MOUSE AIM cannon');
           }
@@ -1513,7 +1520,7 @@ function useVehicle() {
       car.type = 'helicopter';
       hero.visible = false;
       car.throttle = 0; car.brake = 1; car.hand = 1; car.vx = 0; car.vz = 0;
-      hud.flash('🚁 W fly forward · S brake · SPACE climb · SHIFT descend · A/D turn · F exit');
+      hud.flash(FLIGHT_HELP);
       return;
     }
     // 3. Nearest vehicle within reach: your own car, or somebody else's
@@ -1563,7 +1570,7 @@ function useVehicle() {
           hero.visible = false;
           car.throttle = 0; car.brake = 1; car.hand = 1; car.vx = 0; car.vz = 0;
           if (v.type === 'helicopter') {
-            hud.flash('🚁 W fly forward · S brake · SPACE climb · SHIFT descend · A/D turn · F exit');
+            hud.flash(FLIGHT_HELP);
           } else if (v.type === 'tank') {
             hud.flash('HEAVY ARMOR — W/S drive, A/D pivot steer, MOUSE AIM cannon');
           }
@@ -2240,6 +2247,7 @@ const warpTo = (x, z, yaw = 0) => {
 };
 window.__warp = warpTo;
 const video = new VideoMode({ car, chase, hero, hud, clock, warpTo });
+chase.groundAt = (x, z, y) => Math.max(world.district?.elevationAt?.(x, z, y) ?? 0, groundHeightAt(x, z, y));
 chase.hero = hero;   // the cockpit rig reads the worn body's driver's-eye from hero.userData.cockpit
 
 commands = new CommandEngine({
@@ -2349,12 +2357,17 @@ const drawQualityLine = () => {
   qualityLine.querySelector('b').textContent = qualityChosen.toUpperCase() + (qualityChosen === 'auto' ? ` (${quality.name})` : '');
   qualityLine.querySelector('small').textContent = qualityPending() ? 'applies when you start (reloads)' : 'click to change';
 };
-qualityLine?.addEventListener('click', (e) => {
-  e.stopPropagation();
+qualityLine?.addEventListener('click', (e) => { e.stopPropagation(); nextQuality(); });
+function nextQuality() {
   qualityChosen = QUALITY_NAMES[(QUALITY_NAMES.indexOf(qualityChosen) + 1) % QUALITY_NAMES.length];
   try { if (qualityChosen === 'auto') localStorage.removeItem(QUALITY_KEY); else localStorage.setItem(QUALITY_KEY, qualityChosen); } catch { /* private mode */ }
   drawQualityLine();
-});
+}
+function reloadQuality() {   // the old URL override would keep winning over the new saved choice
+  const url = new URL(location.href);
+  url.searchParams.delete('quality');
+  location.replace(url.href);
+}
 drawQualityLine();
 // the ALL CONTROLS expander on the title card must not count as the first click (075e743 had this; the markup and it were lost in a merge)
 for (const ev of ['click', 'pointerdown']) hud.overlay.querySelector('details')?.addEventListener(ev, (e) => e.stopPropagation());
@@ -2399,11 +2412,7 @@ function cityLife() {
 
 const start = () => {
   if (!started && qualityPending()) {
-    // Apply an explicit menu change once. The old URL override would keep
-    // winning over the new saved selection on every Enter.
-    const url = new URL(location.href);
-    url.searchParams.delete('quality');
-    location.replace(url.href);
+    reloadQuality();   // apply an explicit menu change once
     return;
   }
   if (!started) { started = true; hud.dismiss(); guideOn = menuMode === 'free'; if (MENU_MODES[menuMode]) setTimeout(MENU_MODES[menuMode], 500); }
@@ -2596,19 +2605,15 @@ applyPerk(NAMED_CHARACTERS[0]);
 
 const onInputAction = (action) => {
   idleT = 0;
+  if (photo.on && !photoAllows(action)) return;
+  if (action === 'menu') { openMenu(); return; }
+  if (menu.open) return;
   // C: cycle the chase camera; on foot it is the crouch toggle. (The handler was lost in a headlight edit; the key still sent 'camera'.)
   if (action === 'camera') {
     if (onFoot.active) { crouch = !crouch; onFoot.crouch = crouch; hud.flash(crouch ? 'CROUCH' : 'STAND'); }
-    else {
+    else if (!activeVehicle?.customRig) {   // the helicopter (C is down there) and the tank bring their own
       chase.cycle();
-      /* The cockpit rig puts the eye where the modelled driver's head is, so he
-         has to go -- otherwise you are looking at the inside of your own skull.
-         `visible = false` drops him from the shadow pass too, which is fine:
-         from inside the cabin nobody can see the driver-shaped shadow he was
-         casting on his own floor. */
-      const d = hero?.userData?.driver;
-      if (d) d.visible = !chase.interior;
-      if (chase.interior) hud.flash('COCKPIT');
+      if (chase.inside(car)) hud.flash('COCKPIT');
     }
   }
   if (action === 'lights') {
@@ -2626,7 +2631,10 @@ const onInputAction = (action) => {
       hud.flash('HEADLIGHTS · OFF');
     }
   }
-  if (action === 'photo') photo.toggle();
+  if (action === 'photo') {
+    if (!photo.on) { if (phone?.open) phone.toggle(false); if (hud.mapOpen) hud.toggleMap(); firing = aiming = false; }   // their keys are the camera's now
+    photo.toggle();
+  }
   // \ : cinematic HUD -- speed and objective only (style.css body.cinematic)
   if (action === 'cinematic' && started) hud.flash(hud.setCinematic() ? 'CINEMATIC HUD' : 'HUD RESTORED');
   if (action === 'tour' && DEBUG_KEYS) {   // O and T are dev tools: ?debug only
@@ -2754,23 +2762,91 @@ const onInputAction = (action) => {
   // V: cinematic angles for recording while Arun drives. Not on foot, not from the helicopter/tank (they own customRig).
   if (action === 'video') { if (!onFoot.active && (!activeVehicle || activeVehicle === carVehicle)) video.cycle(); }
 };
+/* Every way of turning the view, by the player's own settings. dy > 0 looks down. */
+const settings = new Settings();
+audio.volume(settings.volume);
+function look(dx, dy) {
+  if (menu.open) return;
+  const [x, y] = settings.turn(dx, dy);
+  if (photo.on) photo.look(x, y); else if (onFoot.active) onFoot.look(x, y); else chase.look(x, y);
+}
 const input = createInput(onInputAction, { chatAllowed: () => !photo.on });
 /* Touch controls (game/touch.js): read each frame and merged over keyboard+pad
    the way the pad merges over the keyboard; look drags feed the same look()
    the pointer-lock mouse does. */
 const touch = TOUCH ? createTouch((a) => onInputAction(/^weapon\d$/.test(a) ? 'nextgun' : a), {      // its one WEAPON button steps through what you carry
-  onLook: (dx, dy) => { idleT = 0; if (photo.on) photo.look(dx, dy); else if (onFoot.active) onFoot.look(dx, dy); else chase.look(dx, dy); },
+  onLook: (dx, dy) => { idleT = 0; look(dx, dy); },
   onFire: (down) => { firing = down; },
   onAim: (on) => { aiming = on; },
   onInput: () => { idleT = 0; start(); },
 }) : null;
 window.__touch = touch;   // the harness reads touch.state (a phone has no console)
 
+/* The pause menu (ui/menu.js). Alone, everything stops: no frame is simulated or
+   drawn, performance.now() stands still (core/stopClock.js) and the sound is
+   held. In a room the others drive on, so only your hands leave the controls. */
+const clockwork = stopClock();
+let menuLock = false, lockLostAt = -1e9, pauseDraw = false;
+const menu = createMenu(settings, {
+  onOpen() {
+    menuLock = document.pointerLockElement === canvas;
+    if (menuLock) document.exitPointerLock();
+    letGo();
+    if (!net) { pauseDraw = true; clockwork.stop(); audio.hold(true); }
+  },
+  onClose() {
+    clockwork.start(); audio.hold(false); letGo();
+    lastTime = performance.now(); idleT = 0;
+    if (!TOUCH && menuLock) grabPointer();
+  },
+  changed: (name) => { if (name === 'volume') audio.volume(settings.volume); },
+  live: () => !!net,
+  quality: { label: () => qualityChosen.toUpperCase() + (qualityChosen === 'auto' ? ` (${quality.name})` : ''), next: nextQuality,
+    pending: () => (qualityChosen === 'auto' ? quality.source === 'saved' || quality.source === 'url' : qualityChosen !== quality.name), apply: reloadQuality },
+});
+const letGo = () => { input.release(); touch?.release(); firing = clicked = aiming = false; photo.keys = {}; };
+/* The browser may refuse the pointer (too soon after Escape, a headless run): a click on the picture asks again. */
+function grabPointer() {
+  if (document.pointerLockElement !== canvas) { try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* no pointer to lock */ } }
+}
+const scripted = () => !!(dying || wastedAnim || performance.now() < controlsLockedUntil);
+const screenNow = () => ({ menu: menu.open, started: started && !titleOn && !boot, dialog: closet.open, chat: !!chat?.isOpen, film: !!film || !!featureTour?.active, bench: !!document.getElementById('bench'), map: hud.mapOpen, phone: !!phone?.open, photo: photo.on, scripted: scripted() });
+function openMenu() {
+  const s = screenNow();
+  if (!s.started || s.menu || s.dialog || s.film || s.bench || s.scripted) return;
+  menu.show(flying ? 'HELICOPTER' : TOUCH ? 'TOUCH' : padSeen ? 'GAMEPAD' : onFoot.active ? 'ON FOOT' : 'CAR');
+}
+let padSeen = false;
+addEventListener('gamepadconnected', () => { padSeen = true; });
+/* First in line (capture): an open menu keeps every key to itself, and Escape
+   closes the topmost thing before it asks for the menu. */
+addEventListener('keydown', (e) => {
+  if (!menu.open && e.code !== 'Escape') return;
+  const to = e.code === 'Escape' && !e.repeat ? escapeTo(screenNow()) : null;
+  if (menu.open) e.stopImmediatePropagation();
+  if (!to) return;
+  e.preventDefault();
+  if (to === 'resume') { if (e.timeStamp - lockLostAt > 300) menu.close(); }   // the Escape that freed the pointer opened the menu; it does not also close it
+  else if (to === 'map') hud.toggleMap();
+  else if (to === 'phone') phone.toggle(false);
+  else if (to === 'photo') onInputAction('photo');
+  else openMenu();
+}, true);
+/* With the pointer locked the browser keeps Escape for itself: losing the lock
+   with nothing else open IS the Escape. */
+document.addEventListener('pointerlockchange', (e) => {
+  if (document.pointerLockElement || menu.open || escapeTo(screenNow()) !== 'menu') return;
+  lockLostAt = e.timeStamp;
+  openMenu();
+  menuLock = true;
+});
+
 /* The pad on the clickables (ui/padnav.js), topmost layer first. The map's
    clicks are positions, so it gets a crosshair; the touchpad that opened it
    closes it. The phone is not modal: you can still drive with it up. */
 const padNav = createPadNav(() =>
-  !hud.overlay.classList.contains('gone') ? { root: hud.overlay, modal: true }
+  menu.open ? { root: menu.el, modal: true, toggle: 9, back: () => menu.close() }
+  : !hud.overlay.classList.contains('gone') ? { root: hud.overlay, modal: true }
   : hud.mapOpen ? { root: hud.mapEl, modal: true, cursor: true, toggle: 17, back: () => hud.toggleMap() }
   : phone?.open ? { root: phone.el, back: () => phone.toggle(false) }
   : null);
@@ -2785,15 +2861,15 @@ addEventListener('gamepadconnected', () => {
    click to grab, Escape to let go, and the rig recentres when you drive on. */
 canvas.addEventListener('click', () => {
   if (TOUCH) return;   // touch looks by dragging (game/touch.js); a phone has no pointer to lock
-  if (document.pointerLockElement !== canvas) canvas.requestPointerLock();
+  grabPointer();
 });
 addEventListener('mousedown', (e) => {
-  if (document.pointerLockElement !== canvas || e.button !== 0) return;
-  firing = true;
+  if (document.pointerLockElement !== canvas || e.button !== 0 || photo.on) return;
+  firing = clicked = true;
 });
 addEventListener('mouseup', (e) => { if (e.button === 0) firing = false; if (e.button === 2) aiming = false; });
 addEventListener('mousedown', (e) => {
-  if (document.pointerLockElement === canvas && e.button === 2) {
+  if (document.pointerLockElement === canvas && e.button === 2 && !photo.on) {
     aiming = true;
     if (onFoot.active && held === 'gun') { crowd?.panic(onFoot.x, onFoot.z, 9); if (crowd?.people.some((p) => p.live && !p.down && Math.hypot(p.x - onFoot.x, p.z - onFoot.z) < 9)) chatter?.civilian?.('gun'); }   // raising a gun clears the pavement around you, GTA-style
   }
@@ -2805,9 +2881,7 @@ addEventListener('keydown', () => { idleT = 0; });
 addEventListener('mousedown', () => { idleT = 0; });
 addEventListener('mousemove', (e) => {
   if (document.pointerLockElement !== canvas) return;
-  if (photo.on) return photo.look(e.movementX, e.movementY);
-  if (onFoot.active) onFoot.look(e.movementX, e.movementY);
-  else chase.look(e.movementX, e.movementY);
+  look(e.movementX, e.movementY);
 });
 
 addEventListener('orientationchange', () => setTimeout(() => dispatchEvent(new Event('resize')), 60));   // iOS reports the old size on the event itself
@@ -2820,6 +2894,7 @@ addEventListener('resize', () => {
   renderer.setPixelRatio(renderScale(innerWidth, innerHeight, isLite, Q.pixelBudget));
   renderer.setSize(innerWidth, innerHeight, false);
   grade.resize(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio());
+  pauseDraw = true;
 });
 
 // the physics step asks for solid things near the car each tick
@@ -2875,6 +2950,11 @@ function frame() {
 // refresh interval. Only frame() owns the animation-frame subscription.
 function renderTick() {
   if (leaving) return;
+  if (clockwork.held) {                       // paused: the pad still works the menu, and a resized window gets one picture
+    padNav.update(1 / 60);
+    if (pauseDraw && clockwork.held && !gate.blocked(performance.now())) { pauseDraw = false; grade.render(renderer, performance.now() / 1000); gate.submitted(); }
+    return;
+  }
   if (document.hidden) {
     lastTime = performance.now();
     return;
@@ -2962,12 +3042,13 @@ function frameBody() {
     touch.setMode(onFoot.active ? 'foot' : 'drive');
     touch.setWeapon(held !== 'fists');
   }
-  if (closet.open) c = { throttle: 0, brake: 0, steer: 0, handbrake: false, hold: false };
+  if (closet.open || menu.open) c = { throttle: 0, brake: 0, steer: 0, handbrake: false, hold: false };
   if (c.lookX || c.lookY) {   // right stick: the mouse-look path at a rate, slower with sights up
     idleT = 0;
     const k = dt / focusScale * (ads > 0.5 ? 0.45 : 1), dx = c.lookX * k, dy = c.lookY * k;
-    if (photo.on) photo.look(dx, dy); else if (onFoot.active) onFoot.look(dx, dy); else chase.look(dx, dy);
+    look(dx, dy);
   }
+  if (photo.on) c = { throttle: 0, brake: 0, steer: 0, handbrake: 0, hold: false };   // the keys fly the camera: nobody walks, drives or shoots
   if (featureTour?.active) {
     featureTour.applyInput(c, dt);
   }
@@ -2986,7 +3067,7 @@ function frameBody() {
   if (!started && (c.throttle > 0.08 || c.brake > 0.25 || Math.abs(c.steer) > 0.3)) start();
   if (rail) { const q = onFoot.active ? onFoot : activeVehicle ?? car; rail.update(dt, q.x, q.z, onFoot); }   // before you move: aboard, the train carries you
   if (activeVehicle && activeVehicle.type === 'helicopter') {
-    activeVehicle.update(c, dt, { keys: input.keys });
+    activeVehicle.update(c, dt, { keys: photo.on ? {} : input.keys });
     /* the helicopter may range up to 150 m past the wall (over the river) up high, and is back
        inside by the time it is low enough to step out of -- so every exit lands inside (heliInset) */
     if (wall && holdInside(activeVehicle, wall, heliInset(activeVehicle.altitudeAboveGround), dt)) hud.roadClosed('RESTRICTED AIRSPACE · ?fullmap FOR THE WHOLE BAY');
@@ -3003,7 +3084,7 @@ function frameBody() {
     const below = rail?.at ?? null;                                          // on a platform or a train: the railway answers for floor, walls and lens
     onFoot.indoors = below ? rail.indoors : stores?.at(onFoot.x, onFoot.z) ?? null; onFoot.armed = held === 'gun'; onFoot.raise = performance.now() - lastFiredAt < 1100;
     if (grabAt && (c.throttle || c.brake || c.steer || aiming)) { robbery.cancel(); grabT = 0; grabAt = null; const h = onFoot.character?.human; if (h) h.busy = 0; }     // you can always break off
-    onFoot.update(grabT > 0 ? {} : c, dt, camera, below ? (x, z, r) => rail.solid(x, z, r) : walkSolid,
+    onFoot.update(grabT > 0 ? {} : c, dt, photo.on ? null : camera, below ? (x, z, r) => rail.solid(x, z, r) : walkSolid,
       (x,z,y) => rail?.floor(x, z) ?? Math.max(world.district?.elevationAt?.(x,z,y) ?? 0,groundHeightAt(x,z,y)),   // y: under the expressway you stay under it
       (x,z) => !below && !!world.district?.inWater?.(x,z),
       (x, y, z, dx, dy, dz, r) => {
@@ -3349,7 +3430,8 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   else if (arsKey !== lastArsKey && hud.arsEl) { hud.arsEl.innerHTML = ''; hud._arsKey = ''; }
   lastArsKey = arsKey;
   skids.update(car, car.wheelGround ? car.wheelGround[2] : 0);
-  if (firing || c?.fire) pullTrigger();   // left mouse, or R2 on foot / R1 in the car
+  if (nadePress.frame(firing || clicked || !!c?.fire)) pullTrigger();   // left mouse, or R2 on foot / R1 in the car
+  clicked = false;
   if (crowd) crowd.signalTime = worldTime;   // pedestrians wait for the same lights the cars obey
   /* On foot the crowd lives round YOU, not round the car you left (it spawned,
      despawned and picked its detailed faces 50 m away by the parked car); the
@@ -3403,6 +3485,8 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
 
   dome.position.set(currentVehicle.x, 0, currentVehicle.z);
 
+  const seated = !onFoot.active && !photo.on && !film?.shots && !idleCamShown && !titleOn && (!activeVehicle || activeVehicle === carVehicle) && chase.inside(car);
+  seatView(hero, seated, car);   // the cabin instead of the driver, the glass and the old trim, only while the lens is in there
   if (film && !film.shots && film.pilot.done) stopFilm();
   if (film?.shots) {
     film.shots.update(car, camera, dt);
@@ -3415,7 +3499,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
       /* The free look eases home inside ChaseCamera.update (1 s after the last
          input, only while moving, never on a holdLook rig). This block ran a
          second ease on top of it that also fought live mouse input. */
-      chase.setLookBack(!!c?.lookBack);
+      chase.setLookBack(!!c?.lookBack && !(flying && input.keys.KeyQ));   // Q slides the helicopter left
       if ((targetVehicle.impact || 0) > 6.0) rumble(Math.min(1.0, targetVehicle.impact / 18.0), 120);
       if (spawnSnap) { spawnSnap = false; chase.snap(targetVehicle); }
       targetVehicle.camera ? targetVehicle.camera(chase, dt) : chase.update(targetVehicle, dt);
@@ -3558,7 +3642,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   if (onFoot.active) audio.heartbeat?.(health, dt);   // under 25% you hear your own heart, quickening toward the end
   grade.setHurt?.(Math.max(hurtPulse, onFoot.active && health < 0.4 ? (0.4 - health) * 1.6 : 0));   // a hit flashes it; under 40% it stays
   /* Aboard and beside a train, seats and doors are an arm's length off: the lens may not cut them away. */
-  const nearest = rail?.at ? 0.18 : 0.5;
+  const nearest = seated ? 0.12 : rail?.at ? 0.18 : 0.5;
   if (camera.near !== nearest) { camera.near = nearest; camera.updateProjectionMatrix(); }
   /* In a metro hall or its tunnel the street above is out of sight: its blocks
      sit this one picture out, and are as they were straight after it. */

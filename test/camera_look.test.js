@@ -42,7 +42,7 @@ test('look() is still a method after update(): mouse, right stick, touch and the
   const { cam } = drive(0, 0, { secs: 10 / 60 });
   assert.equal(typeof cam.look, 'function');
   assert.doesNotThrow(() => cam.look(20, 0));
-  assert.ok(cam.lookYaw < 0 && cam.looking);
+  assert.ok(cam.lookYaw > 0 && cam.looking);
 });
 
 test('the chase distance holds from rest to 180 km/h (velocity lead 0.9)', () => {
@@ -157,7 +157,7 @@ test('free look holds while parked: no recentre snap', () => {
   const yaw = s.cam.lookYaw;
   s.run(1.5);                          // the position follower finishes the last input's orbit
   const { worst } = s.run(1.5);        // then nothing may move (the old camera snapped 30.7 deg at 2 s)
-  assert.ok(Math.abs(s.cam.lookYaw - yaw) < 1e-9 && Math.abs(yaw + 0.96) < 0.01, `lookYaw ${s.cam.lookYaw}`);
+  assert.ok(Math.abs(s.cam.lookYaw - yaw) < 1e-9 && Math.abs(yaw - 0.96) < 0.01, `lookYaw ${s.cam.lookYaw}`);
   assert.equal(s.cam.looking, true);
   assert.ok(worst < 0.05, `parked, the view moved ${worst.toFixed(2)} deg in one frame 1.5-3 s after the last input`);
 });
@@ -230,4 +230,12 @@ test('the impact jolt is a function of time, not of the frame rate', () => {
   const a = peakAt(60), b = peakAt(144);
   assert.ok(a > 0.03 && a < 0.15, `peak lens offset ${a.toFixed(3)} m`);   // shake 6 * 0.03, +-0.5 of it per axis
   assert.ok(Math.abs(a - b) / a < 0.1, `60 Hz ${a.toFixed(4)} m vs 144 Hz ${b.toFixed(4)} m`);
+});
+
+test('mouse right looks right in the car, as it does on foot', () => {
+  const { cam, car } = drive(0, 0), a = new THREE.Vector3(), b = new THREE.Vector3();
+  cam.camera.getWorldDirection(a);
+  for (let i = 0; i < 60; i++) { if (i < 10) cam.look(20, 0); cam.update({ ...car }, 1 / 60); }
+  cam.camera.getWorldDirection(b);
+  assert.ok(a.x * b.z - a.z * b.x > 0.1, 'the view turns clockwise seen from above (+x forward, +z right)');
 });

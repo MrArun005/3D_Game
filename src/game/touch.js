@@ -140,7 +140,7 @@ const BTN = (id, label, cls = '') => `<button class="tb ${cls}" data-id="${id}" 
    buttons (EXIT/USE, CAM, MAP, MORE) and MORE opens a drawer with the rest. */
 const MARKUP = `
   <div class="t-top t-top-l">
-    ${BTN('map', 'MAP')}${BTN('more', '&#9776;', 'more')}
+    ${BTN('menu', '&#10074;&#10074;')}${BTN('map', 'MAP')}${BTN('more', '&#9776;', 'more')}
   </div>
   <div class="t-top t-top-r">
     ${BTN('camera', 'CAM', 'drive')}${BTN('use', 'EXIT', 'drive exit')}${BTN('use', 'ENTER', 'foot exit')}
@@ -311,21 +311,24 @@ export function createTouch(onAction, opts = {}) {
 
   function setMode(mode) {
     if (mode === state.mode) return;
-    // drop everything held: a pedal must not stay down when you step out
+    letGo();   // a pedal must not stay down when you step out
+    state.mode = mode;
+    el.classList.toggle('mode-drive', mode === 'drive');
+    el.classList.toggle('mode-foot', mode === 'foot');
+  }
+  /* Drop everything held. */
+  function letGo() {
     for (const [id, f] of fingers) { if (f.kind === 'button') buttonUp(f.btn); fingers.delete(id); }
     state.gas = state.brake = state.handbrake = false;
     state.steer.active = false; state.steer.dx = 0;
     state.stick.active = false; state.stick.dx = state.stick.dy = 0;
     rampState = { throttle: 0, brake: 0 };
     opts.onFire?.(false);
-    state.mode = mode;
-    el.classList.toggle('mode-drive', mode === 'drive');
-    el.classList.toggle('mode-foot', mode === 'foot');
   }
 
   return {
     el, state,
-    setMode,
+    setMode, release: letGo,
     /** show the FIRE pedal while driving only when a gun is held */
     setWeapon(has) { el.classList.toggle('armed', !!has); },
     setVisible(v) { el.hidden = !v; },

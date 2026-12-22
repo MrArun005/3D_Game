@@ -24,7 +24,7 @@ export const ANGLES = [
   // high and behind, narrow lens: the canyon and the whole avenue
   { name: 'HIGH DRONE',   rig: { back: 14.0, up: 7.0, aim: 10.0, aimUp: 0.0, fov: 40, lag: 2.6, tilt: 0 } },
   { name: 'BONNET',       rig: { ...RIGS[2] } },
-  { name: 'COCKPIT',      rig: { ...RIGS[4] }, interior: true },
+  { name: 'COCKPIT',      rig: { ...RIGS[4] } },
 ];
 
 export class VideoMode {
@@ -52,16 +52,12 @@ export class VideoMode {
     this.#i = -1;
     this.car.customRig = null;
     this.chase.setLookBack(false);
-    const d = this.hero?.userData?.driver;
-    if (d) d.visible = !this.chase.interior;
     document.body.classList.remove('filming');
     this.hud.flash('VIDEO OFF');
   }
 
   #apply(a) {
     this.car.customRig = a.rig;
-    const d = this.hero?.userData?.driver;
-    if (d) d.visible = !a.interior;   // the cockpit angle puts the eye where his head is
     this.hud.flash(`VIDEO · ${a.name}  (${this.#i + 1}/${ANGLES.length}) · V next`);
   }
 }

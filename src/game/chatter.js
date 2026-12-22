@@ -210,7 +210,7 @@ export class ChatterEngine {
       if (this._novoice || this.audio?.muted) return;   // U mutes the voices too, not only the master gain
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(line.replace(/[^\x00-\x7F]/g, ' '));   // the radio does not read emoji
-      u.rate = rate; u.pitch = pitch; u.volume = volume; u.lang = 'en-US';
+      u.rate = rate; u.pitch = pitch; u.volume = volume * (this.audio?.level ?? 1); u.lang = 'en-US';
       speechSynthesis.speak(u);
     } catch { /* a browser that lists the API but refuses it */ }
   }

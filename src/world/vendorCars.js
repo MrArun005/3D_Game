@@ -593,6 +593,7 @@ export async function loadHeroSkin(assets, hero, file = DEFAULT_BODY) {
   u.driveRig?.root.removeFromParent();
   u.driveRig = kit.driveRig ?? null;
   u.finish = kit.finish ?? null;
+  u.cabinFit = null; u.cabinHides = kit.hides; u.cabinTrim = kit.trim;   // vehicle/cabin.js: the inside, cut to this body
   u.loftDoors ??= u.doors;
   u.doors = kit.group ? kit.doors ?? {} : u.loftDoors;   // the doors you can see are the ones that swing
   const shellG = hull.parent;
@@ -612,12 +613,14 @@ export async function loadHeroSkin(assets, hero, file = DEFAULT_BODY) {
       hero.add(u.driveRig.root);
     }
     u.skin = kit.group;
+    u.cabinFit = kit.fit?.(kit.group.position.x) ?? null;
     u.hull = kit.hull ?? hull;                                         // dents land on the hidden loft: invisible, harmless
     return true;
   }
 
   // Restore procedural shell & wheels when switching to standard or Quaternius body
   shellG.traverse((o) => { if (o.isMesh) o.visible = true; });
+  if (u.driver) u.driver.visible = false;   // fleet glass is painted on: nobody sees him, and his head came out through the low roofs
   u.cockpit = null;   // back on the loft: its interior, its tuned eye
   if (u.wheels) {
     for (const w of u.wheels) if (w.steer) w.steer.visible = true;

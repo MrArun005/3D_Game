@@ -96,7 +96,7 @@ export class Radio {
       if (b && !this.audio.muted && typeof speechSynthesis !== 'undefined' && !new URLSearchParams(location.search).has('novoice')) {
         speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(`${st.name}. ${b}`.replace(/[^\x00-\x7F]/g, ' '));
-        u.rate = 1.0; u.pitch = 1.12; u.volume = 0.6; u.lang = 'en-US';
+        u.rate = 1.0; u.pitch = 1.12; u.volume = 0.6 * (this.audio.level ?? 1); u.lang = 'en-US';
         speechSynthesis.speak(u);
       }
     } catch { /* no voice, no harm */ }
@@ -112,7 +112,7 @@ export class Radio {
       this.bus.gain.setTargetAtTime(0.05, now, 0.2); this.bus.gain.setTargetAtTime(0.16, now + 4.5, 0.6);   // the duck
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(`Newsflash. ${line}`.replace(/[^\x00-\x7F]/g, ' '));
-      u.rate = 1.02; u.pitch = 1.0; u.volume = 0.65; u.lang = 'en-US';
+      u.rate = 1.02; u.pitch = 1.0; u.volume = 0.65 * (this.audio.level ?? 1); u.lang = 'en-US';
       speechSynthesis.speak(u);
       this.hud.flash(`📻 NEWSFLASH · ${line}`, 'RADIO');
     } catch { /* no voice, no harm */ }

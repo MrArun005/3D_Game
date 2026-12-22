@@ -43,6 +43,7 @@ export function createAudio() {
   let ready = false;
   let lastGear = 2;
   let lastImpact = 0;
+  let level = 1, held = false;   // the menu's master volume; true while the game is paused
   let muted = false;   // U; also read by chatter/radio so the voices stop too
 
   function boot() {
@@ -51,7 +52,7 @@ export function createAudio() {
     if (!AC) return false;
     ctx = new AC();
     master = ctx.createGain();
-    master.gain.value = muted ? 0 : 0.24;   // hb.muted may be restored before the first click
+    master.gain.value = muted ? 0 : 0.24 * level;   // hb.muted may be restored before the first click
     master.connect(ctx.destination);
 
     engineBus = ctx.createGain();
@@ -331,6 +332,7 @@ export function createAudio() {
     ...banked,
     /** Returns the resume promise: a first-key caller (radio L) can wait for the context to run. */
     resume() {
+      if (held) return null;   // any key or tap asks for sound; not while paused
       boot();
       if (ctx && (ctx.state === 'suspended' || ctx.state === 'interrupted')) return ctx.resume();
       return ctx ? Promise.resolve() : null;
@@ -706,7 +708,21 @@ export function createAudio() {
     mute(on) {
       muted = !!on;
       if (!master) return;
-      master.gain.setTargetAtTime(on ? 0 : 0.24, ctx.currentTime, 0.08);
+      master.gain.setTargetAtTime(on ? 0 : 0.24 * level, ctx.currentTime, 0.08);
+    },
+    /** Master volume 0..1. `level` is read by the voices too: speechSynthesis is not on the master gain. */
+    volume(v) {
+      level = Math.max(0, Math.min(1, v));
+      if (master && !muted) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setValueAtTime(0.24 * level, ctx.currentTime); }   // set, not eased: a paused context would ease after the menu has gone
+    },
+    get level() { return level; },
+    /** Stop every sound where it is, and go on from there. */
+    hold(on) {
+      if (held === on) return;
+      held = on;
+      if (typeof speechSynthesis !== 'undefined') { if (on) speechSynthesis.pause(); else speechSynthesis.resume(); }
+      if (!ctx || ctx.state === 'closed') return;
+      if (on) ctx.suspend().catch(() => {}); else ctx.resume().catch(() => {});
     },
   };
 }
