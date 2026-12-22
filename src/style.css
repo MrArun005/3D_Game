@@ -276,3 +276,4 @@ body.touch #subtitle{left:calc(200px + var(--sa-l));right:calc(240px + var(--sa-
 body.touch #subtitle p{font-size:14px;line-height:1.3}
 body.touch #subtitle b{font-size:10px}
 body.filming #subtitle,body.idlecam #subtitle{opacity:0}
+body:has(#subtitle.show) #caption { bottom: max(27vh, 190px); } /* the story has the lower line */
