@@ -45,7 +45,7 @@ import { NB, NJ, prepareClip, restPositions, samplePose, writePalette } from './
  */
 export const HUMAN_DIR = '/models/humans/';
 const _c = new THREE.Color();
-const NO = [0, 0], PLAIN = {}, MOST = [Infinity, 2330 * 3, 950 * 3];         // corners a person may cost at each level
+const NO = [0, 0], PLAIN = {}, MOST = [Infinity, 2310 * 3, 945 * 3];         // corners a person may cost at each level
 
 /** GLB mesh -> plain typed arrays in metres (EXT_mesh_quantization undone on the CPU once). */
 function unpack(mesh) {

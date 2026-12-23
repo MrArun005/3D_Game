@@ -44,6 +44,14 @@ try {
   // the cast of the story (src/world/looks.js), and passers-by out of the first seeds
   const CASTED = ['mika', 'teddy', 'oda', 'pip', 'vale', 'strake'];
   for (const [k, yaw] of [['front', -20], ['back', 160]]) shots[`cast-${k}`] = { w: 1920, h: 800, who: CASTED.map((wear, i) => ({ wear, z: (2.5 - i) * 1.0, yaw: yaw * D, clip: 'idle', t: .3 })), cam: [18, 1.5, 0], at: [0, .93, 0], fov: 7.2, r: 4, lod: 0 };
+  // people at work: the cap, the helmet, the vests (officerHuman.js, railPeople.js)
+  const WORK = [
+    { body: 'marcus', top: ['shirt', '#26375c'], bottom: ['cargo', '#1a2030'], shoes: ['boots', '#14161a'], trim: '#14161a', hat: 'policeCap', gear: 'policeKit', long: true },
+    { body: 'emma', top: ['shirt', '#26375c'], bottom: ['cargo', '#1a2030'], shoes: ['boots', '#14161a'], trim: '#14161a', hat: 'policeCap', gear: 'policeKit', long: true, hair: ['ponytail', '#4a2f1c'] },
+    { body: 'andre', top: ['shirt', '#20242b'], bottom: ['cargo', '#20242b'], shoes: ['boots', '#14161a'], trim: '#14161a', hat: 'helmet', gear: 'swatKit', long: true },
+    { body: 'leo', top: ['shirt', '#2b4a7a'], bottom: ['plain', '#1c2230'], shoes: ['leather', '#16181d'], trim: '#c9a227', hat: 'policeCap', long: true },
+    { body: 'omar', top: ['plain', '#3a4650'], bottom: ['plain', '#2a3138'], shoes: ['boots', '#1c1a18'], gear: 'hivis', long: true }];
+  for (const [k, yaw] of [['front', -20], ['back', 160]]) shots[`work-${k}`] = { w: 1920, h: 800, who: WORK.map((wear, i) => ({ wear, z: (2 - i) * 1.05, yaw: yaw * D, clip: 'idle', t: .3 })), cam: [12, 1.6, 0], at: [0, .95, 0], fov: 9.6, r: 4, lod: 0 };
   // you, as the wardrobe leaves you: whole, face, hands, shoes
   const YOU = { body: 'leo', skin: '#ac6746', hair: ['short', '#241b1a'], top: ['jacket', '#116367'], bottom: ['plain', '#1a2435'], shoes: ['trainers', '#f1e8dc'], trim: '#f5a740', shirt: '#e4e0d6', long: true };
   const you = (yaws, o) => ({ w: 1600, h: 900, r: 2, lod: 0, who: yaws.map((y, i) => ({ wear: YOU, z: (i - (yaws.length - 1) / 2) * (o.gap ?? 1), yaw: y * D, clip: o.clip ?? 'idle', t: .3 + i * .22 })), ...o });

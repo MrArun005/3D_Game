@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -7,6 +8,9 @@ import { MeshoptDecoder } from 'meshoptimizer';
 import { restPositions } from '../src/world/humanSkeleton.js';
 import { buildParts, measure, packParts, overHairline, HEADWEAR, MAKERS, REG } from '../src/world/humanParts.js';
 import { BODIES, CAST, HAIRS, crowdLook, fits, uniform, wear } from '../src/world/looks.js';
+import { MotionLibrary } from '../src/game/humanMotion.js';
+import { HumanOfficers } from '../src/world/officerHuman.js';
+import { placePerson } from '../src/game/castPeople.js';
 import { TOPS, BOTTOMS, SHOES } from '../src/world/humanLook.js';
 
 const DIR = new URL('../public/models/humans/', import.meta.url).pathname, people = JSON.parse(readFileSync(DIR + 'skeleton.json')).people;
@@ -69,4 +73,18 @@ test('looks: nobody costs more than before from 11 m on once the fleet has dropp
     const covers = fits(p.name, 'crew') ? 'crew' : 'bob2', worst = tris('body:' + p.name, l) + Math.max(tris('hair:' + covers, l), tris('under:short', l) + tris('head:' + h, l));
     assert.ok(worst <= most, `${p.name} ${l} ${h}: ${worst}`);
   }
+});
+
+test('looks: one of the cast is placed, walks to a point, faces you and gives the body back', () => {
+  const bin = readFileSync(DIR + 'motion.bin'), lib = new MotionLibrary(JSON.parse(readFileSync(DIR + 'motion.json')), bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length)), seen = {};
+  const fleet = { ready: true, variants: people, n: 0, spawn() { return this.n++ ? -1 : 0; }, dress(id, v, seed, over) { Object.assign(seen, { body: people[v].name, over }); }, release() { seen.back = true; }, hide() {}, setHook() {}, setHands() {}, setPose() {}, sizeOf: () => 1, jointsOf: () => new Float32Array(66) };
+  const pool = new HumanOfficers(new THREE.Scene(), { fleet, lib, clips: lib.clips });
+  const mika = placePerson(pool, 'mika', { x: 1, y: 0, z: 2, yaw: 0 });
+  assert.equal(seen.body, CAST.mika.body); assert.equal(seen.over.topKind, 'jacket');
+  assert.equal(placePerson(pool, 'pip', { x: 0, z: 0 }), null, 'a full fleet says so');
+  mika.goTo(5, 2); for (let i = 0; i < 600; i++) mika.update(1 / 60);
+  assert.ok(Math.hypot(mika.p.x - 5, mika.p.z - 2) < 0.3, `${mika.p.x.toFixed(2)}, ${mika.p.z.toFixed(2)}`);
+  mika.look(5, -8); for (let i = 0; i < 120; i++) mika.update(1 / 60);
+  assert.ok(Math.abs(mika.yaw - Math.PI / 2) < 0.05, 'towards -Z is a quarter turn');
+  mika.leave(); assert.ok(seen.back);
 });
