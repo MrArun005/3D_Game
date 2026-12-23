@@ -27,8 +27,23 @@ Checked by the lead at a23e3a4 by reading the code, apart from the cross-check f
 | 1-03 at the river, 660 m from the car, within 120 m | counted (session 3) | round the car: 0 walls, 0 props, 15 stand-in buildings you can walk through; round the player: 119 walls, about 200 props, 52 parked cars |
 | 6-03, 6-09, 6-28 | session 6 agrees and rewrote them | order for 6-09: profiles first, then the traction cut for each car; the aids do hold back a car once it is set up to slide |
 | 11-14 every car has the same wheelbase | partly (session 6) | true for the nine garage cars; the eight street cars set their own (`dynamics.js:127`). Wheel size stands |
+| 11-12 | withdrawn by session 11, down to P2 | its own request log: 87 KTX2 files and 23 PNG second copies (6.24 MB) on a desktop boot |
+| slice 11 against the others | `contradictions.json`: 8 contradictions, the other slice right in 7 | 4-18 is the exception: the ragdoll's only importer is `streetCast.js` |
+| slice 4: 8 confirmed, 4 partly (4-02, 4-03, 4-08, 4-09), none wrong | session 5, `cross-4-people.json` | 4-02: about a third of those who ran shake after one real gunshot, not most; 4-05: the cause is `crowd.js:188`, the second of a pair is placed without a wall or road check; 4-09: `humanMotion.js:379` also blocks the turn clip; 4-04 needs cars that brake for people, after 5-01 |
+| 5-01 at the real car counts | rerun by session 5 | standing after 15 simulated minutes: 6 of 8, 11 of 14, 21 of 26, 36 of 36, 39 of 40 |
+
+**Rulings:** 5-02 stays P1 (the race can be finished, not won) and goes in the first batch. 4-30, no emergency services, goes up to P1: the directive asks for them.
+| slice 11, rendering | session 3, `cross-11.json`, three r185 run in Chromium with a software renderer | 11-01, 11-03 confirmed; 11-02, 11-04, 11-05 partly; temporal AA works on both backends if bundled objects refresh every frame, people write their own last position, and High gives up MSAA |
+| 3-25 (new) `?ssr` darkens wet road and reflects nothing | run by session 3, not yet repeated by another | `src/core/grade.js:396`: stochastic mode without an environment map |
+
+**Rulings on duplicates:** every crowd fall uses one clip (11-08, 4-18) is one finding, P1. Saves without a version (1-05, 5-28, 11-10) is one finding, P1, owned by slice 1.
 
 **Ruling on severity:** restarting the one job in hand after an arrest, a death or a reload (5-05) is P1 for every slice: money and finished jobs stay. P0 is for losing something already saved, or not being able to go on.
 
 ## Consequence for fix/find-the-features (864974c)
 "Swim in the river" puts the player about 640 m from the car, so 1-03 applies: near buildings and walls there are not loaded. The fix should not be released before 1-03 is.
+
+## Corrections by the lead
+- **Where the MIT licence came from.** The lead told the owner that a Claude session added `LICENSE` in 784561a. That was wrong: the lead's clone was shallow, and 784561a was only its oldest commit. The full history has b330d09, 2026-10-28, "chore: MIT license", author name Arun Mallikarjuna, no Claude line. A git name can be set by anybody, so only the owner can confirm it. `UNLICENSED` in `package.json` came from a Claude session (0fdc089, 2026-09-09).
+- 438 of the 831 commits are by a second person, Varun M (2026-08-31 to 2026-09-23). No terms for that work are written down in the repository.
+- `fix/find-the-features` no longer changes `package.json` to MIT (put back in 864974c).

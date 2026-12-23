@@ -33,7 +33,7 @@ Run `node docs/audit/check.mjs <slice>` until it passes. Commit and push as you 
 - **Measured or not**: every number is labelled `real GPU` (nobody here has one), `software renderer`, `counted` (draws, triangles, bytes: these carry over) or `estimate`.
   An estimate is never written as a measurement. No frame rate from here is evidence about a player's machine.
 - **Findings will be checked by somebody who did not write them.** Write each so that a stranger can repeat it. If you find another session's area contradicts yours, say so.
-- **Fog, licences**: find out and set out; the owner decides. A file that says MIT is not proof that the owner chose MIT: both were written by a Claude session.
+- **Fog, licences**: find out and set out; the owner decides. A file that says MIT is not proof that the owner chose MIT: see VERIFICATION.md, "Corrections by the lead".
 - Ambition is welcome (compute shaders, GPU-driven culling, probes, temporal upscaling, streaming), each with where it runs today, its fallback, and an honest cost.
 
 ## Cross-checking (second round)
