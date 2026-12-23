@@ -11,7 +11,7 @@
 [![WebGPU and WebGL 2](https://img.shields.io/badge/WebGPU-%2B_WebGL_2-005a9c)](docs/engineering.md)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-green)](LICENSE)
 
-<a href="https://mrarun005.github.io/nightfall-drive/"><img src="docs/media/gameplay.gif" width="100%" alt="Driving a red Riva Six through Little Tokyo at dusk, then Mika giving you a job"></a>
+<a href="https://mrarun005.github.io/nightfall-drive/"><img src="docs/media/gameplay.webp" width="100%" alt="Driving a red Riva Six into the sunset in Little Tokyo, a backflip on a bicycle, Mika giving you a job, and a swim in the river"></a>
 
 ### Scan to play
 
