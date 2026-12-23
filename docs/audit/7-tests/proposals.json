@@ -30,14 +30,14 @@
   ],
   "current": "Node tests of the parts; tools/smoke-boot.mjs and tools/webgpu-check.mjs run by hand.",
   "limitation": "Ran: six faults planted in main.js survived the 26 test files that mention it (repro/faults.json). Boot 94 s and WebGPU check 0 errors, both software renderer.",
-  "solution": "playwright as a dev dependency. Job 1: boot with ?webgl. Job 2: webgpu-check. Job 3: real key presses: drive 50 m, get out, walk, get in, open the map, take a job, fire a shot, save and reload; assert state through ?debug hooks, zero page errors, no failed request.",
+  "solution": "playwright in CI. Job 1: the play gate on WebGL. Job 2: the same on WebGPU, not possible reliably without a GPU so far. Job 3: get out, walk, get in, open the map, take a job, fire, save and reload, camera and HUD included; state through ?debug hooks, no page errors, no failed request.",
   "quality": "A black screen or dead controls is found before players meet it.",
-  "cost": "Nothing in the game: no frame time, memory or download (counted: no shipped file changes). CI: about 2 minutes a job (measured for the first two, software renderer); the third 5 minutes (estimate from the first).",
+  "cost": "Nothing in the game (no shipped file changes). CI: job 1 about 4.5 minutes (measured, software renderer, machine shared with other work); jobs 2 and 3 not measured.",
   "complexity": "M",
   "dependsOn": [
    "7-P01"
   ],
-  "accept": "All six main.js faults in repro/faults.json turn CI red.",
+  "accept": "The planted faults 'frame loop returns', 'nothing drawn', 'black picture', 'no throttle' and 'no traffic' turn job 1 red and the sound build green; job 3 also catches a dead camera, HUD and walking.",
   "verify": "Run repro/mutate.mjs's faults through the browser jobs one at a time.",
   "gates": [
    5

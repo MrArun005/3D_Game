@@ -1,7 +1,7 @@
 # 7-tests: tests, CI and the release gates
 
 Audited: main a23e3a4. 173 files, all read whole: 168 test files, the workflow, package.json, three issue forms.
-Findings: 24 (7 P0, 7 P1, 10 P2). Machine: 4 cores, node 22, no GPU, so no frame rate here is a player's.
+Findings: 24 (9 P0, 5 P1, 10 P2). Machine: 4 cores, node 22, no GPU, so no frame rate here is a player's.
 Labels: draws, triangles, textures, bytes, tests and lines are `counted`; boot, picture and memory figures come from a
 `software renderer`; nothing is from a `real GPU`; guesses say `estimate`. Proposals: `proposals.json`; the gates one by one,
 the workflow draft and the owner's clicks: `GATES.md`. To repeat the
@@ -45,7 +45,7 @@ None failed, was skipped or changed between the runs. Two runs cannot rule out a
 | Production build succeeds | exists | Built in 10 s here; CI stops if it fails |
 | Performance regression | absent | 7-04 |
 | Visual regression | absent | 7-05; shown to be possible |
-| WebGPU and WebGL fallback | partial | Tools exist and pass here; not in CI (7-03) |
+| WebGPU and WebGL fallback | partial | Two tools exist, not in CI, and both pass a game whose frame loop does nothing (7-03) |
 | Supported browsers | absent | No list, no runs (7-13) |
 | Mobile on real devices | absent | No record (7-13) |
 | No critical defects | absent | No list a release could check (7-13) |
@@ -108,7 +108,7 @@ A missing entry, one that is not "pass", or one for another commit blocks the re
 
 1. 7-01: a push to `main` is public in minutes at GitHub Pages, Cloudflare and Vercel; no approval step at any.
 2. 7-02: the suite stays green with the game broken.
-3. 7-03, 7-04, 7-05: CI never opens the game, though boot, WebGPU, counts and pictures can all be checked without a GPU.
+3. 7-03, 7-04, 7-05: CI never opens the game, and its two browser tools pass a dead game. Driving on WebGL, counts and pictures can be checked without a GPU; WebGPU not reliably.
 4. 7-07: four of seven planted save losses went unnoticed, in code that Phase 0 will move.
 5. 7-09: thirteen tests must be replaced before `main.js` can be split.
 

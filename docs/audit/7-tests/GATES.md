@@ -12,7 +12,7 @@ Minutes: `measured` = run here on 4 cores without a GPU, software renderer, inst
 | 2 | Production build | hosted build, bake, offline list; kept as artifact | 0.2 for Vite (measured), the rest a few seconds | Today | 7-P01 |
 | 3 | Performance | ten scenes: draws, triangles, textures, download | about 3 a scene (measured, two at once) | To build: counts yes. Frame rate: never from CI, needs the owner's machine | 7-P03 |
 | 4 | Pictures | 12 presets against approved references | 1.5 to 3 each (measured) | To build; stability shown, power to catch faults not yet | 7-P04 |
-| 5 | WebGPU and WebGL | `smoke-boot.mjs` (WebGL), `webgpu-check.mjs` | 1.6 and 2 (measured) | Today for starting and for validation errors at the spawn; not for real drivers | 7-P02 |
+| 5 | WebGPU and WebGL | play gate: frames, draws, picture, car, traffic (`repro/play-gate.mjs`) | WebGL 4.5 (measured) | WebGL yes, proved on planted faults. WebGPU no: unreliable on the software adapter. `smoke-boot.mjs` and `webgpu-check.mjs` alone must not count: both pass a dead game | 7-P02 |
 | 6 | Supported browsers | boot in Playwright's Firefox and WebKit; plus a person on real Safari | 5 each (estimate, not tried) | To build, partly; real Safari needs a person | 7-P11, 7-P13 |
 | 7 | Phones in hand | signed entry in the release record | 0; a person's time | The record blocks; the test needs a phone | 7-P11 |
 | 8 | No critical defects | no open issue labelled `P0`; signed entry for visual and play defects | under 0.5 (estimate) | To build | 7-P14 |
