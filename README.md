@@ -11,7 +11,7 @@
 [![WebGPU and WebGL 2](https://img.shields.io/badge/WebGPU-%2B_WebGL_2-005a9c)](docs/engineering.md)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-green)](LICENSE)
 
-[![Driving a red Riva Six through Little Tokyo at dusk](docs/media/drive.jpg)](https://mrarun005.github.io/3D_Game/)
+<a href="https://mrarun005.github.io/3D_Game/"><img src="docs/media/gameplay.gif" width="100%" alt="Driving a red Riva Six through Little Tokyo at dusk, then Mika giving you a job"></a>
 
 ### Scan to play
 
