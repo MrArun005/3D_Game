@@ -45,7 +45,7 @@ Numbers such as 7-04 are findings, 7-P03 proposals and T6 tasks of the audit (`d
 | --- | --- | --- | --- | --- |
 | Performance | `performance`, a person | counts of ten scenes in CI; frame times from a person on real devices | 7-04, 7-P03 | T3 and T4 prepare it; the job: nobody yet |
 | Pictures | `pictures` | approved reference pictures, a comparison, a frozen clock | 7-05, 7-P04 | nobody yet |
-| WebGPU and WebGL | `play-webgpu` | WebGL is done. WebGPU: the play check made reliable on the software adapter, or a machine with a GPU | 7-03, 7-P02 | nobody yet |
+| WebGPU and WebGL | `play-webgpu` | WebGL is done. WebGPU: the audit's trial check (`repro/play-gate.mjs`, frames and picture) passes the sound build and fails two dead ones when it runs alone, about 6 minutes; it has to be brought into `tools/play-gate.mjs` | 7-03, 7-P02 | nobody yet |
 | Supported browsers | `browsers`, a person | the owner's list of browsers; the play check in Firefox and WebKit; a person on real Safari | 7-13, 7-P13, 7-P11 | nobody yet |
 | Critical defects | `defects`, a person | labels P0 to P2 on GitHub, a question for open P0 issues | 7-13, 7-P14 | nobody yet |
 | Missions | `missions` | each job played through in the built game by script | 7-08, 7-P07 | nobody yet |
