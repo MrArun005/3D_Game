@@ -44,7 +44,7 @@ export function beamPixels(w = 128, h = 256) {
 const NOSE = { x: CG_X - 0.05, y: 0.74, z: 0.55 }, found = new WeakMap(), v = new Vector3(), M = new Matrix4();
 /** Where the worn car's headlamps are, in the car's own frame: the middle of its lit lenses. The dazzle sits there, whatever the body. */
 export function lampsOf(hero) {
-  const mat = hero.userData.headMat, body = hero.userData.body;
+  const mat = hero.userData.headMat, body = hero.userData.skin ?? hero.userData.body;   // per body worn: keyed by the shell, every car kept the first one's lamps
   if (!mat || !body) return NOSE;
   if (found.has(body)) return found.get(body);
   hero.updateMatrixWorld(true); const inv = hero.matrixWorld.clone().invert(); let n = 0, x = 0, y = 0, z = 0;

@@ -68,7 +68,7 @@ export function resetCar(car) {
   car.wheelW = [0, 0, 0, 0];
 }
 
-const DRIVEN = [2, 3];   // rear-wheel drive
+const REAR = [2, 3], FRONT = [0, 1];   // the driven axle: rear unless the profile says drive: 'front'
 const GRAV = 9.81;
 /* gta scratch for the coupled wheel + body solve in stepVehicle, per wheel
    FL FR RL RR: the tyre's secant stiffness (N per m/s of slip speed), the
@@ -107,7 +107,7 @@ export function steerLimit(car, speed = Math.hypot(car.vx, car.vz)) {
   const A = car.assist;
   if (!A) return limit;
   const uu = Math.max(1, Math.abs(car.fwdSpeed || speed));
-  const grip = Math.atan(((V.a + V.b) * A.steerG * GRAV) / (uu * uu)) + A.slipK / V.Cf;
+  const grip = Math.atan((((car.profile?.a ?? V.a) + (car.profile?.b ?? V.b)) * A.steerG * GRAV) / (uu * uu)) + A.slipK / V.Cf;
   return Math.min(limit, Math.max(A.minLock, grip));
 }
 
@@ -123,6 +123,8 @@ export function stepVehicle(car, dt) {
   const prof = car.profile;
   const steerRateMult = (prof?.steerRateMult || 1.0) * (car.steerBoost || 1.0) * (car.focusBoost || 1.0);   // focusBoost: main.js, 1 / the Focus time scale
   const mass = prof?.mass || V.mass;
+  // optional, and exactly the shared numbers without them: wheelbase about the centre of mass, air, driven axle (2026-12-23)
+  const La = prof?.a ?? V.a, Lb = prof?.b ?? V.b, dragC = prof?.dragC ?? V.dragC, driven = prof?.drive === 'front' ? FRONT : REAR, [D0, D1] = driven;
   const sprungMass = prof?.sprungMass || V.sprungMass;
   const inertia = prof?.inertia || V.inertia;
   const Ipitch = prof?.Ipitch || V.Ipitch;
@@ -201,8 +203,8 @@ export function stepVehicle(car, dt) {
   // Index order stays FL FR RL RR on the world's left/right, which is what
   // main.js's wheel idx, car.flat and wheelGround consume.
   const offsets = [
-    [V.a, V.track / 2], [V.a, -V.track / 2],
-    [-V.b, V.track / 2], [-V.b, -V.track / 2],
+    [La, V.track / 2], [La, -V.track / 2],
+    [-Lb, V.track / 2], [-Lb, -V.track / 2],
   ];
   const grip = [], drags = [];
   let kerbCount = 0, offSum = 0;
@@ -260,7 +262,7 @@ export function stepVehicle(car, dt) {
 
   // --- driveline ---
   const ratio = gears[car.gear] * final;
-  const wAvg = (car.wheelW[2] + car.wheelW[3]) / 2;
+  const wAvg = (car.wheelW[D0] + car.wheelW[D1]) / 2;
   if (car.gear !== 1) {
     const wheelRpm = (Math.abs(wAvg * ratio) * 60) / (2 * Math.PI);
     const flare = V.idle + car.throttle * launchRpm;
@@ -304,7 +306,7 @@ export function stepVehicle(car, dt) {
        60 km/h, full throttle: 36 km/h kept with that rear at 1.59x the
        road; 49 and 1.16x now; the other bodies were within 1 km/h). */
     if (car.hand > 0.5) engT = 0;
-    const sr = (Math.min(car.wheelW[2], car.wheelW[3]) * WHEEL_R - u) / Math.max(1.2, Math.abs(u));
+    const sr = (Math.min(car.wheelW[D0], car.wheelW[D1]) * WHEEL_R - u) / Math.max(1.2, Math.abs(u));
     const tc = Math.max(A.tcFloor, Math.min(1, 1 - (sr - A.tcSlip) / A.tcWidth));
     const bNow = Math.abs(Math.atan2(v, Math.max(1, Math.abs(u))));
     const slide = car.hand > 0.1 ? 1 : Math.max(A.betaCutFloor, Math.min(1, 1 - (bNow - betaMax) / A.betaCut));
@@ -356,7 +358,7 @@ export function stepVehicle(car, dt) {
     let kEll = 1;
     if (total > max) { kEll = max / total; Fl *= kEll; Fc *= kEll; }
 
-    const isDriven = DRIVEN.includes(i);
+    const isDriven = driven.includes(i);
     const I = V.wheelI + (isDriven && car.gear !== 1 ? Iref * 0.5 : 0);
     let drive = isDriven ? axleT * 0.5 : 0;
     if (A && isDriven && !car.airborne) {
@@ -482,7 +484,7 @@ export function stepVehicle(car, dt) {
        the spin with bt (sim's sign(w || uL) flips every step at rest). Cost:
        +0.2-0.4 us a step over the per-wheel version (best of 7 x 60k steps
        2.05 -> 2.25 us; sim 1.6), ~0.5 us a frame. */
-    let FxDrag = V.dragC * u * Math.abs(u) + V.rollC * u;
+    let FxDrag = dragC * u * Math.abs(u) + V.rollC * u;
     for (let i = 0; i < 4; i++) FxDrag += drags[i] * u * 0.25;
     let Fx0 = -FxDrag, Mz0 = 0;
     let m11 = mass, m12 = 0, m22 = inertia, s1 = 0, s2 = 0;
@@ -528,7 +530,7 @@ export function stepVehicle(car, dt) {
     }
   }
 
-  Fx -= V.dragC * u * Math.abs(u) + V.rollC * u;   // FxDrag again, in sim's order so its numbers stay bit-identical
+  Fx -= dragC * u * Math.abs(u) + V.rollC * u;   // FxDrag again, in sim's order so its numbers stay bit-identical
   Fy -= V.rollC * v * 1.4;
   for (let i = 0; i < 4; i++) Fx -= drags[i] * u * 0.25;
 
@@ -551,7 +553,7 @@ export function stepVehicle(car, dt) {
     // Bound the combined pitch and roll load shift during trail braking.
     // Reserve travel for the lightly loaded inside corner. Leave the road
     // and spring moments untouched so a kerb or jump can still lift a wheel.
-    const shift = Math.abs(rollMoment) / V.track + Math.abs(pitchMoment) / (V.a + V.b);
+    const shift = Math.abs(rollMoment) / V.track + Math.abs(pitchMoment) / (La + Lb);
     transfer = Math.min(1, .325 * sprungMass * GRAV / Math.max(1, shift));
   }
   Mpitch += pitchMoment * transfer;
@@ -614,7 +616,7 @@ export function stepVehicle(car, dt) {
          `straighten` and the sideways speed scrubbed at `scrub` -- how a
          released handbrake slide straightens itself in 0.3-0.7 s. */
       const rMax = (A.escG * GRAV) / u;
-      const rRef = Math.max(-rMax, Math.min(rMax, (u / (V.a + V.b)) * Math.tan(car.steer)));
+      const rRef = Math.max(-rMax, Math.min(rMax, (u / (La + Lb)) * Math.tan(car.steer)));
       const band = rMax * 0.15 + 0.05;
       const hi = Math.max(rRef, 0) + band, lo = Math.min(rRef, 0) - band;
       const over = car.yawRate > hi ? car.yawRate - hi : car.yawRate < lo ? car.yawRate - lo : 0;
@@ -642,7 +644,7 @@ export function stepVehicle(car, dt) {
      geometry alone demands, fading out by 7m/s where the tyres take over. */
   const kin = Math.max(0, 1 - Math.abs(u) / 7);
   if (kin > 0) {
-    const want = (u / (V.a + V.b)) * Math.tan(car.steer);
+    const want = (u / (La + Lb)) * Math.tan(car.steer);
     car.yawRate += (want - car.yawRate) * kin * Math.min(1, dt * 9);
   }
 
@@ -685,7 +687,7 @@ export function stepVehicle(car, dt) {
   const groundCG = groundHeightAt(car.x, car.z, car.y - 0.6);
   car.heave = car.y - (groundCG + V.rideHeight);
 
-  const rearSlip = Math.abs(((car.wheelW[2] + car.wheelW[3]) / 2) * WHEEL_R - u);
+  const rearSlip = Math.abs(((car.wheelW[D0] + car.wheelW[D1]) / 2) * WHEEL_R - u);
   car.slip = Math.max(0, Math.min(1, (rearSlip - 1.6) / 7));
   car.speed = Math.hypot(car.vx, car.vz);
   car.fwdSpeed = u;

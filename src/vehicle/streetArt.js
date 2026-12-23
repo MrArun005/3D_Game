@@ -21,10 +21,24 @@ export const paintUV = (id, spec, x, y) => [Math.max(0.002, Math.min(0.998, x / 
 
 /* Cells of the detail sheet: x, y (from the top), width, height, in pixels of 1024. */
 export const CELL = {
-  plain: [280, 984, 32, 32], plate: [0, 0, 256, 64], head: [264, 8, 368, 184], tail: [640, 8, 376, 184], side: [264, 200, 480, 208], screen: [752, 200, 264, 208],
+  plain: [280, 984, 32, 32], plate: [0, 0, 256, 64], head0: [264, 8, 368, 88], head1: [264, 104, 368, 88], head2: [264, 744, 312, 112], head3: [264, 864, 312, 112], tail: [640, 8, 376, 184], side: [264, 200, 480, 208], screen: [752, 200, 264, 208],
   wheel: [264, 416, 320, 320], tyre: [592, 416, 424, 160], name: [592, 584, 424, 200], grille: [592, 792, 424, 176],
 };
 export const PLATES = 16;
+/** Which picture of a lamp each of SHAPES has: the saloon and the estate have the same nose. */
+export const LAMP = [0, 1, 0, 2, 3];
+/** What the sixteen plates say, in the order they stand on the sheet: the car you take keeps the one it had. */
+export const PLATE_TEXTS = (() => {
+  let seed = 902170341; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, L = 'ABCDEFGHJKLMNPRSTVWXY', ch = () => L[Math.floor(rnd() * L.length)], dig = () => Math.floor(rnd() * 10);
+  return Array.from({ length: PLATES }, () => `${ch()}${ch()}·${dig()}${dig()}${dig()}${dig()}`);
+})();
+/** One plate, 256 x 64, with its corner at (0, y). */
+export function drawPlate(g, y, text) {
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#15171a'; g.fillRect(0, y, 256, 64); g.fillStyle = '#e6e7de'; g.beginPath(); g.roundRect(5, y + 5, 246, 54, 6); g.fill();
+  g.fillStyle = '#1d4f9c'; g.fillRect(8, y + 8, 20, 48); g.fillStyle = '#e8c33a'; g.beginPath(); g.arc(18, y + 22, 5, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '700 12px sans-serif'; g.fillText('HB', 18, y + 44);
+  g.fillStyle = '#14181f'; g.font = '700 46px ui-monospace,monospace'; g.fillText(text, 140, y + 34);
+}
 /** Where (a, b) of a cell lies on the sheet, a to the right and b up, both 0 to 1. */
 export const artUV = (cell, a, b) => { const [x, y, w, h] = CELL[cell], p = 1.5; return [(x + p + Math.max(0, Math.min(1, a)) * (w - 2 * p)) / 1024, 1 - (y + p + (1 - Math.max(0, Math.min(1, b))) * (h - 2 * p)) / 1024]; };
 
@@ -49,7 +63,7 @@ export function paintSheet(lines) {
     for (const m of marks) {
       if (m[0] === 'flap') { const [, x, y] = m; seam([[x, y], [x + 0.17, y], [x + 0.17, y + 0.16], [x, y + 0.16]], true); continue; }
       const [, x, y, w] = m;                                       // the dish, the bar over it, the shade the bar throws
-      g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.ellipse(x + w * 0.42, y + 0.012, w * 0.5, 0.036, 0, 0, 7); g.fill();
+      g.fillStyle = 'rgba(0,0,0,.93)'; g.beginPath(); g.roundRect(x - 0.012, y - 0.028, w * 0.62 + 0.012, 0.062, 0.018); g.fill();
       g.fillStyle = 'rgba(0,0,0,.8)'; g.fillRect(x, y - 0.012, w, 0.014); g.fillStyle = '#fff'; g.fillRect(x, y, w, 0.026); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x, y, w, 0.007);
     }
     g.restore();
@@ -60,23 +74,21 @@ export function paintSheet(lines) {
   return paint;
 }
 
-export function detailSheet() {
+/** `lamp(id)`: { box: [z0, z1, y0, y1], edge, lit: [outline..] } of a shape's headlamp, in metres. */
+export function detailSheet(lamp) {
   if (detail !== undefined) return detail;
   const c = canvas(1024, 1024); if (!c) return (detail = null);
   const [cv, g] = c, at = (name, fn) => { const [x, y, w, h] = CELL[name]; g.save(); g.translate(x, y); g.beginPath(); g.rect(0, 0, w, h); g.clip(); fn(w, h); g.restore(); };
   g.fillStyle = '#fff'; g.fillRect(0, 0, 1024, 1024);
-  let seed = 902170341; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, L = 'ABCDEFGHJKLMNPRSTVWXY', ch = () => L[Math.floor(rnd() * L.length)], dig = () => Math.floor(rnd() * 10);
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (let i = 0; i < PLATES; i++) {
-    const y = i * 64; g.fillStyle = '#15171a'; g.fillRect(0, y, 256, 64); g.fillStyle = '#e6e7de'; g.beginPath(); g.roundRect(5, y + 5, 246, 54, 6); g.fill();
-    g.fillStyle = '#1d4f9c'; g.fillRect(8, y + 8, 20, 48); g.fillStyle = '#e8c33a'; g.beginPath(); g.arc(18, y + 22, 5, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '700 12px sans-serif'; g.fillText('HB', 18, y + 44);
-    g.fillStyle = '#14181f'; g.font = '700 46px ui-monospace,monospace'; g.fillText(`${ch()}${ch()}·${dig()}${dig()}${dig()}${dig()}`, 140, y + 34);
-  }
-  const ball = (x, y, r) => { const f = g.createRadialGradient(x, y, 0, x, y, r); f.addColorStop(0, '#f4f8ff'); f.addColorStop(0.35, '#b9c6d4'); f.addColorStop(0.62, '#39424c'); f.addColorStop(0.8, '#0b0d10'); f.addColorStop(0.9, '#aab4be'); f.addColorStop(1, '#2a3036'); g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
-  at('head', (w, h) => {                                             // inner end left: chrome bowl, two projectors, a light blade along the foot
-    const f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, '#0e1114'); f.addColorStop(0.5, '#3b434b'); f.addColorStop(1, '#14181c'); g.fillStyle = f; g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(190,205,220,.25)'; g.lineWidth = 3; for (let x = -h; x < w; x += 22) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + h, 0); g.stroke(); }
-    ball(w * 0.42, h * 0.5, h * 0.27); ball(w * 0.7, h * 0.46, h * 0.31); g.fillStyle = '#eef4fb'; g.fillRect(0, h * 0.86, w, h * 0.09); g.fillStyle = '#c56a12'; g.fillRect(w * 0.9, h * 0.1, w * 0.07, h * 0.68); g.strokeStyle = '#06080a'; g.lineWidth = 6; g.strokeRect(0, 0, w, h);
+  for (let i = 0; i < PLATES; i++) drawPlate(g, i * 64, PLATE_TEXTS[i]);
+  /* The lamps, from the very outlines the car you drive has them cut from (bodyShapes.js):
+     drawn freely, a street car had two other lamps than the same car with you in it. */
+  for (let k = 0; k <= Math.max(...LAMP); k++) at('head' + k, (w, h) => {
+    const f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, '#0c0e11'); f.addColorStop(0.55, '#2c3239'); f.addColorStop(1, '#101317'); g.fillStyle = f; g.fillRect(0, 0, w, h);
+    const L = lamp?.(SHAPES[LAMP.indexOf(k)]); if (!L) return;
+    const to = ([z, y]) => [(z - L.box[0]) / (L.box[1] - L.box[0]) * w, (1 - (y - L.box[2]) / (L.box[3] - L.box[2])) * h];
+    g.lineJoin = 'round'; for (const [col, wide] of [['#05070a', 11], ['#8d99a5', 5], ['#eef4fb', 0.6]]) for (const pts of L.lit) { path(g, pts.map(to), true); g.strokeStyle = col; g.lineWidth = wide; g.stroke(); if (wide < 1) { g.fillStyle = col; g.fill(); } }
+    path(g, L.edge.map(to), true); g.strokeStyle = '#c4ced8'; g.lineWidth = 5; g.stroke();
   });
   at('tail', (w, h) => {                                             // red cells behind a ribbed cover
     const f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, '#c81410'); f.addColorStop(0.5, '#ff4a38'); f.addColorStop(1, '#7c0a0a'); g.fillStyle = f; g.fillRect(0, 0, w, h);
@@ -99,13 +111,13 @@ export function detailSheet() {
     g.fillStyle = '#c9d1d8'; g.beginPath(); g.arc(0, 0, m * 0.2, 0, 7); g.fill(); g.fillStyle = '#30363c'; g.beginPath(); g.arc(0, 0, m * 0.1, 0, 7); g.fill(); for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(m * 0.15 * Math.cos(i * 1.2566), m * 0.15 * Math.sin(i * 1.2566), m * 0.02, 0, 7); g.fill(); }
   });
   at('tyre', (w, h) => {                                             // a third each: inner wall, tread, outer wall (up)
-    g.fillStyle = '#26282b'; g.fillRect(0, 0, w, h); const a = h / 3;
+    g.fillStyle = '#151618'; g.fillRect(0, 0, w, h); const a = h / 3;
     g.fillStyle = '#17181a'; g.fillRect(0, a, w, a); g.fillStyle = '#070808'; for (const k of [0.18, 0.4, 0.6, 0.82]) g.fillRect(0, a + a * k - 2, w, 4); for (let x = 0; x < w; x += 9) { g.fillRect(x, a, 3, a * 0.17); g.fillRect(x + 4, a + a * 0.83, 3, a * 0.17); g.fillRect(x + 2, a + a * 0.42, 2, a * 0.16); }
-    g.fillStyle = '#3a3d41'; g.fillRect(0, a - 5, w, 2); g.fillRect(0, 6, w, 2); g.fillStyle = '#6b6f74'; g.font = '700 19px sans-serif'; for (const [x, s] of [[w * 0.25, 'TARNWAY  GT'], [w * 0.75, '205 / 55']]) { g.save(); g.translate(x, a * 0.54); g.fillText(s, 0, 0); g.restore(); }
+    g.fillStyle = '#25272a'; g.fillRect(0, a - 5, w, 2); g.fillRect(0, 6, w, 2); g.fillStyle = '#33363a'; g.font = '700 19px sans-serif'; for (const [x, s] of [[w * 0.25, 'TARNWAY  GT'], [w * 0.75, '205 / 55']]) { g.save(); g.translate(x, a * 0.54); g.fillText(s, 0, 0); g.restore(); }
   });
   at('grille', (w, h) => {                                           // slats, each lit along its top edge, and uprights behind them
     g.fillStyle = '#040506'; g.fillRect(0, 0, w, h); g.fillStyle = '#121518'; for (let x = 8; x < w; x += 34) g.fillRect(x, 0, 6, h);
-    for (let y = 4; y < h; y += 19) { const f = g.createLinearGradient(0, y, 0, y + 11); f.addColorStop(0, '#8d979f'); f.addColorStop(0.3, '#3c4349'); f.addColorStop(1, '#0c0e10'); g.fillStyle = f; g.fillRect(0, y, w, 11); }
+    for (let y = 4; y < h; y += 19) { const f = g.createLinearGradient(0, y, 0, y + 11); f.addColorStop(0, '#565e66'); f.addColorStop(0.3, '#24292e'); f.addColorStop(1, '#0c0e10'); g.fillStyle = f; g.fillRect(0, y, w, 11); }
   });
   at('name', (w, H) => ['HALE', 'PIP', 'HALE', 'TARN', 'PORTER'].forEach((word, i) => { const h = H / SHAPES.length; g.setTransform(1, 0, 0, 1, CELL.name[0], CELL.name[1] + H - (i + 1) * h); const f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, '#50575e'); f.addColorStop(0.25, '#15181b'); f.addColorStop(1, '#0a0b0d'); g.fillStyle = f; g.fillRect(0, 0, w, h); g.fillStyle = '#dfe5ea'; g.font = '700 29px sans-serif'; g.letterSpacing = '14px'; g.fillText(word, w / 2 + 7, h * 0.56); }));
   detail = toTex(cv); detail.name = 'street_car_detail'; return detail;

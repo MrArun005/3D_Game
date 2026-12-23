@@ -1,4 +1,4 @@
-import { streetBuilding, streetMaterials, paced } from '../vehicle/bodies.js';   // not import(): see noEntryLoop in vite.config.js
+import { streetBuilding, streetMaterials, paced, originOf } from '../vehicle/bodies.js';   // not import(): see noEntryLoop in vite.config.js
 import { builtKit, isBuilt } from '../vehicle/sedans.js';
 import { detailSheet } from '../vehicle/streetArt.js';
 import { rigWheels, rigDoors } from '../vehicle/carRig.js';
@@ -13,7 +13,8 @@ import * as TSL from 'three/tsl';
 import { texture, uv, attribute, uniform, vec3, max, mix, materialReference } from 'three/tsl';
 import { isTouchDevice } from '../core/device.js';
 import { drawn } from '../vehicle/bodySpecs.js';
-import { londonKitFor, londonEnabled, LONDON_SPECS } from './londonVehicles.js';
+import { cutKit } from '../vehicle/trafficDoor.js';
+import { londonKit, londonKitFor, londonEnabled, LONDON_SPECS } from './londonVehicles.js';
 
 /**
  * The traffic and parked fleet from Kenney's Car Kit (CC0, kenney.nl).
@@ -583,8 +584,7 @@ export const tooHeavy = (file) => (PHONE || HOSTED) && /^s-/.test(file || '');
 export async function loadHeroSkin(assets, hero, file = DEFAULT_BODY) {
   const u = hero.userData;
   u.loftHull ??= u.hull;
-  const hull = u.loftHull;
-  if (!hull) return false;
+  if (!u.loftHull) return false;
   /* Two fits can be in flight at once -- the boot skin and the race's
      equipRaceCar('s-porsche-gt3r') a moment later -- and both used to read
      u.skin as null before their await, so both bodies ended up on the car:
@@ -592,24 +592,84 @@ export async function loadHeroSkin(assets, hero, file = DEFAULT_BODY) {
      generation counter lets the newer fit win and the older one step aside;
      the stale skin is removed AFTER the await, when it actually exists. */
   const gen = u.skinGen = (u.skinGen ?? 0) + 1;
-  hull.geometry.computeBoundingBox();
-  const bb = hull.geometry.boundingBox;                 // shell space: nose at 0, tail at +L
-  const L = bb.max.x - bb.min.x, W = bb.max.z - bb.min.z;
-  const kit = await (isBuilt(file) ? builtKit(file,u) : fetchKit(file, { L, wMax: W / 2 }, assets, { wheels: false, hero: true })).catch((e) => { console.warn('hero skin', file, e.message); return null; });
+  const kit = await buildHeroKit(assets, hero, file);
   if (u.skinGen !== gen) return null;                   // a newer fit landed while this one loaded (or failed: it is no longer the one being fitted): null, not false -- the garage leaves the flash to the newer fit
   if (!kit) return false;
-  if (isBuilt(file)) wearPaint(kit.finish);   // ultra only: the paint's flakes and orange peel
-  if (u.skin && u.sedan) for (const old of [u.skin, u.driveRig?.root]) {
-    old?.traverse(o=>{
-      if(!o.isMesh)return;
-      o.geometry.dispose();
-      if (![u.headMat,u.tailMat,u.reverseMat].includes(o.material)) {
-        o.material.map?.dispose();
-        o.material.dispose();
-      }
-    });
-  }
-  u.sedan = isBuilt(file);                 // built here, so ours to free
+  const old = wearKit(assets, hero, file, kit);
+  if (old) freeKit(hero, old);
+  return true;
+}
+
+/** The nose of a drawn body, in metres ahead of the car's own origin once it is worn (`originOf` in bodies.js is what puts it there). */
+export const noseOf = (spec) => originOf(spec) - 0.0888;
+/**
+ * How far the middle of a street car stands ahead of the car's origin when the
+ * same body is worn: a body in the traffic is centred on its length, yours on
+ * the simulation's axles. Whoever swaps one for the other moves it by this, or
+ * the car jumps up to 16 cm as you take it.
+ */
+export const middleOf = (file) => { const s = drawn[file] ?? (file === 'l-cab' ? cabSpec : null); return s ? noseOf(s) - s.length / 2 : 0; };
+const cabSpec = { length: LONDON_SPECS.cab.L, front: LONDON_SPECS.cab.axleF, rear: LONDON_SPECS.cab.axleR };
+
+/**
+ * The black cab as you drive it: the very meshes of the street's, at their own
+ * size, with the driver's door cut out of them (vehicle/trafficDoor.js). It used
+ * to be stretched over the hull of the default car.
+ */
+function cabKit(assets, u) {
+  const k = londonKit('cab'), cut = cutKit({ body: k.paint, glass: k.detail }, k.spec), x = noseOf(cabSpec) - cabSpec.length / 2;
+  const finish = (assets.mat?.parked ?? u.loftHull.material).clone(); finish.color.setHex(k.paints[0]); Object.assign(finish, k.finish);
+  const dark = new THREE.MeshStandardMaterial({ color: 0x17181b, roughness: 0.9, metalness: 0 }), wrap = new THREE.Group(), car = new THREE.Group(); car.position.x = x + 0.0888; wrap.add(car); wrap.name = 'l-cab';
+  const own = cut.paint.rest.clone(); own.userData = { ...own.userData, owned: true };   // the one you drive dents
+  const add = (g, m, to) => { if (!g.attributes.position.count) return null; const o = new THREE.Mesh(g, m); o.castShadow = m === finish; o.receiveShadow = true; to.add(o); return o; };
+  const hull = add(own, finish, car), detail = add(cut.trim.rest, k.detailMat, car), cabin = add(cut.cabin, dark, car), pivot = new THREE.Group();
+  pivot.position.fromArray(cut.hinge); car.add(pivot); add(cut.paint.door, finish, pivot); const pane = add(cut.trim.door, k.detailMat, pivot); add(cut.inner, dark, pivot);
+  const own2 = { hire: 0, route: 0, roll: 0 }; detail.userData = own2; if (pane) pane.userData = own2;      // read per object by londonMaterial: the sign is off, you are nobody's taxi
+  add(k.lamps.head, u.headMat, car); add(k.lamps.tail, u.tailMat, car);
+  const root = new THREE.Group();
+  return { group: wrap, finish, hull, hides: [detail, pane, cabin].filter(Boolean), doors: { doorFL: { pivot, target: 0, open: -1.15, speed: 5.5 } },
+    driveRig: { root, wheels: [], update(c, dt) { own2.roll = (own2.roll + (c.fwdSpeed || 0) * dt) % (2 * Math.PI * k.spec.wheelR); } },
+    free() { own.dispose(); finish.dispose(); dark.dispose(); } };
+}
+
+/** Make body `file` for the hero without putting it on: a kit for wearKit(), or null if it cannot be had. */
+export async function buildHeroKit(assets, hero, file) {
+  const u = hero.userData, hull = u.loftHull ??= u.hull;
+  hull.geometry.computeBoundingBox();
+  const bb = hull.geometry.boundingBox;                 // shell space: nose at 0, tail at +L
+  try {
+    if (file === 'l-cab') return cabKit(assets, u);
+    if (!isBuilt(file)) return await fetchKit(file, { L: bb.max.x - bb.min.x, wMax: (bb.max.z - bb.min.z) / 2 }, assets, { wheels: false, hero: true });
+    const kit = await builtKit(file, u);
+    wearPaint(kit.finish);   // ultra only: the paint's flakes and orange peel
+    return kit;
+  } catch (e) { console.warn('hero skin', file, e.message); return null; }
+}
+
+/** Give back what a body took from the memory, if it was built here. */
+export function freeKit(hero, { file, kit }) {
+  const u = hero.userData;
+  if (kit.free) return kit.free();
+  if (!isBuilt(file)) return;
+  for (const old of [kit.group, kit.driveRig?.root]) old?.traverse((o) => {
+    if (!o.isMesh) return;
+    o.geometry.dispose();
+    if (![u.headMat, u.tailMat, u.reverseMat].includes(o.material)) { o.material.map?.dispose(); o.material.dispose(); }
+  });
+}
+
+/**
+ * Put a kit on the hero, now, in one go. Returns { file, kit } of the body that
+ * came off, whole and out of the scene, for whoever wants to leave it standing in
+ * the street (game/leftCars.js) or free it; null when there was none to keep.
+ * The same kit can be put on again.
+ */
+export function wearKit(assets, hero, file, kit) {
+  const u = hero.userData, hull = u.loftHull ??= u.hull;
+  if (!hull.geometry.boundingBox) hull.geometry.computeBoundingBox();
+  const bb = hull.geometry.boundingBox, old = u.worn?.kit?.group ? u.worn : null;
+  u.skinGen = (u.skinGen ?? 0) + 1;                     // a fit still loading steps aside
+  u.worn = { file, kit };
   if (u.skin) { u.skin.parent?.remove(u.skin); u.skin = null; }
 
   u.driveRig?.root.removeFromParent();
@@ -637,7 +697,7 @@ export async function loadHeroSkin(assets, hero, file = DEFAULT_BODY) {
     u.skin = kit.group;
     u.cabinFit = kit.fit?.(kit.group.position.x) ?? null;
     u.hull = kit.hull ?? hull;                                         // dents land on the hidden loft: invisible, harmless
-    return true;
+    return old;
   }
 
   // Restore procedural shell & wheels when switching to standard or Quaternius body
@@ -660,7 +720,7 @@ export async function loadHeroSkin(assets, hero, file = DEFAULT_BODY) {
   shellG.parent.add(skin);
   u.hull = pm;                                           // damage.attach() reads this
   u.skin = skin;
-  return true;
+  return old;
 }
 
 /**

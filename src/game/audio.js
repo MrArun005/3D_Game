@@ -42,6 +42,7 @@ export function createAudio() {
   let sprayFilterFreq = () => {};
   let ready = false;
   let lastGear = 2;
+  let quietTill = 0;                    // the engine says nothing before this (ignition)
   let lastImpact = 0;
   let level = 1, held = false;   // the menu's master volume; true while the game is paused
   let muted = false;   // U; also read by chatter/radio so the voices stop too
@@ -529,19 +530,19 @@ export function createAudio() {
       const now = ctx.currentTime;
       const rpm = car.rpm ?? (car.rotorRpm !== undefined ? 1200 + car.rotorRpm * 4200 : (car.speed ? 1800 + car.speed * 70 : 800));
       const load = car.gear === 1 ? (car.throttle || 0) * 0.35 : (car.throttle || 0);
-      const layersNow = engineLayerGains(rpm, load);
-      engineBus.gain.setTargetAtTime(0.72 * Math.min(1, 0.34 + 0.4 * Math.max(0, (rpm - 900) / 5000) + 0.4 * load), now, 0.1);   // the loops are all baked to one peak: standing at a light was as loud as flat out
+      const layersNow = engineLayerGains(rpm, load), voice = car.profile?.voice, pitch = voice?.pitch ?? 1, still = now < quietTill ? 0 : 1;   // the street's cars each have a voice (config.js); silent until the starter has caught
+      engineBus.gain.setTargetAtTime(still * (voice?.gain ?? 1) * 0.72 * Math.min(1, 0.34 + 0.4 * Math.max(0, (rpm - 900) / 5000) + 0.4 * load), now, 0.1);   // the loops are all baked to one peak: standing at a light was as loud as flat out
       for (let i = 0; i < layers.length; i++) {
         const g = layersNow.bands[i];
         const layer = layers[i];
         layer.off.gain.gain.setTargetAtTime(g.off, now, 0.045);
         layer.on.gain.gain.setTargetAtTime(g.on, now, 0.045);
-        layer.off.src.playbackRate.setTargetAtTime(g.rate, now, 0.06);
-        layer.on.src.playbackRate.setTargetAtTime(g.rate, now, 0.06);
+        layer.off.src.playbackRate.setTargetAtTime(g.rate * pitch, now, 0.06);
+        layer.on.src.playbackRate.setTargetAtTime(g.rate * pitch, now, 0.06);
       }
       limiter.gain.gain.setTargetAtTime(layersNow.limiter * 0.4, now, 0.05);
       turboFilter.frequency.setTargetAtTime(1600 + rpm * 0.35 + load * 900, now, 0.08);
-      turboGain.gain.setTargetAtTime(load * Math.min(1, rpm / 4200) * 0.045, now, 0.1);
+      turboGain.gain.setTargetAtTime(still * (voice?.turbo ?? 1) * load * Math.min(1, rpm / 4200) * 0.045, now, 0.1);
 
       const speed = car.speed || 0;
       const tyre = Math.max(0, (car.slip || 0) - 0.08) * 0.55 + (car.kerb ? 0.04 * Math.min(1, speed / 12) : 0);
@@ -657,6 +658,19 @@ export function createAudio() {
       const lp = ctx.createBiquadFilter(); lp.type = 'bandpass'; lp.frequency.value = 800; lp.Q.value = 1.2;
       const ng = ctx.createGain(); ng.gain.setValueAtTime(0.08, t + 0.02); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
       n.connect(lp); lp.connect(ng); ng.connect(master); n.start(t + 0.02); n.stop(t + 0.14);
+    },
+    /** The key: `wait` s from now the starter turns it over for 0.55 s, then it catches (the engine is silent until then). */
+    ignition(wait = 0) {
+      if (!ctx || ctx.state !== 'running') return;
+      const t = ctx.currentTime + wait, D = 0.55; quietTill = t + D;
+      const o = ctx.createOscillator(), beat = ctx.createOscillator(), depth = ctx.createGain(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(74, t); o.frequency.linearRampToValueAtTime(96, t + D);           // the whine of the starter ...
+      beat.type = 'triangle'; beat.frequency.setValueAtTime(8.5, t); beat.frequency.linearRampToValueAtTime(12, t + D);   // ... heaving over each compression
+      lp.type = 'lowpass'; lp.frequency.value = 900; depth.gain.value = 0.045;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.085, t + 0.03); g.gain.setValueAtTime(0.085, t + D - 0.05); g.gain.linearRampToValueAtTime(0, t + D);
+      const cut = ctx.createGain(); cut.gain.setValueAtTime(0, t); cut.gain.setValueAtTime(1, t + 0.005); cut.gain.setValueAtTime(1, t + D - 0.02); cut.gain.linearRampToValueAtTime(0, t + D);
+      beat.connect(depth); depth.connect(g.gain); o.connect(lp); lp.connect(g); g.connect(cut); cut.connect(master);
+      o.start(t); beat.start(t); o.stop(t + D + 0.02); beat.stop(t + D + 0.02);
     },
     /** Heavy mechanical car door slam & latch */
     doorShut() {

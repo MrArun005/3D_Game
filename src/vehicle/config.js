@@ -379,6 +379,26 @@ const touring = {
     springK:49700,torqueMult:1.75,gripMult:1.08,rearGrip:.8,betaMax:.36,steerRateMult:1.18,brakeMax:12500,launchRpm:2600}
 };
 
+/* The cars of the street (2026-12-23, Arun: "should work like real cars"): what
+   each really is, a family car up to a panel van. `wb` metres between the axles,
+   `kg` with a driver. Springs keep the stock ratio to the weight they carry, so
+   each sits at the height it is drawn at. Three keys of dynamics.js nobody else
+   has: `a`/`b`, `dragC` (half rho Cd A) and `drive: 'front'`. `voice` is audio.js:
+   pitch, loudness and whistle of the engine. Bands: test/streetCars.test.js. */
+const everyday = (name, kg, wb, o) => { const up = Math.round(kg * 0.837), k = kg / 1480; return { ...VEHICLE_PROFILES.street, name, mass: kg, sprungMass: up,
+  inertia: Math.round(2100 * k * (wb / 2.72) ** 2), Ipitch: Math.round(2100 * k * (wb / 2.72) ** 2), Iroll: Math.round(620 * k), springK: Math.round(up * 37.1), damperC: Math.round(3000 * k), damperR: Math.round(4100 * k),
+  antiRollF: Math.round(3600 * k), antiRollR: Math.round(1800 * k), a: wb * 0.46, b: wb * 0.54, downF: 0.1, ...o }; };
+Object.assign(touring, {
+  'h-saloon': everyday('HALE · SALOON', 1480, 2.72, { torqueMult: 0.74, gripMult: 0.8, brakeMax: 10200, dragC: 0.3, voice: { pitch: 0.96, gain: 0.8, turbo: 0.6 } }),
+  'h-hatch': everyday('PIP · HATCH', 1160, 2.52, { drive: 'front', torqueMult: 0.55, gripMult: 0.8, rearGrip: 1.05, brakeMax: 8000, dragC: 0.29, steerRateMult: 1.12, voice: { pitch: 1.2, gain: 0.72, turbo: 0.2 } }),
+  'h-estate': everyday('HALE · ESTATE', 1600, 2.78, { torqueMult: 0.76, gripMult: 0.79, brakeMax: 10600, dragC: 0.32, steerRateMult: 0.95, voice: { pitch: 0.92, gain: 0.8, turbo: 0.8 } }),
+  'h-suv': everyday('TARN · SUV', 1900, 2.8, { torqueMult: 0.86, gripMult: 0.74, cgH: 0.72, brakeMax: 12200, dragC: 0.44, steerRateMult: 0.88, voice: { pitch: 0.84, gain: 0.9, turbo: 0.9 } }),
+  'h-van': everyday('PORTER · VAN', 1980, 3.0, { drive: 'front', torqueMult: 0.66, gripMult: 0.66, cgH: 0.85, rearGrip: 0.98, brakeMax: 11400, dragC: 0.72, steerRateMult: 0.78, redline: 5200, shiftUp: 4700, shiftDown: 1900, voice: { pitch: 0.74, gain: 1, turbo: 1.4 } }),
+  'h-taxi': everyday('HALE · TAXI', 1560, 2.72, { torqueMult: 0.6, gripMult: 0.77, brakeMax: 10200, dragC: 0.34, steerRateMult: 0.95, voice: { pitch: 0.86, gain: 0.85, turbo: 1 } }),
+  'h-police': everyday('HALE · CRUISER', 1640, 2.72, { torqueMult: 1.0, gripMult: 0.93, brakeMax: 13000, dragC: 0.36, steerRateMult: 1.15, antiRollF: 9000, antiRollR: 5200, voice: { pitch: 0.9, gain: 1.05, turbo: 0.8 } }),
+  'l-cab': everyday('BLACK CAB', 1980, 2.89, { torqueMult: 0.57, gripMult: 0.7, cgH: 0.72, brakeMax: 11600, dragC: 0.8, steerRateMult: 1.1, steerMax: 0.78, redline: 5000, shiftUp: 4500, shiftDown: 1800, voice: { pitch: 0.7, gain: 0.95, turbo: 0.7 } }),
+});
+
 /** Get the matching vehicle performance profile for a body style */
 export function getVehicleProfile(bodyFile) {
   if (Object.hasOwn(touring,bodyFile)) return touring[bodyFile];

@@ -5,7 +5,7 @@ import { WHEELBASE } from './config.js';
 import { doorLining, rigWheels } from './carRig.js';
 import { drawn } from './bodySpecs.js';
 import { shapeOf, flankOf } from './bodyShapes.js';
-import { paintUV, artUV, paintSheet, detailSheet, PLATES, SHAPES, row } from './streetArt.js';
+import { paintUV, artUV, paintSheet, detailSheet, drawPlate, LAMP, PLATES, SHAPES, row } from './streetArt.js';
 import { sweeping, cutting, meshOf, run } from './skin.js';
 import { liveryTexture } from './livery.js';
 import { carGlass, carPaint, reflectStreet, slant } from './carLook.js';
@@ -163,7 +163,7 @@ export function* skinInto(id, spec, level, add) {
 
 /* -------------------------------------------------------------- your car */
 /** car x = X0 - x: the middle of its wheelbase over the middle of the simulation's. */
-const originOf = (s) => (s.front + s.rear) / 2 - WHEELBASE * 0.04 + 0.0888;   // 0.0888: where loadHeroSkin sets a kit down
+export const originOf = (s) => (s.front + s.rear) / 2 - WHEELBASE * 0.04 + 0.0888;   // 0.0888: where loadHeroSkin sets a kit down
 
 /** Work of `g` done in slices of `slice` ms with a frame between them, so that changing cars never stops the game. */
 export async function paced(g, slice = 5) {
@@ -213,7 +213,7 @@ function* building(id, u) {
     yield* meshes(by, pivot, at);
     doors['doorF' + k] = { pivot, target: 0, open: -side * 1.08, speed: 5.5 };
   }
-  plates(spec, s, group);
+  const plate = plates(spec, s, group);
   yield;
   const x0 = originOf(spec);
   group.rotation.y = Math.PI; group.position.x = x0;
@@ -221,15 +221,19 @@ function* building(id, u) {
   hubs(spec, wrap, x0, M);
   const f = spec.fit;
   return {
-    group: wrap, finish, hull, doors, driveRig: rigWheels(wrap), hides, trim: spec.trim,
+    group: wrap, finish, hull, doors, driveRig: rigWheels(wrap), hides, trim: spec.trim, plate,
     fit: (shift) => ({ ...f, cowl: [x0 + shift - f.cowl[0], f.cowl[1]], head: [x0 + shift - f.head[0], f.head[1]], back: x0 + shift - f.back }),
   };
 }
 const wheelMetal = (id) => reflectStreet(new T.MeshStandardMaterial(id === 'bracken' ? { color: 0x4b5338, roughness: 0.55, metalness: 0.25 } : id === 'drayman' ? { color: 0x55595e, roughness: 0.3, metalness: 0.85 } : id === 'h-van' ? { color: 0x8b9197, roughness: 0.45, metalness: 0.6 } : { color: 0xb9c1c9, roughness: 0.22, metalness: 0.88 }), 0.9);
 
-/** Number plates in the two recesses cut for them. */
+/** Which of the sixteen plates a street car carries: its own number, unless it was given one (`userData.plate`: a car you left standing). */
+export const plateOf = (detail) => (detail.userData.plate ?? detail.id * 7) % PLATES;
+
+/** Number plates in the two recesses cut for them. Returns { text, set(text) }: the car you took keeps its own. */
 function plates(spec, s, group) {
-  if (typeof document === 'undefined') return;
+  const own = { text: spec.plate, set(text) { this.text = text; } };
+  if (typeof document === 'undefined') return own;
   const c = document.createElement('canvas'); c.width = 1024; c.height = 256;
   const g = c.getContext('2d'); g.fillStyle = '#e5e6db'; g.fillRect(0, 0, 1024, 256);
   g.fillStyle = '#154ea3'; g.fillRect(0, 0, 88, 256); g.fillStyle = '#101822'; g.font = 'bold 206px monospace'; g.textAlign = 'center'; g.fillText(spec.plate, 540, 202);
@@ -242,6 +246,8 @@ function plates(spec, s, group) {
     o.rotation.set(0, front ? -Math.PI / 2 : Math.PI / 2, front ? -Math.atan(slope) : Math.atan(slope), 'YXZ'); o.rotation.set(0, 0, 0); o.lookAt(front ? -1 : 1, slope, 0);
     o.position.set(front ? e + p.sink - 0.004 : spec.length - e - p.sink + 0.004, y, 0); group.add(o);
   }
+  own.set = function (text) { this.text = text; g.setTransform(4, 0, 0, 4, 0, 0); drawPlate(g, 0, text); g.setTransform(1, 0, 0, 1, 0, 0); map.needsUpdate = true; };
+  return own;
 }
 
 /** Named as the light cars' are, so carRig.js spins, steers and flattens them. */
@@ -266,6 +272,11 @@ const LOOK = {
 };
 /* The same, where streetArt.js has a picture for it: white, and the sheet gives the colour. */
 const DRAWN = { head: [0xffffff, 0.06, 0.1], tail: [0xffffff, 0.08, 0], plate: [0xffffff, 0.45, 0], name: [0xffffff, 0.2, 0.4], rubber: [0xffffff, 0.9, 0], disc: [0xffffff, 0.3, 0.7], grille: [0xffffff, 0.35, 0.3], pane: [0xffffff, 0.04, 0] };
+/** The headlamp of a shape as it is cut: its outline, and what shines in it. */
+function lampOf(s) {
+  const front = (c) => c.cells.map((q) => q.pts).filter(Boolean), edge = front(s.cuts.find((c) => c.to === 'head' && c.lv === 2))[0], z = edge.map((q) => q[0]), y = edge.map((q) => q[1]);
+  return { edge, box: [Math.min(...z), Math.max(...z), Math.min(...y), Math.max(...y)], lit: s.cuts.filter((c) => c.to === 'head' && c.keep === 'lens').flatMap(front) };
+}
 /** Give a piece of a street car its place on the two sheets. Kit frame: from the nose back, up, the driver's side +z. */
 function onSheet(id, spec, s, level, bucket, g) {
   const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, put = (f) => { for (let i = 0; i < p.count; i++) u.setXY(i, ...f(p.getX(i), p.getY(i), p.getZ(i), i)); };
@@ -274,9 +285,11 @@ function onSheet(id, spec, s, level, bucket, g) {
   if (bucket === 'disc') return put((x, y, z, i) => artUV('wheel', u.getX(i), u.getY(i)));
   if (bucket === 'plate') { const y = Object.fromEntries(s.cuts.filter((c) => c.plate).map((c) => c.plate)); return put((x, v, z) => { const f = x < spec.length / 2; return artUV('plate', 0.5 + (f ? z : -z) / 0.54, 0.5 + (v - y[f ? 'front' : 'rear']) / 0.14); }); }
   if (bucket === 'name') { const y = s.cuts.find((c) => c.name).name; return put((x, v, z) => artUV('name', 0.5 - z / 0.54, (row(spec, id) + 0.04 + 0.92 * Math.max(0, Math.min(1, 0.5 + (v - y) / 0.05))) / SHAPES.length)); }
+  const shape = row(spec, id);
+  if (bucket === 'head' && shape >= 0) { const [a, b, c, d] = lampOf(s).box; return put((x, y, z) => artUV('head' + LAMP[shape], (Math.abs(z) - a) / (b - a), (y - c) / (d - c))); }
   if (bucket === 'head' || bucket === 'tail') {
     let a = 9, b = -9, c = 9, d = -9; for (let i = 0; i < p.count; i++) { const z = Math.abs(p.getZ(i)), y = p.getY(i); a = Math.min(a, z); b = Math.max(b, z); c = Math.min(c, y); d = Math.max(d, y); }
-    return put((x, y, z) => artUV(bucket, (Math.abs(z) - a) / (b - a), (y - c) / (d - c)));
+    return put((x, y, z) => artUV(bucket === 'head' ? 'head0' : bucket, (Math.abs(z) - a) / (b - a), (y - c) / (d - c)));
   }
   if (bucket === 'pane') {
     const D = s.b.dlo, xs = D.map((q) => q[0]), ys = D.map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), F = s.b.screen, B = s.b.back ?? F;
@@ -303,14 +316,14 @@ let STREET = null;
  */
 export function streetMaterials(nodes) {
   if (STREET) return STREET;
-  const Node = nodes && T.MeshStandardNodeMaterial, sheet = detailSheet(), flank = paintSheet((id) => flankOf(id, drawn[id]));
+  const Node = nodes && T.MeshStandardNodeMaterial, sheet = detailSheet((id) => lampOf(shapeOf(id, drawn[id], 0))), flank = paintSheet((id) => flankOf(id, drawn[id]));
   STREET = Object.fromEntries([['seen', true], ['shut', false]].map(([k, transparent]) => {
     const m = Node ? new Node({ vertexColors: true, transparent }) : new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.2, transparent });
     if (Node) {
       const { attribute, uv, vec2, vec4, float, texture, uniform, instanceIndex, varying } = nodes, surf = attribute('aSurf', 'vec4');
       m.roughnessNode = surf.x; m.metalnessNode = surf.y;
       // every car its own number: a plate says so in the third channel, and the row is the car's (its object in traffic, its place in the row at the kerb)
-      const car = transparent ? uniform(0).onObjectUpdate(({ object }) => (object.id * 7) % PLATES) : float(instanceIndex.mul(7).mod(PLATES));
+      const car = transparent ? uniform(0).onObjectUpdate(({ object }) => plateOf(object)) : float(instanceIndex.mul(7).mod(PLATES));
       if (sheet) m.colorNode = vec4(texture(sheet, varying(uv().sub(vec2(0, surf.z.mul(car).mul(64 / 1024))))).rgb, 1);
       if (transparent) m.opacityNode = slant(3.2).mul(1.35).add(1).min(attribute('color', 'vec4').a.reciprocal());   // the vertex colour carries the clear part; a pane turns to mirror along its length
     }

@@ -97,7 +97,7 @@ import { pickDifficulty, DIFFICULTY_KEY, withCity, fireFromFor } from './game/di
 import { buildHeliModel } from './world/heliModel.js';
 import { DispatchService } from './game/dispatch.js';
 import { groundHeightAt } from './world/metrics.js';
-import { CG_X, WHEEL_R, getVehicleProfile, HANDLING, HANDLING_KEY, pickHandling } from './vehicle/config.js';
+import { BODY_TYPES, CG_X, WHEEL_R, getVehicleProfile, HANDLING, HANDLING_KEY, pickHandling } from './vehicle/config.js';
 import { ChaseCamera } from './game/camera.js';
 import { createInput, padConnected, rumble } from './game/input.js';
 import { createPadNav } from './ui/padnav.js';
@@ -109,6 +109,7 @@ import { Helicopter } from './game/helicopter.js';
 import { OnFoot, makeSolver } from './game/onfoot.js';
 import { Bikes } from './game/bikes.js';
 import { RoadRage, nearestOn } from './game/roadRage.js';
+import { TakeCar } from './game/takeCar.js';
 import { Fists, GUARD_VIEW } from './game/fists.js';
 import { caption } from './ui/caption.js';
 import { BeachPeople } from './game/beachPeople.js';
@@ -1465,31 +1466,29 @@ function flightUpdate(c, dt) {
 
 let controlsLockedUntil = 0;
 
+/* Getting into a car: game/takeCar.js walks you to the door, opens it and swaps
+   the bodies in one frame. What is told here is who gets hurt and who saw it. */
+let _takeCar = null;
+function takeCar() {
+  if (garage && !garage.eye) garage.eye = { get x() { return camera.position.x; }, get z() { return camera.position.z; } };   // how near the cars you left are drawn goes by the lens, not by the car you are in
+  return _takeCar ??= new TakeCar({
+    onFoot, car, hero, garage, damage: damageModel, audio, world, solid: footSolid,
+    rage: () => rage, flash: (t) => hud.flash(t), dead: () => dying > 0 || !!wastedAnim,
+    lock: (ms) => { controlsLockedUntil = Math.max(controlsLockedUntil, performance.now() + ms); },
+    place: (x, z, yaw) => { resetCar(car); car.x = x; car.z = z; car.yaw = yaw; car.y = 0.62 + Math.max(world.district?.elevationAt?.(x, z, onFoot.y) ?? 0, groundHeightAt(x, z, onFoot.y)); hero.visible = true; },
+  });
+}
+const noBus = () => hud.flash('A BUS? NOT WITHOUT A BUS LICENCE');
+
 /**
- * The carjack, as beats.
- *
- * Phase 1 of the plan: one interaction built all the way, then copied. Until
- * the Mixamo clips land (docs/MIXAMO-CLIPS.md) the bodies are stand-ins, but
- * the TIMING is the interaction -- door, driver out, you in, door shut, pedals
- * live -- and it is the timing that stops this being a teleport.
- *
- *   0.0s  door swings open
- *   0.5s  the driver is hauled out and hits the tarmac running; the car is yours
- *   1.2s  you are in the seat
- *   2.0s  door shuts
- *   2.6s  pedals live
+ * The carjack. The driver comes out when the door is open; one in three does not
+ * run but squares up: a hit lands on you half a second later and he legs it at
+ * 1.1 s. Police always fight.
  */
 function carjackSequence(best) {
-  const d = hero.userData.doors?.doorFL;
-  const at = (ms, fn) => setTimeout(fn, ms);
-  controlsLockedUntil = performance.now() + 2600;
-  if (d) { d.target = d.open; clearTimeout(d.timer); }
-  /* One driver in three does not run: he squares up. Same eject, speed zero,
-     facing you -- then a hit lands on you at 1.0s and he legs it at 1.6s.
-     Police always fight. */
-  const empty = !!best.empty, fights = !empty && (best.hunt || Math.random() < 0.3);      // its driver may be out shouting at you already
-  at(500, () => {
-    rage?.taken(best);
+  if (!KENNEY_CARS[best.style] || KENNEY_CARS[best.style] === 'l-bus') { noBus(); return; }
+  const fights = !best.empty && (best.hunt || Math.random() < 0.3);      // its driver may be out shouting at you already
+  takeCar().traffic(best, { out: (empty) => {
     if (crowd && !empty) {
       crowd.eject(best.x, best.z, best.yaw);
       if (fights) {
@@ -1497,70 +1496,39 @@ function carjackSequence(best) {
         if (p) { p.speed = 0; p.yaw = Math.atan2(-(onFoot.z - p.z), onFoot.x - p.x); p.fighting = true; }
       }
     }
-    resetCar(car);
-    car.x = best.x; car.z = best.z; car.yaw = best.yaw; car.y = 0.62;
-    damageModel.setPaint(best.mesh.material.color.getHex());
-    best.live = false; best.mesh.visible = false;
-    // you drive what you took: the victim's body goes on over the hull
-    /* Geometry matching only worked for single-mesh kits; a Sketchfab group
-       kit has no .geometry on its root, so those cars handed you the loft.
-       Traffic now records its style, and the geometry match is the fallback. */
-    const style = best.style ?? Object.keys(assets.geo.stunt).find((k) => assets.geo.stunt[k].body === best.mesh.geometry);
-    if (style && KENNEY_CARS[style]) garage?.wear(KENNEY_CARS[style]);
-    else console.warn('carjack: no body for style', style);
-    hero.visible = true;
     if (traffic.wanted > 0 && !traffic.hot) traffic.coldFor = Math.max(traffic.coldFor || 0, 6);   // new wheels: the description they were working from is stale, the trail goes colder
     /* The wanted system only cares if somebody SAW it. A carjack in front of a
        pavement full of people is a crime; the same carjack on an empty street
        at the edge of the docks is just a car changing hands. Police are their
        own witnesses. */
     if (best.hunt || witnesses(best.x, best.z) > 0) traffic.reportCrime(best.hunt ? 'police' : 'traffic', 6);
-  });
-  if (fights) {
-    at(1000, () => {
+    if (!fights) return;
+    setTimeout(() => {
+      if (dying > 0 || wastedAnim) return;
       health = Math.max(0, health - 0.12);
       hud.setHealth(health);
       chase.shake = 0.7;
       hud.flash(best.hunt ? 'THE OFFICER FOUGHT BACK' : 'THE DRIVER FOUGHT BACK');
-      onFoot.character?.act?.('punch', 0.7);      // you answer in kind
       if (health <= 0) onDeath();
-    });
-    at(1600, () => {
-      if (!crowd) return;
-      const p = crowd.people.find((q) => q.fighting);
+    }, 500);
+    setTimeout(() => {
+      const p = crowd?.people.find((q) => q.fighting);
       if (p) { p.fighting = false; p.speed = 2.6; p.yaw += Math.PI; }
-    });
-  }
-  at(1200, () => { onFoot.enter(); });
-  at(2000, () => { if (d) d.target = 0; });
+    }, 1100);
+  } });
 }
 
 /**
- * Breaking into a parked car.
- *
- *   0.0s  punch -- the clip the rig has carried since day one and never played
- *   0.45s the window goes: shards, and the parked instance is taken
- *   1.0s  door swings, you are in
- *   1.8s  door shuts, pedals live at 2.4s
- *
- * Witnesses count here too: glass in front of a crowd is a crime, in an empty
- * street it is a Tuesday.
+ * Breaking into a parked car: your fist through the driver's window, an arm in to
+ * the handle. Witnesses count here too: glass in front of a crowd is a crime, in
+ * an empty street it is a Tuesday.
  */
 function breakInSequence(bay) {
-  const at = (ms, fn) => setTimeout(fn, ms);
-  controlsLockedUntil = performance.now() + 2400;
-  onFoot.character?.act?.('punch', 0.9);
-  at(450, () => {
-    const colour = world.takeParked(bay);
-    debris.shatter(bay.x, 1.05, bay.z);
-    resetCar(car);
-    car.x = bay.x; car.z = bay.z; car.yaw = bay.yaw; car.y = 0.62;
-    if (colour !== undefined) damageModel.setPaint(colour);
-    if (bay.body && KENNEY_CARS[bay.body]) garage?.wear(KENNEY_CARS[bay.body]);   // the parked car is now your car
-    hero.visible = true;
+  if (!KENNEY_CARS[bay.body] || KENNEY_CARS[bay.body] === 'l-bus') { noBus(); return; }
+  takeCar().parked(bay, assets.geo.stunt[bay.body]?.spec ?? BODY_TYPES[bay.body] ?? BODY_TYPES.sedan, { broke: (x, z) => {
+    debris.shatter(x, 1.05 + (onFoot.y || 0), z);
     if (witnesses(bay.x, bay.z) > 0) traffic.reportCrime('traffic', 3);
-  });
-  at(1000, () => { driverDoor(0.8); onFoot.enter(); });
+  } });
 }
 
 /** How many people can see this spot. The wanted system only cares if someone did. */
@@ -1591,7 +1559,7 @@ function driverDoor(hold = 0.9) {
    throttle you were holding is still down, 2 once it is up: then W calls it off. */
 let pullUp = 0;
 function useVehicle() {
-  if (onFoot.door || onFoot.vault || onFoot.swimming || onFoot.climb) return;
+  if (onFoot.door || onFoot.script || onFoot.vault || onFoot.swimming || onFoot.climb) return;
   if (!started) { started = true; hud.dismiss(); }
   if (activeVehicle && activeVehicle !== carVehicle) {
     if (activeVehicle.type === 'helicopter' && activeVehicle.altitudeAboveGround > 3.5 && !activeVehicle.landed) {
@@ -1672,6 +1640,8 @@ function useVehicle() {
       }
     }
     if (performance.now() < controlsLockedUntil) return;   // one beat at a time
+    const mine = garage?.left?.near(onFoot.x, onFoot.z, bestD, onFoot.y);      // one you left standing is still yours
+    if (mine) { takeCar().left(mine.car); return; }
     /* No occupied car in reach: a PARKED one will do, but it is locked. You
        break the window to get in -- the Punch clip finally earns its place --
        and the glass goes, and then the car is yours the same way. */
@@ -1686,11 +1656,8 @@ function useVehicle() {
     }
     if (!best) return;
     if (best !== 'own') { carjackSequence(best); return; }
-    // your own car: door, a beat, then you are in
-    driverDoor(1.1);
-    controlsLockedUntil = performance.now() + 900;
-    onFoot.doorMotion(car,true);
     hero.visible = true;
+    takeCar().own();
   } else {
     if (Math.abs(car.fwdSpeed) > 4) { pullUp = 1; hud.flash('PULLING OVER'); return; }          // not at speed: brake first, then out (frameBody)
     // Check if parked right next to a dispatched helicopter or tank
@@ -2170,7 +2137,7 @@ damageModel.attach(hero);
   stamp.width = 192; stamp.height = 96;
   const ctx = stamp.getContext('2d');
   ctx.filter = 'blur(8px)';
-  ctx.fillStyle = '#080912';
+  ctx.fillStyle = '#000';            // black: read as linear, #080912 was lighter than the tarmac, a blue glow round your car only (2026-12-23)
   ctx.fillRect(21, 18, 150, 60);
   const contact = new THREE.Mesh(new THREE.PlaneGeometry(6.1, 3.1),
     new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(stamp), transparent: true,
@@ -2961,14 +2928,14 @@ function touchLayout(dt) {
 }
 /** The verb for USE on foot, or null: the railway's and the shops' own line, else a car you can reach (useVehicle's distances). */
 function useOffer() {
-  if (onFoot.door || onFoot.vault || onFoot.swimming || onFoot.climb) return null;
+  if (onFoot.door || onFoot.script || onFoot.vault || onFoot.swimming || onFoot.climb) return null;
   const said = useVerb(nextUp?.line(true)) ?? useVerb(rail?.prompt(onFoot)) ?? useVerb(robbery?.prompt());
   if (said || rail?.at) return said;
   if (bikes?.prompt()) return 'RIDE';
   const by = (x, z) => Math.hypot(x - onFoot.x, z - onFoot.z);
   if (dispatch?.dispatchedVehicles?.some((v) => by(v.x, v.z) < (v.type === 'helicopter' ? 8.5 : 5.5)) || (heli?.landed && by(heli.pos.x, heli.pos.z) < 9)) return 'GET IN';
   const other = Math.min(...[...traffic.cars, ...traffic.police].map((v) => (v.live ? by(v.x, v.z) : Infinity)), 4.2);
-  if (by(car.x, car.z) < other) return 'GET IN';
+  if (by(car.x, car.z) < other || garage?.left?.near(onFoot.x, onFoot.z, other, onFoot.y)) return 'GET IN';
   if (other < 4.2) return 'TAKE CAR';
   return world.nearbyParked?.(onFoot.x, onFoot.z).some((p) => p.tag === 'parked' && p.index !== undefined && by(p.x, p.z) < 4.2) ? 'BREAK IN' : null;
 }
