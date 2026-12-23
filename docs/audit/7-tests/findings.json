@@ -1,0 +1,418 @@
+[
+ {
+  "id": "7-01",
+  "title": "Every push to main publishes the game; nothing waits for the owner",
+  "severity": "P0",
+  "kind": "missing",
+  "where": [
+   ".github/workflows/pages.yml:8",
+   ".github/workflows/pages.yml:18",
+   ".github/workflows/pages.yml:43"
+  ],
+  "evidence": "The only workflow starts on push to main and its deploy job follows the build with no approval step in the file. The run list shows 27 runs, 26 published, the last on 2026-12-23 for a23e3a4. GitHub answers 'Branch not protected' for main and there are no rulesets. Line 18 cancels a running job when a newer push comes (one run was cancelled that way). Whether the github-pages environment already has a reviewer could not be read (403); runs of about 4 minutes from push to end suggest nobody is asked.",
+  "how": "ran",
+  "effect": "Directive section 12 says never publish without explicit approval. Today only a written rule stops it: one push, by anyone or any session with write access, is live in about four minutes.",
+  "fix": "Split in two workflows: ci.yml on every push and pull request (no deploy rights), release.yml only by workflow_dispatch, deploying the artifact ci tested, through the environment github-pages with the owner as required reviewer. Owner's settings are listed in REPORT.md. Remove cancel-in-progress from the deploy.",
+  "effort": "S",
+  "phase": "0"
+ },
+ {
+  "id": "7-02",
+  "title": "The whole suite passes with the game broken: no test runs main.js",
+  "severity": "P0",
+  "kind": "test",
+  "where": [
+   "src/main.js:3243",
+   "src/main.js:3561",
+   "src/main.js:3938",
+   "test/parses.test.js:11"
+  ],
+  "evidence": "main.js is 4,310 lines and is imported by no test. In a scratch copy six faults were planted one at a time and the 26 test files that mention main.js (314 tests; names and parses are among them) were run: frameBody throws at once; the picture is never drawn; traffic and police never update; story missions never tick; jobs never tick; guns are never saved. All six survived. Tests only read its text (ten files).",
+  "how": "ran",
+  "effect": "A release can be green and show a black or dead game. It has happened: the comment in parses.test.js tells of a syntax error that passed the whole suite.",
+  "fix": "A browser test in CI that boots the built game, drives with the keyboard, leaves the car, starts a job and reads state through the debug hooks (tools/smoke-boot.mjs is the start). Then split main.js in Phase 0 so that its wiring can be imported.",
+  "effort": "L",
+  "phase": "0"
+ },
+ {
+  "id": "7-03",
+  "title": "CI never opens the built game, though the tools to do so work without a GPU",
+  "severity": "P0",
+  "kind": "missing",
+  "where": [
+   ".github/workflows/pages.yml:30",
+   ".github/workflows/pages.yml:34",
+   "tools/smoke-boot.mjs:1",
+   "tools/webgpu-check.mjs:2"
+  ],
+  "evidence": "The workflow runs npm test, builds and publishes. Run here on 4 cores without a GPU on the hosted build: smoke-boot passed in 94 s (9 chunks, right spawn, WebGL); webgpu-check ran 120 s on the software adapter, about 58 frames at Low, 0 WebGPU errors. Neither is in the workflow; playwright is not a dependency.",
+  "how": "ran",
+  "effect": "The gate 'WebGPU and WebGL fallback work' is checked by hand or not at all. The black screens of 2026-12 were of this kind.",
+  "fix": "Add playwright as a dev dependency and two CI jobs on the built artifact: smoke-boot with ?webgl, webgpu-check without. About 2 minutes each. A failure or a time-out is a red job.",
+  "effort": "S",
+  "phase": "0"
+ },
+ {
+  "id": "7-04",
+  "title": "No performance regression gate",
+  "severity": "P0",
+  "kind": "missing",
+  "where": [
+   "docs/BUDGETS.md:8",
+   "docs/DIRECTIVE.md:229",
+   "test/viewBudget.test.js:1",
+   "tools/ingest.mjs:32"
+  ],
+  "evidence": "Nothing automatic counts the draws, triangles, textures or download of a running scene. The budgets are held only for single models and for parts in node tests. Proof that it can be done here: the same view (kingsway-corner, Low, WebGL) in two separate browser runs gave identical counts: 659 draws, 3.27M triangles, 383 geometries, 223 textures. The same runs had fetched at least 46 MB (content-length, uncompressed local server) before the game was ready, against a 25 MB budget nobody checks.",
+  "how": "measured",
+  "effect": "A change can break the 1,400 draw, 4M triangle or 25 MB limit unseen, and the download already looks over it.",
+  "fix": "tools/gate-perf.mjs: ten fixed scenes, counts compared with the budget and with a stored baseline (+3%), download from the browser's network log. Frame times only on the owner's reference machine, by a script that writes a result file CI reads. Design in REPORT.md.",
+  "effort": "M",
+  "phase": "0"
+ },
+ {
+  "id": "7-05",
+  "title": "No visual regression test",
+  "severity": "P0",
+  "kind": "missing",
+  "where": [
+   "tools/framediff.mjs:60",
+   "tools/record-virtual.mjs:21",
+   "src/game/photo.js:18"
+  ],
+  "evidence": "No reference picture is compared anywhere. It is feasible without a GPU: with Math.random seeded, the clock virtual (the script in record-virtual.mjs) and 16 fixed steps, two separate browser runs of kingsway-corner at 640x360 differed in 0.17% of pixels by more than 24 levels, all in one patch of the picture. That is under framediff's own limit of 0.2%, but only just. Each picture took about 185 s with two browsers side by side. The title card was in the picture and must be hidden first.",
+  "how": "measured",
+  "effect": "Changes to light, materials or models are judged by whoever happens to look.",
+  "fix": "tools/gate-visual.mjs over 12 photo presets, as designed in REPORT.md: same container image, same Chromium, WebGL, seeded, masks for moving people, limit 0.5% and a second look at each 12x8 cell; the owner approves new references.",
+  "effort": "M",
+  "phase": "0"
+ },
+ {
+  "id": "7-06",
+  "title": "No memory check over a long session",
+  "severity": "P0",
+  "kind": "missing",
+  "where": [
+   "src/ui/stats.js:143",
+   "docs/DIRECTIVE.md:237"
+  ],
+  "evidence": "No test or tool watches memory over time. A trial here (four round trips by __warp between two places, garbage collected before each reading, Low, WebGL): heap 76, 76, 80, 84 MB and textures 246, 248, 253, 253 at the same place, geometries 312, 322, 343, 346 with 4 chunks each time. Too short, and the ring had not finished loading, to call it a leak or to rule one out.",
+  "how": "measured",
+  "effect": "The directive's 60-minute rule cannot be shown to hold; a slow leak would reach players.",
+  "fix": "tools/gate-memory.mjs: 20 laps of six places after two warm-up laps, wait until the ring is complete, read heap and renderer.info.memory after a forced collection; red if the slope over the last 10 laps is above 0.5% a lap. Nightly, and before a release.",
+  "effort": "M",
+  "phase": "0"
+ },
+ {
+  "id": "7-07",
+  "title": "Losing players' saves passes the suite for guns, jobs done, safehouses and tuning",
+  "severity": "P0",
+  "kind": "test",
+  "where": [
+   "src/main.js:1106",
+   "src/game/jobs.js:34",
+   "src/game/reputation.js:115",
+   "src/game/garage.js:106"
+  ],
+  "evidence": "The key each save is read from was renamed in a scratch copy and the 17 test files about saves, garage, shop and story were run (150 tests). Caught: hb.cash, hb.garage, hb.story. Survived: hb.arsenal, hb.jobs, halstead_safehouses, hb.tune_stage. No test names hb.look, hb.has_nos, hb.clock, hb.best or hb.street.v1 either. Only hb.street.v1 carries a version; nothing records which version wrote a save.",
+  "how": "ran",
+  "effect": "'No corrupted saves' is a release gate. The Phase 0 split moves exactly this code, and four of seven losses tried would have gone out.",
+  "fix": "One module that owns every key with a version number; a folder of saves written by past releases (test/saves/*.json, whole localStorage) loaded by a test that checks money, cars, guns, story and settings; a new one is added at each release.",
+  "effort": "M",
+  "phase": "0"
+ },
+ {
+  "id": "7-08",
+  "title": "Missions are played by moving the player onto the target, not through the game",
+  "severity": "P1",
+  "kind": "test",
+  "where": [
+   "test/campaign.test.js:1",
+   "test/crewStory.test.js:1",
+   "test/firstTrain.test.js:1",
+   "src/main.js:3583"
+  ],
+  "evidence": "The story tests run every job, step by step, through the real StoryManager with stub facts: a good check of the script. They do not use the wiring in main.js (removing the story's update call was not caught, 7-02), nor doors, police or controls as a player meets them.",
+  "how": "ran",
+  "effect": "A mission whose facts main.js no longer supplies is broken for every player and green in the tests.",
+  "fix": "One browser walk-through per mission with ?debug hooks: warp near each target, do the last metres with real keys, check that the step changes and the money is paid; nightly, and a fixed three on every push.",
+  "effort": "L",
+  "phase": "0"
+ },
+ {
+  "id": "7-09",
+  "title": "Thirteen tests pin the text of main.js and will break when it is split",
+  "severity": "P1",
+  "kind": "test",
+  "where": [
+   "test/ultra.test.js:77",
+   "test/controls.test.js:81",
+   "test/get_out_freeze.test.js:7",
+   "test/phoneKit.test.js:75",
+   "test/quality.test.js:113"
+  ],
+  "evidence": "Ten files read main.js as text: actions, controls, dialogue, ears, firstTrain, get_out_freeze, menu, phoneKit, quality, ultra (13 tests). Two harmless edits were tried: one blank line in onInputAction and an equal condition for ULTRA. Both turned the suite red, while the real faults of 7-02 stayed green. In all, 23 test files read source text; names, parses and ownedGeometry are fair uses of it.",
+  "how": "ran",
+  "effect": "They cost work in the Phase 0 split and give little safety in return.",
+  "fix": "Before the split replace each by a behaviour test on a small module (input actions as a table, headlight rig, quality wiring) or by the browser test. Do not simply edit the patterns.",
+  "effort": "M",
+  "phase": "0"
+ },
+ {
+  "id": "7-10",
+  "title": "Branches and pull requests are never tested by CI, and the tests see another edition than the one published",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   ".github/workflows/pages.yml:8",
+   ".github/workflows/pages.yml:30",
+   ".github/workflows/pages.yml:33"
+  ],
+  "evidence": "The only trigger besides a manual one is a push to main. The tests run on line 30, the avatar, lib and metro models are removed on line 33 and the hosted build is made after that. Only publicShop.test.js loads the code as the hosted edition.",
+  "how": "read",
+  "effect": "A fault is first seen by CI in the run that publishes it. Something that needs a removed model passes and fails in public.",
+  "fix": "ci.yml on every branch: three parallel test jobs (98, 65 and 175 s here), the hosted build, and the browser jobs on that build with a check for 404 answers.",
+  "effort": "S",
+  "phase": "0"
+ },
+ {
+  "id": "7-11",
+  "title": "The asset check that enforces the budgets fails today and is not part of any gate",
+  "severity": "P1",
+  "kind": "test",
+  "where": [
+   "package.json:14",
+   "tools/ingest.mjs:32",
+   "docs/BUDGETS.md:3"
+  ],
+  "evidence": "npm run ingest:check ends with exit 1: 396 assets fail validation (run in a scratch copy with the same assets). Most lines are vendor models: unknown material names and 119 vendor models over the vendor triangle budget; 40 lines are character primitives without texture coordinates. BUDGETS.md says the budgets are enforced by this tool.",
+  "how": "ran",
+  "effect": "The written budget has no effect, and a new bad asset is lost among 396 old ones.",
+  "fix": "Store the present failures as a list; CI is red for any failure not on it, and the list may only get shorter.",
+  "effort": "M",
+  "phase": "0"
+ },
+ {
+  "id": "7-12",
+  "title": "No licence gate",
+  "severity": "P1",
+  "kind": "licence",
+  "where": [
+   "docs/DIRECTIVE.md:283",
+   ".github/workflows/pages.yml:33"
+  ],
+  "evidence": "No test reads THIRD_PARTY.md or checks that a shipped file has a licence. What must not be public is a hand-written rm line in the workflow.",
+  "how": "read",
+  "effect": "A file without rights is published as soon as someone forgets to add it to that line.",
+  "fix": "A table assets/licences.json (path pattern, licence, source, may ship), and a test over dist/ that is red for any model, texture or sound without a row or with 'may ship: no'.",
+  "effort": "M",
+  "phase": "0"
+ },
+ {
+  "id": "7-13",
+  "title": "No place for the results only people can give",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "docs/DIRECTIVE.md:277",
+   ".github/workflows/pages.yml:43"
+  ],
+  "evidence": "Supported browsers, phones in hand, human play and the approval have no record in the repository that a release could check. No list of supported browsers was found in the slice.",
+  "how": "read",
+  "effect": "'Missing or unreadable mandatory results block release' cannot be applied to them.",
+  "fix": "docs/release/<version>.json with one entry per gate (commit, who, when, device, result); a script in release.yml is red if one is missing, not 'pass', or for another commit.",
+  "effort": "S",
+  "phase": "0"
+ },
+ {
+  "id": "7-14",
+  "title": "34 source files are never loaded by a test",
+  "severity": "P1",
+  "kind": "test",
+  "where": [
+   "src/ui/phone.js:1",
+   "src/world/water.js:1",
+   "src/game/roadblock.js:1",
+   "src/game/multiplayer.js:1",
+   "src/core/sky.js:1"
+  ],
+  "evidence": "Measured with node's coverage over the whole suite: 246 of 280 files loaded, 83.8% of the lines in those, 74.0% of all when the 34 others count as zero (9,145 lines, main.js 4,310 of them). Next largest: phone.js 646, water.js 585, port.js 283, metro.js 262, billboards.js 250, multiplayer.js 219. Low where it matters: hud.js 38%, beach.js 14%, vfx.js 11%, menu.js 49%. Loading a file also counts its top level, so the true figure is lower.",
+  "how": "measured",
+  "effect": "Phone, roadblocks, multiplayer and water can break unseen.",
+  "fix": "First phone.js (buying, starting jobs) and roadblock.js as node tests; the rest by the browser scenes. Print coverage in CI and refuse a fall of more than one point.",
+  "effort": "M",
+  "phase": "0"
+ },
+ {
+  "id": "7-15",
+  "title": "The allocation test sees only one kind of waste in one function of ten files",
+  "severity": "P2",
+  "kind": "test",
+  "where": [
+   "test/allocations.test.js:21",
+   "test/allocations.test.js:26",
+   "test/allocations.test.js:30"
+  ],
+  "evidence": "It looks for 'new THREE.Vector/Matrix/Quaternion/Euler' in the text of the first update() of each file. 5,000 new objects and arrays a frame put into the crowd's update survived. Helpers called from update are not looked at, and a file that is missing or does not match the pattern is skipped in silence (all ten match today).",
+  "how": "ran",
+  "effect": "It gives a false sense that per-frame garbage is under control.",
+  "fix": "Measure instead: run update() 1,000 times on the node city and hold the heap growth, as humanMotion.test.js already does; fail when a file is missing.",
+  "effort": "S",
+  "phase": "0"
+ },
+ {
+  "id": "7-16",
+  "title": "Tests hold picture-scaling code that no player ever runs",
+  "severity": "P2",
+  "kind": "test",
+  "where": [
+   "src/core/renderer.js:72",
+   "src/core/renderer.js:185",
+   "test/performance_quality.test.js:145",
+   "test/quality.test.js:66"
+  ],
+  "evidence": "autoResolution is called nowhere in src. renderScale returns 3840 / long edge whenever there is a page address, that is in every browser; the pixel budget branch runs only in node, where the tests are. The rule in use, core/screenPixels.js, has its own good test.",
+  "how": "read",
+  "effect": "Green tests describe a pixel budget that does not exist.",
+  "fix": "Delete autoResolution, the node-only branch and their tests.",
+  "effort": "S",
+  "phase": "0"
+ },
+ {
+  "id": "7-17",
+  "title": "The crossing test recomputes its own formula, and nothing paints a crossing",
+  "severity": "P2",
+  "kind": "test",
+  "where": [
+   "test/markings.test.js:35",
+   "src/world/districtWorld.js:1448",
+   "src/world/districtWorld.js:1447"
+  ],
+  "evidence": "near is the maximum of the widths plus 1.2 and is compared with the same widths plus 1.2, so the loop over 5,000 approaches cannot fail. Moving the painted stop line 12 m into the junction survived markings, inspect, district, tokyo, street-look and signals. No code that paints a pedestrian crossing was found in src; the code itself speaks of unpainted crossings.",
+  "how": "ran",
+  "effect": "Road paint in the wrong place, or missing, is not noticed.",
+  "fix": "Build one chunk and measure the painted triangles against the roads. The city slice should say whether crossings were meant to go.",
+  "effort": "S",
+  "phase": "1"
+ },
+ {
+  "id": "7-18",
+  "title": "The far-traffic test passes when nothing moves",
+  "severity": "P2",
+  "kind": "test",
+  "where": [
+   "test/farTraffic.test.js:50"
+  ],
+  "evidence": "The checks of movement stand inside if (... s[i] > s0). With the cars standing still, and with the cars driving backwards, all four tests passed.",
+  "how": "ran",
+  "effect": "A broken night skyline of traffic would not be seen.",
+  "fix": "Assert the condition instead of testing it.",
+  "effort": "S",
+  "phase": "0"
+ },
+ {
+  "id": "7-19",
+  "title": "Tests whose title promises more than they check",
+  "severity": "P2",
+  "kind": "test",
+  "where": [
+   "test/stability_fixes.test.js:169",
+   "test/building-brickRow.test.js:89",
+   "test/flight_integration.test.js:64",
+   "test/dispatch.test.js:51",
+   "test/light-states.test.js:12"
+  ],
+  "evidence": "Profiler 'does not sort': only a length is checked, sorting every frame survived. Brick row: '|| rendered > 0' is always true after the line above, drawing no plaster at all survived. Helicopter 'never touches the car': the car is a local object nobody is given. 'Real Garage': a hand-made object. Window states: a copy of the shader's hash in the test.",
+  "how": "ran",
+  "effect": "Small gaps that look closed.",
+  "fix": "Fix or delete each; five small edits.",
+  "effort": "S",
+  "phase": "0"
+ },
+ {
+  "id": "7-20",
+  "title": "One test needs another to run first; a few depend on time or unseeded dice",
+  "severity": "P2",
+  "kind": "test",
+  "where": [
+   "test/tokyoTypes.test.js:256",
+   "test/regent.test.js:411",
+   "test/humanMotion.test.js:314",
+   "test/skidmarks.test.js:67",
+   "test/roadRage.test.js:27"
+  ],
+  "evidence": "The glass and wall test of tokyoTypes fails when run alone (tried). Regent, humanMotion and skidmarks have limits in milliseconds or microseconds; roadRage and the job tests use Math.random. In two full runs none of it failed.",
+  "how": "ran",
+  "effect": "A slow CI machine or an unlucky roll can turn a release red for no reason.",
+  "fix": "Compute the data in the test that needs it; move time limits to the performance gate; seed the dice.",
+  "effort": "S",
+  "phase": "0"
+ },
+ {
+  "id": "7-21",
+  "title": "versus and wager have good tests for code the game does not use",
+  "severity": "P2",
+  "kind": "test",
+  "where": [
+   "test/versus.test.js:1",
+   "test/wager.test.js:1",
+   "src/game/versus.js:1",
+   "src/game/wager.js:1"
+  ],
+  "evidence": "No import chain from main.js reaches versus.js (667 lines) or wager.js (373). Their tests are good but protect nothing a player has. The 283 lines of world/port.js are unreachable as well, with no test.",
+  "how": "ran",
+  "effect": "They lift the test count and the coverage figure.",
+  "fix": "Decide: wire in or move out of src with their tests.",
+  "effort": "S",
+  "phase": "0"
+ },
+ {
+  "id": "7-22",
+  "title": "Build tools with known security holes, actions pinned by a movable tag",
+  "severity": "P2",
+  "kind": "security",
+  "where": [
+   "package.json:9",
+   ".github/workflows/pages.yml:24",
+   ".github/workflows/pages.yml:48"
+  ],
+  "evidence": "npm audit: 4 (vite critical, sharp and source-map-js high, semver moderate), all in build tools; 0 in what ships (--omit=dev). The actions are named by tag (@v4), not by commit, in a workflow that may publish.",
+  "how": "ran",
+  "effect": "Risk on the developer's and CI machine, not for players.",
+  "fix": "npm audit fix and the tests; pin the actions by commit; give only the deploy job the rights to publish.",
+  "effort": "S",
+  "phase": "0"
+ },
+ {
+  "id": "7-23",
+  "title": "Two copies of the district file, one test reads the wrong one",
+  "severity": "P2",
+  "kind": "duplicate",
+  "where": [
+   "test/raceTrack.test.js:65",
+   "halstead-bay.district.json:1",
+   "public/halstead-bay.district.json:1"
+  ],
+  "evidence": "The two files are the same today (compared). raceTrack.test.js reads the one in the root, every other test the one that ships.",
+  "how": "ran",
+  "effect": "An edit to the shipped map alone leaves the race track test on the old one.",
+  "fix": "Read the shipped file; remove the copy.",
+  "effort": "S",
+  "phase": "0"
+ },
+ {
+  "id": "7-24",
+  "title": "A bug report does not ask for what is needed to repeat it",
+  "severity": "P2",
+  "kind": "docs",
+  "where": [
+   ".github/ISSUE_TEMPLATE/bug.yml:1"
+  ],
+  "evidence": "The form asks what happened, the device and the browser. Not: version, quality, WebGPU or WebGL, or the text of __lagReport().",
+  "how": "read",
+  "effect": "Reports from players cannot be tied to a release.",
+  "fix": "Show the build's commit in the menu with a copy button, and ask for it.",
+  "effort": "S",
+  "phase": "6"
+ }
+]

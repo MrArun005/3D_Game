@@ -1,0 +1,174 @@
+path,lines,read,what it does,state,worst finding
+.github/ISSUE_TEMPLATE/bug.yml,24,read,"Public form for bug reports: what happened, device and browser; asks for no version, preset or save",partial,7-24
+.github/ISSUE_TEMPLATE/config.yml,6,read,"Switches blank issues and links for the issue forms",sound,
+.github/ISSUE_TEMPLATE/idea.yml,11,read,"Public form for ideas",sound,
+.github/workflows/pages.yml,49,read,"Only workflow: on push to main runs npm ci, npm test, hosted build, then publishes to GitHub Pages",partial,7-01
+package.json,35,read,"Scripts and dependencies; test is node --test over test/*.test.js; no lint, no gate scripts",partial,7-22
+test/actions.test.js,18,read,"Text check: every action string in input.js and the pad tables occurs in main.js as a comparison",partial,7-09
+test/allocations.test.js,38,read,"Text check: no new THREE vector inside the first update() of ten files; skips missing files in silence",partial,7-15
+test/assetCache.test.js,75,read,"fetchCached against a mock CacheStorage: miss, hit, clear",sound,
+test/beachPeople.test.js,26,read,"Beach people borrow and return crowd bodies by distance, fright and shortage",sound,
+test/bench-route.test.js,33,read,"Drives the F9 benchmark route 90 s with real dynamics; never leaves the tarmac",sound,
+test/bench.test.js,25,read,"benchStats arithmetic: averages, 1% low, verdict words",sound,
+test/bicycle.test.js,131,read,"Bicycle physics, body fit, parking plan, mount/dismount, street riders, camera; all by running the modules",sound,
+test/bikeStunts.test.js,115,read,"Hop, flips, wheelies, crashes, kicker placement and mesh, scoring and Cycling wiring",sound,
+test/birds.test.js,50,read,"Bird flee radius, roost picking, flock layout, pool size per preset",sound,
+test/boulevard.test.js,56,read,"packLights buffer layout; dressChunk keeps trees and benches off the road and splits evenly",sound,
+test/bridges.test.js,362,read,"Real car over and under every span of both maps, clearance, grades, parapets, piers",sound,
+test/building-brickRow.test.js,150,read,"Generated terrace: attributes, footprint, storeys, triangles, window mix, determinism",sound,7-19
+test/building-glassTower.test.js,62,read,"Generated glass tower: attributes, footprint, storeys, triangles, determinism",sound,
+test/building-loft.test.js,66,read,"Generated loft: attributes, footprint, storeys, triangles, boards, determinism",sound,
+test/building-officeMidrise.test.js,49,read,"Generated office: attributes, footprint, storeys, triangles, determinism",sound,
+test/building-warehouse.test.js,78,read,"Generated warehouse: attributes, footprint, storeys, triangles, lit parts, determinism",sound,
+test/cabin.test.js,87,read,"Loads every garage car from the real files and casts rays from the driver's eye",sound,
+test/camera_boxes.test.js,19,read,"insideBoxes for plain and turned footprints",sound,
+test/camera_look.test.js,257,read,"ChaseCamera on synthetic cars: distance, lag, free look, look-back, jolt, frame-rate independence",sound,
+test/campaign.test.js,124,read,"Campaign graph, texts, targets; plays all jobs through StoryManager by placing the player on targets; police fights simulated",sound,7-08
+test/carLook.test.js,65,read,"Headlamp pool and falloff, triangle ceilings per street car, crown normals",sound,
+test/catalogue-boot.test.js,76,read,"Which library materials a boot fetches, against the shipped manifest",sound,
+test/catalogue_emit_dead.test.js,62,read,"InstanceBatch.emit adds nothing to a chunk released while loading",sound,
+test/challenges.test.js,290,read,"StoryManager and Jobs with hand-made mocks: heat gate, waypoint, race speed, debug cash, corrupt cash; heists played by placing the player",sound,7-07
+test/character-ship.test.js,53,read,"Shipped cast avoids files the build prunes (reads the prune list out of vite.config.js); failed model falls back",sound,
+test/character_movement.test.js,168,read,"OnFoot walk, sprint, jump, slopes, exit side; first two tests only restate the roster table and call setMorph on a mock mesh",sound,7-19
+test/chatFade.test.js,20,read,"Chat lines fade and wake with a fake clock and DOM",sound,
+test/chatter.test.js,15,read,"Dispatch lines fit how you move; place names in title case",sound,
+test/chop-shop.test.js,26,read,"Chop price arithmetic and witness reach",sound,
+test/color_grade.test.js,171,read,"Grade profiles finite and ordered, tone curve maths; two tests only check that presets and no-op methods exist",sound,7-19
+test/compactStreaming.test.js,142,read,"Real DistrictWorld buckets: every road stretch built once and inside a kept cell",sound,
+test/contact.test.js,124,read,"resolveObstacles impact as an event, relative speed, blame, yaw direction; camera shake",sound,
+test/controls.test.js,133,read,"Look direction on foot, in all rigs, in photo mode and the helicopter by behaviour; six text checks on main, input and touch",partial,7-09
+test/coupe-pass.test.js,48,read,"High Pass markings follow the road; coupes finite, bumper caps wound outwards",sound,
+test/crewStory.test.js,50,read,"Crew jobs in order through StoryManager by placing the player; targets reachable by road",sound,7-08
+test/crowdWalls.test.js,33,read,"Crowd never spawns or walks in a wall over 20 s",sound,
+test/customers.test.js,52,read,"Shop customers browse, queue, pay, flee over ten simulated minutes; last test greps an import",sound,
+test/daylight.test.js,33,read,"Light table: continuity, sun turns only when dark, minimum road light",sound,
+test/decals.test.js,164,read,"Decal placement on tarmac, seams, budget; atlas painter through a recording canvas",sound,
+test/device.test.js,27,read,"Touch and mobile detection from faked environments",sound,
+test/dialogue.test.js,28,read,"Dialogue queue timing, interrupt, hold; last test greps main.js and chatter.js",sound,7-09
+test/difficulty.test.js,87,read,"Difficulty table, heat cap, city flag",sound,
+test/dispatch.test.js,84,read,"Dispatch charges money and creates the vehicle; the test named for a real Garage uses a hand-made object",partial,7-19
+test/district.test.js,93,read,"District index, road depth, infill inside blocks, names",sound,
+test/drive-recovery.test.js,94,read,"frameGate over GPU queue stalls and device loss; wheel and door rigging",sound,
+test/ears.test.js,54,read,"Footstep and crowd sounds logic, audio graph against a fake AudioContext; last test greps main.js",sound,7-09
+test/engine-samples.test.js,46,read,"Engine band gains, limiter, loop seam",sound,
+test/eyeContact.test.js,16,read,"faceAhead brings the gaze back",sound,
+test/eyes.test.js,45,read,"First-person eye, look, seat toggle, head left out; one grep of humans.js",sound,
+test/farTraffic.test.js,85,read,"Phantom cars on the far road graph; the movement assertions sit inside an if",partial,7-18
+test/featureTour.test.js,109,read,"Feature tour stages and inputs with mocks; mostly restates the stage table",sound,
+test/fightSteps.test.js,32,read,"Fight steps end on easy and hard in the police simulation",sound,
+test/figure.test.js,66,read,"Old crowd figure mesh, budgets, look packing",sound,
+test/findTheStory.test.js,164,read,"Next story from any old save, ring on the road, till with real OnFoot and Hands, coach line, sprint clip",sound,
+test/firstTrain.test.js,79,read,"FIRST TRAIN OUT step by step through StoryManager by setting facts; reload, arrest, missed train; last test greps hud.js and main.js",sound,7-09
+test/fists.test.js,64,read,"Punch timing measured on motion.bin, combos, guard, step with real OnFoot at 30-120 Hz",sound,
+test/flight.test.js,100,read,"Helicopter spool, tilt, landing, climb",sound,
+test/flight_integration.test.js,87,read,"Dispatched helicopter from pavement to landing; the car it checks is a local object nothing touches",sound,7-19
+test/focus.test.js,82,read,"Slow-motion bar: drain in real time at any frame rate, caps, bad dt",sound,
+test/footThings.test.js,46,read,"Fences, benches and bins solid on foot, in the real city; crowd goes round them",sound,
+test/forest.test.js,42,read,"Shipped tree files carry UVs; tree culling keeps near shadows and frees streamed cells",sound,
+test/gait.test.js,43,read,"Walk and run blend arithmetic",sound,
+test/gameplay_fixes.test.js,78,read,"One-star fire rule, stop-to-take checkpoints, downed officers in the zone, corrupt garage save",sound,7-07
+test/garageText.test.js,27,read,"Names of cars, money and clock text",sound,
+test/get_out_freeze.test.js,18,read,"Four regular expressions over main.js; no light or hero object is ever built",partial,7-09
+test/grenade.test.js,39,read,"Throw, bounce, fuse, blast falloff",sound,
+test/habits.test.js,54,read,"Hand movements measured for eleven body and habit pairs out of 360 (all only by hand); channels return to nothing",sound,
+test/handling-gta.test.js,275,read,"Default handling profile pinned in bands by the driving simulator; autopilot; Garage body swap",sound,
+test/handling.test.js,100,read,"Raw tyre model pinned in bands; front lock limit loosened from 15% to 30% with a reason written down",sound,
+test/heliModel.test.js,48,read,"Helicopter model parts, triangle limit, winding, nav lights",sound,
+test/high-pass.test.js,32,read,"High Pass geometry and sedan kits finite",sound,
+test/humanMotion.test.js,328,read,"Shipped motion clips: foot slide, joint limits, seams, blends, continuity; also a wall-clock and heap limit",sound,7-20
+test/humans.test.js,160,read,"Shipped people: skeleton, weights, winding, triangle and byte budgets, skin through shirts",sound,
+test/improv.test.js,53,read,"Remarks fit, never talk over the plot, remembered once; every meeting has a face",sound,
+test/input.test.js,242,read,"Stick, triggers, menu ownership, keyboard steering ramp against the real car",sound,
+test/inspect.test.js,80,read,"Boots the compact city and checks lamps, signals, parked cars and trees against plan",sound,
+test/intel_reputation.test.js,125,read,"Reputation score, perks, safehouse; scanner toggle; no-op grade methods",sound,7-19
+test/inview.test.js,18,read,"Out-of-sight test for spawning traffic",sound,
+test/jobText.test.js,35,read,"Words of the job line and mission line",sound,
+test/jobs-race.test.js,74,read,"Street race par time and purse on a fake grid with seeded random",sound,
+test/kit-assets.test.js,105,read,"Shipped kit wound outward, painted parts, merge colours; lens placement read by a regular expression over districtWorld.js",sound,
+test/kitBuildings.test.js,24,read,"Only the used Kenney kits load and every file ships",sound,
+test/landmarks.test.js,167,read,"Landmarks load by distance and hide; loader replaced by a recorder",sound,
+test/liftBridge.test.js,227,read,"Lift bridge geometry, cables, solids, budget, clearances",sound,
+test/light-cars.test.js,20,read,"Built cars' doors swing out",sound,
+test/light-states.test.js,114,read,"Light pool picks and fades; window states computed by a copy of the shader's hash inside the test",sound,7-19
+test/lightning.test.js,25,read,"Strike timing in a 400 s storm",sound,
+test/londonVehicles.test.js,398,read,"Bus and cab geometry, fleet quota; ninety seconds of real Traffic with queues and stop lines",sound,7-20
+test/looks.test.js,122,read,"People's looks, hair fit, triangle ceilings, cast placed and walking",sound,
+test/mapNames.test.js,28,read,"North mark and place names along the railway",sound,
+test/markings.test.js,45,read,"junctionHalves; the check over 5000 approaches recomputes its own formula and never looks at a painted crossing",partial,7-17
+test/menu.test.js,67,read,"Settings kept in range, stop clock, Escape order, pad Options; one count of look( calls in main.js",sound,7-09
+test/militaryBase.test.js,167,read,"Army base: parts, solids equal what is drawn, reachable spots, drive in, 14 draws and 120k triangles",sound,
+test/modes.test.js,42,read,"Range and hold-out score tables",sound,
+test/motion-stream.test.js,76,read,"City pack round trip, vault, swim, falls on the six old rigs",sound,
+test/names.test.js,50,read,"Every free name in src is declared (syntax tree); the only guard main.js has",sound,
+test/navigation.test.js,63,read,"Route and turn arrow on a four-node graph",sound,
+test/newCars.test.js,224,read,"Drawn cars: winding, wheels, doors, triangle and draw ceilings; ten cars' driving pinned to 1e-6",sound,
+test/officer-variety.test.js,64,read,"Old seven-mesh officer: variety, pose blend, SWAT swap",sound,
+test/officer-weapons.test.js,144,read,"Officer meshes, weapon table consistency, reload and save round trip",sound,
+test/officerSkinned.test.js,124,read,"Maths of the skinned officer: clip choice, aim angles, roster; model file has its bones",sound,
+test/ownedGeometry.test.js,28,read,"Two instanced meshes never share a matrix buffer (real); source pattern check for clones",sound,
+test/parses.test.js,13,read,"Every src file parses",sound,7-02
+test/pass-music.test.js,21,read,"Mountain pass score starts and stops with a fake audio context",sound,
+test/performance_quality.test.js,202,read,"GPU names, old scaling functions, /quality text; two tests run code the game no longer calls",partial,7-16
+test/phoneKit.test.js,152,read,"Phone words, pixel ladder, aim help, compressed textures; four text checks on main.js and style.css",sound,7-09
+test/playArea.test.js,645,read,"Compact city: graph in one piece, soft wall under 2000 bodies, missions and jobs inside, wall props, water test",sound,
+test/policeAi.test.js,405,read,"Officer decisions, rushes, reloads, evasion, witnesses, all on the pure functions",sound,
+test/policeArrest.test.js,69,read,"The real Traffic round a scripted player: arrest, robbed shops, getting away, walking round a wall",sound,
+test/publicShop.test.js,64,read,"The hosted edition's garage: only cars it ships, old saves refunded once and given a drawn car",sound,7-07
+test/quality.test.js,119,read,"Presets, their order, storage; autoResolution (not called by the game); last test looks for Q.* in main.js",partial,7-16
+test/raceTrack.test.js,150,read,"Circuit shape, grid, a race run by teleporting through the checkpoints; reads the root copy of the district file",sound,7-23
+test/railLand.test.js,42,read,"Country beside the line: free land, trees, triangle ceiling, reach",sound,
+test/railPolish.test.js,127,read,"Ceilings shut, rain under roofs, boards, clocks, people 400 s on a platform",sound,
+test/railReact.test.js,86,read,"Railway people and police reacting to guns, shots and stars; one source check on traffic.js",sound,
+test/regent.test.js,492,read,"Regent and Kingsway street wall: plan, geometry by ray, solids, a real chunk; ceilings raised twice; one CPU-time limit",sound,7-20
+test/roadRage.test.js,171,read,"Drivers and passers-by who answer back, on the real crowd and bodies; the crowd's own dice are unseeded",sound,7-20
+test/robbery.test.js,120,read,"Hold-up, tills, clerk tempers, store sites, police at the door; one source check",sound,
+test/robot.test.js,89,read,"Player and car in the whole built city: F, decks, quays, stores; plants faults and finds them",sound,
+test/roll-contact.test.js,30,read,"Seven cars keep all wheels loaded in hard turns and braking",sound,
+test/rooftops.test.js,36,read,"Where marksmen and roadblock riflemen stand",sound,
+test/scene-targets.test.js,19,read,"Render target list for eight combinations of effects",sound,
+test/screenPixels.test.js,25,read,"The live resolution ladder against a made-up GPU",sound,
+test/searchlight.test.js,43,read,"Helicopter light, pool and shaft land on the car",sound,
+test/sense.test.js,77,read,"The measuring tools themselves, then a real drive: cruisers stop, the lens keeps its distance",sound,
+test/shooting.test.js,102,read,"Recoil, spread, rays into buildings, sway",sound,
+test/shopRooms.test.js,73,read,"Shop atlas without overlaps, panes stamped, bare walls dressed",sound,
+test/showroom.test.js,78,read,"Garage bays, display copies, walls stop a car",sound,
+test/signals.test.js,50,read,"Lights never green both ways, order, phase",sound,
+test/skidmarks.test.js,69,read,"Skid mark buffer against the old code; one wall-clock limit of 500 ms",sound,7-20
+test/skill.test.js,66,read,"Near miss and drift chain",sound,
+test/skyline.test.js,55,read,"Landmark geometry, size and solids",sound,
+test/spans.test.js,346,read,"Piers, railings, lamps and triangle ceiling of every bridge deck",sound,
+test/speech.test.js,61,read,"Mouth and hands follow a line, on the shipped bodies",sound,
+test/stability_fixes.test.js,171,read,"Old regressions: tank, debris, buying a car, HUD text; the profiler test checks a length that sorting would not change",partial,7-19
+test/startArms.test.js,15,read,"A new player has the pistol, an old save keeps its guns",sound,7-07
+test/streaks.test.js,44,read,"Where headlight streaks go and when they vanish",sound,
+test/stream-plan.test.js,48,read,"Which chunks to build ahead and the order of letting go",sound,
+test/street-look.test.js,47,read,"Wet and dry road numbers repeated, and one dressing table check",partial,
+test/street.test.js,86,read,"Old street rigs, worker geometry equals three's, culled block still casts shadows",sound,
+test/streetActs.test.js,64,read,"Street scenes: every kind comes, budget held, rows, benches",sound,
+test/streetCars.test.js,110,read,"Taking a street car, the one you left, how each drives",sound,
+test/streetPeople.test.js,79,read,"Starting, stopping, falling, fidgeting and talking on the real motion file",sound,
+test/surfaces.test.js,26,read,"Grip by ground type",sound,
+test/suspension.test.js,67,read,"Ride height, dive, lean, no NaN over ten seconds",sound,
+test/swim.test.js,50,read,"Swimming body on all twelve skeletons, a fall off a bridge",sound,
+test/tank.test.js,59,read,"Tank turns in place, fires and reloads",sound,
+test/tankModel.test.js,51,read,"Tank geometry, draws, winding, ground contact",sound,
+test/titleShots.test.js,42,read,"Title camera over the road, slow, car in frame; headlamp cone",sound,
+test/tokyo.test.js,449,read,"Little Tokyo buildings: triangles, winding, no overlapping faces, signs, windows with depth; the facade material compiles in a child process; triangle ceilings raised with written reasons",sound,
+test/tokyoPlan.test.js,150,read,"The replanned blocks on the real map: no plot in a road, lanes open, houses, kerb rails, parked bicycles",sound,
+test/tokyoRail.test.js,151,read,"Both railway lines on the real map: clearances, timetable, a walk and ride through all of it, seats, triangle ceilings",sound,
+test/tokyoTypes.test.js,482,read,"Twelve building types: attributes, winding, rays from outside, panes, signs, budgets; the district census runs on the retired street plan and one test reads another's result",sound,7-20
+test/touch.test.js,142,read,"Thumb stick, pedals, run latch, which buttons exist",sound,
+test/tracers.test.js,19,read,"Bullet streak along its path",sound,
+test/turn-release.test.js,34,read,"Four cars straighten when the key is let go",sound,
+test/ultra.test.js,182,read,"The 4K preset: picked only by hand, real files decoded, fallback, offline list; three text checks on main.js and a hash of all other presets",sound,7-09
+test/umbrellas.test.js,71,read,"Umbrella mesh and who opens one",sound,
+test/vehicle.test.js,56,read,"Vehicle wrapper: method types, and state passed through a stub step",partial,7-19
+test/vehicleDynamics.test.js,163,read,"Steering, downforce, kerb under the right wheels, race car handed out",sound,
+test/vendorCars-boot.test.js,85,read,"What a boot downloads for cars; one search through all source text",sound,
+test/versus.test.js,763,read,"Two-player challenges and stakes at every delay and packet order; the module is not wired into the game",sound,7-21
+test/video.test.js,17,read,"Video camera angles table: numbers present, names unique",partial,
+test/viewBudget.test.js,67,read,"What is out of sight is not drawn, trees thin out, relief without cracks",sound,7-04
+test/wager.test.js,349,read,"Wager rules, 20,000 random races; the module is not wired into the game",sound,7-21
+test/warmTargets.test.js,17,read,"Late-built shaders see their targets; cuts the function out of grade.js as text and evaluates it",sound,
+test/waterEdge.test.js,148,read,"Roads and water on the full map: hundreds of real drives at the parapets, no road is water, slip road open",sound,
+test/weather.test.js,12,read,"Rain comes in spells",sound,
