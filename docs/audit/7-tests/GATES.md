@@ -21,7 +21,7 @@ Minutes: `measured` = run here on 4 cores without a GPU, software renderer, inst
 | 11 | Memory | 20 laps, slope of the counters | 60 at night (estimate) | To build; also 60 minutes of play by a person | 7-P05 |
 | 12 | Licences | every built file has a row that may ship | under 0.5 (estimate) | To build; what is acceptable is the owner's decision | 7-P10 |
 | 13 | Human play | signed entry in the release record | 0; a person's time | The record blocks | 7-P11 |
-| 14 | Owner's approval | required reviewer on `github-pages` | waits for the owner | As soon as the settings below are made | 7-P01 |
+| 14 | Owner's approval | required reviewer on `github-pages`, and no automatic builds at Cloudflare or Vercel | waits for the owner | As soon as settings 0 and 1 below are made; one without the other is not enough | 7-P01 |
 
 Until a gate is built its job must exist and fail with "not built yet", so that a missing gate blocks and cannot be
 forgotten. By the directive, that means no release until all fourteen are there. Whether an urgent repair may go out before
@@ -112,6 +112,14 @@ on a separate branch `release-records`, named after the commit. Neither workflow
 
 ## What the owner must click
 
+0. **Close the two other doors first.** Cloudflare and Vercel publish `main` by themselves, without tests and without
+   passing through GitHub's approval; Vercel makes previews of other branches too, and the audit lead reports the same of Cloudflare.
+   - Cloudflare: Workers & Pages, `3d-game`, Settings, Builds: disconnect the repository (or switch off production and
+     non-production branch builds).
+   - Vercel: project `halstead-bay`, Settings, Git: disconnect the repository.
+   - Or for both at once: GitHub, Settings, Applications, Installed GitHub Apps: take this repository away from
+     "Cloudflare Workers and Pages" and "Vercel".
+   Menu names are from memory and may differ a little. What is already published stays up until it is removed there.
 1. Settings, Environments, `github-pages`: tick "Required reviewers" and add yourself; untick "Allow administrators to
    bypass configured protection rules"; "Deployment branches and tags": selected branches, `main` only. Save.
 2. Settings, Rules, Rulesets, New branch ruleset for `main`: active, empty bypass list, require a pull request, require the
@@ -120,7 +128,7 @@ on a separate branch `release-records`, named after the commit. Neither workflow
 4. To publish: Actions, Release, "Run workflow", give the CI run's number; when it waits, open it, "Review deployments",
    tick `github-pages`, "Approve and deploy".
 
-Step 1 can be done now and alone: with today's workflow every push to `main` would then wait for approval.
+Steps 0 and 1 can be done now. Step 1 alone holds only the GitHub Pages copy: `main` would still go out at Cloudflare and Vercel.
 Two limits. Required reviewers are free on public repositories (GitHub's documentation); if this one is made private it
 needs a paid plan. And whoever acts with the owner's GitHub account can approve or undo these settings: a rule cannot tell a session
 that uses that account from the owner. "Prevent self-review" helps only if somebody else starts the release.

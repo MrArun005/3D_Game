@@ -1,18 +1,20 @@
 [
  {
   "id": "7-01",
-  "title": "Every push to main publishes the game; nothing waits for the owner",
+  "title": "Every push to main publishes the game in three places; nothing waits for the owner",
   "severity": "P0",
   "kind": "missing",
   "where": [
    ".github/workflows/pages.yml:8",
    ".github/workflows/pages.yml:18",
-   ".github/workflows/pages.yml:43"
+   ".github/workflows/pages.yml:43",
+   "vercel.json:1",
+   "wrangler.jsonc:1"
   ],
-  "evidence": "The only workflow starts on push to main and its deploy job follows the build with no approval step in the file. The run list shows 27 runs, 26 published, the last on 2026-12-23 for a23e3a4. GitHub answers 'Branch not protected' for main and there are no rulesets. Line 18 cancels a running job when a newer push comes (one run was cancelled that way). Whether the github-pages environment already has a reviewer could not be read (403); runs of about 4 minutes from push to end suggest nobody is asked.",
+  "evidence": "The only workflow starts on push to main and its deploy job follows the build with no approval step in the file. The run list shows 27 runs, 26 published, the last on 2026-12-23 for a23e3a4. GitHub answers 'Branch not protected' for main and there are no rulesets. Line 18 cancels a running job when a newer push comes (one run was cancelled that way). Whether the github-pages environment already has a reviewer could not be read (403); runs of about 4 minutes from push to end suggest nobody is asked. GitHub Pages is not the only door: commit a23e3a4 also carries a successful Cloudflare production build (check 'Workers Builds: 3d-game') and a Vercel production deployment, made by those services' own GitHub apps outside the workflow. Vercel also makes previews of other branches (deployment list: 3 on 2026-12-23 between 17:30 and 18:00 UTC). For the three pushes of this audit branch (25fd0c1, 3c9d554, 4cfefed) GitHub shows Vercel refused them (rate limit) and no Cloudflare check; the audit lead reports that Cloudflare publishes a preview for every branch, not seen on these commits.",
   "how": "ran",
   "effect": "Directive section 12 says never publish without explicit approval. Today only a written rule stops it: one push, by anyone or any session with write access, is live in about four minutes.",
-  "fix": "Split in two workflows: ci.yml on every push and pull request (no deploy rights), release.yml only by workflow_dispatch, deploying the artifact ci tested, through the environment github-pages with the owner as required reviewer. Owner's settings are listed in REPORT.md. Remove cancel-in-progress from the deploy.",
+  "fix": "Split in two workflows: ci.yml on every push and pull request (no deploy rights), release.yml only by workflow_dispatch, deploying the artifact ci tested, through the environment github-pages with the owner as required reviewer. Owner's settings are listed in REPORT.md. Remove cancel-in-progress from the deploy. A reviewer on github-pages does not hold Cloudflare or Vercel: disconnect both from the repository, or switch off their automatic builds, first.",
   "effort": "S",
   "phase": "0"
  },

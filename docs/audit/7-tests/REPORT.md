@@ -54,7 +54,7 @@ None failed, was skipped or changed between the runs. Two runs cannot rule out a
 | No progressive memory leaks | absent | 7-06 |
 | Asset licences | absent | A hand-written `rm` line (7-12) |
 | Human gameplay testing | absent | No record (7-13) |
-| Owner's approval | absent | Every push to main publishes (7-01) |
+| Owner's approval | absent | Every push to main publishes, in three places (7-01) |
 
 ## Designs for what is missing
 
@@ -68,6 +68,7 @@ None failed, was skipped or changed between the runs. Two runs cannot rule out a
   off "Allow administrators to bypass"; allow only `main`. Settings, Branches: protect `main`, require `gates`
   and a pull request, no bypass. GitHub offers required reviewers free of charge on public repositories, and
   this one is public; if it is made private, that needs a paid plan.
+- Before that: Cloudflare and Vercel publish by themselves, past any GitHub approval. Switch both off (`GATES.md`, step 0).
 - One gap: a session that works with the owner's own GitHub account counts as the owner. "Prevent self-review"
   closes it only if someone else starts the release. So sessions should never be given approval rights.
 
@@ -105,7 +106,7 @@ A missing entry, one that is not "pass", or one for another commit blocks the re
 
 ## The five that matter most
 
-1. 7-01: a push to `main` is public in about four minutes; no approval step.
+1. 7-01: a push to `main` is public in minutes at GitHub Pages, Cloudflare and Vercel; no approval step at any.
 2. 7-02: the suite stays green with the game broken.
 3. 7-03, 7-04, 7-05: CI never opens the game, though boot, WebGPU, counts and pictures can all be checked without a GPU.
 4. 7-07: four of seven planted save losses went unnoticed, in code that Phase 0 will move.
