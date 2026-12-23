@@ -112,11 +112,19 @@
   "note": "In the list from my slice: billboards.js and places.js. Both have P1 faults (2-04, 2-05, 2-06), which supports the point. port.js, metro.js, viewer.js, people.js and human.js are little used or unused: delete or leave out before chasing coverage."
  },
  {
+  "id": "7-17",
+  "verdict": "confirmed",
+  "how": "measured",
+  "evidence": "Both halves hold. The test never reads the paint: near = jh + 1.2 is compared with values that jh is the maximum of (markings.test.js:35-39). Nothing in src paints a crossing; counted in the built city, 0 of 203 Little Tokyo approaches have one and the scramble's middle has no paint at all. Their planted stop-line fault was not repeated.",
+  "severity": "P1",
+  "note": "The test alone is P2; the missing crossings are P1, as most players would notice. They were removed in 93028eb on 2026-12-22, with no reason recorded. Now 2-31 and 2-P13. Whether they come back is the owner's decision."
+ },
+ {
   "id": "missed",
   "verdict": "confirmed",
   "how": "ran",
   "severity": "P0",
   "evidence": "Vercel and Cloudflare publish each push to main beside Pages (GitHub deployments and check runs for a23e3a4), with no test step (vercel.json).",
-  "note": "Not in slice 7. It undoes the fix of 7-01 and of 7-12. Contradictions with slice 2: none. 2-29 (no test of what stands in the district) is one more case of 7-14 and is not in slice 7. No P2 was found graded too low."
+  "note": "Not in slice 7. It undoes the fix of 7-01 and of 7-12. Contradictions with slice 2: none. 2-29 (no test of what stands in the district) is one more case of 7-14 and is not in slice 7. Of the P2s only 7-17 was checked closely, and half of it is P1; the others were read, not tested."
  }
 ]

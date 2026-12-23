@@ -605,5 +605,25 @@
   "commit": "a23e3a4",
   "numbers": "counted",
   "repeat": "node docs/audit/2-little-tokyo/measure/census.mjs"
+ },
+ {
+  "id": "2-31",
+  "title": "No pedestrian crossing is painted anywhere, not even at the scramble",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/world/districtWorld.js:1447",
+   "src/world/districtWorld.js:1448",
+   "docs/REF-SHIBUYA.md:39"
+  ],
+  "evidence": "docs/REF-SHIBUYA.md asks for four zebra crossings and two diagonals. Commit 93028eb (2026-12-22, 'Launch Nightfall Drive: High Pass') removed all zebra paint, the scramble's diagonals included; neither its message nor the README and docs/engineering.md it changed gives a reason. Counted in the built city: 203 approaches at 58 Little Tokyo crossroads, 199 with a stop line, 0 with a full zebra (24 have some other paint there, the fullest 63% of the triangles a zebra needs); 0 paint triangles within 14 m of the middle of the scramble (node 1016). Pedestrian lamps, waiting walkers and the 3 m gap in front of the stop line are all still there.",
+  "how": "measured",
+  "effect": "The scramble, the landmark 48 m from the start, is a bare junction. People cross open tarmac and cars stop far back for no visible reason.",
+  "fix": "If the owner wants them back: paint them again from the removed code (it shared the junction paint mesh, so no draw is added), with a test that counts the bars in a built chunk. If the removal was meant: correct REF-SHIBUYA.md and CLAUDE.md, which still describe them.",
+  "effort": "S",
+  "phase": 1,
+  "commit": "a23e3a4",
+  "numbers": "counted",
+  "repeat": "node docs/audit/2-little-tokyo/measure/crossings.mjs ; git log -S\"unpainted crossings\" -- src/world/districtWorld.js"
  }
 ]

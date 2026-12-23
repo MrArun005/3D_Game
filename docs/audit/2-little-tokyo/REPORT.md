@@ -25,6 +25,7 @@ Every number is `counted` by building the real city in node, unless it says othe
 | Named corners | 5 | 456 to 6,209 | QFRONT, screens, sign stack, ad drum, drum |
 | Mansion, department store, car park, machiya | 0 | | finished code, never built (2-02) |
 
+- No pedestrian crossing is painted, not even at the scramble: 0 of 203 approaches (2-31, found in the second round).
 - 36% of street-facing buildings stand beside one of the same type (140 of 393).
 - Triangles: Tokyo 460,002, Regent 577,456. Heaviest chunk 112,073. Heaviest 3 x 3 ring 761,942, or 19% of the 4.0M ceiling,
   before cars, people, trees, props and shadow passes. Buildings add one merged mesh a chunk and boards one more; draws were not counted.

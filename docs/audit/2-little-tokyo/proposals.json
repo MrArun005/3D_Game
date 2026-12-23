@@ -220,5 +220,23 @@
   "dependsOn": [],
   "accept": "Six pictures from one command, the same twice in a row.",
   "verify": "Run it twice and compare with tools/framediff.mjs."
+ },
+ {
+  "id": "2-P13",
+  "title": "Paint the crossings again",
+  "answers": [
+   "2-31"
+  ],
+  "current": "Stop lines, arrows and pedestrian lamps, but no crossing at any junction.",
+  "limitation": "Counted in the built city: 0 of 203 Little Tokyo approaches have one. Removed in 93028eb.",
+  "solution": "Restore the bars in #signals, one zebra an approach and two diagonals at Little Tokyo's crossroads, into the junction paint mesh. Skip junctions of five or more roads, as before.",
+  "quality": "The scramble reads as Shibuya, and it is clear where people cross.",
+  "cost": "No new draw where a chunk already has junction paint. About 2 triangles a bar, 20 to 40 an approach (estimate from road widths of 18 to 30 m).",
+  "complexity": "S",
+  "dependsOn": [
+   "2-P01"
+  ],
+  "accept": "Every signalled approach the rule covers has its bars, all outside the crossing road; the scramble has both diagonals.",
+  "verify": "measure/crossings.mjs; a picture of the scramble from above by day and at night."
  }
 ]
