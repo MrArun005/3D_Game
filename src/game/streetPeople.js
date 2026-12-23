@@ -166,7 +166,7 @@ export class StreetPeople {
 
   /** One of each level on screen for the pipeline compile; nobody is posed yet, so nothing shows. */
   async warm(compile) {
-    const L = [this.fleet.near[0], this.fleet.mid, this.fleet.far, ...this.fleet.casts].map((l) => l.mesh);
+    const L = [...this.fleet.drawn, ...this.fleet.casts].map((l) => l.mesh);
     for (const m of L) { m.count = 1; m.visible = true; }
     try { for (const m of L) await compile(m); } finally { for (const m of L) { m.count = 0; m.visible = false; } }
   }

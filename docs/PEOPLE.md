@@ -12,6 +12,8 @@ What `src/game/roadRage.js` (drivers you hit, people you walk into) is built on.
 | Who steps in | In 219 filmed public conflicts at least one bystander did something in 9 of 10 ([Philpot et al.](https://ore.exeter.ac.uk/repository/handle/10871/37604)) | A fight brings a peacemaker 9 times in 10, a shouting match 3 in 10 (tuned); others stop and look |
 | A fight | No figure found | 3-5 swings, 14 s at most, then out of breath. Tuned |
 
+How people LOOK (faces, hair, clothes, a named person in the street): docs/LOOKS.md.
+
 ## The tempers
 
 - **timid** stays in, begs you to go, drives off fast

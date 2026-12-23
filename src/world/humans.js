@@ -2,13 +2,12 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import {
-  Fn, attribute, texture, textureLoad, ivec2, int, vec2, vec3, vec4, float, floor, sin, cos, abs, max, mix, select, step, clamp, dot, cross, normalize,
-  varying, dFdx, dFdy, cameraViewMatrix, positionView, positionWorld, normalWorld,
-} from 'three/tsl';
 import { mulberry32 } from '../core/rng.js';
 import { ViewCone } from '../core/viewCone.js';
 import { SHADOW_ONLY_LAYER } from '../core/renderer.js';
+import { humanMaterial, ROOT, LOOK, TINT, ANCHORS, STYLE, SIZES, FACE, SKIN, TEX_W, TOPS, BOTTOMS, SHOES } from './humanLook.js';
+import { buildParts, coverMap, measure, packParts, COVER_W, COVER_H, STYLES, SKIN_OF, HATS, VERT_W, INDEX_W } from './humanParts.js';
+import { crowdLook, fits, suits } from './looks.js';
 import { NB, NJ, prepareClip, restPositions, samplePose, writePalette } from './humanSkeleton.js';
 
 /**
@@ -18,16 +17,17 @@ import { NB, NJ, prepareClip, restPositions, samplePose, writePalette } from './
  * CC0 data) with three LODs each, one 4096 atlas, any clip on any body.
  *
  * HOW IT DRAWS. One float texture holds everything that changes: a row per
- * person, 36 skinning matrices (3 texels each) + 8 texels of place and colours.
- * The CPU samples the clips and walks the skeleton (~3 us a person); the vertex
- * stage reads the row and skins.
- *   near  (< NEAR_R, at most `nearCap`)  one indexed instanced draw per distinct
- *         person in view, ~7.8k triangles, 4 bones a vertex, normal map
- *   mid   (< MID_R)   ONE draw for everybody, ~2.3k triangles, 3 bones
- *   far               ONE draw for everybody, ~0.95k triangles, 2 bones
- * Mid and far are vertex-pulled: twelve different meshes cannot share an index
- * buffer, so their triangles live in a second float texture and the draw is
- * just "N corners x M people", each instance reading its own variant's corners.
+ * person, 36 skinning matrices (3 texels each), then place, colours and what
+ * they wear (the list is at the top of humanLook.js). The CPU samples the clips
+ * and walks the skeleton (~3 us a person); the vertex stage reads the row and
+ * skins. Three levels, ONE draw each, whoever is in them:
+ *   near  (< NEAR_R, at most `nearCap`)  ~8k triangles, 4 bones a vertex
+ *   mid   (< MID_R)                      ~2.3k triangles, 3 bones
+ *   far                                  ~0.95k triangles, 2 bones
+ * Everything is vertex-pulled: the bodies, hair, hats and bags of a level lie in
+ * one vertex texture and one index texture (humanParts.js), and an instance
+ * says which four pieces it is made of. The draw is "N corners x M people",
+ * N the most anybody in this frame needs.
  * Skinning is in positionNode, so the shadow pass walks too. Shadows are cast by
  * two meshes of their own (SHADOW_ONLY_LAYER), one level below what is drawn:
  * mid bodies for the near people, far ones for the mid. With `eye` set to the
@@ -44,12 +44,8 @@ import { NB, NJ, prepareClip, restPositions, samplePose, writePalette } from './
  *   fleet.flush(camera.position);                                    // once a frame
  */
 export const HUMAN_DIR = '/models/humans/';
-const TEX_W = NB * 3 + 8;                 // 116 texels a row
-const ROOT = NB * 3, LOOK = ROOT + 1, TINT = ROOT + 2;     // TINT..+5: top, bottom, hair, accent, shoe, skin
-const PULL_W = 1024;                      // corner texture width; 4 texels a corner
-const REG = { asis: 0, top: 1, bottom: 2, hair: 3, accent: 4, shoe: 5, eye: 6, skin: 7 };
-const TINT_OF = [-1, 0, 1, 2, 3, 4, -1, 5];
 const _c = new THREE.Color();
+const NO = [0, 0], PLAIN = {}, MOST = [Infinity, 2380 * 3, 960 * 3];         // corners a person may cost at each level
 
 /** GLB mesh -> plain typed arrays in metres (EXT_mesh_quantization undone on the CPU once). */
 function unpack(mesh) {
@@ -65,98 +61,11 @@ function unpack(mesh) {
   return { n, pos, nrm, uv, joints: tight(A.skinIndex), weights: tight(A.skinWeight, 255), look: tight(A._look), index: Uint16Array.from(g.index.array) };
 }
 
-/** Meshes -> the corner texture: 4 texels a corner, variants padded to the same length with zero-area corners. */
-export function buildCorners(parts) {
-  const corners = Math.max(...parts.map(p => p.index.length)), total = corners * parts.length * 4;
-  const h = Math.ceil(total / PULL_W), data = new Float32Array(PULL_W * h * 4);
-  parts.forEach((p, v) => {
-    for (let c = 0; c < p.index.length; c++) {
-      const i = p.index[c], o = (v * corners + c) * 16;
-      // three strongest bones, weights as they come (sorted by the generator)
-      const w0 = p.weights[i * 4], w1 = p.weights[i * 4 + 1], w2 = p.weights[i * 4 + 2], s = w0 + w1 + w2;
-      data.set([p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2], p.look[i * 4],
-        p.nrm[i * 3], p.nrm[i * 3 + 1], p.nrm[i * 3 + 2], p.look[i * 4 + 1] / 255,
-        p.joints[i * 4], p.joints[i * 4 + 1], p.joints[i * 4 + 2], w0 / s,
-        w1 / s, w2 / s, p.uv[i * 2], p.uv[i * 2 + 1]], o);
-    }
-  });
-  return { corners, height: h, data };
-}
-
-const floatTex = (data, w, h, name) => {
-  const t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.FloatType);
+const floatTex = (data, w, h, name, format = THREE.RGBAFormat) => {
+  const t = new THREE.DataTexture(data, w, h, format, THREE.FloatType);
   t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.name = name; t.needsUpdate = true;
   return t;
 };
-
-/**
- * One material for every LOD: `src` says where a vertex comes from (attributes
- * or the corner texture); everything after that is the same.
- */
-function humanMaterial(people, maps, src, { bones, normalMap }) {
-  const m = new THREE.MeshStandardNodeMaterial({ metalness: 0, side: THREE.DoubleSide });   // hair cards show both faces
-  m.name = 'humans';
-  const row = int(attribute('aRow', 'float').add(.5)).toVar();
-  const cell = (x) => textureLoad(people, ivec2(x, row));
-  const V = src(row, cell);
-  const vUv = varying(V.uv, 'vHumanUv'), vTint = varying(vec3(), 'vHumanTint'), vMat = varying(vec4(), 'vHumanMat'), vN = varying(vec3(), 'vHumanN');
-
-  m.positionNode = Fn(() => {
-    const p = vec4(V.pos, 1).toVar(), n = vec4(V.nrm, 0).toVar();
-    const P = vec3(0).toVar(), N = vec3(0).toVar();
-    for (let k = 0; k < bones; k++) {
-      const b = int(V.bone[k].add(.5)).mul(3).toVar(), w = V.weight[k];
-      const r0 = cell(b).toVar(), r1 = cell(b.add(1)).toVar(), r2 = cell(b.add(2)).toVar();
-      P.addAssign(vec3(dot(r0, p), dot(r1, p), dot(r2, p)).mul(w));
-      N.addAssign(vec3(dot(r0, n), dot(r1, n), dot(r2, n)).mul(w));
-    }
-    const root = cell(int(ROOT)).toVar(), look = cell(int(LOOK)).toVar();
-    const c = cos(root.w).toVar(), s = sin(root.w).toVar();
-    const turn = (a) => vec3(a.x.mul(c).add(a.z.mul(s)), a.y, a.z.mul(c).sub(a.x.mul(s)));
-    vN.assign(turn(N));
-    // region -> colour: a tint for cloth, hair, shoes and skin; white (texture as it is) for the rest
-    const reg = floor(V.region.add(.5)).toVar(), is = (r) => reg.equal(r);
-    const slot = select(is(REG.top), 0, select(is(REG.bottom), 1, select(is(REG.hair), 2, select(is(REG.accent), 3, select(is(REG.shoe), 4, 5)))));
-    const plain = is(REG.asis).or(is(REG.eye));
-    vTint.assign(mix(cell(int(TINT).add(int(slot))).xyz, vec3(1), select(plain, 1, 0)));
-    // roughness, hair flag, AO, skin flag
-    const rough = select(is(REG.skin), .58, select(is(REG.hair), .72, select(is(REG.eye), .12, select(is(REG.shoe), .5, .88))));
-    vMat.assign(vec4(rough, select(is(REG.hair), 1, 0), V.ao, select(is(REG.skin), 1, 0)));
-    return turn(P).mul(look.y).add(root.xyz);
-  })();
-
-  const uv = vUv, data = texture(maps.data, uv).toVar();
-  /* `mix`, never `select`, over anything that reads `data`: select compiles to an
-     if/else, the texture read lands inside whichever branch was built first and
-     the other branch sees zero (the first build drew twelve bald people). */
-  const hair = step(.5, vMat.y);
-  const ao = vMat.z.mul(mix(mix(float(1), data.z, .7), float(1), hair));
-  const base = texture(maps.color, uv).xyz.mul(vTint);
-  // occlusion darkens skin toward red, not grey: light that gets in there has been through skin
-  const aoC = mix(vec3(ao), vec3(mix(float(1), ao, .62), ao, ao), vMat.w);
-  m.colorNode = vec4(base.mul(mix(vec3(1), aoC, .55)), 1);
-  m.aoNode = ao;
-  m.opacityNode = mix(float(1), clamp(data.z.sub(.38).mul(4).add(.5), 0, 1), hair);
-  m.alphaTest = .5;
-  m.roughnessNode = vMat.x;
-
-  const geoN = normalize(vN);
-  if (normalMap) {
-    // tangent frame from screen derivatives (works for pulled vertices and mirrored islands alike)
-    m.normalNode = Fn(() => {
-      const N = normalize(cameraViewMatrix.mul(vec4(geoN, 0)).xyz).toVar();
-      const dp1 = dFdx(positionView).toVar(), dp2 = dFdy(positionView).toVar(), du1 = dFdx(uv).toVar(), du2 = dFdy(uv).toVar();
-      const a = cross(dp2, N).toVar(), b = cross(N, dp1).toVar();
-      const T = a.mul(du1.x).add(b.mul(du2.x)).toVar(), B = a.mul(du1.y).add(b.mul(du2.y)).toVar();
-      const inv = float(1).div(max(dot(T, T), dot(B, B)).max(1e-20).sqrt());
-      const t = data.xy.mul(2).sub(1).toVar();
-      const z = float(1).sub(dot(t, t)).max(.05).sqrt();
-      return normalize(T.mul(inv).mul(t.x).sub(B.mul(inv).mul(t.y)).add(N.mul(z)));
-    })();
-  } else m.normalNode = normalize(cameraViewMatrix.mul(vec4(geoN, 0)).xyz);
-  m.receivedShadowPositionNode = positionWorld.add(geoN.mul(.03));      // figure.js: small curved bodies self-shadow in dots without it
-  return m;
-}
 
 export class HumanFleet {
   /**
@@ -172,6 +81,7 @@ export class HumanFleet {
     this.live = new Uint8Array(capacity);         // 0 free, 1 hidden, 2 posed
     this.variant = new Uint8Array(capacity); this.lod = new Int8Array(capacity).fill(2);
     this.pose = Array.from({ length: capacity }, () => ({ a: null, ta: 0, b: null, tb: 0, mix: 0, curl: .15, look: 0, nod: 0, hook: null }));
+    this.parts = Array.from({ length: capacity }, () => ['', '', '', '']);      // body, hair, headwear, gear
     this._d = new Float64Array(capacity); this._ids = []; this._cone = new ViewCone(0.08);
     this.eye = null;                              // a camera: flush() then only notes the focus and draw() does the work, just before the picture
     this._q = new Float32Array(NJ * 4); this._h = new Float32Array(3);
@@ -205,55 +115,38 @@ export class HumanFleet {
       for (let l = 0; l < 3; l++) { const o = gltf.scene.getObjectByName(`${p.name}_l${l}`); lods[l].push(unpack(o)); o.geometry.dispose(); o.material.dispose(); }
       this.variants.push({ ...p, rest: restPositions(p.offsets) });
     });
+    this.at = this.variants.map((p, v) => measure(lods[0][v], p.rest, p.sex));
     const T = this.people = floatTex(this.data, TEX_W, this.capacity, 'humans-pose');
-    const { shadows, farShadows } = this.opts;
-    const row = (n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); a.setUsage(THREE.DynamicDrawUsage); return a; };
-    const add = (g, m, name, cast, n) => {
-      const mesh = new THREE.Mesh(g, m);
-      const rows = row(n); g.setAttribute('aRow', rows);
-      mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; mesh.castShadow = cast; mesh.receiveShadow = true; mesh.name = name;
-      this.parent.add(mesh);
-      return { mesh, rows: rows.array, attr: rows, n: 0 };
-    };
-
-    // near: attributes, one mesh per person, one shared material
-    const nearMat = humanMaterial(T, maps, () => {
-      const j = attribute('aBones', 'vec4'), w = attribute('aWeights', 'vec4'), l = attribute('aLook', 'vec4');
-      return { pos: attribute('position', 'vec3'), nrm: attribute('normal', 'vec3'), uv: attribute('uv', 'vec2'), bone: [j.x, j.y, j.z, j.w], weight: [w.x, w.y, w.z, w.w], region: l.x.mul(255), ao: l.y };
-    }, { bones: 4, normalMap: true });
-    this.near = lods[0].map((p, v) => {
+    const { shadows, farShadows } = this.opts, parts = buildParts(meta.people, lods, this.at), idle = new THREE.Sphere(new THREE.Vector3(), Infinity);
+    const inst = (n, size) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * size), size); a.setUsage(THREE.DynamicDrawUsage); return a; };
+    this.trash = [];
+    const add = (level, name, mat, n, cast) => {
       const g = new THREE.BufferGeometry();
-      g.setIndex(new THREE.BufferAttribute(p.index, 1));
-      g.setAttribute('position', new THREE.BufferAttribute(p.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(p.nrm, 3)); g.setAttribute('uv', new THREE.BufferAttribute(p.uv, 2));
-      g.setAttribute('aBones', new THREE.BufferAttribute(new Float32Array(p.joints), 4));
-      g.setAttribute('aWeights', new THREE.BufferAttribute(p.weights, 4, true)); g.setAttribute('aLook', new THREE.BufferAttribute(p.look, 4, true));
-      return add(g, nearMat, `humans-near-${meta.people[v].name}`, false, this.opts.nearCap);
-    });
-
-    // mid, far: pulled corners, one mesh for everybody
-    const pulled = (parts, bones, normalMap, name, cast) => {
-      const c = buildCorners(parts), tex = floatTex(c.data, PULL_W, c.height, name + '-corners');
-      const mat = humanMaterial(T, maps, (r, cell) => {
-        const at = int(cell(int(LOOK)).x.add(.5)).mul(c.corners).add(int(attribute('position', 'vec3').x.add(.5))).mul(4).toVar();
-        const f = (k) => { const i = at.add(k); return textureLoad(tex, ivec2(i.mod(PULL_W), i.div(PULL_W))).toVar(); };
-        const t0 = f(0), t1 = f(1), t2 = f(2), t3 = f(3);
-        return { pos: t0.xyz, nrm: t1.xyz, uv: vec2(t3.z, t3.w), bone: [t2.x, t2.y, t2.z], weight: bones === 2 ? [t2.w.div(t2.w.add(t3.x)), t3.x.div(t2.w.add(t3.x))] : [t2.w, t3.x, t3.y], region: t0.w, ao: t1.w };
-      }, { bones, normalMap });
-      const g = new THREE.BufferGeometry(), id = new Float32Array(c.corners * 3);
-      for (let i = 0; i < c.corners; i++) id[i * 3] = i;                       // x = which corner; nothing here is a position
-      g.setAttribute('position', new THREE.BufferAttribute(id, 3));
-      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity);
-      const L = { ...add(g, mat, name, false, this.capacity), tex, mat };
-      if (cast) {
-        const s = new THREE.BufferGeometry(); s.setAttribute('position', g.attributes.position); s.boundingSphere = g.boundingSphere;
-        L.cast = add(s, mat, name + '-cast', true, this.capacity); L.cast.mesh.layers.set(SHADOW_ONLY_LAYER);
-      }
+      g.setAttribute('position', level.corners); g.boundingSphere = idle;
+      const a = [inst(n, 1), inst(n, 4), inst(n, 4)]; g.setAttribute('aRow', a[0]); g.setAttribute('aBase', a[1]); g.setAttribute('aEnd', a[2]);
+      const mesh = new THREE.Mesh(g, mat);
+      mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; mesh.castShadow = cast; mesh.receiveShadow = !cast; mesh.name = name;
+      if (cast) mesh.layers.set(SHADOW_ONLY_LAYER);
+      this.parent.add(mesh); this.trash.push(mat);
+      return { mesh, attrs: a, rows: a[0].array, base: a[1].array, end: a[2].array, range: level.range, most: level.most, far: level.far, n: 0, max: 0, tris: 0 };
+    };
+    const cover = new THREE.DataTexture(coverMap(parts), COVER_W, COVER_H * STYLES.length, THREE.RedFormat, THREE.UnsignedByteType);
+    cover.minFilter = cover.magFilter = THREE.LinearFilter; cover.wrapS = THREE.RepeatWrapping; cover.unpackAlignment = 1; cover.name = 'humans-hair-cover'; cover.needsUpdate = true;
+    maps = { ...maps, cover }; this.trash.push(cover);
+    const make = (l, name, n) => {
+      const k = packParts(parts, l), geo = { verts: floatTex(k.verts, VERT_W, k.vertRows, name + '-verts'), index: floatTex(k.index, INDEX_W, k.indexRows, name + '-index', THREE.RedFormat) };
+      this.trash.push(geo.verts, geo.index);
+      // x = which corner; nothing here is a position. Room for the longest of each kind of piece
+      const most = ['body', 'hair', 'head', 'gear'].reduce((s, kind) => s + Math.max(0, ...Object.keys(k.range).filter((n) => n.startsWith(kind + ':')).map((n) => k.range[n][1])), 0), id = new Float32Array(most * 3);
+      for (let i = 0; i < most; i++) id[i * 3] = i;
+      const level = { most: MOST[l], far: l === 2, range: k.range, corners: new THREE.BufferAttribute(id, 3) }, bones = 4 - l, detail = 2 - l;
+      const L = add(level, name, humanMaterial(T, maps, geo, { bones, detail }), n, false);
+      if (l && shadows) L.cast = add(level, name + '-cast', humanMaterial(T, maps, geo, { bones, detail, shadow: true }), this.capacity, true);
       return L;
     };
-    this.mid = pulled(lods[1], 3, true, 'humans-mid', !!shadows);
-    this.far = pulled(lods[2], 2, false, 'humans-far', !!shadows);
-    this.nearMat = nearMat; this.farCasts = !!farShadows;
-    this.drawn = [...this.near, this.mid, this.far]; this.casts = [this.mid.cast, this.far.cast].filter(Boolean);
+    this.near = make(0, 'humans-near', Math.min(this.capacity, this.opts.nearCap)); this.mid = make(1, 'humans-mid', this.capacity); this.far = make(2, 'humans-far', this.capacity);
+    this.farCasts = !!farShadows;
+    this.drawn = [this.near, this.mid, this.far]; this.casts = [this.mid.cast, this.far.cast].filter(Boolean);
     this.meshes = [...this.drawn, ...this.casts].map(n => n.mesh);
     this.ready = true;
   }
@@ -270,22 +163,41 @@ export class HumanFleet {
     return id;
   }
 
-  /** Change who `id` is. Seed 0 is the look on the contact sheet; `over` = { top, bottom, hair, accent, shoe } hex to force one. */
-  dress(id, variantIndex, seed = 0, over = {}) {
-    const n = this.variants.length, v = ((variantIndex % n) + n) % n, p = this.variants[v].palette, r = mulberry32((seed * 7919 + v * 131) | 0);
+  /**
+   * Change who `id` is. Seed 0 is the look on the contact sheet, any other a
+   * passer-by out of looks.js crowdLook. `over` forces what it names: colours
+   * { top, bottom, hair, accent, shoe, skin, trim } and the rest of what
+   * looks.js wear() gives. `over.fixed`: only what it names, nothing by chance.
+   */
+  dress(id, variantIndex, seed = 0, over = PLAIN) {
+    const n = this.variants.length, v = ((variantIndex % n) + n) % n, who = this.variants[v], p = who.palette, r = mulberry32((seed * 7919 + v * 131) | 0), at = this.at?.[v];
     this.variant[id] = v;
-    const o = (id * TEX_W + ROOT) * 4, D = this.data;
-    const pick = (list) => list[seed ? Math.floor(r() * list.length) : 0];
-    const j = () => (seed ? 1 + (r() - .5) * .16 : 1);
+    const W = over.fixed ? { ...crowdLook(who.name, 0), ...over } : { ...crowdLook(who.name, seed), ...over };
+    const o = id * TEX_W * 4, D = this.data, put = (t, x, y, z, w) => { const a = o + t * 4; D[a] = x; D[a + 1] = y; D[a + 2] = z; D[a + 3] = w; };
+    const by = seed && !over.fixed, pick = (list) => list[by ? Math.floor(r() * list.length) : 0], j = () => (by ? 1 + (r() - .5) * .16 : 1);
+    const drawnShoe = SHOES.indexOf(W.shoeKind);
     ['top', 'bottom', 'hair', 'accent', 'shoe'].forEach((k, i) => {
       // atlas cloth is grey at half brightness (tools/humans); a plain texture is tinted by a list of near-whites
-      _c.set(over[k] ?? pick(p[k])); const g = j() * 2, a = o + 8 + i * 4;
-      const plain = k === 'shoe' && p.shoe[0].toLowerCase() === '#ffffff' ? .5 : 1;
-      D[a] = _c.r * g * plain; D[a + 1] = _c.g * g * plain; D[a + 2] = _c.b * g * plain; D[a + 3] = 1;
+      _c.set(W[k] ?? pick(p[k])); const plain = k === 'shoe' && p.shoe[0].toLowerCase() === '#ffffff' && drawnShoe < 0 ? .5 : 1, g = j() * 2 * plain;
+      put(TINT + i, _c.r * g, _c.g * g, _c.b * g, 1);
     });
-    const s = seed ? .93 + r() * .14 : 1;                          // skin: a shade either way
-    D[o + 28] = s; D[o + 29] = s * (seed ? .985 + r() * .03 : 1); D[o + 30] = s; D[o + 31] = 1;
-    D[o + 4] = v; D[o + 5] = seed ? .965 + r() * .06 : 1;          // variant, size
+    // skin: a colour of its own against what the atlas paints on this face, or a shade either way
+    const own = SKIN_OF[who.name] ?? [.6, .4, .3];
+    if (W.skin) { _c.set(W.skin); put(TINT + 5, _c.r / own[0], _c.g / own[1], _c.b / own[2], 1); }
+    else { const pale = own[0] > .5 ? .84 : 1, s = (W.shade ?? 1) * pale, w = by ? .985 + r() * .03 : 1; put(TINT + 5, s, s * w * (pale < 1 ? .96 : 1), s * (pale < 1 ? .93 : 1), 1); }      // the light faces are painted as light as paper
+    put(LOOK, v, W.size ?? 1, 0, 0);
+
+    const style = fits(who.name, W.hairStyle) ? W.hairStyle : 'bob2', piece = style !== 'none' && style !== 'painted', hat = W.hat && HATS.has(W.hat), P = this.parts[id];
+    P[0] = 'body:' + who.name; P[1] = piece ? (hat ? 'under:' : 'hair:') + style : ''; P[2] = W.hat ? 'head:' + W.hat : ''; P[3] = W.gear ? 'gear:' + W.gear : '';
+    const top = Math.max(0, TOPS.indexOf(suits(who.name, W.topKind) ? W.topKind : 'plain')), tunic = W.topKind === 'suit' || W.topKind === 'dress', a = at ?? { skull: { c: [0, 0, 0], h: [1, 1, 1] }, chest: { c: [0, 0, 0], h: [1, 1, 1] }, hips: { c: [0, 0, 0], h: [1, 1, 1] }, eye: [0, 0, 0] };
+    [[[0, 0, 0], [1, 1, 1]], [a.skull.c, a.skull.h], [a.chest.c, a.chest.h], [a.hips.c, a.hips.h]].forEach(([c, h], i) => { put(ANCHORS + i * 2, ...c, 0); put(ANCHORS + i * 2 + 1, ...h, i === 1 ? a.ear ?? 1.1 : 0); });
+    const crop = W.long && a.hemY > a.hipY + .15, f = W.face ?? [0, 0, 0, 0], long = W.hem ?? (tunic ? a.hipY - .075 : W.topKind === 'combat' ? a.hipY - .02 : crop ? a.hipY + .015 : 0);
+    put(STYLE, top, Math.max(0, BOTTOMS.indexOf(W.bottomKind)), W.long ? 1 : 0, W.trousers || W.tights ? 1 : 0);
+    put(STYLE + 1, W.build ?? 0, W.thin ?? 0, W.stubble ?? 0, W.wrinkles ?? (who.name === 'ruth' || who.name === 'walter' ? .8 : 0));
+    _c.set(W.trim ?? '#8d9196'); put(STYLE + 2, _c.r, _c.g, _c.b, !piece ? 0 : style === 'crew' ? 2 : W.thin > .25 ? 0 : 1);
+    put(STYLE + 3, Math.max(0, drawnShoe), (seed * .6180339887) % 1, long && a.hemY > long ? long : 0, piece ? STYLES.indexOf(style) + 1 : 0);
+    put(SIZES, a.wristZ, a.ankleY, a.shoulderZ, a.hipY); put(SIZES + 1, crop ? long : a.hemY < a.hipY - .2 ? a.hipY - .03 : a.hemY, a.sleeveZ, a.collarY, a.footZ);
+    put(FACE, ...a.eye, W.hairStyle === crowdLook(who.name, 0).hairStyle ? 0 : who.name === 'leo' ? 2 : who.name === 'yuki' || who.name === 'ruth' ? 3 : 1); put(FACE + 1, ...f); put(SKIN, ...own, style === 'painted' ? 0 : 1);
   }
 
   /**
@@ -349,9 +261,9 @@ export class HumanFleet {
       this._d[i] = Math.sqrt((D[o] - fx) ** 2 + (D[o + 2] - fz) ** 2 + dy * dy); ids.push(i);
     }
     ids.sort(this._nearest ??= (a, b) => this._d[a] - this._d[b]);
-    for (const L of this.drawn) L.n = 0;
-    for (const L of this.casts) L.n = 0;
-    let near = 0, posed = 0;
+    for (const L of this.drawn) L.n = L.max = L.tris = 0;
+    for (const L of this.casts) L.n = L.max = L.tris = 0;
+    this._now = performance.now() / 1000; let near = 0, posed = 0;
     for (const i of ids) {
       const o = (i * TEX_W + ROOT) * 4, seen = cone.sees(D[o], D[o + 1] + .95, D[o + 2], 1.5);
       // a little hysteresis, so nobody flickers between two meshes on the line
@@ -361,26 +273,41 @@ export class HumanFleet {
       this.lod[i] = l;
       if (!seen && !by) continue;
       this.#skin(i, D); posed++;
-      if (by) by.rows[by.n++] = i;
+      if (by) this.#put(by, i);
       if (!seen) continue;
-      const L = l === 0 ? this.near[this.variant[i]] : l === 1 ? this.mid : this.far;
-      if (l === 0) near++;
-      L.rows[L.n++] = i;
+      if (l === 0) { near++; const t = (this._now + i * 1.37) % (3.1 + (i % 5) * .7); D[o + 7] = t < .16 ? Math.sin(t / .16 * Math.PI) : 0; }      // a blink
+      this.#put(this.drawn[l], i);
     }
     const S = this.stats; S.near = near; S.mid = this.mid.n; S.far = this.far.n; S.draws = S.triangles = 0;
     for (const list of [this.drawn, this.casts]) for (const L of list) {
       L.mesh.count = L.n; L.mesh.visible = L.n > 0;
       if (!L.n) continue;
-      L.attr.needsUpdate = true;
+      for (const a of L.attrs) a.needsUpdate = true;
+      L.mesh.geometry.setDrawRange(0, L.max);
       if (list === this.casts) continue;
-      S.draws++; S.triangles += L.n * (L.mesh.geometry.index?.count ?? L.mesh.geometry.attributes.position.count) / 3;
+      S.draws++; S.triangles += L.n * L.max / 3;
     }
     if (posed) this.people.needsUpdate = true;
   }
 
+  /** Person `i` joins this frame's draw of `L`: which four pieces, and how many corners they come to. */
+  #put(L, i) {
+    const n = L.n++, P = this.parts[i], R = L.range, len = (k) => (R[P[k]] ?? NO)[1]; L.rows[n] = i; let c = 0, hair = P[1];
+    // from 11 m on nobody costs more than the longest body did before there were bags and hats: spectacles go first, then the bag, then half the hair
+    if (L.far && P[0] === 'body:andre' && !R[hair]) hair = 'hair:crew';      // his own far skull is flat on top
+    let spare = L.most - len(0) - len(1) - len(2) - len(3), hat = true, bag = true;
+    if (spare < 0 && P[2] && !HATS.has(P[2].slice(5))) { hat = false; spare += len(2); }
+    if (spare < 0 && P[3]) { bag = false; spare += len(3); }
+    if (spare < 0 && hair.startsWith('under:')) hair = 'under:crew';           // most of it is in the hat
+    if (spare + len(1) - (R[hair] ?? NO)[1] < 0 && hair.startsWith('under:')) hair = '';
+    if (spare < 0 && hair.startsWith('hair:')) hair = fits(P[0].slice(5), 'crew') ? 'hair:crew' : 'hair:bob2';
+    for (let k = 0; k < 4; k++) { const [at, len] = (k === 2 && !hat) || (k === 3 && !bag) ? NO : R[k === 1 ? hair : P[k]] ?? NO; L.base[n * 4 + k] = at - c; c += len; L.end[n * 4 + k] = c; }
+    if (c > L.max) L.max = c;
+  }
+
   dispose() {
     for (const m of this.meshes ?? []) { m.parent?.remove(m); m.geometry.dispose(); }
-    for (const x of [this.nearMat, this.mid?.mat, this.far?.mat, this.mid?.tex, this.far?.tex, this.people, this.maps?.color, this.maps?.data]) x?.dispose();
+    for (const x of [...(this.trash ?? []), this.people, this.maps?.color, this.maps?.data]) x?.dispose();
     this.live.fill(0); this.ready = false; this.meshes = [];
   }
 }

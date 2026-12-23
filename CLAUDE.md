@@ -108,6 +108,38 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **People look like people, and are not twelve of them (2026-12-23; Arun: "assets needs
+  mega improvements").** How to write a look, and the story's six: docs/LOOKS.md. Pictures:
+  docs/shots/better-people/. Tests: test/looks.test.js.
+  - **Close-up fixes the same day:** no bald patches or holes under borrowed hair (`coverMap`,
+    `OPEN` in humanParts.js), no torn necklines (chest skin is pushed out only where cloth is
+    painted over it), `suits(body, top)` in looks.js for bodies with an open garment. Look at
+    `heads-<body>`, `tops-<body>` and `heads-cast` of tools/humans/preview.mjs after any change.
+    Cost: same draws, crowd sheet 175,758 triangles (174,763 before any of this, 175,398 before the fixes).
+  - **A person is four pieces** (body, hair, hat, gear; `world/humanParts.js`) in ONE draw a
+    level: the vertex stage pulls its corners out of a texture (`humans.js #put`). Hair is cut
+    off the shipped bodies and fits any skull; hats, bags, aprons and police kit are code.
+  - **Clothes are arithmetic** (`world/humanLook.js`): jacket, hoodie, suit, camo, checks,
+    ribs, zips, seams, laces, soles, in the body's rest pose, so they stay sharp close to.
+    Faces: wet eyes that blink, lids, stubble, lines by age, jaw and nose per person.
+  - **`world/looks.js`**: `CAST`, `wear(look)`, `crowdLook(body, seed)` (the street),
+    `uniform(body, seed, clothes)` (somebody at work: nothing by chance).
+    `game/castPeople.js placePerson(window._people, 'mika', {x, y, z, yaw})`; `storyCast.js`
+    reads the same table.
+  - Police, railway staff and clerks wear pieces: three draws fewer an officer.
+  - From 11 m on nobody may cost more than the longest body did (`MOST`): spectacles go
+    first, then the bag, then the longer hair.
+  - Traps: a TSL node used in two `If` branches is only built in the first and reads zero in
+    the other: `.toVar()` it before them. yuki, priya and ruth have no scalp at the back
+    (`fits`). Leo's own fringe is painted into his skin: `FACE.w` 2 draws his brows again.
+  - Cost, counted in the game on Low (WebGL) at the same spots, before -> after: 687 -> 682
+    draws behind the player, 632 -> 627 in front, 678 -> 674 in the street, 681 -> 677 walking;
+    triangles the same or a little fewer (2.89M -> 2.88M). You: about 8.1k triangles, up to
+    8.6k for somebody with hat and bag within 11 m (was 7-8k). Ninety people, five of them
+    that near: 174,763 -> 175,398, all of the rise inside 11 m. The corners are
+    8.6 MB of data texture in place of vertex buffers; ~85 ms once at load to cut the pieces.
+  - Not done: folds that move with the limb, lips that move, collars past 34 m, a coat or a
+    dress longer than the body it is drawn on. fps on a real GPU: not measured.
 - **The cast in person, and they improvise (2026-12-23; Arun: "story should improvise").**
   Tests: test/improv.test.js. Pictures: docs/shots/story-cast/. `?noscenes` is the old way.
   - **`game/storyCast.js`**: whoever gives the next job stands by its ring, whoever a step
