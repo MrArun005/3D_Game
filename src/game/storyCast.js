@@ -30,6 +30,7 @@ export function addMeetings(defs) {
 /** Who is standing by the ring of the next job: whoever speaks first in its call. */
 export const giverOf = (def) => (def.call ?? CREW_LINES[def.id]?.call ?? []).map(([w]) => w).find((w) => LOOKS[w]) ?? null;
 
+const OPEN = 0.24;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const NEAR = 75, FAR = 130, TALK = 26, LONGEST = 30;
 export const HEAD = 5;                                   // skeleton.json's joint
@@ -97,7 +98,9 @@ export class StoryCast {
       if (!a.waved && d < 24 && calm) { a.waved = true; C.bodies.motion[a.i]?.play('wave'); }
       /* They come up to you, and stop where you would talk to somebody: an arm and a half on foot, at the car's side in it. */
       const gap = you.onFoot ? 1.9 : 2.7, go = near && calm && you.speed < 1.5 && (speaks || d < 9) && d > gap + (a.go ? 0 : 0.7) && Math.hypot(p.x - a.home.x, p.z - a.home.z) < 14;
-      a.go = go; const turn = wrap(to - p.yaw);
+      a.go = go;
+      /* In a scene they stand a little open to the lens, as an actor does: from 30 degrees round, Mika's hair hid her face. */
+      const open = this.on && this.partner === a && this.face && this.set && this.shot % 4 !== 3 ? this.set.s * OPEN : 0, turn = wrap(to + open - p.yaw);
       if (near) p.yaw += Math.max(-3 * dt, Math.min(3 * dt, turn));
       p.want = go && Math.abs(turn) < 0.7 ? 1.35 : 0; p.posture = p.want ? 'normal' : mine || (this.on && this.last?.who === a.who) ? 'talk' : (speaks || this.on) && near ? 'listen' : 'normal';
       if (mine && (line !== a.line || T.left > a.left + 0.1)) C.bodies.say?.(a.i, line.text, T.left); else if (!mine && a.line) C.bodies.hush?.(a.i);      // lips and hands (speech.js); a line that comes back after the menu starts again
@@ -133,7 +136,7 @@ export class StoryCast {
     const flip = this.shot % 2 ? -1 : 1, wide = !this.face || this.shot % 4 === 3, push = Math.min(1, this.k / 5);
     /* [angle off the line between you, how far, how high, what it looks at, lens]: their face from beside your shoulder; the other side, closer; or both of you from the side. */
     const mid = { x: (A.x + Y.x) / 2, y: (A.y + Y.y) / 2 - 0.15, z: (A.z + Y.z) / 2 }, span = Math.hypot(A.x - Y.x, A.z - Y.z);
-    const plan = (s) => (wide ? { at: mid, a: to + s * 1.35, r: 2.6 + span * 0.75, h: 0.25, fov: 40 } : { at: A, a: to + s * (this.shot ? 0.5 : 0.42), r: (this.shot ? 1.35 : 1.75) - push * 0.12, h: 0.04, fov: 34 });
+    const plan = (s) => (wide ? { at: mid, a: to + s * 1.35, r: 2.6 + span * 0.75, h: 0.25, fov: 40 } : { at: A, a: to + s * (this.shot ? 0.38 : 0.42), r: (this.shot ? 1.35 : 1.75) - push * 0.12, h: 0.04, fov: 34 });
     if (!this.set) {                                                       // which side has room: chosen once a shot
       const free = (s) => { const q = plan(s); return Math.min(q.r, this.clear(q.at.x, q.at.y, q.at.z, Math.cos(q.a), 0, -Math.sin(q.a), q.r + 0.3) - 0.25); };
       const one = free(flip), two = free(-flip); this.set = one > plan(flip).r * 0.8 || one >= two ? { s: flip, r: one } : { s: -flip, r: two };
