@@ -2222,8 +2222,8 @@ const lensSprites = [];
 
 for (const s of [-1, 1]) {
   // Physical SpotLight illuminating the 3D world (walls, cars, props)
-  /* world/headBeam.js LAMP: as bright at 20 m as the 1800 cd it was, a tenth of
-     it at 3 m. With the steep fall-off the tarmac under the nose went white, and
+  /* world/headBeam.js LAMP: as bright at 20 m as the 1800 cd it was, a seventh
+     of it at 3 m. With the steep fall-off the tarmac under the nose went white, and
      the two cones' edges were the hard cloud in front of a parked car. */
   const spot = new THREE.SpotLight(0xf2f8ff, LAMP.dipped, 110, LAMP.cone, 1, LAMP.decay);
   spot.position.set(NOSE_X - 0.25, 0.76, s * 0.22);   // closer than the lenses: as far apart as they are, the near edge of the light has a notch in it
@@ -3490,7 +3490,7 @@ function frameBody() {
   }
   for (const b of headlightBeams) {
     b.intensity = car.headlights && hero.visible ? (isHighBeam ? LAMP.high : LAMP.dipped) * (onFoot.active ? 0.12 : 1) : 0;      // left standing, it is turned down: at full it bleached you white in front of your own car
-    b.target.position.y = isHighBeam ? -0.30 : LAMP.dip;   // dipped: 11 degrees down, so a bridge or a sign overhead keeps its own colour
+    b.target.position.y = isHighBeam ? -0.30 : LAMP.dip;   // dipped: 15 degrees down, the near edge under the bumper, so a bridge or a sign overhead keeps its own colour
     b.distance = isHighBeam ? 150 : 95;
   }
   const at = lampsOf(hero);

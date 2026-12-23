@@ -57,7 +57,9 @@ await page.evaluate(() => {
     window.__line = s.line ? TRAFFIC.map((style, i) => ({ style, p: P([9 + i * 7, 0, 3.5]), yaw: car.yaw })) : null;
   };
   const T = window.__traffic(), was = T.update.bind(T); window.__styles = [...new Set(T.cars.map((c) => c.kit?.street?.id ?? c.style))];
-  T.update = (...a) => { was(...a); const L = window.__line; if (!L) return; const used = new Set(); for (const w of L) { const c = T.cars.find((q) => !used.has(q) && q.kit?.street?.id === 'h-' + w.style); if (!c) { window.__missing = (window.__missing ?? new Set()).add(w.style); continue; } used.add(c); c.live = true; c.mesh.visible = true; c.speed = 0; c.x = w.p[0]; c.z = w.p[2]; c.mesh.position.set(...w.p); c.mesh.rotation.set(0, w.yaw, 0); } };
+  T.update = (...a) => { was(...a); const L = window.__line; if (!L) return; const used = new Set(); for (const w of L) { const c = T.cars.find((q) => !used.has(q) && q.kit?.street?.id === 'h-' + w.style); if (!c) { window.__missing = (window.__missing ?? new Set()).add(w.style); continue; } used.add(c); c.live = true; c.mesh.visible = true; c.speed = 0;
+    const S = c.street, d = Math.hypot(w.p[0] - window.__car().x, w.p[2] - window.__car().z), g = S && (d < 32 ? S.kit.near : S.kit.mid);   // the level it would have here: the game chose one for where the car really was (traffic.js #streetLod)
+    if (S) { S.at = d < 32 ? 0 : 1; c.mesh.geometry = g.paint; S.detail.geometry = g.detail; S.tail.geometry = g.tail; S.lamp.geometry = g.head; c.mesh.material.visible = S.detail.visible = true; S.far.visible = false; } c.x = w.p[0]; c.z = w.p[2]; c.mesh.position.set(...w.p); c.mesh.rotation.set(0, w.yaw, 0); } };
 });
 say('styles', await page.evaluate(() => JSON.stringify(window.__styles)));
 const table = []; let last = '';

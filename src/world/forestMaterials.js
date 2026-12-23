@@ -43,7 +43,7 @@ export async function forestMaterials() {
     const bough=clumps(lump,fine);
     const light=varying(clamp(sunlight.mul(.5).add(outside.mul(.32)).add(bough.mul(.36)).sub(.09),0,1));
     const tex=texture(map,uv());
-    const shade=mix(vec3(.2,.29,.33),vec3(1.24,1.16,.86),light);
+    const shade=mix(vec3(.36,.44,.46),vec3(1.06,1,.76),light);
     // Black space between leaves is discarded, including in shadow maps.
     // The green channel carries the veins and highlights independently of
     // each tree's hue, so autumn, flowering and summer species share maps.

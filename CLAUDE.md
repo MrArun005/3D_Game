@@ -112,7 +112,7 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   nice cars ... not a bunch of things sticking together").** Test: test/carLook.test.js.
   Pictures and counts: docs/shots/better-cars/.
   - **RIVA SIX is one skin** like the BRACKEN (`bodySpecs.js 'riva-6'`, `riva()` in
-    `bodyShapes.js`); its handling digits have not moved. 36.4k triangles / 38 draws (was 37.2k / 42).
+    `bodyShapes.js`); its handling digits have not moved. 36.4k triangles / 40 draws (was 37.2k / 42).
   - **`vehicle/carLook.js`**: paint, glass and cabin reflect their own small "lit street"
     (`reflectStreet`), not the sky; filtered again only when the hour band changes. No
     extra pass and nothing per pixel. A new car material goes through it, or it is black at dusk.
@@ -121,7 +121,7 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
     handles and sill dirt, laid on from the side. No draw added, no level has more
     triangles than before: the test holds the old counts. `onSheet` writes the UVs.
   - **`world/headBeam.js`**: the pool on the road is worked out from two dipped lamps;
-    `LAMP` is the real spots: decay 0, because the steep fall-off bleached the
+    `LAMP` is the real spots: decay 0.25, because the steep fall-off bleached the
     tarmac under the nose into a hard cloud. `lampsOf(hero)` puts the glare on the
     lenses of whatever car you wear.
   - `glare.js`: a halo without a rim (they were discs, "floating balls").

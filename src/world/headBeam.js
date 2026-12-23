@@ -7,9 +7,9 @@ import { CG_X } from '../vehicle/config.js';
    kerb side (the traffic keeps right), so on the ground it is a fan, brightest
    a few metres out, that thins to nothing: no edge anywhere. Pure. */
 export const BEAM = { length: 46, width: 22, lamp: 0.62, high: 0.72 };
-/** The two spotlights that light walls, cars and signs: candela, how it falls with distance (not at all:
+/** The two spotlights that light walls, cars and signs: candela, how it falls with distance (barely:
     the road falls off by itself as the light grazes it), half the cone, and where a dipped lamp aims 45 m out. */
-export const LAMP = { dipped: 52, high: 110, decay: 0, cone: 0.52, dip: -7.6 };
+export const LAMP = { dipped: 90, high: 190, decay: 0.25, cone: 0.6, dip: -12 };
 const bell = (x, s) => Math.exp(-(x * x) / (2 * s * s));
 /** Light on the road `d` metres ahead of the lamps, `z` to the right of the middle: 0 to 1. */
 export function beamAt(d, z) {
