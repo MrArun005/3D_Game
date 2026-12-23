@@ -1,6 +1,9 @@
 import { defineConfig } from 'vite';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { previewBlocked } from './tools/preview-guard.mjs';
+
+const blocked = previewBlocked(); if (blocked) throw new Error(blocked);   // before anything is built, so nothing can be uploaded
 
 /* What ships is what the game can load. public/ also holds things the game
    never asks for, and Vite copies the whole folder: the two avatar wardrobe
