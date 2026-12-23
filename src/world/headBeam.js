@@ -7,9 +7,16 @@ import { CG_X } from '../vehicle/config.js';
    kerb side (the traffic keeps right), so on the ground it is a fan, brightest
    a few metres out, that thins to nothing: no edge anywhere. Pure. */
 export const BEAM = { length: 46, width: 22, lamp: 0.62, high: 0.72 };
-/** The two spotlights that light walls, cars and signs: candela, how it falls with distance (barely:
-    the road falls off by itself as the light grazes it), half the cone, and where a dipped lamp aims 45 m out. */
-export const LAMP = { dipped: 90, high: 190, decay: 0.25, cone: 0.6, dip: -12 };
+/** The two spotlights that light walls, cars and people: candela, how it falls with distance (barely, then to
+    nothing at `reach`), half the cone, and where a dipped lamp aims 45 m out. The light on the road is mostly the
+    drawn pool; these are for what stands up in it, so they stay weak: at 90 cd people 30 m off went white. */
+export const LAMP = { dipped: 26, high: 110, decay: 0.25, cone: 0.42, dip: -12, reach: 45, highReach: 150, parked: 0.4 };
+/** What one lamp gives a thing `d` metres ahead and `up` metres above it: three's own spot sums. */
+export function lampLight(d, up = 0, high = false) {
+  const aim = Math.atan2(high ? -0.3 : LAMP.dip, 45), c = Math.cos(Math.atan2(up, d) - aim), e = Math.cos(LAMP.cone), r = Math.hypot(d, up), end = high ? LAMP.highReach : LAMP.reach;
+  const k = Math.max(0, Math.min(1, (c - e) / (1 - e)));
+  return (high ? LAMP.high : LAMP.dipped) * k * k * (3 - 2 * k) * r ** -LAMP.decay * Math.max(0, 1 - (r / end) ** 4) ** 2;
+}
 const bell = (x, s) => Math.exp(-(x * x) / (2 * s * s));
 /** Light on the road `d` metres ahead of the lamps, `z` to the right of the middle: 0 to 1. */
 export function beamAt(d, z) {

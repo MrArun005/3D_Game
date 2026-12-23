@@ -121,8 +121,8 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
     handles and sill dirt, laid on from the side. No draw added, no level has more
     triangles than before: the test holds the old counts. `onSheet` writes the UVs.
   - **`world/headBeam.js`**: the pool on the road is worked out from two dipped lamps;
-    `LAMP` is the real spots: decay 0.25, because the steep fall-off bleached the
-    tarmac under the nose into a hard cloud. `lampsOf(hero)` puts the glare on the
+    `LAMP` is the real spots: weak, decay 0.25 (steep, they bleached the tarmac
+    under the nose into a hard cloud), dipped gone at 45 m and under a bridge (`lampLight`, tested). `lampsOf(hero)` puts the glare on the
     lenses of whatever car you wear.
   - `glare.js`: a halo without a rim (they were discs, "floating balls").
     `forestMaterials.js`: lit boughs and dark hollows, per vertex; `treeModels.js roundCrown` turns the leaves out from the crown, so it is lit as one mass.
@@ -130,6 +130,38 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
     (`:mid`, `:far`; no suffix = yours). In the game, with counts: `tools/car-shots.mjs` (minutes).
   - **Not done**: lane vending machines (they are modelled inside tokyoLane.js), bus
     shelters (none is placed anywhere in the district). fps and WebGPU colours: not seen.
+- **The cast in person, and they improvise (2026-12-23; Arun: "story should improvise").**
+  Tests: test/improv.test.js. Pictures: docs/shots/story-cast/. `?noscenes` is the old way.
+  - **`game/storyCast.js`**: whoever gives the next job stands by its ring, whoever a step
+    sends you to is there (`MEET`, job -> step -> name), walks up, waves, talks. While
+    somebody in front of you speaks a call, step or end line, the lens is theirs: bars, one
+    cut a line, `body.scene`; controls held, no story clock runs; any key, click or tap ends
+    it. Never with police about, on a bicycle, in the air, on a train. No draws added: the
+    crowd's own bodies (`stepOut`), dressed (`LOOKS`) and given back out of sight; the light
+    on the face is lighting.js's fourth headlight spot, lent.
+  - **`game/improv.js`** (pure): remarks on a crash, a person hit, speed, police, a wrong
+    turn, standing about, a bicycle, walking, rain, a wound, by whoever is on the job, 15 s
+    apart, never over the plot. The next call opens with a word on the last job (`hb.memo`).
+  - Not done: lips do not move; Strake is never seen; the first train job has no scene.
+- **Shops you can look into (2026-12-23; Arun: "assets needs mega improvements").** Little
+  Tokyo and Regent Street, all in the one facade material: no draw, pass or outside file.
+  - **`world/shopRooms.js`**: one 2048 x 3072 atlas painted at boot: eight rooms (ramen, books,
+    konbini, clothes, pachinko, pharmacy, cafe, izakaya), each a back wall and a front card,
+    and `WALL_ART` (doors, shutters, vending machines, meters, vents, noren, menus, posters).
+  - **`behindGlass` (tokyo.js)** casts the ray into the room behind a pane. DISPLAY = a shop,
+    GLASS = a flat per 1.5 m bay (curtains, blinds, lamps; more of them lit at night by
+    `uShopNight`), GLASS with r >= 0.89 = mirror glass, no curtains. It needs the pane's size in
+    metres: `stampPanes(geo)` writes it into `flick` as a negative number, read by a FLAT varying
+    (interpolated it is noise). Geometry not through `wallFinish` must call it itself.
+  - New `SURF.PICTURE` (`picture()`: an atlas rectangle, 2 triangles) and `SURF.BLIND` (a wall
+    with small windows and air-con drawn on it). `dressBare` (tokyoLane.js) puts shops or back
+    doors on a side that faces a street and had nothing. The fascia names the shop below it.
+  - Paid for by the boxes it replaced (back walls, counters, shelves). Medium, WebGL headless,
+    people off, same spots before -> after: spawn 732 -> 732 draws, 3.53M -> 3.50M; under the
+    viaduct 837 -> 837, 3.97M -> 3.95M; all facades loaded 836,796 -> 827,594 triangles.
+  - **Not done:** Regent's shops share these rooms (books, clothes, cafe), so a few signs inside
+    are Japanese; Regent's blank flank walls.
+  - Test: test/shopRooms.test.js. Pictures: docs/shots/better-shops/. fps on a real GPU: not measured.
 - **A computer draws what its screen shows, and less when frames are late (2026-12-23;
   Arun: "its even slow now").** `core/screenPixels.js`: every preset drew 3,840 px on the
   long edge whatever the panel, 8.3 MP, 40.6 ms on the M2 Air. Now: the panel's own pixels

@@ -610,7 +610,8 @@ const S_TOP = SURF.WALL + 0.1;                          // tops take plaster (to
 const S_PAINT = SURF.PAINT + PAINT_VARIANT.PLAIN, S_RIBS = SURF.PAINT + PAINT_VARIANT.RIBS;
 const S_PANEL = SURF.PAINT + PAINT_VARIANT.PANEL, S_SLATS = SURF.PAINT + PAINT_VARIANT.SLATS;
 const S_GLASS = (r) => SURF.GLASS + 0.05 + 0.8 * r;     // r: curtains < 0.21, blinds 0.36-0.51, clear above
-const S_DISPLAY = (r) => SURF.DISPLAY + 0.05 + 0.8 * r; // a lit shop window with its stock (tokyo.js); r seeds the shelves
+const LONDON = ['books', 'clothes', 'cafe', 'clothes'];  // the rooms of shopRooms.js that suit this street: no ramen counter in it
+const S_DISPLAY = (r) => SURF.DISPLAY + 0.05 + 0.8 * TOKYO_KIT.roomSeed(LONDON[Math.floor(Math.min(0.999, r) * 4)], Math.floor(r * 64)); // a lit shop window and the room behind it (tokyo.js)
 const S_SASH = (r) => SURF.SASH + 0.05 + 0.8 * r;       // a white-painted sash window (tokyo.js); r picks curtains / blinds as for glass
 
 /* Portland stone, pale and a little warm, ~0.5 linear: about half a stop
@@ -723,7 +724,7 @@ class Mesher {
     g.setAttribute('flick', new THREE.BufferAttribute(new Float32Array(n), 1));   // nothing here buzzes
     g.setAttribute('surf', new THREE.BufferAttribute(this.S.slice(0, n), 1));
     g.setIndex(new THREE.BufferAttribute(n > 65535 ? this.I.slice(0, this.ni) : Uint16Array.from(this.I.subarray(0, this.ni)), 1));
-    return g;
+    return TOKYO_KIT.stampPanes(g);   // each pane's size, for the rooms behind it
   }
 }
 
@@ -1011,7 +1012,7 @@ function streetFace(M, e, B, L, rnd, lit, isChamfer, out) {
        shopfront read as a black hole; Regent Street's windows are bright
        displays at noon. The warm tone takes the daylight; the emit still
        comes up after dark. */
-    eglass(M, e, o.s0, o.s1, y0 + 0.55, glTop, -R, shop.lit ? scale3(shop.col, 0.34) : lin(0x2a2620), gl, 0.62 + rnd() * 0.3, shop.lit ? S_DISPLAY : S_GLASS);   // a lit shop shows its stock (tokyo.js DISPLAY)
+    eglass(M, e, o.s0, o.s1, y0 + 0.55, glTop, -R, shop.lit ? scale3(shop.col, 0.34) : lin(0x2a2620), gl, shop.lit ? (rnd() * 0.999) : 0.62 + rnd() * 0.3, shop.lit ? S_DISPLAY : S_GLASS);   // a lit shop shows its stock (tokyo.js DISPLAY)
     if (!B.arcade) {
       // the fascia: a painted board in the shop's colour, proud of the stone
       ebox(M, e, o.s0, o.s1, glTop, o.top, -R, 0.1, 'FD', shop.fascia, S_PAINT);

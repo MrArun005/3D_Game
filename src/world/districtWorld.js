@@ -6,7 +6,7 @@ import { step as tslStep, abs as tslAbs, float as tslFloat, normalLocal } from '
 import { InstanceBatch } from './catalogue.js';
 import { inBuilding, tokyoSlide } from './frontage.js';
 import { faceRotation } from './tokyoPlan.js';
-import { buildLaneHouse, buildLanes, buildKerbside, localBlind, stripBlind } from './tokyoLane.js';
+import { buildLaneHouse, buildLanes, buildKerbside, localBlind, stripBlind, dressBare } from './tokyoLane.js';
 import { Forest } from './forest.js';
 import { dressChunk, dressRoofs, dressFacades, place as placeAsset, farLampHeads } from './dressing.js';
 import { KERB_H, roadDepth } from './metrics.js';
@@ -2115,6 +2115,7 @@ export class DistrictWorld {
             probe: (bx, bz) => this.district.tarmacDepth(...toWorld(bx * Math.cos(rot) + bz * Math.sin(rot), -bx * Math.sin(rot) + bz * Math.cos(rot))),
           });
           if (g.plan) stripBlind(b, fhw, fhd, blind);   // what stands in the 0.6 m gap to the next house is never seen (world/tokyoLane.js)
+          if (g.plan === 'street') dressBare(b, fhw, fhd, blind, seed);   // ... and a side that is on a street is not left bare
           // local (front +X) -> footprint local (turned onto the street side) -> world (the block's frame), same rotation sense as mat4()
           const M = new THREE.Matrix4().makeRotationY(-bl.angle).multiply(new THREE.Matrix4().makeRotationY(rot));
           /* Image 11 shops sit ON the kerb. Footprints are inset in the block,

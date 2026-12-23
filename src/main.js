@@ -32,6 +32,9 @@ import { Hands } from './game/grab.js';
 import { Coach, useVerb } from './game/coach.js';
 import { campaign, CAST } from './game/campaign.js';
 import { Dialogue, lineSeconds } from './game/dialogue.js';
+import { StoryCast, addMeetings, giverOf } from './game/storyCast.js';
+import { HURT } from './game/improv.js';
+import { inBuilding } from './world/frontage.js';
 import { createSubtitles } from './ui/subtitles.js';
 import { RailEntry, RideTrail, Entries } from './game/railPolice.js';
 import { firstTrain, firstPlaces } from './game/firstTrain.js';
@@ -940,6 +943,7 @@ function updateStores(dt) {
 }
 
 /** What the story can see of the world (game/firstTrain.js, game/storyMissions.js). */
+let storyHits = 0;                                                         // people under your car, for the crew to bring up (game/improv.js)
 const _facts = {}, _bikeCar = { offsets: [-1.45, 0, 1.45], radius: 0.98 };
 function firstFacts(who) {
   const w = _facts, t = rail?.at === 'car' ? rail.ride : null, line = rail?.by?.local;
@@ -947,7 +951,8 @@ function firstFacts(who) {
   w.free = started && !net && !film && !jobs?.job && !modes?.active && !traffic.racePath && (raceCircuit?.state ?? 'idle') === 'idle' && !(mission.active && !mission.isStory);
   w.hot = performance.now() - lastFiredAt < 6000 || !!rage?.busy || dying > 0 || wastedAnim !== 0; w.aloft = !!flying && !flying.landed;
   w.onFoot = onFoot.active; w.x = who.x; w.z = who.z; w.speed = Math.hypot(who.vx || 0, who.vz || 0); w.wanted = traffic.wanted;
-  w.inside = !!robbery?.inside; w.damage = damageModel.value; w.at = onFoot.active && rail ? rail.at : null; w.rolling = !!t && t.now.at < 0; w.to = t ? rail.bound : ''; w.wait = line?.table?.wait(line.clock, 0);
+  w.inside = !!robbery?.inside; w.damage = damageModel.value; w.at = onFoot.active && rail ? rail.at : null;
+  w.health = health; w.hits = storyHits; w.bike = !!onFoot.bike; w.rain = weather?.amount ?? 0; const at = placeAt(districtRef, rail, who.x, who.z); w.street = at ? spoken(at) : ''; w.rolling = !!t && t.now.at < 0; w.to = t ? rail.bound : ''; w.wait = line?.table?.wait(line.clock, 0);
   return w;
 }
 
@@ -2009,6 +2014,12 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
   const baseSpots = base?.plan?.spots ?? null;   // without the base (?nobase) its jobs run on Harbour Point streets
   story.useCampaign(campaign({ base: baseSpots, rail: rail?.frame && !RACE_MODE ? firstPlaces(district) : null }));
   story.talk = new Dialogue({ show: createSubtitles(), voice: (l) => chatter?.story(l.text, CAST[l.who], lineSeconds(l.text)), hush: () => chatter?.storyHush() });
+  if (!RACE_MODE && !params.has('noscenes')) {
+    addMeetings(story.all);
+    story.cast = storyCast = window._cast = new StoryCast({ crowd: () => crowd, district, talk: story.talk, blocked: (x, z) => inBuilding(district, x, z, 0.5) || (world.nearbyBuildings?.(x, z) ?? []).some((b) => !(b.baseY > 2) && inBox(b, x, z)),
+      clear: (x, y, z, dx, dy, dz, r) => (world.nearbyBuildings ? firstBuildingHit(x, y, z, dx, dy, dz, world.nearbyBuildings(x, z), r) : Infinity) });
+    storyCast.onHurt = (who) => { if (!story.talk.line && HURT[who]) story.talk.aside([who, HURT[who][0]], false); };
+  }
   if (!RACE_MODE) { nextUp = new NextStory(story, storySpots(district)); storyRing = createStoryRing(scene, RING, (x, z) => district.elevationAt?.(x, z) ?? 0); window._nextUp = nextUp; }
   dispatch = new DispatchService(scene, world, garage, traffic, debris, hud, audio, navigation);
   window._dispatch = dispatch;
@@ -2222,10 +2233,10 @@ const lensSprites = [];
 
 for (const s of [-1, 1]) {
   // Physical SpotLight illuminating the 3D world (walls, cars, props)
-  /* world/headBeam.js LAMP: as bright at 20 m as the 1800 cd it was, a seventh
-     of it at 3 m. With the steep fall-off the tarmac under the nose went white, and
-     the two cones' edges were the hard cloud in front of a parked car. */
-  const spot = new THREE.SpotLight(0xf2f8ff, LAMP.dipped, 110, LAMP.cone, 1, LAMP.decay);
+  /* world/headBeam.js LAMP: weak, nearly level, and gone at 45 m. With the steep
+     fall-off the tarmac under the nose went white, and the two cones' edges were
+     the hard cloud in front of a parked car. */
+  const spot = new THREE.SpotLight(0xf2f8ff, LAMP.dipped, LAMP.reach, LAMP.cone, 1, LAMP.decay);
   spot.position.set(NOSE_X - 0.25, 0.76, s * 0.22);   // closer than the lenses: as far apart as they are, the near edge of the light has a notch in it
   spot.target.position.set(NOSE_X + 45, -0.30, s * 0.7);   // nearly together: spread apart, the two rings showed as two
   headlightRig.add(spot, spot.target);
@@ -2735,6 +2746,7 @@ const onInputAction = (action) => {
   if (photo.on && !photoAllows(action)) return;
   if (action === 'menu') { openMenu(); return; }
   if (menu.open) return;
+  if (storyCast?.on && !['mute', 'map', 'phone', 'chatClose'].includes(action)) { storyCast.skip(); return; }
   coach.action(action);
   if (action === 'use' && nextUp?.inRing) { startNext(); return; }
   // C: cycle the chase camera; on foot it is the crouch toggle. (The handler was lost in a headlight edit; the key still sent 'camera'.)
@@ -2944,6 +2956,19 @@ function useOffer() {
   if (other < 4.2) return 'TAKE CAR';
   return world.nearbyParked?.(onFoot.x, onFoot.z).some((p) => p.tag === 'parked' && p.index !== undefined && by(p.x, p.z) < 4.2) ? 'BREAK IN' : null;
 }
+/* The cast in the street (game/storyCast.js): who should be there now, and whether it is a moment to stand and talk. */
+let storyCast = null;
+const _you = {}, _wants = [];
+function sceneYou() { const f = onFoot.active, q = f ? onFoot : activeVehicle ?? car; return Object.assign(_you, { x: q.x, z: q.z, yaw: q.yaw, onFoot: f, speed: f ? onFoot.speed || 0 : Math.hypot(q.vx || 0, q.vz || 0) }); }
+function sceneCalm() { return started && !titleOn && _facts.free && !_facts.hot && !(traffic.wanted > 0) && !_facts.at && !_facts.inside && !onFoot.bike && !flying && !menu.open && !photo.on && !film && !featureTour?.active && !phone?.open && !hud.mapOpen && !closet.open && !scripted(); }
+function storyWants() {
+  _wants.length = 0; const s = story?.active && !story.active.guided ? story.active.steps[story.stepIdx] : null;
+  if (s?.meet) _wants.push({ who: s.meet, at: s.target });
+  else if (!story?.active && nextUp?.shown && !nextUp.def.guided) { const who = giverOf(nextUp.def); if (who) _wants.push({ who, at: nextUp.spot }); }
+  return _wants;
+}
+addEventListener('pointerdown', () => { if (storyCast?.on) storyCast.skip(); });
+addEventListener('keydown', (e) => { if (storyCast?.on && !e.repeat && e.code === 'Space') storyCast.skip(); });      // a tap between two frames is a tap
 /** The next story begins: F in its ring, or stopping there. */
 function startNext() { story.startMission(nextUp.begin(), onFoot.active ? onFoot : activeVehicle ?? car); }
 /** The keys at the bottom of the screen (game/coach.js). A thumb's buttons say it themselves. */
@@ -3274,6 +3299,11 @@ function frameBody() {
     if (t.active) c = mergeDrive(c, t);   // a finger down wins over keys, like a live pad
     aimHelp(dt);
   }
+  if (storyCast?.on) {                                                     // they are talking to you: you listen, or press anything
+    if (c.handbrake || c.fire) storyCast.skip();
+    firing = clicked = aiming = false;
+    c = { throttle: 0, brake: 0, steer: 0, handbrake: onFoot.active ? 0 : 1, hold: false };
+  }
   if (closet.open || menu.open) c = { throttle: 0, brake: 0, steer: 0, handbrake: false, hold: false };
   if (pullUp) {
     if (c.throttle < 0.1) pullUp = 2;
@@ -3489,9 +3519,9 @@ function frameBody() {
     headMat.emissive.setHex(car.headlights ? (isHighBeam ? 0xffffff : 0xeef6ff) : 0x000000);
   }
   for (const b of headlightBeams) {
-    b.intensity = car.headlights && hero.visible ? (isHighBeam ? LAMP.high : LAMP.dipped) * (onFoot.active ? 0.12 : 1) : 0;      // left standing, it is turned down: at full it bleached you white in front of your own car
+    b.intensity = car.headlights && hero.visible ? (isHighBeam ? LAMP.high : LAMP.dipped) * (onFoot.active ? LAMP.parked : 1) : 0;      // left standing, it is turned down: at full it bleached you white in front of your own car
     b.target.position.y = isHighBeam ? -0.30 : LAMP.dip;   // dipped: 15 degrees down, the near edge under the bumper, so a bridge or a sign overhead keeps its own colour
-    b.distance = isHighBeam ? 150 : 95;
+    b.distance = isHighBeam ? LAMP.highReach : LAMP.reach;
   }
   const at = lampsOf(hero);
   for (const [i, sp] of lensSprites.entries()) {
@@ -3689,8 +3719,13 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   updateRage(dt);
   if (bikes) { const w = onFoot.active, o = _bikeCar; o.x = car.x; o.z = car.z; o.y = car.y - 0.62; o.yaw = car.yaw; o.speed = car.fwdSpeed || 0; bikes.update(dt, w ? onFoot : activeVehicle ?? car, w ? onFoot.camYaw : car.yaw, [traffic.cars, traffic.police], o, worldTime, !!rail?.at); }
   if (bathers && beach.group.visible) bathers.update(dt, onFoot.active ? onFoot : car);
+  if (storyCast) {
+    const you = sceneYou(), was = storyCast.on;
+    storyCast.update(dt, you, storyWants(), sceneCalm());
+    if (was !== storyCast.on) { document.body.classList.toggle('scene', storyCast.on); if (was) { onFoot.camSnap = true; if (!onFoot.active && !activeVehicle?.camera) spawnSnap = true; } }
+  }
   if (crowd) crowd.update(onFoot.active ? quarry : car, dt, (speed, p) => {
-    traffic.reportCrime('person', speed);
+    traffic.reportCrime('person', speed); storyHits++;
     if (p && speed > 3) {   // a pedestrian under the car: blood where they fell, a scuff of dust, and it hurts to watch
       const gy = groundHeightAt(p.x, p.z);
       bloodDecals.stamp(p.x, gy + 0.01, p.z, 0, 1, 0, 0.7 + Math.min(1, speed / 25));
@@ -3737,7 +3772,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
 
   dome.position.set(currentVehicle.x, 0, currentVehicle.z);
 
-  const seated = !onFoot.active && !photo.on && !film?.shots && !idleCamShown && !titleOn && (!activeVehicle || activeVehicle === carVehicle) && chase.inside(car);
+  const seated = !storyCast?.on && !onFoot.active && !photo.on && !film?.shots && !idleCamShown && !titleOn && (!activeVehicle || activeVehicle === carVehicle) && chase.inside(car);
   seatView(hero, seated, car);   // the cabin instead of the driver, the glass and the old trim, only while the lens is in there
   if (film && !film.shots && film.pilot.done) stopFilm();
   if (film?.shots) {
@@ -3768,6 +3803,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
       }
       titleCamera(dt, targetVehicle);
     } else if (titleOn) titleCamera(dt, currentVehicle);
+    storyCast?.frame(camera, sceneYou());                                  // while one of the cast talks to you, the lens is theirs
   }
   // the HUD fades out with an idle orbit (car or foot) and back in with the first input: one injected rule, a body class
   if (idleCam !== idleCamShown) {
@@ -3865,6 +3901,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     if (stars && car.wet > 0.05) stars.visible = false;   // no stars through cloud (the clock re-decides every frame)
   }
   { const at = photo?.on ? camera.position : onFoot.active ? onFoot : currentVehicle; lightPool?.update(dt, at.x, at.z, traffic); }      // on foot too: the lamps used to stay lit round the car you had left
+  storyCast?.light(lightPool?.spots.at(-1), clock.nightK ?? 0);
   (streaks ??= new HeadlightStreaks(scene)).update(camera, traffic, car);   // GTA anamorphic streaks on oncoming headlights (world/streaks.js)
   reputation?.update(dt, playerTarget.x, playerTarget.z, traffic, car, damageModel);
   intelScanner?.update(dt, camera, playerTarget, traffic, reputation?.safehouses);

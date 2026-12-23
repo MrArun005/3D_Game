@@ -33,7 +33,9 @@ test('a headlamp beam starts at the lamp and fades out down the road', async () 
   const { beamCone } = await import('../src/vehicle/vfx.js'), g = beamCone(), p = g.attributes.position, c = g.attributes.color;
   for (let i = 0; i < p.count; i++) {
     const r = Math.hypot(p.getY(i), p.getZ(i));
-    if (p.getX(i) > -0.01) assert.ok(r < 0.1 && c.getX(i) > 0.99);
+    if (p.getX(i) > -0.01) assert.ok(r < 0.1 && c.getX(i) > 0.1 && c.getX(i) < 0.3, 'narrow at the lens, and faint: full there, it was a milky disc on the bonnet');
     if (p.getX(i) < -11.99) assert.ok(r > 0.8 && c.getX(i) < 0.001);
   }
+  let top = 0; for (let i = 1; i < p.count; i++) if (c.getX(i) > c.getX(top)) top = i;
+  assert.ok(p.getX(top) < -1 && p.getX(top) > -5 && c.getX(top) > 0.4, `brightest just ahead of the car: ${p.getX(top)}, ${c.getX(top)}`);
 });

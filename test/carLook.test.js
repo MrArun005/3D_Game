@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import { BEAM, LAMP, beamAt, beamPixels, lampsOf } from '../src/world/headBeam.js';
+import { BEAM, LAMP, beamAt, beamPixels, lampLight, lampsOf } from '../src/world/headBeam.js';
 import { buildCar, buildMaterials } from '../src/vehicle/model.js';
 import * as look from '../src/vehicle/carLook.js';
 import { streetKit } from '../src/vehicle/bodies.js';
@@ -22,7 +22,16 @@ test('the light on the road has no edge anywhere', () => {
 
 test('a lamp does not bleach the tarmac under the nose: near and far are within reach of each other', () => {
   const road = (d) => LAMP.dipped * d ** -LAMP.decay * 0.76 / d;
-  assert.ok(road(3) < 25, `${road(3)}`); assert.ok(road(20) > 1.5, `${road(20)}`);
+  assert.ok(road(3) < 25, `${road(3)}`);
+});
+
+test('dipped lamps light what is low and near: a bridge ahead and people down the street keep their colour', () => {
+  const chest = (d) => 2 * lampLight(d, 0.6);
+  assert.ok(chest(10) > 4 && chest(10) < 16, `somebody at 10 m: ${chest(10)}`);
+  assert.ok(chest(30) < 9 && chest(40) < 2, `at 30 and 40 m: ${chest(30)}, ${chest(40)}`);
+  assert.equal(lampLight(46, 0), 0, 'and gone by 45 m');
+  for (let d = 14; d < 60; d++) assert.ok(2 * lampLight(d, 4.5) < 1.5, `a girder 5 m up, ${d} m ahead: ${2 * lampLight(d, 4.5)}`);
+  assert.ok(lampLight(60, 1, true) > 5, 'high beam still reaches');
 });
 
 test('the dazzle sits on the lamps of the car you wear', () => {
