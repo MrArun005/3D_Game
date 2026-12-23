@@ -3,20 +3,23 @@
 **Causes.** You and the rivals were scored on different counts (22 gates a lap against 176 path points), so you were 6th whatever you did. And nothing set the race back to `idle`, which the story waits for.
 **Repair.** `raceCircuit.js`: everybody's place is metres along the track; you are never counted past a gate you have not driven through. The race ends 10 s after the flag, 6 s after you leave the raceway (with a warning first), and on arrest or death. The five rival cars are made once and used again; before, every race made five more. `main.js`: arrest and death call `endRace()`, the race is told where you are on foot too, and an outdated comment is gone.
 
-## Open: a real driver still cannot win (needs a decision)
-The accepted test, a steady 45 m/s, wins. But no car can hold 45 m/s through the bends. `node tools/sim/raceway.mjs` drives the game's own car physics with a simple driver:
+## The rivals are slower, so that a real car can win
+With the right place shown, the race still could not be won: no car holds 45 m/s through the bends. `rival.topSpeed` in `raceCircuit.js` is now 32 m/s times the rival's skill, not 37 (104 to 127 km/h, was 120 to 147). Nothing else reads that number: no HUD text, story or police.
+`node tools/sim/raceway.mjs [rivals' top speed]` drives the KESTREL, the race's own car, on the game's own physics with a simple driver:
 
-| KESTREL, the race's car | time | place today |
-|---|---|---|
-| careful, corners at 9 m/s2 | 209 s | 6 |
-| good, 13 m/s2 | 192 s | 5 |
-| at the car's limit, 20 m/s2 | 177 s | 3 |
+| KESTREL | time | place at 37 | place at 32 | at 32, in front for |
+|---|---|---|---|---|
+| careful, corners at 9 m/s2 | 209 s | 6 | 4 | 17% of the race |
+| good, 13 m/s2 | 192 s | 5 | 2 | 80%, passed near the end |
+| hard, 20 m/s2 | 177 s | 3 | 1 | 98% |
 
-The rivals are home after 167, 174, 183, 192 and 202 s. They do not obey car physics, and today's pace was never felt because the place was always 6.
-**Proposal:** `37` -> `32` in `rival.topSpeed` (`raceCircuit.js`): then 192, 201, 210, 221 and 233 s, so careful is 3rd, and good is level with the leader. Not changed here: the task says today's rivals. My driver is a simple one, and a person may be faster or slower.
+The RIVA SIX, a slower car, needs hard driving to win. At 31 good driving wins outright; at 33 careful and good come out the same as at 32.
+Steady speeds at 32: 25 m/s is 6th, 30 is 5th, 34 is 3rd, 37 and up is 1st.
+The five still pass one another: each pair changes order once, ten passes, the same as at 37, because the slowest start in front. From the grid they spread to about 1,170 m after three minutes. So the pack thins out; nobody comes back at you.
+My driver is a simple one. A person may be faster or slower.
 
 ## State log, public edition (`VITE_HOSTED=1`), before and after
-`node tools/race-check.mjs <built dist> [folder]`: software renderer, Low, 30 game frames a second on a clock of its own, car held to the track at 45 m/s; no traffic or crowd.
+`node tools/race-check.mjs <built dist> [folder]`: software renderer, Low, 30 game frames a second on a clock of its own, car held to the track at 45 m/s; no traffic or crowd. Run again with the slower rivals: the same results.
 
 | | before | after |
 |---|---|---|
@@ -33,10 +36,10 @@ Pictures, `05-race.jpg` (left before, right after): at the flag, and back in the
 No page errors in either build.
 
 ## Tests
-`test/raceEnds.test.js`, five tests; all five fail on 5fdf56e. One measures every rival's way round from outside and compares the place on every frame of a race with passing both ways. A steady 40 m/s is 3rd, 37 is 4th, 25 is 6th. All 1,184 tests pass.
+`test/raceEnds.test.js`, seven tests. Five fail on 5fdf56e; the one with the KESTREL fails with the rivals at 37; the one on the rivals passing one another guards what was already so. One measures every rival's way round from outside and compares the place on every frame of a race with passing both ways. All 1,186 tests pass.
 
 ## Limits
 - Nobody has driven it by hand. No real graphics card, no phone, WebGL only. Frame rate not measured; no draws added.
-- The flag still falls at the last gate, about 85 m before the line, as before. So lap 1 is short, and a best lap can come from it.
-- The rivals disappear when the race ends, in view if you stay by the track.
+- The flag still falls at the last gate, about 85 m before the line, as before. So lap 1 is short, and a best lap can come from it (finding 5-32).
+- The rivals disappear when the race ends, in view if you stay by the track (finding 5-33).
 - R during a race puts you at the nearest junction, as before. If that is off the raceway, the race now ends.

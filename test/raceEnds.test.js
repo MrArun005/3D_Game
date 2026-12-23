@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { RaceCircuit, PURSE } from '../src/game/raceCircuit.js';
 import { getSampledTrack } from '../src/world/raceTrack.js';
+import { drive as race3, DRIVERS } from '../tools/sim/raceway.mjs';
 
 /* The raceway race can be won, says your true place, and ends (audit 5-02, 5-03). The rivals are the game's own. */
 const DT = 1 / 60, path = getSampledTrack(8), at = [0];
@@ -29,11 +30,27 @@ test('a steady 45 m/s wins, 25 m/s does not, and faster is never worse', () => {
   const all = Object.values(place); assert.ok(all.every((p, i) => !i || p <= all[i - 1]), JSON.stringify(place));
 });
 
+test('a real car can win: driving hard is 1st, good driving fights for it, careful driving does not win', () => {
+  /* The race's own car on the game's own physics, driven by tools/sim/raceway.mjs. */
+  const go = (lat) => { let led = 0, n = 0; const r = race3('kestrel-r', lat, { each: (rc) => { n++; if (rc.playerPlace <= 2) led++; } }); assert.ok(r.off < 0.5, `off the track ${r.off} s`); return { ...r, front: led / n }; };
+  const hard = go(DRIVERS.hard), good = go(DRIVERS.good), careful = go(DRIVERS.careful);
+  assert.equal(hard.place, 1); assert.ok(good.place <= 2, `good driving: ${good.place}`); assert.ok(careful.place > 2, `careful driving: ${careful.place}`);
+  assert.ok(good.front > 0.3, `good driving is 1st or 2nd for ${(good.front * 100).toFixed(0)}% of the race`);
+});
+
+test('the five rivals pass one another and spread out', () => {
+  const R = race(), order = new Set(); let passes = 0, was = null, first = null, last = 0;
+  while (!R.rc.rivals.some((r) => r.finished)) { R.rc.update(DT, R.car); if (R.rc.state !== 'racing') continue;
+    const p = R.rc.rivals.map((r) => ((r.lap || 1) - 1) * path.length + r.leg), now = [0, 1, 2, 3, 4].sort((a, b) => p[b] - p[a] || a - b).join(''); last = (Math.max(...p) - Math.min(...p)) * LAP / path.length; first ??= last;
+    if (was && now !== was) passes++; was = now; order.add(now); }
+  assert.ok(order.size >= 5 && passes >= 5, `${order.size} orders`); assert.ok(first < 60 && last > 300, `${first} m to ${last} m`);
+});
+
 test('the place shown is the place on the track, all through a race with passing both ways', () => {
   /* Measured here from outside: every rival's own way round, added up from how far it moves along the track. */
   const R = race(), { rc } = R, near = (r) => { let b = Infinity, s = 0; for (let i = 0; i < path.length; i++) { const a = path[i], q = path[(i + 1) % path.length], L = at[i + 1] - at[i], k = Math.max(0, Math.min(1, ((r.x - a.x) * (q.x - a.x) + (r.z - a.z) * (q.z - a.z)) / (L * L))), d = Math.hypot(r.x - a.x - (q.x - a.x) * k, r.z - a.z - (q.z - a.z) * k); if (d < b) { b = d; s = at[i] + L * k; } } return s; };
   const was = rc.rivals.map(near), gone = was.map((s) => (s > LAP / 2 ? s - LAP : s)), seen = new Set(); let frames = 0, wrong = 0;
-  drive(R, (t) => (Math.floor(t / 25) % 2 ? 24 : 46), (s) => {
+  drive(R, (t) => (Math.floor(t / 25) % 2 ? 24 : 40), (s) => {
     rc.rivals.forEach((r, i) => { const n = near(r); let d = n - was[i]; if (d < -LAP / 2) d += LAP; if (d > LAP / 2) d -= LAP; gone[i] += d; was[i] = n; });
     if (gone.some((g) => Math.abs(g - s) < 2)) return;                   // side by side: either answer will do
     frames++; const place = 1 + rc.rivals.filter((r, i) => r.finished || gone[i] > s).length; seen.add(place); if (rc.getStatus(R.car).place !== place) wrong++;

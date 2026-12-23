@@ -147,7 +147,7 @@ export class RaceCircuit {
         rival.finished = false;
         // Skill spreads performance: 0.90 to 1.10
         rival.skill = 0.90 + (i / Math.max(1, count - 1)) * 0.20;
-        rival.topSpeed = 37 * rival.skill; // ~133 km/h
+        rival.topSpeed = 32 * rival.skill; // 104 to 127 km/h: a good driver in the KESTREL is level with the best of them (tools/sim/raceway.mjs)
         rival.clearedCount = 0;
         rival.style = rival.style || `Rival ${i + 1}`;
 
