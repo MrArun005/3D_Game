@@ -1,0 +1,10 @@
+// First visit after a deploy with the real public/sw.js: does the new page get old models and textures? (own check of 14-09)
+// Every answer takes `rtt` ms, as over a line. The page asks for 60 files at once at the start and 60 more half a second later.
+const http = require('http'), fs = require('fs'), { chromium } = require('playwright');
+(async () => { for (const rtt of [0, 40, 150]) { let v = 'A';
+  const html = () => `<!doctype html><title>${v}</title><script>const get=async(a)=>{const o={};for(const s of await Promise.all(Array.from({length:60},(_,i)=>fetch('/textures/'+a+i+'.ktx2').then(r=>r.text()))))o[s]=(o[s]||0)+1;return o};window.r=(async()=>{const at=get('a');await new Promise(q=>setTimeout(q,500));const later=get('b');return{at_once:await at,half_a_second_later:await later}})()</script>`;
+  const srv = http.createServer((q, r) => { const p = new URL(q.url, 'http://x').pathname, send = (t, b) => setTimeout(() => { r.writeHead(200, { 'content-type': t, 'cache-control': 'max-age=0' }); r.end(b); }, rtt);
+    if (p === '/') return send('text/html', html()); if (p === '/sw.js') return send('text/javascript', fs.readFileSync(process.cwd() + '/public/sw.js')); if (p === '/offline.json') return send('application/json', JSON.stringify({ version: v, files: [] })); if (p.startsWith('/textures/')) return send('image/ktx2', v); r.writeHead(404); r.end(); });
+  await new Promise((q) => srv.listen(0, q)); const url = `http://localhost:${srv.address().port}/`, b = await chromium.launch(), g = await (await b.newContext()).newPage();
+  const load = async (n) => { await g.goto(url); const o = await g.evaluate(async () => { const x = await window.r; await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready; return x; }); await g.waitForTimeout(600); if (n) console.log(`rtt ${rtt} ms, ${n}: page ${await g.title()}`, JSON.stringify(o)); };
+  await load(); await load(); await load('build A, 3rd visit'); v = 'B'; await load('build B, 1st visit'); await load('build B, 2nd visit'); await b.close(); srv.close(); } })();

@@ -1,0 +1,82 @@
+[
+ {
+  "id": "14-01",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Their three-visit run agrees with mine: I made four loads after a new build and got the old city plan each time (1-01, repro/stale-cache.cjs). Same cause, same two caches.",
+  "severity": "P1",
+  "note": "Same finding, one entry is enough. They grade P0, I grade P1: no crash or lost progress was shown. The lead settles it; the order of work is the same."
+ },
+ {
+  "id": "14-02",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Own run of the public edition (built as pages.yml does, balanced, 1280x720, empty cache): 278 files. Each was then priced with a HEAD request to the live site: 37.5 MB as Pages sends it (counted). The same 278 files priced slice 8's way (gzip on text only): 47.7 MB. 38 is right for the live site. Slice 8 counted .glb and .bin uncompressed, but Pages gzips both: models 11.6 -> 4.0 MB, baked city 11.3 -> 8.9 MB. That is 10.2 of the 12 MB between them.",
+  "severity": "P1",
+  "note": "The other 2.4 MB: slice 8 saw 289 files, 11 more than mine, at another window size and without a preset in the address; not traced. On a host that does not gzip .glb and .bin the figure would be about 48 MB. The seconds in their entry were not repeated. repro/first-load.cjs, price-load.py"
+ },
+ {
+  "id": "14-03",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Own run: after the 278 files of the boot, eight jumps across the bay asked for 54 more files, 1.8 MB unpacked (counted; 9 s at each place). All of them street-kit models and two texture sets.",
+  "severity": "P1",
+  "note": "The title is a little strong: the street kit does load where it is first needed. What matters stands: 37.5 MB before the first metre, next to nothing after. They saw 4.7 MB in the first minute after the start; in my run everything had been asked for before the card went."
+ },
+ {
+  "id": "14-04",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "24 baked cells: 11.32 MB as files, 8.92 MB on the wire (live HEAD), all asked for at the spawn, because the spawn's ring plus one covers every cell. The same generator in node: 412 ms for all 24 the first time, 268 ms the second; worst cell 119 ms cold (theirs 317 and 95). (counted; milliseconds are this machine's)",
+  "severity": "P1",
+  "note": "A condition for the fix: 16 of the 24 cells take over 8 ms, so without the pack they must be made in a worker, or they add to the hitches of 3-03. The files are gzip inside gzip: baked at level 4, and Pages takes another 21% off. A phone's processor was not measured."
+ },
+ {
+  "id": "14-06",
+  "verdict": "confirmed",
+  "how": "measured",
+  "evidence": "Own counter on WebGL2 (storage made less storage freed, sorted by where the pixels came from), balanced, 1280x720, 70 s after the card: 490.4 MB, of which 91 canvas pictures 289.5 MB, compressed files 33.4, unpacked pictures 60.1, render targets 85.1. The same as theirs. three's own counter says 454 MB. (counted, software renderer; sizes from formats, a driver may round up)",
+  "severity": "P1",
+  "note": "It is worse than they say: after eight jumps across the bay it stood at 533 MB, over the 512 MB target on Balanced too (canvas 313, pictures 74). 25 s after the card my run showed 413 MB, so a count taken early misses about 70 MB. WebGPU was not counted. repro/first-load-hop.log"
+ },
+ {
+  "id": "14-09",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Reproduced with the real sw.js, no other cache in the way. The page asks for 60 files at once and 60 more half a second later. First visit after a deploy: new page, and 58 to 60 of the first 60 files are OLD, at 0, 40 and 150 ms round trip; the later 60 are new. The second visit is all new. repro/first-load-after-deploy.cjs",
+  "severity": "P1",
+  "note": "'suspected' can become 'ran'. So one visit after every release really mixes old and new. Fixing 14-01 alone leaves this in place; file names by content (14-P08) end both."
+ },
+ {
+  "id": "14-11",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "Own test, harder than theirs: two materials, a clone of the texture, and a second bundle that is out of sight during the swap. The title is right: dispose() and then fill works on WebGL2 and WebGPU. The recipe as written is not enough on WebGPU: with needsUpdate only on the bundle in view, WebGPU answered 'Destroyed texture used in a submit' and the hidden bundle still showed the old texture when it came back. Doing it to every clone and every bundle that uses the texture, hidden ones too, gave no errors. repro/texture-swap.cjs, texture-swap.log",
+  "severity": "P1",
+  "note": "A submit with a destroyed texture is refused whole, so one missed bundle can mean a black frame on WebGPU, the same kind of failure as the black screen of 2026-12-22. 14-P03 needs a register of who uses each texture, and tools/webgpu-check.mjs must run across a swap. Their prototype's 87 swaps without a page error do not settle this: an uncaptured WebGPU error is not a page error. I did not check which backend that run used, nor try it in the game."
+ },
+ {
+  "id": "14-13",
+  "verdict": "partly",
+  "how": "read",
+  "evidence": "60 files, 150.6 MB (counted from the files). sw.js skips textures/ultra/, and the live site sends max-age=600 with an ETag for them (HEAD). But 'kept by nobody' goes too far: the browser's own cache keeps them, and after ten minutes an unchanged file costs a 304, not a download. How long a browser keeps 150 MB is up to it.",
+  "severity": "P2",
+  "note": "Their 1.71 GB was not repeated. It is above the 1.5 GB Ultra limit in docs/BUDGETS.md:75 only if that limit is meant to include render targets; the table counts library sets. P2 for the reason I gave at 3-08: nobody gets Ultra unless they choose it."
+ },
+ {
+  "id": "14-15",
+  "verdict": "partly",
+  "how": "read",
+  "evidence": "GitHub's own page (read 2026-12-23): a soft limit of 100 GB a month, sites up to 1 GB. The division holds: 100 GB over 42.8 MB is about 2,300 visits, over 193 MB about 520. (estimate)",
+  "severity": "P2",
+  "note": "For going over the traffic limit GitHub says it may not be able to serve the site, or may send an email; the 429 on that page is about rate limits, a separate thing. SAVE OFFLINE is not in their sum: 74.8 MB a player. P2: no player notices it until the game is popular. It is an owner decision about where packs live. https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits"
+ },
+ {
+  "id": "14-16",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Own run with no limit on the line and drawing switched off: the card goes after 28 to 34 s on the first visit and after 27 s on the second, which asked the server for only 4 files. (this machine's processor: only the comparison carries over)",
+  "severity": "P1",
+  "note": "On a fast line the wait is the processor's. My times are higher than their 16.9 s; other work ran beside mine. Which part of the boot takes the time was not profiled by me."
+ }
+]
