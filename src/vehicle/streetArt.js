@@ -22,7 +22,7 @@ export const paintUV = (id, spec, x, y) => [Math.max(0.002, Math.min(0.998, x / 
 /* Cells of the detail sheet: x, y (from the top), width, height, in pixels of 1024. */
 export const CELL = {
   plain: [280, 984, 32, 32], plate: [0, 0, 256, 64], head: [264, 8, 368, 184], tail: [640, 8, 376, 184], side: [264, 200, 480, 208], screen: [752, 200, 264, 208],
-  wheel: [264, 416, 320, 320], tyre: [592, 416, 424, 160], name: [592, 584, 424, 200],
+  wheel: [264, 416, 320, 320], tyre: [592, 416, 424, 160], name: [592, 584, 424, 200], grille: [592, 792, 424, 176],
 };
 export const PLATES = 16;
 /** Where (a, b) of a cell lies on the sheet, a to the right and b up, both 0 to 1. */
@@ -102,6 +102,10 @@ export function detailSheet() {
     g.fillStyle = '#26282b'; g.fillRect(0, 0, w, h); const a = h / 3;
     g.fillStyle = '#17181a'; g.fillRect(0, a, w, a); g.fillStyle = '#070808'; for (const k of [0.18, 0.4, 0.6, 0.82]) g.fillRect(0, a + a * k - 2, w, 4); for (let x = 0; x < w; x += 9) { g.fillRect(x, a, 3, a * 0.17); g.fillRect(x + 4, a + a * 0.83, 3, a * 0.17); g.fillRect(x + 2, a + a * 0.42, 2, a * 0.16); }
     g.fillStyle = '#3a3d41'; g.fillRect(0, a - 5, w, 2); g.fillRect(0, 6, w, 2); g.fillStyle = '#6b6f74'; g.font = '700 19px sans-serif'; for (const [x, s] of [[w * 0.25, 'TARNWAY  GT'], [w * 0.75, '205 / 55']]) { g.save(); g.translate(x, a * 0.54); g.fillText(s, 0, 0); g.restore(); }
+  });
+  at('grille', (w, h) => {                                           // slats, each lit along its top edge, and uprights behind them
+    g.fillStyle = '#040506'; g.fillRect(0, 0, w, h); g.fillStyle = '#121518'; for (let x = 8; x < w; x += 34) g.fillRect(x, 0, 6, h);
+    for (let y = 4; y < h; y += 19) { const f = g.createLinearGradient(0, y, 0, y + 11); f.addColorStop(0, '#8d979f'); f.addColorStop(0.3, '#3c4349'); f.addColorStop(1, '#0c0e10'); g.fillStyle = f; g.fillRect(0, y, w, 11); }
   });
   at('name', (w, H) => ['HALE', 'PIP', 'HALE', 'TARN', 'PORTER'].forEach((word, i) => { const h = H / SHAPES.length; g.setTransform(1, 0, 0, 1, CELL.name[0], CELL.name[1] + H - (i + 1) * h); const f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, '#50575e'); f.addColorStop(0.25, '#15181b'); f.addColorStop(1, '#0a0b0d'); g.fillStyle = f; g.fillRect(0, 0, w, h); g.fillStyle = '#dfe5ea'; g.font = '700 29px sans-serif'; g.letterSpacing = '14px'; g.fillText(word, w / 2 + 7, h * 0.56); }));
   detail = toTex(cv); detail.name = 'street_car_detail'; return detail;

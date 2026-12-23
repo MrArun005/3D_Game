@@ -35,18 +35,18 @@ export function beamPixels(w = 128, h = 256) {
 }
 
 const NOSE = { x: CG_X - 0.05, y: 0.74, z: 0.55 }, found = new WeakMap(), v = new Vector3(), M = new Matrix4();
-/** Where the worn car's headlamps are, in the car's own frame: the front of its lit lenses. The dazzle sits there, whatever the body. */
+/** Where the worn car's headlamps are, in the car's own frame: the middle of its lit lenses. The dazzle sits there, whatever the body. */
 export function lampsOf(hero) {
   const mat = hero.userData.headMat, body = hero.userData.body;
   if (!mat || !body) return NOSE;
   if (found.has(body)) return found.get(body);
-  hero.updateMatrixWorld(true); const inv = hero.matrixWorld.clone().invert(); let n = 0, x = -9, y = 0, z = 0;
+  hero.updateMatrixWorld(true); const inv = hero.matrixWorld.clone().invert(); let n = 0, x = 0, y = 0, z = 0;
   hero.traverseVisible((o) => {
     if (!o.isMesh || o.material !== mat) return;
     const P = o.geometry.attributes.position; M.multiplyMatrices(inv, o.matrixWorld);
-    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(M); if (v.x < 1) continue; n++; x = Math.max(x, v.x); y += v.y; z += Math.abs(v.z); }
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(M); if (v.x < 1) continue; n++; x += v.x; y += v.y; z += Math.abs(v.z); }
   });
-  const at = n ? { x: x + 0.02, y: y / n, z: z / n } : NOSE;
+  const at = n ? { x: x / n + 0.05, y: y / n, z: z / n } : NOSE;
   found.set(body, at);
   return at;
 }

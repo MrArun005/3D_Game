@@ -2226,7 +2226,7 @@ for (const s of [-1, 1]) {
      it at 3 m. With the steep fall-off the tarmac under the nose went white, and
      the two cones' edges were the hard cloud in front of a parked car. */
   const spot = new THREE.SpotLight(0xf2f8ff, LAMP.dipped, 110, LAMP.cone, 1, LAMP.decay);
-  spot.position.set(NOSE_X - 0.25, 0.76, s * 0.55);
+  spot.position.set(NOSE_X - 0.25, 0.76, s * 0.22);   // closer than the lenses: as far apart as they are, the near edge of the light has a notch in it
   spot.target.position.set(NOSE_X + 45, -0.30, s * 0.7);   // nearly together: spread apart, the two rings showed as two
   headlightRig.add(spot, spot.target);
   headlightBeams.push(spot);

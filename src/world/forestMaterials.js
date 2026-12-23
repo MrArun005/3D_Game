@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { loadTextureAsync } from '../core/pbrTexture.js';
-import { attribute, texture, vec3, vec4, smoothstep, mix, uv, sin, varying, clamp } from 'three/tsl';
+import { normalViewGeometry, attribute, texture, vec3, vec4, smoothstep, mix, uv, sin, varying, clamp } from 'three/tsl';
 import { ultraTexture } from './ultraTextures.js';
 
 const atlas = {
@@ -11,7 +11,7 @@ const atlas = {
 };
 
 /** Two fields of -1 to 1 as one of 0 to 1, the large lumps leading. */
-const clumps=(lump,fine)=>lump.mul(.95).add(fine.mul(.22)).mul(.5).add(.5).clamp();
+const clumps=(lump,fine)=>lump.mul(2.4).add(fine.mul(.8)).mul(.5).add(.5).clamp();
 
 export async function forestMaterials() {
   const result = {};
@@ -43,11 +43,13 @@ export async function forestMaterials() {
     const bough=clumps(lump,fine);
     const light=varying(clamp(sunlight.mul(.5).add(outside.mul(.32)).add(bough.mul(.36)).sub(.09),0,1));
     const tex=texture(map,uv());
-    const shade=mix(vec3(.3,.42,.46),vec3(1.5,1.4,1.02),light);
+    const shade=mix(vec3(.2,.29,.33),vec3(1.24,1.16,.86),light);
     // Black space between leaves is discarded, including in shadow maps.
     // The green channel carries the veins and highlights independently of
     // each tree's hue, so autumn, flowering and summer species share maps.
     leaves.colorNode=vec4(shade.mul(tex.g.mul(2.45)),tex.a);
+    // as the crown is lit, not as each card lies: no flip for a card seen from behind (treeModels.js roundCrown)
+    leaves.normalNode=normalViewGeometry.normalize();
     for (const key of species) result[key]={wood,leaves};
   }
   return result;

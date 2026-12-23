@@ -5,6 +5,7 @@ import { BEAM, LAMP, beamAt, beamPixels, lampsOf } from '../src/world/headBeam.j
 import { buildCar, buildMaterials } from '../src/vehicle/model.js';
 import * as look from '../src/vehicle/carLook.js';
 import { streetKit } from '../src/vehicle/bodies.js';
+import { roundCrown } from '../src/world/treeModels.js';
 
 test('the light on the road has no edge anywhere', () => {
   const step = 0.18; let top = 0;
@@ -42,4 +43,13 @@ const tris = (l) => ['paint', 'detail', 'head', 'tail'].reduce((s, k) => s + (l[
 for (const [id, [near, mid]] of Object.entries(WAS)) test(`${id}: no more triangles than before the plates, seams and rooms went on`, () => {
   const k = streetKit(id); assert.ok(tris(k.near) <= near, `near ${tris(k.near)} > ${near}`); assert.ok(tris(k.mid) <= mid, `mid ${tris(k.mid)} > ${mid}`);
   const uv = k.near.detail.attributes.uv; for (let i = 0; i < uv.array.length; i++) assert.ok(uv.array[i] >= -0.001 && uv.array[i] <= 1.001, 'on the sheet');
+});
+
+test('a crown is lit as one round mass: its leaves face out, whichever way each card lay', () => {
+  const g = new T.BufferGeometry(), P = [], N = []; let k = 1; const r = () => ((k = (k * 16807) % 2147483647) / 2147483647) * 2 - 1;
+  for (let i = 0; i < 300; i++) { P.push(r() * 3, 6 + r() * 2, r() * 3); const n = new T.Vector3(r(), r(), r()).normalize(); N.push(n.x, n.y, n.z); }
+  g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); roundCrown(g);
+  const n = g.attributes.normal; let right = 0;
+  for (let i = 0; i < n.count; i++) { assert.ok(Math.abs(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) - 1) < 1e-4); if (Math.abs(P[i * 3]) > 1) right += n.getX(i) * P[i * 3] > 0 ? 1 : -1; }
+  assert.ok(right > 150, `${right}`);
 });

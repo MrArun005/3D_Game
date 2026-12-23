@@ -7,6 +7,8 @@ import { loadHeroSkin } from '/src/world/vendorCars.js';
 import { streetKit, streetMaterials } from '/src/vehicle/bodies.js';
 import { drawn } from '/src/vehicle/bodySpecs.js';
 import { seatView, seatEye } from '/src/vehicle/cabin.js';
+import { loadTreeModels } from '/src/world/treeModels.js';
+import { LEAF_OF } from '/src/world/foliage.js';
 import * as look from '/src/vehicle/carLook.js';
 
 const canvas = document.createElement('canvas'); document.body.append(canvas);
@@ -27,10 +29,16 @@ const fleet = (id, level) => {
   const l = level === 'mid' ? k.mid : k.near, m = M.paint.clone(); m.color.setHex(PAINT[id] ?? drawn[id].color);
   add(l.paint, m); add(l.detail, level === 'mid' ? M.shut : M.seen); if (level !== 'mid') add(k.drivers[0], M.seen, -1); if (l.livery) add(l.livery, new THREE.MeshStandardMaterial({ color: 0xffffff })); add(l.tail, tailMat); g.lamp = add(l.head, lampMat); return g;
 };
-const V = { front: [[4.9, 1.35, 3.6], [0.25, 0.55, 0]], side: [[0.1, 1.0, 6.6], [0, 0.62, 0]], rear: [[-4.9, 1.5, -3.6], [-0.2, 0.6, 0]], glass: [[2.3, 1.45, 2.7], [-0.1, 0.9, 0]], nose: [[4.2, 0.95, 0.9], [1.7, 0.55, 0]], tail: [[-4.2, 1.0, 0.9], [-1.7, 0.6, 0]], wheel: [[2.3, 0.55, 2.3], [1.35, 0.4, 0.6]], top: [[2.5, 4.6, 2.6], [0, 0.4, 0]], chase: [[-6.4, 2.3, 0], [0, 0.9, 0]] };
+const V = { tree: [[-13, 1.8, 15], [0, 5, 0]], front: [[4.9, 1.35, 3.6], [0.25, 0.55, 0]], side: [[0.1, 1.0, 6.6], [0, 0.62, 0]], rear: [[-4.9, 1.5, -3.6], [-0.2, 0.6, 0]], glass: [[2.3, 1.45, 2.7], [-0.1, 0.9, 0]], nose: [[4.2, 0.95, 0.9], [1.7, 0.55, 0]], tail: [[-4.2, 1.0, 0.9], [-1.7, 0.6, 0]], wheel: [[2.3, 0.55, 2.3], [1.35, 0.4, 0.6]], top: [[2.5, 4.6, 2.6], [0, 0.4, 0]], chase: [[-6.4, 2.3, 0], [0, 0.9, 0]] };
+let woods = null; const tree = async (sp) => {   // 'plane:tree'
+  woods ??= (async () => { const a = { geo: { species: {} } }; await loadTreeModels(a); return a.geo.species; })();
+  const m = (await woods)[sp], g = new THREE.Group(), one = new THREE.Matrix4();
+  for (const [geo, mat, c] of [[m.trunk, m.wood, 0x7c7560], [m.canopy, m.leaves, LEAF_OF[sp]?.[0] ?? 0x5e7d38]]) { const o = new THREE.InstancedMesh(geo, mat, 1); o.setMatrixAt(0, one); o.setColorAt(0, new THREE.Color(c)); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; g.add(o); }
+  return g;
+};
 let on = null, key = '';
 window.shot = async ({ id, hour, view, w, h }) => {
-  if (key !== id) { on?.removeFromParent(); const [name, level] = id.split(':'); on = level ? fleet(name, level) : await own(name); scene.add(on); key = id; }
+  if (key !== id) { on?.removeFromParent(); const [name, level] = id.split(':'); on = level === 'tree' ? await tree(name) : level ? fleet(name, level) : await own(name); scene.add(on); key = id; }
   const night = hour >= 19.3 || hour < 5.5, dusk = !night && hour >= 18, dark = night || dusk, u = on.userData;
   setEnvNight(night); streets.at(hour); scene.environmentIntensity = night ? 0.32 : dusk ? 0.8 : 1.05; dome.material.color.setRGB(...(night ? [0.02, 0.025, 0.05] : dusk ? [0.35, 0.3, 0.42] : [1, 1, 1]));
   sun.intensity = night ? 0.15 : dusk ? 0.8 : 3.4; sun.color.setHex(dusk ? 0xffa870 : 0xfff0dc); hemi.intensity = night ? 0.1 : dusk ? 0.33 : 0.8; const d = dusk ? [24, 6, 14] : [14, 26, 16]; sun.position.set(...d);

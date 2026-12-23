@@ -37,12 +37,31 @@ export async function loadTreeModels(assets) {
     if (!built) return;
     const prev = assets.geo.species?.[key];
     if (!assets.geo.species) return;
-    if (detailed) Object.assign(built,kit);
+    if (detailed) { Object.assign(built,kit); roundCrown(built.canopy); }
     assets.geo.species[key] = { ...prev, ...built, authored: true };
     done.push(key);
   }));
   if (done.length) console.info(`trees: ${done.length}/${Object.keys(TREE_FILES).length+1} authored (${done.sort().join(', ')})`);
   return done;
+}
+
+/**
+ * Turn the leaves' normals most of the way out from the middle of the crown.
+ * Every card had its own, so a crown was a heap of flat cards, each one tone;
+ * now it is lit as one round mass with a bright side and a dark one.
+ */
+export function roundCrown(geo, k = 0.78) {
+  geo.computeBoundingBox();
+  const P = geo.attributes.position, c = geo.boundingBox.getCenter(new THREE.Vector3()), h = geo.boundingBox.getSize(new THREE.Vector3());
+  c.y -= h.y * 0.16;                                              // from a little below: the top catches the sky
+  const N = new Float32Array(P.count * 3), v = new THREE.Vector3(), n = new THREE.Vector3(), O = geo.attributes.normal;
+  for (let i = 0; i < P.count; i++) {
+    v.fromBufferAttribute(P, i).sub(c); v.y *= h.x / Math.max(h.y, 0.1); v.normalize();
+    n.fromBufferAttribute(O, i).normalize(); if (n.dot(v) < 0) n.negate();
+    n.multiplyScalar(1 - k).addScaledVector(v, k).normalize().toArray(N, i * 3);
+  }
+  geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+  return geo;
 }
 
 /** A loaded glTF -> { trunk, canopy, leaf } by material name. */

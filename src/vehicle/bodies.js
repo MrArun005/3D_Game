@@ -265,7 +265,7 @@ const LOOK = {
   head: [0xb4bec6, 0.08, 0.55], tail: [0x7a0f10, 0.12, 0], smoke: [0x2a0708, 0.14, 0.1], amber: [0xb8600c, 0.25, 0], white: [0xc9cdd0, 0.2, 0], bowl: [0x24282c, 0.3, 0.6], bed: [0x17191b, 0.8, 0], cloth: [0x8b8060, 0.95, 0], rubber: [0x141618, 0.92, 0], wheel: [0xa9b1b9, 0.28, 0.85], jamb: [0x101214, 0.6, 0], lamp: [0xffc84a, 0.4, 0], plate: [0x121416, 0.55, 0], name: [0x121416, 0.3, 0.3],
 };
 /* The same, where streetArt.js has a picture for it: white, and the sheet gives the colour. */
-const DRAWN = { head: [0xffffff, 0.06, 0.1], tail: [0xffffff, 0.08, 0], plate: [0xffffff, 0.45, 0], name: [0xffffff, 0.2, 0.4], rubber: [0xffffff, 0.9, 0], disc: [0xffffff, 0.3, 0.7], pane: [0xffffff, 0.04, 0] };
+const DRAWN = { head: [0xffffff, 0.06, 0.1], tail: [0xffffff, 0.08, 0], plate: [0xffffff, 0.45, 0], name: [0xffffff, 0.2, 0.4], rubber: [0xffffff, 0.9, 0], disc: [0xffffff, 0.3, 0.7], grille: [0xffffff, 0.35, 0.3], pane: [0xffffff, 0.04, 0] };
 /** Give a piece of a street car its place on the two sheets. Kit frame: from the nose back, up, the driver's side +z. */
 function onSheet(id, spec, s, level, bucket, g) {
   const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, put = (f) => { for (let i = 0; i < p.count; i++) u.setXY(i, ...f(p.getX(i), p.getY(i), p.getZ(i), i)); };
@@ -282,7 +282,17 @@ function onSheet(id, spec, s, level, bucket, g) {
     const D = s.b.dlo, xs = D.map((q) => q[0]), ys = D.map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), F = s.b.screen, B = s.b.back ?? F;
     return put((x, y, z, i) => { if (Math.abs(n.getZ(i)) > 0.6) return artUV('side', (x - x0) / (x1 - x0), (y - y0) / (y1 - y0)); const q = n.getX(i) < 0 ? F : B; return artUV('screen', 0.5 + z / 2 / q.z[0], (y - q.y[0]) / (q.y[1] - q.y[0])); });
   }
+  if (bucket === 'grille') { const mid = (i) => { const a = i - i % 3; return (p.getY(a) + p.getY(a + 1) + p.getY(a + 2)) / 3; }; return put((x, y, z, i) => artUV('grille', 0.5 + z / 1.6, (y - (mid(i) > 0.64 ? 0.6 : 0.25)) / 0.44)); }   // the intake below and the grille above, each from its own foot
   put(() => artUV('plain', 0.5, 0.5));
+}
+/** The dark panels a car shows you in front, taken out of their mesh: they wear the drawn slats. Same triangles, sorted. */
+function grilles(by) {
+  for (const b of ['black', 'gear', 'gap', 'smoke']) for (const g of by[b] ?? []) {
+    const p = g.attributes.position, n = g.attributes.normal, ix = g.index, stay = [], go = [];
+    for (let i = 0; i < ix.count; i += 3) { const t = [0, 1, 2].map((k) => ix.getX(i + k)); (t.every((v) => p.getX(v) < 0.42 && p.getY(v) > 0.3 && p.getY(v) < 1.15 && Math.abs(p.getZ(v)) < 0.75 && n.getX(v) < -0.6) ? go : stay).push(...t); }
+    if (go.length < 6) continue;
+    const q = g.clone(); q.setIndex(go); g.setIndex(stay); (by.grille ??= []).push(q.toNonIndexed()); indexed(by.grille.at(-1));
+  }
 }
 let STREET = null;
 /**
@@ -338,6 +348,7 @@ function* streetLevel(id, level) {
     for (let i = 0; i < 4; i++) { const v = y + P.getY(i); P.setXYZ(i, at(v), v, P.getX(i) * f); N.setXYZ(i, -f, 0, 0); }
     add('plate', q);
   }
+  if (art) grilles(by);
   if (art) for (const [b, l] of Object.entries(by)) if (b !== 'livery') for (const g of l) onSheet(id, spec, s, level, b, g);
   const m = new T.Matrix4().makeRotationY(Math.PI).setPosition(spec.length / 2, 0, 0);
   const join = (list) => { if (!list?.length) return null; const g = list.length === 1 ? list[0] : mergeGeometries(list); g.applyMatrix4(m); return g; };
