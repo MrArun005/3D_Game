@@ -21,9 +21,9 @@
   "answers": [
    "13-02"
   ],
-  "current": "The suite patches grade.render, photo.update and debris.update of the running game from outside, and pins the picture by replacing setPixelRatio.",
+  "current": "The suite patches grade.render, photo.update and debris.update of the running game from outside, and pins the picture by replacing setPixelRatio. Traffic has a fixed seed, but its cars depend on how fast the frames came.",
   "limitation": "It works today, but a rename in main.js breaks it, and a run then stops with \"missing: ...\"",
-  "solution": "With ?debug only: window.__bench = { onFrame(cb), lens(cb), rail(cb), pin(megapixels), seed(n) }, about 30 lines in one file, called from the places the suite patches now. seed(n) restarts the random streams of traffic and crowd, so that two visits see the same cars.",
+  "solution": "With ?debug only: window.__bench = { onFrame(cb), lens(cb), rail(cb), pin(megapixels), seed(n) }, about 30 lines in one file, called from the places the suite patches now. seed(n) restarts the random streams of traffic and crowd and steps them by a fixed time, so that two visits see the same cars.",
   "quality": "None for a player.",
   "cost": "One check for null a frame.",
   "complexity": "M",
@@ -35,19 +35,19 @@
  },
  {
   "id": "13-P03",
-  "title": "Measure the heavy corner on the real machines first, then cut",
+  "title": "Count the city once, on every backend",
   "answers": [
-   "13-03"
+   "13-06"
   ],
-  "current": "4.25 M triangles at (2359, 1295), counted, Medium.",
-  "limitation": "Nobody knows whether triangles, draw calls or pixels cost the time on the M2 and on the iPhone.",
-  "solution": "Run Full on the M2. If the graphics chip time of \"heaviest-view\" stays high at 0.95 million pixels, geometry is the cost: then count per kind of object (as docs/audit/9-runtime does) and lower the far detail of the largest. If it falls with the pixels, leave the triangles and cut the picture effects.",
-  "quality": "Depends on the cut; none is proposed before the numbers.",
-  "cost": "To be stated with the change (hard rule 1).",
-  "complexity": "M",
+  "current": "Four places add the bundled figures to the counter whatever the backend.",
+  "limitation": "Draws and triangles read on WebGL are too high (in the 208 views counted: draws by 37 to 72%, triangles by 32 to 59%), and budgets are judged by them.",
+  "solution": "One function in ui/stats.js, frameCounts(), that adds bundleStats() only when chunks are really replayed; stats.js, photo.js, commands.js and main.js read it. Then count again the figures in the notes that came from WebGL.",
+  "quality": "None.",
+  "cost": "None at run time.",
+  "complexity": "S",
   "dependsOn": [],
-  "accept": "heaviest-view at 4.0 M triangles or fewer, and no scene marked WORSE by compare.mjs.",
-  "verify": "tools/compare.mjs before.json after.json on the same machine."
+  "accept": "On WebGL, F3 and photo mode show the same draws as renderer.info.render.drawCalls; on WebGPU nothing changes.",
+  "verify": "A unit test with both kinds of backend, as in tools/suite.test.mjs."
  },
  {
   "id": "13-P04",

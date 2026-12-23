@@ -1,7 +1,7 @@
 // node --test docs/audit/13-hardware-suite/tools/suite.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process'; import { mkdtempSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
-import * as S from '../suite/stats.js'; import { plan, flagsOf } from '../suite/plan.js'; import { rail, orderOf, QUICK, SCENES, SPEED } from '../suite/scenes.js'; import { fileFor } from './serve.mjs';
+import * as S from '../suite/stats.js'; import { plan, flagsOf } from '../suite/plan.js'; import { rail, orderOf, QUICK, SCENES, SPEED } from '../suite/scenes.js'; import { fileFor } from './serve.mjs'; import { countOf, replays } from '../suite/probe.js';
 
 test('frame numbers: known input, known output', () => {
   const ms = [...Array(98).fill(16), 40, 60], f = S.frames(ms, 16.667);
@@ -40,6 +40,18 @@ test('compare: another backend, size, chip or a software picture is refused', ()
   for (const other of [about({ backend: 'WebGL2' }), about({ drawn: [800, 450] }), about({ quality: 'low' }), run({ software: true })]) assert.equal(S.compare(run(), other).comparable, false);
   assert.equal(S.compare(run({ software: true }), run({ software: true })).comparable, false);
   assert.ok(S.compare(run(), run({ device: { ...run().device, browser: 'Chrome 141.0.9' } })).comparable);
+});
+test('draws and triangles: the recorded chunks are added on WebGPU only', () => {
+  const snap = { draws: 500, tris: 2e6, bundledDraws: 400, bundledTris: 1e6 }, gpu = { backend: { beginBundle() {} } }, gl = { backend: {} }, rec = new Map([['a', {}], ['b', { isBundleGroup: true }]]);
+  const see = (r, chunks) => countOf(snap, replays(r, chunks));
+  assert.deepEqual(see(gpu, rec), { draws: 900, tris: 3e6 }); assert.deepEqual(see(gl, rec), { draws: 500, tris: 2e6 });     // WebGL draws them itself: once is enough
+  assert.deepEqual(see(gpu, new Map([['a', {}]])), { draws: 500, tris: 2e6 });                                               // ?nobundles
+  assert.deepEqual(countOf({ draws: 5, tris: 6 }, true), { draws: 5, tris: 6 });
+});
+test('compare: figures counted in two ways are left out, times are not', () => {
+  const gl = (counts) => run({ about: { ...run().about, backend: 'WebGL2', counts } }), has = (a, b) => S.compare(a, b).rows.map((r) => r.metric);
+  assert.ok(has(gl('counter alone'), gl('counter alone')).includes('tris')); const old = has(gl(undefined), gl('counter alone')); assert.ok(!old.includes('tris') && !old.includes('draws') && old.includes('mean'));
+  assert.ok(has(run(), run({ about: { ...run().about, counts: 'chunks added' } })).includes('tris'));
 });
 test('compare.mjs answers with its exit code', () => {
   const d = mkdtempSync(join(tmpdir(), 'nf13-')), f = (n, r) => { const p = join(d, n); writeFileSync(p, JSON.stringify(r)); return p; }, go = (...a) => spawnSync(process.execPath, [new URL('./compare.mjs', import.meta.url).pathname, ...a], { encoding: 'utf8' });

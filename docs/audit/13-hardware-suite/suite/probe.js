@@ -9,6 +9,14 @@
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const NEED = ['grade', 'renderer', 'camera', 'car', 'photo', 'stats', 'traffic', 'debris', 'damageModel', 'start', '__warp', '__time', '__rain', '_world'];
 
+/**
+ * Draws and triangles of a frame. On WebGPU three.js replays each city chunk from a recording (a render bundle) that its own
+ * counter does not see, so the game counts those apart and they are added. Its WebGL backend cannot record (no beginBundle):
+ * there the chunks are in the first figure already, and adding them counts the city twice. The same holds with ?nobundles.
+ */
+export const replays = (renderer, chunks) => typeof renderer.backend?.beginBundle === 'function' && [...chunks.values()].some((g) => g.isBundleGroup);
+export const countOf = (s, replayed) => ({ draws: s.draws + (replayed ? s.bundledDraws || 0 : 0), tris: s.tris + (replayed ? s.bundledTris || 0 : 0) });
+
 export class Probe {
   constructor(frame) { this.frame = frame; this.errors = []; this.reset(); }
   get win() { return this.frame.contentWindow; }
@@ -18,7 +26,7 @@ export class Probe {
   /** Load the game. Resolves with the load figures when its loading screen is gone and the city stands. */
   async boot(url, { limit = 180000, say = () => {} } = {}) {
     const t0 = performance.now(); let win = null, seen = null, dcl = 0;
-    this.errors = []; this.hooked = null;
+    this.errors = []; this.hooked = null; this.replayed = undefined;
     this.frame.src = url;
     for (;;) {
       await sleep(seen ? 100 : 4);
@@ -60,13 +68,13 @@ export class Probe {
   #hook(win) {
     if (this.hooked === win.document) return;
     this.hooked = win.document;
-    const { grade, renderer, photo, debris, stats } = win, me = this;
+    const { grade, renderer, photo, debris } = win, me = this;
     const draw = grade.render;
     grade.render = function (r, seconds) {
       const a = win.performance.now(), out = draw.apply(grade, arguments), b = win.performance.now(), start = seconds * 1000;
       if (me.rec) {
         me.t.push(start); me.sub.push(b - a); me.sizes.add(`${renderer.domElement.width}x${renderer.domElement.height}`);
-        win.queueMicrotask(() => { me.cpu.push(win.performance.now() - start); const s = stats.snapshot; me.draws.push(s.draws + (s.bundledDraws || 0)); me.tris.push(s.tris + (s.bundledTris || 0)); });
+        win.queueMicrotask(() => { me.cpu.push(win.performance.now() - start); const c = me.count1(); me.draws.push(c.draws); me.tris.push(c.tris); });
       }
       me.last = win.performance.now(); me.count = (me.count || 0) + 1;
       if (me.onDrawn) me.onDrawn(b);
@@ -104,6 +112,8 @@ export class Probe {
     this.calm();
   }
   calm() { const w = this.win; w.__wanted?.(0); w.traffic.wanted = 0; try { w.damageModel.repair(); } catch { /* nothing to mend */ } }
+
+  count1() { const w = this.win; return countOf(w.stats.snapshot, this.replayed ??= replays(w.renderer, w._world.chunks)); }
 
   ready() {
     const w = this.win, c = w._catalogue;
@@ -153,7 +163,7 @@ export class Probe {
     const w = this.win, b = w.renderer.backend, a = b.device?.adapterInfo;
     return {
       backend: b.isWebGPUBackend ? 'WebGPU' : 'WebGL2', gpu: w.__gpuInfo?.gpuDesc || [a?.vendor, a?.architecture].filter(Boolean).join(' ') || null, softwareGpu: a?.isFallbackAdapter ?? null,
-      timestamps: b.isWebGPUBackend ? !!b.device?.features?.has('timestamp-query') : !!b.disjoint, quality: w.__quality?.name, qualitySource: w.__quality?.source, lite: !!w.__isLite,
+      timestamps: b.isWebGPUBackend ? !!b.device?.features?.has('timestamp-query') : !!b.disjoint, counts: replays(w.renderer, w._world.chunks) ? 'chunks added' : 'counter alone', quality: w.__quality?.name, qualitySource: w.__quality?.source, lite: !!w.__isLite,
       map: w._world.district?.play ? 'compact' : 'full', view: [w.innerWidth, w.innerHeight], dpr: w.devicePixelRatio, isolated: !!w.crossOriginIsolated, revision: w.__THREE__ ?? null,
     };
   }

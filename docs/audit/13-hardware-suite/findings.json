@@ -20,37 +20,22 @@
  },
  {
   "id": "13-02",
-  "title": "The built-in benchmark (F9) cannot back a decision: one run, moving resolution, random traffic, no context",
-  "severity": "P1",
+  "title": "The built-in benchmark (F9) is one run whose resolution may move and whose traffic does not repeat",
+  "severity": "P2",
   "kind": "missing",
   "where": [
    "src/game/bench.js:1",
    "src/main.js:530",
-   "src/main.js:575",
-   "src/main.js:3249"
+   "src/main.js:562",
+   "src/main.js:3249",
+   "src/game/traffic.js:141"
   ],
-  "evidence": "It records one 30 s drive and shows average, 1% low, median and frames over 33.4 ms. It does not show p95, frames over 16.7 ms, the backend, draw calls, graphics time or refresh rate, saves nothing, and the pixel ladder (main.js:3249) may still shrink the picture while it runs.",
+  "evidence": "It drives the film route for 30 s once and shows average, 1% low, median, 99th percentile, worst frame, frames over 33.4 ms, the preset and the drawn size at the end. It does not show p95, frames over 16.7 ms, the backend, draw calls, graphics time or refresh rate, and saves nothing. The pixel ladder (main.js:3249) runs on while it measures. Traffic draws from a seeded stream (traffic.js:141, seed 4242), but the stream is used up at the pace of the frames, so two runs do not show the same cars.",
   "how": "read",
-  "effect": "Two F9 results cannot be compared: a slower build may simply have drawn fewer pixels.",
+  "effect": "Two F9 results are only comparable when the size shown at the end was the size all along: a slower build may simply have drawn fewer pixels.",
   "fix": "Keep F9 as a quick look; use the suite for numbers that decide something. See 13-P02.",
   "effort": "M",
   "phase": "0"
- },
- {
-  "id": "13-03",
-  "title": "One street view is over the triangle budget at Medium",
-  "severity": "P1",
-  "kind": "performance",
-  "where": [
-   "docs/BUDGETS.md:12",
-   "docs/audit/13-hardware-suite/suite/scenes.js:14"
-  ],
-  "evidence": "Counted by the game's own counter in a headless WebGL build (public edition, quality=medium, 13:00) from 20 road junctions of Little Tokyo and Kingsway (of 25; the scan was stopped there), eight directions each, 1.7 m up. Heaviest: (2359, 1295) looking towards +x +z, 911 draws and 4.25 M triangles against a budget of 1,400 and 4.0 M. Five other views lay at 4.01 to 4.12 M. Traffic and people were in it, so a repeat differs by a few per cent.",
-  "how": "measured",
-  "effect": "The heaviest place known so far is not the one the notes name (3.95 M under the viaduct). Whether it costs frames on the M2 is not known: that is what the suite is for.",
-  "fix": "The suite measures this view as \"heaviest-view\" (from 5 m up, so that no bus covers the lens). Cut only after the real numbers are in.",
-  "effort": "M",
-  "phase": "1"
  },
  {
   "id": "13-04",
@@ -79,10 +64,29 @@
    "docs/BUDGETS.md:13",
    "docs/BUDGETS.md:14"
   ],
-  "evidence": "It says about 720 draws, 1.8 M triangles, 80 MB of textures and 7 MB of download. Counted here at Medium: up to 948 draws, 4.25 M triangles, 558 MB of textures by three.js's count; the public edition downloads about 40 MB before it can be played.",
+  "evidence": "It says about 720 draws, 1.8 M triangles, 80 MB of textures and 7 MB of download. Counted here at Medium on WebGL, every city chunk once: up to 669 draws and 3.17 M triangles, 558 MB of textures by three.js's sum; the public edition downloads about 40 MB before it can be played. Only the draw calls are still about right.",
   "how": "measured",
-  "effect": "Whoever plans from the table thinks there is room that is gone.",
+  "effect": "Whoever plans from the table sees more room for triangles, textures and download than there is; the last two are over their budgets.",
   "fix": "Replace the column by the results of the suite, with the date, machine and label.",
+  "effort": "S",
+  "phase": "0"
+ },
+ {
+  "id": "13-06",
+  "title": "On WebGL the game counts its city twice: F3, photo mode and /perf show too many draws and triangles",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/ui/stats.js:245",
+   "src/ui/stats.js:282",
+   "src/game/photo.js:193",
+   "src/game/commands.js:295",
+   "src/main.js:4103"
+  ],
+  "evidence": "stats.js adds world.bundleStats() to the renderer's own figure. That is right on WebGPU, where three.js replays each chunk from a recording its counter does not see. The WebGL backend has no beginBundle (three r185, src/renderers/common/Renderer.js:3176), so it draws the chunks itself and they are in the first figure already. Counted on WebGL at Medium, 13:00, from 25 road junctions of Little Tokyo and Kingsway and once more from the scene's own height, eight directions each: the heaviest view, (2359, 1295) towards +x +z, is 639 draws and 3.17 M triangles; the game's sum says 902 and 4.28 M.",
+  "how": "measured",
+  "effect": "A view looks over the 4.0 M budget when none of the 208 counted is. This audit fell for it: 13-03 (withdrawn) reported 4.25 M. Figures in the notes that were counted on WebGL with this sum are probably too high as well. Frame times are not affected.",
+  "fix": "Add the chunks only when renderer.backend.beginBundle exists and the chunks are render bundles, in one function that all four places use. The suite's own probe had the same fault and is corrected (suite/probe.js, countOf and replays, with a test).",
   "effort": "S",
   "phase": "0"
  }

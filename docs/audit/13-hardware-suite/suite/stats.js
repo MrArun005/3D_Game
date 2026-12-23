@@ -75,15 +75,18 @@ export function identity(run) {
   const d = run.device ?? {}, a = run.about ?? {}; const major = (s) => String(s ?? '').replace(/(\d+)\.[\d.]+/, '$1');
   return { software: !!run.software, backend: a.backend, gpu: a.gpu ?? null, browser: major(d.browser), os: major(d.os), hz: d.refresh?.hz, quality: a.quality, drawn: a.drawn?.join('x'), view: a.view?.join('x'), clockMs: d.clockMs >= 0.9 ? 'whole ms' : 'fine' };
 }
+/** How draws and triangles were counted. Results from before `counts` was noted hold the city twice on WebGL. */
+const counted = (r) => r.about?.counts ?? (r.about?.backend === 'WebGPU' ? 'chunks added' : 'chunks twice');
 export function compare(base, next, { ab = false, scale = 1 } = {}) {
   const A = identity(base), B = identity(next), rows = [], differ = SAME.filter(([k]) => A[k] !== B[k]).map(([k, say]) => ({ key: k, say, base: A[k], next: B[k] }));
   if (base.kind !== 'nightfall-bench' || next.kind !== 'nightfall-bench' || base.version !== next.version) differ.push({ key: 'version', say: 'version of the benchmark', base: base.version, next: next.version });
+  const alike = counted(base) === counted(next);
   const names = [...new Set([...Object.keys(base.scenes ?? {}), ...Object.keys(next.scenes ?? {})])], missing = [];
   for (const s of names) {
     const a = base.scenes?.[s], b = next.scenes?.[s];
     if (!a?.good || !b?.good) { missing.push({ scene: s, base: !!a?.good, next: !!b?.good }); continue; }
     for (const [k, better, share, floor] of RULES) {
-      const x = a[k], y = b[k]; if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+      const x = a[k], y = b[k]; if (!Number.isFinite(x) || !Number.isFinite(y) || (!alike && (k === 'draws' || k === 'tris'))) continue;
       const known = a.noise?.[k] != null && b.noise?.[k] != null, noise = Math.max(a.noise?.[k] ?? 0, b.noise?.[k] ?? 0), allow = Math.max(share * scale * x, floor * scale, noise * x), diff = (y - x) * -better;       // diff > 0: worse
       rows.push({ scene: s, metric: k, base: x, next: y, change: round(y / x - 1, 4), allow: round(allow / x, 4), verdict: diff > allow ? 'worse' : -diff > allow ? 'better' : 'same', noiseKnown: known });
     }

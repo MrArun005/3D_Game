@@ -15,7 +15,7 @@ short window of its own afterwards, so that asking does not disturb the frame ti
 
 | Part | What it does |
 |---|---|
-| Scenes | `tokyo-day`, `tokyo-sunset`, `tokyo-night`, `tokyo-rain`, `crossing-crowd`, `interior-shop`: names, hours and places of audit/9-runtime. Also `heaviest-view` (found by counting, 13-03) and `drive-chunks` (a rail along the game's own cinema route, 119 km/h, slower round corners) |
+| Scenes | `tokyo-day`, `tokyo-sunset`, `tokyo-night`, `tokyo-rain`, `crossing-crowd`, `interior-shop`: names, hours and places of audit/9-runtime. Also `heaviest-view` (found by counting: 3.17 M triangles) and `drive-chunks` (a rail along the game's own cinema route, 119 km/h, slower round corners) |
 | Quick | about 4 minutes: 8 scenes, 6 s each (the drive 12 s), twice, second time backwards |
 | Full | about 30: 8 scenes x 20 s from three fresh starts, one pass as a player has it (the game may shrink the picture), four drawn sizes, ten minutes of the same minute |
 | One hour | the same minute 60 times |
@@ -47,7 +47,7 @@ Test windows of 1 to 3 seconds unless noted, 320 x 180 window, preset Low.
 | Chromium, WebGPU: Quick at its real length, all 8 scenes twice | 16 of 16, no trouble, 6.7 minutes. No scene settled within 12 s at 1 picture a second, and the report marks all 16 as unsettled, as it should |
 | WebKit 26.6 for Linux, WebGL (this build has no WebGPU): 2 scenes | complete; no long tasks, no heap, no battery, as the page says |
 | WebKit as iPhone 15 | page, upright warning, turning and window size checked; not a whole run |
-| `tools/suite.test.mjs` | 11 of 11: arithmetic, plan, rail, flags, compare and its exit codes, the server's folder guard |
+| `tools/suite.test.mjs` | 13 of 13: arithmetic, counting, plan, rail, flags, compare and its exit codes, the server's folder guard |
 
 `pictures/scenes.jpg`: six of the scenes as the probe frames them (software renderer, Low).
 
@@ -59,17 +59,19 @@ Temperature: no browser. What memory the graphics chip really holds: no browser;
 ## The five things that matter most
 1. **Run it.** Mac Chrome, Mac Safari, iPhone, Quick each: about a quarter of an hour. Then Full once on the Mac.
 2. **Do not use docs/FPS-MATRIX.md.** Its flags draw 3,840 pixels across whatever the screen, and `res=0.5` changes nothing (13-01, ran).
-3. **One corner is over budget:** 4.25 M triangles at (2359, 1295), Medium, counted (13-03). Whether it costs frames is what `heaviest-view` will show.
+3. **On WebGL the game counts its city twice** (13-06): F3 says 4.28 M triangles where 3.17 M are drawn. Counted once, none of 208 views at Medium is over the 4.0 M budget. **Correction:** this report first said one corner was over (13-03, withdrawn); the suite had the same fault, now fixed. Frame times never depended on it.
 4. **Texture memory is far above what F3 shows:** 558 MB by three.js's sum where the overlay's guess gives 112 MB (13-04). A suspect if the iPhone closes the page.
 5. **Keep the first results as the baseline** (13-P06), so that later work is judged against numbers.
 
 ## Where the notes are wrong
-`docs/BUDGETS.md`, column "Current" (13-05); `docs/FPS-MATRIX.md` (13-01); the heaviest view CLAUDE.md names at Medium (3.95 M triangles, under the viaduct) is not the heaviest there is (13-03).
+`docs/BUDGETS.md`, column "Current" (13-05); `docs/FPS-MATRIX.md` (13-01); triangle and draw figures counted on WebGL with the game's own sum are probably too high (13-06).
 
 ## What could not be checked, and why
 - Any real speed, heat, Low Power Mode, the look on a phone: no graphics chip, no device.
 - A whole run in real Safari or on an iPhone, and Safari's WebGPU: only WebKit for Linux was available.
 - `start.command` on a Mac: its syntax was checked, it was not double-clicked. The certificate warning on iOS is described from knowledge, not seen.
 - The minutes given are the sum of the windows plus an allowance for loading; the first run will tell.
-- Traffic is not the same from visit to visit (the game has no seed for it from outside: 13-P02). The report shows how far apart two visits lay.
+- Traffic is not the same from visit to visit: it has a fixed seed, but its course depends on the pace of the frames (13-P02). The report shows how far apart two visits lay.
+- Draws and triangles on WebGPU are the renderer's figure plus each visible chunk once; chunks replayed into shadow maps are not in it (read, not measured). So do not compare these two figures between WebGPU and WebGL.
+- Results saved by the first version (e958a07) hold doubled draws and triangles if they ran on WebGL; compare.mjs leaves those two out against newer files. Their times are good.
 - `docs/audit/check.mjs` needs a file slice; this task has none, so there is no files.csv. findings.json was checked for the same rules separately.
