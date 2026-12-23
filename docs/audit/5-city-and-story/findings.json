@@ -1,7 +1,7 @@
 [
  {
   "id": "5-01",
-  "title": "Traffic locks up for good near a player who stays put",
+  "title": "Traffic locks up near a player who stays put, on every preset",
   "severity": "P1",
   "kind": "bug",
   "where": [
@@ -10,29 +10,31 @@
    "src/game/traffic.js:2085",
    "src/game/traffic.js:1446"
   ],
-  "evidence": "The real Traffic was run in node on the compact city for 15 minutes with the player beside the road, in the road, and in three other places. With 18 cars, 12 to 16 stood still for over 45 s at the end in all five; with 24 cars, all 24. The longest stood 898 s. The first pair to stop is two cars face to face or crossing at a junction: the straight test in #leaderLimit does not ask which way the other car points, so each is the other's leader, both get a limit of 0, and nothing breaks the tie (a stuck car only sounds its horn). A player circling 200 m away broke it up, because cars despawn 320 m from the player.",
+  "evidence": "Counted in node: the real Traffic on the compact city for 15 minutes, the player beside the road near the spawn, with the car counts of the presets (quality.js: 8, 14, 14, 26, 36, 36; 40 at night). Standing over 45 s at the end: 6 of 8, 11 of 14, 21 of 26, 36 of 36, 39 of 40. With 26 cars 4 stood after two minutes, with 36 cars 14. An earlier run with 18 cars at five places gave 12 to 16 of 18. Three causes. Two cars face to face: the straight test in #leaderLimit does not ask which way the other car points, so each waits for the other. Cars crossing at a junction, and full queues that block it: slice 6 showed that with the first cause removed 26 and 36 cars still lock. Nothing breaks a tie; a stuck car only sounds its horn. It clears when the player drives off, because cars despawn 320 m away.",
   "how": "measured",
-  "effect": "Stand, shop or fight in one part of town for five to ten minutes and the streets around fill with cars that never move again. It fails the directive's \"the city must feel alive even when the player does nothing\".",
-  "fix": "Give right of way at a junction (one car yields by a fixed rule), ignore cars that point the other way unless they are in this car's path, and respawn a car out of sight after 30 s without moving. Keep the 15-minute run as a test.",
+  "effect": "Stay in one part of town for a few minutes and the streets around fill with cars that do not move until you leave. It fails the directive's \"the city must feel alive even when the player does nothing\".",
+  "fix": "All of: respawn a car that has not moved for 30 s, out of sight; no car enters a junction it cannot leave; one car yields by a fixed rule; cars pointing the other way count only if they are in this car's path. The heading check alone does not cure it. Keep the 15-minute run as a test, with 14, 26 and 36 cars.",
   "effort": "M",
-  "phase": 3
+  "phase": 3,
+  "crosscheck": "Accepted: preset counts, wider cause and \"clears when you leave\". My own rerun gives 21 of 26 where slice 6 has 25; the start places differ."
  },
  {
   "id": "5-02",
   "title": "The raceway race cannot be won: the player is always 6th of 6",
-  "severity": "P0",
+  "severity": "P1",
   "kind": "bug",
   "where": [
    "src/game/raceCircuit.js:369",
    "src/game/raceCircuit.js:384",
    "src/game/raceCircuit.js:285"
   ],
-  "evidence": "Player and rivals are scored on different counts. The player gets 1,000 for each of 22 checkpoints a lap; a rival gets 1,000 for each of 176 path points a lap, while a lap is worth only 100,000. Simulated over three laps at a constant 30, 37, 45, 60 and 80 m/s: place 6 and $2,000 every time. At 80 m/s the race was over while every rival was still on lap 2.",
+  "evidence": "Player and rivals are scored on different counts. The player gets 1,000 for each of 22 checkpoints a lap; a rival gets 1,000 for each of 176 path points a lap, while a lap is worth only 100,000. Simulated over three laps at a constant 30, 37, 45, 60 and 80 m/s: place 6 and $2,000 every time. Slice 6 went on: still 6th at 100 m/s, 1st only at a steady 130 m/s (468 km/h), faster than any car here can go. At 80 m/s the race was over while every rival was still on lap 2.",
   "how": "ran",
-  "effect": "The race card promises a $12,000 purse that nobody can win, and the place shown on the HUD is wrong for the whole race.",
+  "effect": "The race can be finished and pays $2,000, but places 1 to 5 and the $12,000 purse are out of reach, and the place shown on the HUD is wrong for the whole race.",
   "fix": "Score both by the same distance along the track (lap plus arc length). Test it: a player twice as fast must finish first.",
   "effort": "S",
-  "phase": 4
+  "phase": 4,
+  "crosscheck": "Accepted: P1, and \"cannot be won\" holds for the cars in the game, not in principle."
  },
  {
   "id": "5-03",
@@ -49,7 +51,8 @@
   "effect": "After a race, finished or abandoned, the gold story ring, the S on the map, the first job, the calls and the story scenes stop for the session. Jobs still start from the phone.",
   "fix": "End the race a few seconds after the flag, when the player leaves the raceway, and on arrest or death.",
   "effort": "S",
-  "phase": 5
+  "phase": 5,
+  "crosscheck": "Accepted: P0. The first job stops counting steps as well."
  },
  {
   "id": "5-04",
@@ -67,29 +70,31 @@
   "effect": "Whoever robbed BAY MART in the last five minutes (the first job robs the same shop, and so does a retry after an arrest) stands at an empty till and is told nothing. It looks like a broken mission.",
   "fix": "Restock when the mission starts and when its \"enter\" step begins. If the till is empty, say so.",
   "effort": "S",
-  "phase": 5
+  "phase": 5,
+  "crosscheck": "Confirmed by slice 6; no change."
  },
  {
   "id": "5-05",
   "title": "Every story job except the first starts over after an arrest, a death or a reload",
-  "severity": "P0",
+  "severity": "P1",
   "kind": "missing",
   "where": [
    "src/game/storyMissions.js:367",
    "src/game/storyMissions.js:257",
    "src/game/storyMissions.js:161"
   ],
-  "evidence": "fail() abandons any job that is not the guided one, and hb.story holds only the ids of finished jobs. Run: start crew_1, move to step 3, build a new StoryManager from the save: no active job. The guided first job is the only one with a saved step and a way back.",
+  "evidence": "fail() abandons any job that is not the guided one, and hb.story holds only the ids of finished jobs. Run: start crew_1, move to step 3, build a new StoryManager from the save: no active job. Finished jobs and banked money stay. The guided first job is the only one with a saved step and a way back.",
   "how": "ran",
   "effect": "Late in a long job, one arrest or a closed tab means playing it from the first step. The directive asks for reliable checkpoints and recoverable failures.",
   "fix": "Save job id and step for every job, mark which steps are checkpoints, and offer \"try again from here\". The guided job's retry() is the pattern to copy.",
   "effort": "M",
-  "phase": 5
+  "phase": 5,
+  "crosscheck": "Accepted: stays P1. Finished jobs and money are kept."
  },
  {
   "id": "5-06",
-  "title": "The one story choice is made for the player by the street ring",
-  "severity": "P1",
+  "title": "The one story choice is taken by the street ring, whatever Mika just said",
+  "severity": "P2",
   "kind": "bug",
   "where": [
    "src/game/nextStory.js:16",
@@ -98,10 +103,11 @@
   ],
   "evidence": "nextStory() returns the first open job in list order, so after camp_8 it always offers camp_9a. Stopping in the ring starts it, and finishing it closes camp_9b for good. Played through in node by following the offers: camp_8, camp_9a, camp_10, and camp_9b ends as closed. camp_9b is offered only on the phone.",
   "how": "ran",
-  "effect": "A player who follows the ring never learns there was a choice, and the other half of the third act stays unseen.",
+  "effect": "The player is told of the choice (the end of camp_8, the NEXT STORY line, the call, the phone card), but the ring then names one job, starts it after 0.8 s of standing in it, and does not say that this closes the other.",
   "fix": "At a fork, show both jobs by name (two rings or a two-line question) and start neither by standing still.",
   "effort": "M",
-  "phase": 5
+  "phase": 5,
+  "crosscheck": "Accepted: P2. \"Never learns\" was wrong; the player is told four times."
  },
  {
   "id": "5-07",
@@ -118,7 +124,8 @@
   "effect": "Section 9 of the directive (meaningful branching, dialogue choices, several approaches, relationships) is mostly not there yet.",
   "fix": "Add one choice line type to the dialogue queue and a small table of who thinks what of you; build one job with two real approaches before adding more jobs.",
   "effort": "L",
-  "phase": 5
+  "phase": 5,
+  "crosscheck": "Confirmed by slice 6; no change."
  },
  {
   "id": "5-08",
@@ -131,12 +138,13 @@
    "src/game/audio.js:67",
    "src/game/audio.js:271"
   ],
-  "evidence": "speechSynthesis is called in radio.js and chatter.js and speaks for the police, the street, the radio and the story cast. public/ holds no audio file of any format. The engine is a loop computed at start-up and shared by every car, with pitch and level changed. There is no ConvolverNode; the only echo is a 190 ms delay on gunshots. Sources are panned left and right only.",
+  "evidence": "speechSynthesis is called in radio.js and chatter.js and speaks for the police, the street, the radio and the story cast. public/ holds no audio file of any format. The engine is a loop computed at start-up and shared by every car, with pitch and level changed. There is no ConvolverNode; the only echoes are a delay on gunshots and one in the mountain music (summitMusic.js:8). Sources are panned left and right only.",
   "how": "read",
   "effect": "Voices differ by computer and are missing on some. No engine recordings, no room or tunnel reverb and no voice performances, all of which section 9 asks for. In-game text does not mention the limit.",
   "fix": "Record or find CC0 engine loops and a few key effects, make two or three impulse responses in code for tunnel, street and hall, and keep browser speech as an option with its limits written down.",
   "effort": "L",
-  "phase": 5
+  "phase": 5,
+  "crosscheck": "Accepted: a second echo exists, in summitMusic.js. \"Robot voice\" is a judgement; nobody has listened."
  },
  {
   "id": "5-09",
@@ -153,29 +161,31 @@
   "effect": "The story goes on with nothing on the road to show where, until the next step or a restart.",
   "fix": "One owner for the marker: starting a story ends the job, and stop() only acts for whoever placed the route.",
   "effort": "S",
-  "phase": 5
+  "phase": 5,
+  "crosscheck": "Confirmed by slice 6; the easier half is now 5-31."
  },
  {
   "id": "5-10",
-  "title": "A full magazine of the shotgun does not put an officer down",
-  "severity": "P1",
+  "title": "A full magazine of the shotgun does not put an officer down if you aim at the body",
+  "severity": "P2",
   "kind": "bug",
   "where": [
    "src/game/weapon.js:276",
    "src/game/weapons.js:55",
    "src/main.js:1341"
   ],
-  "evidence": "fire() rolls 8 pellets but returns one hit, and main.js applies spec.damage (15) once. An officer has 100 hp: 7 body hits, and the magazine holds 6. From the tables, with every shot hitting the body: shotgun 7.7 s with a reload, pistol 0.66 s, SMG 0.38 s, rifle 0.23 s, sniper 1.15 s.",
+  "evidence": "fire() rolls 8 pellets but returns one hit, and main.js applies spec.damage (15) once. An officer has 100 hp: 7 body hits, and the magazine holds 6. A hit on the head counts three times: slice 6 fired the real gun 400 magazines a row, and aimed at the head it downs an officer in 57 to 99% of magazines, aimed at the chest with sights up in none from 2 to 8 m. From the tables, with every shot hitting the body: shotgun 7.7 s with a reload, pistol 0.66 s, SMG 0.38 s, rifle 0.23 s, sniper 1.15 s.",
   "how": "measured",
-  "effect": "The gun that sounds and looks strongest is by far the weakest.",
+  "effect": "The gun that sounds and looks strongest is the weakest, unless you aim at the head.",
   "fix": "Count the pellets that hit each target and apply damage per pellet, falling with distance.",
   "effort": "S",
-  "phase": 4
+  "phase": 4,
+  "crosscheck": "Accepted: P2, and only for body shots. I had left out the head."
  },
  {
   "id": "5-11",
   "title": "Any peer in a room can restart your run and put bad numbers in your scene",
-  "severity": "P1",
+  "severity": "P2",
   "kind": "security",
   "where": [
    "src/game/multiplayer.js:53",
@@ -188,7 +198,8 @@
   "effect": "One hostile or broken client can spoil a room. It cannot reach the save or run code by these paths.",
   "fix": "Check every field (finite, inside the map), ignore a sender's t, accept race messages only in the right state, limit rate and peer count.",
   "effort": "M",
-  "phase": 6
+  "phase": 6,
+  "crosscheck": "Accepted: P2. Also msg.t as text throws in main.js:619."
  },
  {
   "id": "5-12",
@@ -270,7 +281,8 @@
   "effect": "After a few jobs there is nothing to save for, and the progression code that exists is hidden. Section 8 asks for player progression.",
   "fix": "Decide: finish the reputation system and switch it on, or delete it. Give the best cars a price.",
   "effort": "M",
-  "phase": 4
+  "phase": 4,
+  "crosscheck": "Accepted: money can be used up (tank $12,000, helicopter $2,500, armour, grenades), but there is nothing to work towards."
  },
  {
   "id": "5-17",
@@ -503,5 +515,23 @@
   "fix": "Add the small node runs used for this audit: race standings, 15 minutes of traffic, each job failed and retried with the real shop.",
   "effort": "M",
   "phase": 0
+ },
+ {
+  "id": "5-31",
+  "title": "G during a story job takes its marker away, and dropping the job does not give it back",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/main.js:2880",
+   "src/game/jobs.js:80",
+   "src/game/mission.js:153"
+  ],
+  "evidence": "Found by slice 6 and run again here. main.js gives G to jobs.toggle() without asking whether a story is on; both write to one Mission object. Run with tokyo_1: the story marker is gone the moment the job is taken. Two minutes after the job was dropped, or ran out, the story is still active at the same step with no marker. Only finding the place without it brings the next one.",
+  "how": "ran",
+  "effect": "One key press in the middle of a mission, and the mission shows nothing on the road until you find the place yourself or start again. No phone needed. The guided first job puts its own marker back.",
+  "fix": "Ask before a job replaces a story, or refuse with a line; when the job ends, give the marker back to the story. One repair with 5-09.",
+  "effort": "S",
+  "phase": 5,
+  "crosscheck": "Added from the cross-check by slice 6."
  }
 ]

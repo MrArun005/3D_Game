@@ -1,9 +1,9 @@
 # 5. City and story: traffic, police, combat, missions, money, multiplayer, sound
 
 All 40 files were read whole. The full test run passes (1,173 of 1,173). The claims below marked "run" come from
-driving the game's own code in node, on the compact city. Findings are in `findings.json`: 3 P0, 9 P1, 18 P2.
-P0 by the audit's common scale: 5-02 (a race nobody can win), 5-03 (the story stops until a reload), 5-05 (progress lost).
-5-04 stays P1: the till fills by itself if you leave the shop for five minutes.
+driving the game's own code in node, on the compact city. Findings are in `findings.json`: 1 P0, 9 P1, 21 P2.
+The P0 is 5-03: the story stops until a reload. Slice 6 cross-checked the P0 and P1 findings: 8 confirmed, 4 partly,
+none wrong; every correction is taken in and answered in the field `crosscheck`.
 The cross-check of slice 4 is in `cross-4-people.json`.
 Repairs are in `proposals.json` (13), and `repro/` holds the scripts, so anybody can repeat the runs.
 Everything is about commit a23e3a4; `src/` on this branch is the same.
@@ -61,17 +61,16 @@ first job (counted as done, not played), crew 1-4, campaign 1-8, 9a, 10, 11, hei
   reverb, music that follows the action, voice actors.
 
 ## The five that matter most
-1. **Traffic locks up (5-01).** With the player in one place, 12 to 16 of 18 cars stood still after 15 minutes in all
-   five places tried; with 24 cars, all 24. Two cars face each other and neither may go.
-2. **The raceway race cannot be won (5-02).** At more than twice the rivals' speed the player is still 6th.
-3. **One race turns the story off (5-03).** The race never goes back to "idle", so the ring and the calls stop until a
-   reload.
+1. **One race turns the story off (5-03, P0).** The race never goes back to "idle", so the ring, the calls and the
+   first job stop until a reload.
+2. **Traffic locks up (5-01).** With the player in one place, 11 of 14, 21 of 26 and 36 of 36 cars stood still after 15
+   minutes, at the car counts of the presets. It clears when you leave.
+3. **The raceway race cannot be won (5-02).** You can finish it for $2,000, but at any speed a car here can hold you are 6th.
 4. **Failure and reload cost the whole job (5-05), and Crew 1 can open on an empty till (5-04).** The second is on the
    new player's path: the first job robs the same shop.
-5. **The story's one choice is made for you (5-06), and money buys little (5-16).** $384,500 of rewards, and the dearest
-   car sold costs $4,200.
+5. **One press of G in a story job takes its marker for good (5-31, 5-09).** Jobs and stories write to one marker.
 
-Numbers 2, 3 and 4 (the till) are small repairs. Together with 5-09 and 5-10 they would be a good first day.
+Numbers 1, 3, 5 and the till of 4 are small repairs. Together with 5-10 they would be a good first day.
 
 ## Where the notes, comments or directive are wrong
 - `multiplayer.js:13`: traffic and police are not the same for both players (5-12).

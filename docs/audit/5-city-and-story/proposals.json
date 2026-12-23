@@ -6,14 +6,14 @@
    "5-01"
   ],
   "current": "Each car brakes for the nearest thing in front of it. A car that cannot move sounds its horn and waits.",
-  "limitation": "Two cars facing each other wait for ever. Counted in node: 12 to 16 of 18 cars stood after 15 simulated minutes at five places, 24 of 24 in the busier run.",
-  "solution": "First a safety net: a car that has not moved for 30 s, is over 60 m from the player and out of the picture respawns. Then the cause: ignore a car that points the other way unless it is on this car's path, and one car yields at a junction by a fixed rule.",
+  "limitation": "Cars facing each other, cars crossing at a junction and full queues all lock. Counted in node after 15 minutes at the preset counts: 6 of 8, 11 of 14, 21 of 26, 36 of 36, 39 of 40 cars stood.",
+  "solution": "Three parts, in this order. 1: a car that has not moved for 30 s, is over 60 m away and out of the picture respawns. 2: a car enters a junction only if there is room on the far side, and one car yields by a fixed rule. 3: cars pointing the other way count only if they are on this car's path. Part 3 alone is no cure: slice 6 tried it and 26 of 26 and 33 of 36 cars still locked.",
   "quality": "Streets keep moving for as long as you stay in them.",
-  "cost": "One number per car and one comparison a frame (estimate, from the code). Trying the safety net alone in the node run left no car standing over 30 s in five runs (counted; that run did not ask whether the player could see the car).",
+  "cost": "One number per car and one comparison a frame (estimate, from the code). Trying the safety net alone in the node run left no car standing over 30 s in ten runs with 18 to 40 cars (counted; those runs did not ask whether the player could see the car).",
   "complexity": "M",
   "dependsOn": [],
-  "accept": "After 15 minutes at each of the five places, with 18 and with 24 cars, none has stood for over 45 s unless it is held by a light or by the player; no car vanishes in view.",
-  "verify": "node docs/audit/5-city-and-story/repro/traffic-jam.mjs pave 18; add \"cure\" as a third word for the safety net. Places: spawn, pave, west, regent, north."
+  "accept": "After 15 minutes at each of the five places, with 14, 26 and 36 cars, none has stood for over 45 s unless it is held by a light or by the player; no car vanishes in view.",
+  "verify": "node docs/audit/5-city-and-story/repro/traffic-jam.mjs pave 36; add \"cure\" as a third word for the safety net. Places: spawn, pave, west, regent, north."
  },
  {
   "id": "5-P02",
@@ -128,10 +128,11 @@
   "answers": [
    "5-09",
    "5-13",
-   "5-14"
+   "5-14",
+   "5-31"
   ],
   "current": "Story, G jobs, the Halstead Mile and the checkpoint run all write to the same Mission object.",
-  "limitation": "Run in node: a job that runs out hides the story's marker; a run after a fare ignores rings passed at speed.",
+  "limitation": "Run in node: a job that is dropped or runs out leaves the story without a marker, whichever was started first; a run after a fare ignores rings passed at speed.",
   "solution": "Whoever starts a route holds it; starting another activity ends the first with a message; stop() from anyone else does nothing; start() resets every flag. Pay what the banner says.",
   "quality": "The marker on the road is always the one for what you are doing.",
   "cost": "Frame, memory and download: next to nothing (estimate, from the size of the change; it adds no draws and no files).",
@@ -184,7 +185,7 @@
    "5-16",
    "5-17"
   ],
-  "current": "Rewards add up to $384,500; the dearest car sold is $4,200; reputation and safehouses exist only with ?rpg.",
+  "current": "Rewards add up to $384,500; the dearest car sold is $4,200, and the rest is things to use up (tank, helicopter, armour); reputation and safehouses exist only with ?rpg.",
   "limitation": "Counted by playing the offers in node and from the price table.",
   "solution": "The owner decides whether reputation goes in. If so: move the two unreachable safehouses inside, price the six built cars, unlock guns and tuning by story progress, and pay a tenth on replays. If not, delete that code.",
   "quality": "A reason to do the next job.",
