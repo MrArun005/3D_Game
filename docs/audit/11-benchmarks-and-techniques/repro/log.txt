@@ -138,3 +138,8 @@ noon street inside the default play area: true
 -- air: mean colour (r, g, b) of harbour.png, without and with ?haze; 640 x 360, boxes x0 y0 x1 y1
 sky 100 120 330 135: 138 170 205 / 138 170 205 | hills left 80 158 340 180: 130 135 146 / 149 155 165 | hills right 420 150 520 183: 57 67 80 / 125 132 143 | city 150 186 500 199: 138 139 144 / 150 151 157
 coloured meshes with fog switched off in the scene: none
+
+== 6-28 in the real game (underpass-seen.cjs; full bay as the public edition opens it, WebGL in software, Low, 13:00) ==
+beside the road, under the deck (3004, 388): physics car y 0.69, street 0, deck 7; car drawn at y 7
+on the crossing street (2893, 2518): physics car y 0.62, street 0, deck 7; car drawn at y 7 (picture: underpass-seen.jpg)
+open street (2358, 1562): physics car y 0.62; car drawn at y 0

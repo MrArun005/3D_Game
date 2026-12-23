@@ -1,0 +1,26 @@
+[
+ {
+  "id": "6-28",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Slice 6's script, repeated: the same 18 places, 1.47 s at the ramp (3086, 760), none in the compact city. New: seen in the real game (public edition, which opens the full bay by itself; WebGL, Low). Car set on the street at (2893, 2518) and beside the road at (3004, 388): the physics has it at y 0.6 to 0.7, the game draws it at y 7 (src/main.js:3462). Control on an open street: drawn at 0. Picture: repro/underpass-seen.jpg.",
+  "severity": "P1",
+  "note": "On screen the car is gone: four black wheels on the road and nothing above them, for as long as it stands there. Driving through, it is a flicker of 2 to 18 frames, longer on the one ramp. P1 rests on the public edition opening the full bay; in the compact map it does not happen. The proposed fix (pass car.y - 0.6) is right for the car; main.js:870 asks without a height too and wants the same look."
+ },
+ {
+  "id": "8-22",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Checked through GitHub, since this clone is shallow. LICENSE: b330d09, 2026-10-28, Arun Mallikarjuna, 'chore: MIT license', no Claude line. UNLICENSED: first in 0fdc089, 2026-09-09, author Claude; the commit before has no licence line. README sentence: 967387f, 2026-12-23, Claude. Contributor counts add up: 438 of 831 commits by VarunM-06. New: the repository is public and GitHub itself shows it as MIT.",
+  "severity": "P1",
+  "note": "Slightly too strong: 'nobody can say'. To an outsider the LICENSE file, the README and GitHub all say MIT; only package.json says otherwise. The open part is whether the 438 commits by another person were ever given under those terms, which is a question for the two people (and a lawyer), not for the code. The '70 of 282 files' was not recounted."
+ },
+ {
+  "id": "8-33",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "True: asked without a login, the addresses audit-11-benchmarks-and-techniques, audit-base, audit-9-runtime, audit-10-visual-evidence, audit-12-fog and fix-find-the-features all send the metro train model (200, model/gltf-binary, so not the stand-in page). Control: a made-up branch name gives 404. No longer true of every branch: with [skip ci] in the newest commit the Cloudflare build is skipped (audit/base 123f0a0, review/batch-1 ff57b45), and review-batch-1 answers 404.",
+  "severity": "P1",
+  "note": "Two additions. The GitHub repository is itself public, so pushed code and the do-not-ship files are readable there whatever the previews do: closing previews does not make a branch private. And old copies stay up until someone deletes them. Skipping depends on every pusher remembering the words, so the owner's switch in Cloudflare is still the real fix."
+ }
+]
