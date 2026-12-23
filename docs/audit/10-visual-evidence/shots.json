@@ -1138,36 +1138,6 @@
    ]
   },
   {
-   "id": "carjack",
-   "group": "Cars",
-   "title": "Taking somebody else's car",
-   "kind": "film",
-   "hour": 13,
-   "seconds": 8,
-   "setup": "S.car(2360,1380,-1.5707963267948966);S.out()",
-   "settle": 150,
-   "then": "S.clear(2360,1414,40);S.other(2361,1414,-1.5707963267948966,()=>S.mem.go);S.foot(2363.6,1411.2,-1.5707963267948966);V.cam={pos:[2366.4,1.75,1418.2],look:[2361.8,0.95,1413.4],fov:42}",
-   "warm": 30,
-   "beats": [
-    {
-     "t": 0.5,
-     "down": "KeyF"
-    },
-    {
-     "t": 0.6,
-     "up": "KeyF"
-    },
-    {
-     "t": 0.6,
-     "js": "S.mem.go=1"
-    }
-   ],
-   "size": [
-    854,
-    480
-   ]
-  },
-  {
    "id": "car-front",
    "group": "Cars",
    "title": "Your car, front three-quarter, afternoon",
@@ -1666,34 +1636,19 @@
    "title": "A bicycle over a kicker",
    "kind": "film",
    "hour": 13,
-   "seconds": 6.4,
+   "seconds": 4.5,
    "setup": "S.car(2530,1160,-0.03);S.out()",
    "settle": 150,
    "then": "S.foot(2545,1173.1,-0.03);S.clear(2557,1174,40);_bikes.bring('trail');",
    "warm": 10,
+   "until": "(()=>{const m=S.mem;m.n=(m.n??0)+1;if(m.n===1)S.tap('KeyF');if(m.n===10)V.key('KeyW',true);return onFoot.x>2549.5||m.n>120})()",
    "beats": [
     {
      "t": 0,
-     "down": "KeyF"
+     "js": "V.cam=()=>{const m=S.me();return{pos:[2562,1.6,1180.5],look:[m.x,m.y+0.9,m.z],fov:42}}"
     },
     {
-     "t": 0.1,
-     "up": "KeyF"
-    },
-    {
-     "t": 0,
-     "js": "V.cam=()=>{const m=S.me();return{pos:[2562,1.6,1180.5],look:[m.x,m.y+0.9,m.z],fov:50}}"
-    },
-    {
-     "t": 1.4,
-     "down": "KeyW"
-    },
-    {
-     "t": 1.4,
-     "down": "ShiftLeft"
-    },
-    {
-     "t": 7,
+     "t": 4,
      "up": "KeyW"
     }
    ],
@@ -1994,6 +1949,36 @@
     ],
     "fov": 58
    }
+  },
+  {
+   "id": "carjack",
+   "group": "Cars",
+   "title": "Taking somebody else's car",
+   "kind": "film",
+   "hour": 13,
+   "seconds": 8,
+   "setup": "S.car(2360,1380,-1.5707963267948966);S.out()",
+   "settle": 150,
+   "then": "S.clear(2360,1414,40);S.other(2361,1414,-1.5707963267948966,()=>S.mem.go);S.foot(2363.6,1411.2,-1.5707963267948966);V.cam={pos:[2366.4,1.75,1418.2],look:[2361.8,0.95,1413.4],fov:42}",
+   "warm": 30,
+   "beats": [
+    {
+     "t": 0.5,
+     "down": "KeyF"
+    },
+    {
+     "t": 0.6,
+     "up": "KeyF"
+    },
+    {
+     "t": 0.6,
+     "js": "S.mem.go=1"
+    }
+   ],
+   "size": [
+    854,
+    480
+   ]
   },
   {
    "id": "helicopter",
