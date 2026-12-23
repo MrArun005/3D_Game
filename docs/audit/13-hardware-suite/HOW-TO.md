@@ -6,10 +6,12 @@ the internet. Your saved game is put aside while it measures and put back afterw
 ## 1. Once: get it ready on the Mac
 
 1. Install Node.js from https://nodejs.org (the "LTS" button). It is free, no account. Skip this if you have it.
-2. Get this branch. In Terminal, inside the game's folder:
-   `git fetch origin audit/13-hardware-suite` and then `git checkout audit/13-hardware-suite`
-3. In Finder, open `docs/audit/13-hardware-suite` and double-click **start.command**.
-   If the Mac refuses to open it: right-click it, Open, Open. Or in Terminal: `bash docs/audit/13-hardware-suite/start.command`
+2. Open **Terminal** (Cmd+Space, type Terminal, Enter), paste this line and press Enter:
+
+   `mkdir -p ~/nightfall-bench && curl -fL https://github.com/MrArun005/nightfall-drive/archive/refs/heads/audit/13-hardware-suite.tar.gz | tar xz --strip-components 1 -C ~/nightfall-bench && bash ~/nightfall-bench/docs/audit/13-hardware-suite/start.command`
+
+   It downloads the game (about 390 MB) into the folder `nightfall-bench` in your home folder, and starts.
+3. Next time, only: `bash ~/nightfall-bench/docs/audit/13-hardware-suite/start.command`
 4. It builds the game (a minute or two the first time), then opens the page. Leave the black window open.
 
 ## 2. On the Mac
@@ -84,7 +86,4 @@ Play five minutes on each machine, on the same day as the measurement, and answe
 - **The phone cannot reach the address**: same Wi-Fi? Guest networks often keep devices apart. Turn off a VPN on either.
 - **The report says WebGL on the phone**: was it https? On older iOS versions WebGPU does not exist; then WebGL is right.
 - **"30 times a second"**: Low Power Mode is on.
-- **No Wi-Fi way works**: a tunnel gives a real https address without an account. Install Cloudflare's own
-  free program (`brew install cloudflared`), then `cloudflared tunnel --url http://localhost:8813`. It puts the page on a random public address for as long as it runs, so anybody who
-  has the address can open it. That is your decision; the way above does not need it.
 - **Old build**: run `bash docs/audit/13-hardware-suite/start.command --rebuild` after the game changed.

@@ -4,10 +4,10 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gameDigest, SAME_CONFIG, PINNED_GAME, blob } from './same-game.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 const PINNED = 'a23e3a499d14946fe640531d6e19a2651a273ee8';                          // the commit the audit is about
-const GAME = ['src', 'public', 'index.html', 'vite.config.js', 'package.json', 'package-lock.json', 'tools/bake-city.mjs', 'tools/offline-list.mjs'];
 const git = (...a) => { try { return execFileSync('git', a, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return null; } };
 const run = (cmd, args, env = {}) => {
   const r = spawnSync(cmd, args, { cwd: root, stdio: 'inherit', env: { ...process.env, ...env } });
@@ -20,11 +20,11 @@ for (const d of ['avatar', 'lib', 'metro']) rmSync(join(root, 'dist/models', d),
 run(process.execPath, ['tools/bake-city.mjs']);
 run(process.execPath, ['tools/offline-list.mjs']);
 
-const names = git('diff', '--name-only', PINNED, '--', ...GAME), loose = git('status', '--porcelain', '--', ...GAME);
+const game = gameDigest(root);                                                       // from the files themselves: a downloaded copy has no git
 const info = {
-  commit: git('rev-parse', 'HEAD'), src: git('rev-parse', 'HEAD:src'), pinned: PINNED,
-  samePinnedGame: names === null || loose === null ? null : names === '' && loose === '',
-  uncommitted: loose === null ? null : loose !== '', edition: 'public (VITE_HOSTED=1)', builtAt: new Date().toISOString(),
+  commit: existsSync(join(root, '.git')) ? git('rev-parse', 'HEAD') : null, game, src: gameDigest(root, ['src']), pinned: PINNED,
+  samePinnedGame: game === PINNED_GAME && SAME_CONFIG.includes(blob(join(root, 'vite.config.js'))),
+  edition: 'public (VITE_HOSTED=1)', builtAt: new Date().toISOString(),
 };
 writeFileSync(join(root, 'dist/bench-build.json'), JSON.stringify(info, null, 1));
 console.log(info.samePinnedGame ? 'Built: the game exactly as it is at a23e3a4.' : 'Built: NOT the same game files as a23e3a4 (the result file says so).');

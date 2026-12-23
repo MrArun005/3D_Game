@@ -4,8 +4,8 @@ The project has never had a measured number from a real graphics chip. This bran
 with one button, which the owner opens on the MacBook Air M2 and the iPhone 15. **No such number exists yet**: this container has
 no graphics chip, and every run made here is marked "software renderer" by the page itself and refused by the compare script.
 
-- How to use it, in plain steps: `HOW-TO.md`. On the Mac: double-click `start.command`.
-- The game is untouched: `tools/build.mjs` builds the public edition and notes that its files are those of a23e3a4.
+- How to use it, in plain steps: `HOW-TO.md`: one line to paste in Terminal. It needs no git, no account and no public address.
+- The game is untouched: `tools/build.mjs` builds the public edition and checks file by file that it is the game of a23e3a4 (`tools/same-game.mjs`); only the guard against public previews in `vite.config.js` may differ.
 
 ## How it works
 The page loads the built game in a frame of its own address and drives it through what the game already puts on `window`
@@ -47,7 +47,7 @@ Test windows of 1 to 3 seconds unless noted, 320 x 180 window, preset Low.
 | Chromium, WebGPU: Quick at its real length, all 8 scenes twice | 16 of 16, no trouble, 6.7 minutes. No scene settled within 12 s at 1 picture a second, and the report marks all 16 as unsettled, as it should |
 | WebKit 26.6 for Linux, WebGL (this build has no WebGPU): 2 scenes | complete; no long tasks, no heap, no battery, as the page says |
 | WebKit as iPhone 15 | page, upright warning, turning and window size checked; not a whole run |
-| `tools/suite.test.mjs` | 13 of 13: arithmetic, counting, plan, rail, flags, compare and its exit codes, the server's folder guard |
+| `tools/suite.test.mjs` | 14 of 14: arithmetic, same game, counting, plan, rail, flags, compare and its exit codes, the server's folder guard |
 
 `pictures/scenes.jpg`: six of the scenes as the probe frames them (software renderer, Low).
 

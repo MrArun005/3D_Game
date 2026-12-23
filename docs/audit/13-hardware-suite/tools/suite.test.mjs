@@ -1,7 +1,7 @@
 // node --test docs/audit/13-hardware-suite/tools/suite.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process'; import { mkdtempSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
-import * as S from '../suite/stats.js'; import { plan, flagsOf } from '../suite/plan.js'; import { rail, orderOf, QUICK, SCENES, SPEED } from '../suite/scenes.js'; import { fileFor } from './serve.mjs'; import { countOf, replays } from '../suite/probe.js';
+import * as S from '../suite/stats.js'; import { plan, flagsOf } from '../suite/plan.js'; import { rail, orderOf, QUICK, SCENES, SPEED } from '../suite/scenes.js'; import { blob, gameDigest } from './same-game.mjs'; import { fileFor } from './serve.mjs'; import { countOf, replays } from '../suite/probe.js';
 
 test('frame numbers: known input, known output', () => {
   const ms = [...Array(98).fill(16), 40, 60], f = S.frames(ms, 16.667);
@@ -52,6 +52,11 @@ test('compare: figures counted in two ways are left out, times are not', () => {
   const gl = (counts) => run({ about: { ...run().about, backend: 'WebGL2', counts } }), has = (a, b) => S.compare(a, b).rows.map((r) => r.metric);
   assert.ok(has(gl('counter alone'), gl('counter alone')).includes('tris')); const old = has(gl(undefined), gl('counter alone')); assert.ok(!old.includes('tris') && !old.includes('draws') && old.includes('mean'));
   assert.ok(has(run(), run({ about: { ...run().about, counts: 'chunks added' } })).includes('tris'));
+});
+test('the same game is known by its files, without git', () => {
+  const d = mkdtempSync(join(tmpdir(), 'nf13-')); writeFileSync(join(d, 'x'), 'hello\n'); writeFileSync(join(d, '.DS_Store'), 'mac');
+  assert.equal(blob(join(d, 'x')), 'ce013625030ba8dba906f756967f9e9ca394464a');                    // what git hash-object says
+  const one = gameDigest(d, ['x']); assert.equal(gameDigest(d, ['x', '.DS_Store']), one); writeFileSync(join(d, 'x'), 'hello!\n'); assert.notEqual(gameDigest(d, ['x']), one);
 });
 test('compare.mjs answers with its exit code', () => {
   const d = mkdtempSync(join(tmpdir(), 'nf13-')), f = (n, r) => { const p = join(d, n); writeFileSync(p, JSON.stringify(r)); return p; }, go = (...a) => spawnSync(process.execPath, [new URL('./compare.mjs', import.meta.url).pathname, ...a], { encoding: 'utf8' });
