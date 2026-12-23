@@ -30,7 +30,7 @@ Licence files stay as they are until ownership, contributor agreements and third
 | Task | Batch item | Branch | Files | Who | Checked by | State |
 |---|---|---|---|---|---|---|
 | T0 no public previews | 1 | `review/batch-1` | `tools/preview-guard.mjs`, `vite.config.js`, `vercel.json` | lead | 7 | done, check open |
-| T1 release waits for the owner; CI runs the built game | 1, 2 | `review/01-release` | `.github/`, `tools/smoke*`, tests | 7 | 8 | made (91e14bd, a WebGPU play check is being added), waits for the owner's yes in session 7 to upload, then the check. Its own figures: 12 of 12 new tests, six planted faults caught, on WebGL; on WebGPU the sound build passes 3 of 3 alone and two faults are caught. The workflows have never run on GitHub; 9 of 14 release gates have no check yet, so every release is blocked |
+| T1 release waits for the owner; CI runs the built game | 1, 2 | `review/01-release` | `.github/`, `tools/smoke*`, tests | 7 | 8 | made (f0847ac, WebGPU play check included), waits for the owner's yes in session 7 to upload, then the check. Its own figures: 12 of 12 new tests, six planted faults caught, on WebGL; on WebGPU the sound build passes 3 of 3 alone and two faults are caught. The workflows have never run on GitHub; 8 of 14 release gates have no check yet (list at the end), so every release is blocked |
 | T2 memory leak | 9 | `review/09-leak` at b73d79f | `core/drawRecords.js` (new), `districtWorld.js`, `glare.js`, `forest.js`, one word in `main.js` | 3 | 1 | made and uploaded, being checked. Its own figures (software renderer, Low, compact map, people off): 145 blocks, page memory 333 to 340 MB on WebGPU and 355 to 360 on WebGL, where one lap of 29 blocks used to add 124 to 180 MB. Open: uniform buffers still rise about 10%, the whole bay, a real GPU, the cost of releasing |
 | T3 true counters | priority | `review/00-counters` | `ui/stats.js`, `photo.js`, `commands.js`, two places in `main.js` | 13 | 9 | made (0f0d45c), waits for the owner's yes in session 13 to upload, then the check. Its own figures: within 0.1% on draws and triangles in three views on both backends; texture memory 0.5% low on WebGL, 2.8% low on WebGPU |
 | T4 benchmark suite for the M2 and iPhone 15 | priority | `audit/13-hardware-suite` at c2bc409 | its own folder | 13 | 11 | ready for the owner; check open |
@@ -49,3 +49,16 @@ Licence files stay as they are until ownership, contributor agreements and third
 
 ## Next, not started
 Proposed batch 2, not approved: startup waste, double textures and texture memory, planned as S0 to S8 in `audit/14-download`, `PLAN.md` (4093b79; needs T1, T2, T3, T5, T8). Five compressed textures are worse than their PNGs and must be encoded again before the PNGs go. Also garbage from `nearbyBuildings` (9-06) and shader permutations, not planned yet; and two 512x256 canvases uploaded every frame on WebGPU (reported by session 13, source not confirmed; compare 2-10). "Small textures first" needs its own yes: some seconds of softness. Item 11 of the batch waits for its own approval.
+
+## Release gates without a check yet (proposed tasks, not approved)
+Until each exists, every release is blocked: no exceptions. Order and sizes are session 7's estimate. Phones and human play need a person's entry, no job.
+| Gate | Needs | Size | After |
+|---|---|---|---|
+| Critical defects | P0 to P2 labels, a check for open P0, a person's entry | S | |
+| Licences | a ledger row for every built file, checked against `dist` | M | T11 |
+| Saves | versioned save; saves of past releases loaded and compared | M | T6 |
+| Memory | twenty laps, counters level off, run at night | M | T2 |
+| Browsers | the owner's list; the play check in Firefox and WebKit; a person on real Safari | M | |
+| Pictures | frozen clock, approved references, comparison | L | |
+| Performance | ten scenes counted in CI, frame times from real devices | L | T3, T4 |
+| Missions | each job played by script in the built game | XL | |
