@@ -4,6 +4,7 @@ From the repository root, after `npm ci`. They read the game's code and change n
 | Script | Shows | Finding |
 |---|---|---|
 | `traffic-jam.mjs PLACE CARS [cure]` | cars standing over 45 s, minute by minute, for 15 minutes. PLACE: spawn, pave, west, regent, north. `cure` tries a 30 s respawn | 5-01 |
+| `respawn-in-view.mjs PLACE CARS blind\|seen\|cone [turn]` | how often the 30 s respawn would take a car in view, and whether it still clears the jam when it may not | 5-P01, ORDER.md |
 | `race-standings.mjs` | place and prize at five steady speeds | 5-02 |
 | `race-state-and-guns.mjs` | the race state ten minutes later; body shots to down an officer | 5-03, 5-10 |
 | `till-marker-places.mjs` | the empty till of THE CREW I; a job hiding a story's marker; safehouses and steps outside the city; where a street drop lands | 5-04, 5-09, 5-17, 5-19, 5-31 |
