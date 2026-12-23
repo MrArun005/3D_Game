@@ -1,11 +1,11 @@
-# Review: branch `fix/find-the-features` (94ec940) against `main` (a23e3a4)
+# Review: branch `fix/find-the-features` (94ec940, then 864974c) against `main` (a23e3a4)
 
 **Verdict: good to merge after one small fix.** The fault: below 50 frames a second, the backflip lesson works once
 and then fails on every later try until the page is reloaded. Releasing it is the owner's decision.
 
 What it is: one commit, 17 files, +195 / -24. The pause menu gets three "try it now" buttons (backflip, swim, back to
 my car). A line at the bottom names one key at a time. Bicycle flips turn as fast as the jump needs, and the bars help
-you up the middle of a ramp. First person works in the water. The commit message names all of this, the licence line too.
+you up the middle of a ramp. First person works in the water. The commit message names all of this.
 
 ## Must fix first
 
@@ -39,8 +39,9 @@ you up the middle of a ramp. First person works in the water. The commit message
 6. On a phone, the same step twice shows no message, because `trySaid` is not cleared by `goTry`. (read)
 7. A flip begun more than about 0.4 s after leaving a 9 m/s jump does nothing now, where it used to crash you. That is
    the kinder choice, but S then looks dead. (ran in node)
-8. `package.json` goes from UNLICENSED to MIT. That matches LICENSE and README. The files in THIRD_PARTY.md keep their
-   own licences. The owner should confirm that MIT is meant.
+8. The second commit (864974c) only puts `package.json` back to UNLICENSED, while LICENSE and README say MIT.
+   The licence is the owner's to settle. The code is the same as in 94ec940, so everything here holds for it. (read;
+   the tests and the play-through ran on 94ec940)
 
 ## What was run
 
