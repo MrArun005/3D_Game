@@ -35,7 +35,7 @@ for (const q of presets.split(',')) {
     await page.evaluate(([h]) => { window.__time(h); window.__gpu.mute = window.__gpu.mute0; }, [v.hour]);
     ms = await step(pics ? 2 : 6);
     const r = await page.evaluate(async () => { await window.__step(16); window.__gpu.frame(); const i = window.renderer.info, S = window.stats.snapshot; return { ...window.__gpu.last, tris: Math.round(window.__gpu.last.tris), ...window.__gpu.read(), geometries: i.memory.geometries, chunks: window._world.chunks.size, game: { draws: S.draws, bundledDraws: S.bundledDraws, tris: Math.round(S.tris), bundledTris: Math.round(S.bundledTris) } }; });
-    if (peak) r.peak = peak; r.over = Object.entries(LIMIT).filter(([k, m]) => Math.max(r[k], peak?.[k] ?? 0) > m).map(([k]) => k); if (r.over.length) bad = 1; rows[name] = r;
+    if (peak) r.peak = peak; r.over = Object.entries(LIMIT).filter(([k, m]) => Math.max(r[k], peak?.[k] ?? 0) > m).map(([k]) => k); if (r.over.length) bad = 1; rows[name] = r; if (opt.out) fs.writeFileSync(opt.out, JSON.stringify(all, null, 1));
     if (pics) await page.screenshot({ path: `${pics}/${name}-${q}.jpg`, type: 'jpeg', quality: 62, timeout: 300000 });
     say(q, name, `${r.draws} draws (${r.parts} parts) ${(r.tris / 1e6).toFixed(2)}M tris ${r.textureMB} MB tex ${r.programs} prog${peak ? ` peak ${peak.draws} / ${(peak.tris / 1e6).toFixed(2)}M` : ''} ${r.over.join()} (${((Date.now() - at) / 1000).toFixed(0)} s)`);
   }
