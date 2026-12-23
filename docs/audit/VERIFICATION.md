@@ -48,6 +48,7 @@ Checked by the lead at a23e3a4 by reading the code, apart from the cross-check f
 | slice 7: 11 confirmed, 3 partly (7-01, 7-03, 7-10), none wrong | session 2, `cross-7-tests.json` | main is also released by Vercel and Cloudflare, without tests; the proposed boot and WebGPU checks **pass on a game whose frame does nothing**, so they must also check frames, draws, the picture and that the car moves; nine save keys renamed left all 1,173 tests green |
 
 **Rulings:** 7-12 (licences) and 7-13 (results from people) go up to P0, mandatory gates that cannot be met today. 7-09 stays P1: it has to go before main.js is split.
+| 2-31 (new, P1) no pedestrian crossing is painted anywhere | the lead read 93028eb (2026-12-22, author MrArun005), which takes the approach zebras and the scramble's diagonals out of `districtWorld.js` and gives no reason | session 2 counted 0 of 203 approaches in Little Tokyo |
 
 **Rulings on duplicates:** every crowd fall uses one clip (11-08, 4-18) is one finding, P1. Saves without a version (1-05, 5-28, 11-10) is one finding, P1, owned by slice 1.
 
