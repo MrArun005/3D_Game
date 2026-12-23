@@ -1,7 +1,7 @@
 {
   "name": "nightfall-drive",
   "private": true,
-  "license": "MIT",
+  "license": "UNLICENSED",
   "version": "0.1.0",
   "type": "module",
   "description": "Nightfall Drive: High Pass — drive through Halstead Bay and climb Kesar Pass in your browser.",
