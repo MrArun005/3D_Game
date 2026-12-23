@@ -29,11 +29,9 @@ All amounts are in one place: `updateEnv()` in `air/env.js`.
 
 ## Timing on the MacBook Air and the iPhone
 
-**The first choice is the page of audit 13** (branch `audit/13-hardware-suite`, its HOW-TO.md): real frames, fixed scenes, https for the phone.
-`setup.sh` makes the build in the form it wants, and from a checkout of that branch it is served with
-`node docs/audit/13-hardware-suite/tools/serve.mjs --phone --game ~/fog-test/dist`. "Compare two settings" then takes any two lines of
-`options.json`, e.g. A `air=none`, B `air=mix` or `haze`. `options.json` lists them all for a run through every option (asked of audit 13).
-Its chip time leaves out compute passes at the time of writing, so for `froxel` read the frame and queue times.
+**The first choice is the page of audit 13** (branch `audit/13-hardware-suite`, section 6 of its HOW-TO.md, one line to paste): it builds this
+prototype itself, runs the options of `options.json` one after another in fixed scenes, harbour and mountain among them, counts compute work,
+and refuses an option that is not really on. That branch carries a copy of this folder.
 
 **The built-in one**, a still picture and every option in turn without a reload:
 

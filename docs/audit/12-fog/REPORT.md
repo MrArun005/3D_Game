@@ -121,7 +121,7 @@ After the picture (used here) or inside each material (`&airstage=material`, opt
 
 0. **To try today, with nothing built:** add `?haze` to the game's address and look at the far hills by day. It already gives most of the distance at the
    harbour. What option 2 adds: the sky's colour, the ridges, sunset and night.
-1. The owner's decision: compare all on real hardware, then choose. The prototype build now fits the measuring page of audit 13; how: `prototype/README.md`
+1. The owner's decision: compare all on real hardware, then choose. The measuring page of audit 13 runs them in turn; how: section 6 of its HOW-TO.md
    (12-P03). `?airbench` is the quick way without that page.
 2. Option 2 with a setting, off until the owner says yes (12-P01); then cones and shafts (12-P02).
 3. The light volume as a top setting for WebGPU, only if it stays below 2 ms, with less glow on the signs (12-P05).

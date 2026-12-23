@@ -9,7 +9,7 @@
    "src/world/surrounds.js:129"
   ],
   "how": "ran",
-  "evidence": "createScene sets no fog. In pictures/harbour.jpg and pictures/mountain.jpg, option 0, the hills behind the city are darker and stronger in colour than the city in front of them; those two cameras stand on the full map, outside the default one. pictures/sunset.jpg is inside the default map, on the avenue near the start: the hills at its end are a black shape.",
+  "evidence": "createScene sets no fog. In pictures/harbour.jpg and pictures/mountain.jpg, option 0, the hills behind the city are darker and stronger in colour than the city in front of them; both views are on the full map, which the public edition always loads (src/main.js:186); only a local build starts on the compact one. pictures/sunset.jpg is on both maps, on the avenue near the start: the hills at its end are a black shape.",
   "effect": "The far range reads as a cut-out standing right behind the city, and the bay looks small. Directive section 5 asks for atmospheric scattering and efficiently approximated fog.",
   "fix": "The owner chooses one of the options compared here (12-P01).",
   "effort": "M",
