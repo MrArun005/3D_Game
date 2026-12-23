@@ -1,0 +1,222 @@
+[
+ {
+  "id": "9-01",
+  "title": "Memory grows every time the city streams, and is not given back",
+  "severity": "P0",
+  "kind": "bug",
+  "where": [
+   "src/world/districtWorld.js:885",
+   "node_modules/three/build/three.webgpu.js:29958"
+  ],
+  "evidence": "leak.mjs, low, 15 moves between three places, garbage collected before each count. WebGPU heap 503 -> 1,385 MB, buffers 3,749 -> 12,031. WebGL heap 507 -> 1,057 MB, buffers 2,853 -> 10,603. Textures and geometries level off. listeners.mjs: dispose listeners on the shared material street_car_far went 35 -> 142 in six moves with the mesh count flat. Cause as read: three hooks each drawn object to its material and geometry; #releaseChunk disposes the InstancedMesh, which three does not listen to for this, while the shared material and geometry live on. The fix has not been tried.",
+  "how": "measured",
+  "effect": "A long session fills memory; the directive asks for no progressive leak in 60 minutes. A crash was not observed: the hour-long run was stopped early.",
+  "fix": "Free the render objects of a released chunk (a per-chunk geometry wrapper or a release hook in three), then gate with leak.mjs.",
+  "effort": "M",
+  "phase": "6"
+ },
+ {
+  "id": "9-02",
+  "title": "WebGL: shader programs pile up without end",
+  "severity": "P1",
+  "kind": "performance",
+  "where": [
+   "node_modules/three/build/three.webgpu.js:66282",
+   "node_modules/three/build/three.webgpu.js:66033"
+  ],
+  "evidence": "leak.mjs, WebGL low: live programs 260 -> 1,692 in 15 moves. After four turns 1,497 shader texts, only 395 different once three's own buffer numbers are taken out. destroyProgram is empty in the WebGL backend. WebGPU stays near flat (135 -> 231 over the full run).",
+  "how": "measured",
+  "effect": "New shaders are compiled whenever new streets load; longest main-thread frame driving on WebGL balanced 588 ms here against 70 ms on WebGPU.",
+  "fix": "Stable buffer names so that equal materials share a program; delete released programs; fix 9-01 first.",
+  "effort": "M",
+  "phase": "6"
+ },
+ {
+  "id": "9-03",
+  "title": "WebGPU on high goes over the triangle budget",
+  "severity": "P1",
+  "kind": "performance",
+  "where": [
+   "src/core/quality.js:188",
+   "src/core/quality.js:103"
+  ],
+  "evidence": "scenes.mjs, WebGPU high: river-bank 1,333 draws, 4.57M triangles; drive-chase peak 1,326 draws, 4.25M. Limits 1,400 and 4.0M. High is the automatic pick for any GPU not known as integrated. WebGL high peaks at 3.49M.",
+  "how": "measured",
+  "effect": "The default for a discrete GPU breaks the stated limit and is 67 draws from the other one.",
+  "fix": "Find what the river view adds on WebGPU (5x5 ring, no multi-draw), cut it, keep the gate.",
+  "effort": "M",
+  "phase": "6"
+ },
+ {
+  "id": "9-04",
+  "title": "Texture memory is over 512 MB on medium, high and ultra",
+  "severity": "P1",
+  "kind": "performance",
+  "where": [
+   "src/world/facades.js:326",
+   "docs/BUDGETS.md:14"
+  ],
+  "evidence": "Highest scene: medium 635 MB WebGL / 652 WebGPU; high 647 / 726; ultra 1,677 / 2,164. Balanced 533 WebGL, 511 WebGPU. Counted at a 640x360 window, so a real window adds render targets. In a balanced WebGL breakdown 28 uncompressed 512x1024 facade canvases took 75 MB.",
+  "how": "measured",
+  "effect": "Over the directive limit; weak GPUs may swap.",
+  "fix": "Bake the run-time canvases to KTX2, drop duplicates.",
+  "effort": "L",
+  "phase": "6"
+ },
+ {
+  "id": "9-05",
+  "title": "49 MB must arrive before you can play; the budget is 25",
+  "severity": "P1",
+  "kind": "performance",
+  "where": [
+   "src/main.js:186",
+   "docs/BUDGETS.md:15"
+  ],
+  "evidence": "boot.mjs, public build, WebGL, high: 273 requests, 49.36 MB sent before playable, no 404. KTX2 textures 9.82 MB, people 5.66, vendor 4.85, vegetation 4.15, city cells about 1 MB each. The public edition loads the full map.",
+  "how": "measured",
+  "effect": "About 40 s on a 10 Mbit/s line before anything else (arithmetic, not timed).",
+  "fix": "Let people, vendor cars, vegetation and far cells load after the start.",
+  "effort": "M",
+  "phase": "6"
+ },
+ {
+  "id": "9-06",
+  "title": "nearbyBuildings builds a new array on every call",
+  "severity": "P1",
+  "kind": "performance",
+  "where": [
+   "src/world/districtWorld.js:2895",
+   "src/main.js:1947",
+   "src/game/crowd.js:77"
+  ],
+  "evidence": "profile.mjs, driving, WebGPU: 561 KB of garbage a frame on balanced, 1,092 KB on high; largest single source. About 1 ms a frame here. All garbage: 104 MB per second of play on balanced, 171 on high.",
+  "how": "measured",
+  "effect": "Constant garbage collection.",
+  "fix": "Cache by chunk and small cell, or fill a passed-in array as nearbyParked does.",
+  "effort": "S",
+  "phase": "6"
+ },
+ {
+  "id": "9-07",
+  "title": "Most processor time goes into handing the picture to the GPU",
+  "severity": "P1",
+  "kind": "performance",
+  "where": [
+   "src/core/grade.js"
+  ],
+  "evidence": "Driving, WebGPU balanced: 20.4 of 26.5 ms a frame inside grade.render (three.js); game code about 6 ms. High 32.9 of about 42 ms. WebGL balanced 39.0 of about 45. Xeon 2.1 GHz, unminified build, profiler on: use the shares, not the times.",
+  "how": "measured",
+  "effect": "Game logic is not the bottleneck; draws and per-object work are.",
+  "fix": "Fewer live objects outside bundles; fewer passes per object.",
+  "effort": "L",
+  "phase": "6"
+ },
+ {
+  "id": "9-08",
+  "title": "The game's own performance figures are wrong",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/ui/stats.js:142",
+   "src/ui/stats.js:264",
+   "src/ui/stats.js:245"
+  ],
+  "evidence": "renderer.info.programs does not exist here (it is info.memory.programs), so programs reads 0. Texture memory is textures x 0.35, a guess. On WebGL bundled triangles are counted twice; on WebGPU the draws read low (607 shown, 643 counted).",
+  "how": "ran",
+  "effect": "Budgets were judged on wrong numbers.",
+  "fix": "Read info.memory.programs; do not add bundleStats on WebGL; count bytes.",
+  "effort": "S",
+  "phase": "0"
+ },
+ {
+  "id": "9-09",
+  "title": "BUDGETS.md \"Current\" column is out of date",
+  "severity": "P2",
+  "kind": "docs",
+  "where": [
+   "docs/BUDGETS.md:10"
+  ],
+  "evidence": "It says about 720 draws, 1.8M triangles, 80 MB textures, 7 MB download. Measured: see 9-03 to 9-05. CLAUDE.md says the index bundle is 572 kB; it is 2,034 kB (793 gzipped).",
+  "how": "measured",
+  "effect": "Plans rest on old numbers.",
+  "fix": "Fill the column from baseline.json.",
+  "effort": "S",
+  "phase": "0"
+ },
+ {
+  "id": "9-10",
+  "title": "Little Tokyo by day looks flat",
+  "severity": "P1",
+  "kind": "visual",
+  "where": [
+   "docs/audit/9-runtime/tokyo-day-high.jpg"
+  ],
+  "evidence": "Seen, high, WebGL: blue-grey light over everything, weak contact shadows, blue tarmac, plain walls, and very few cars on a wide street.",
+  "how": "ran",
+  "effect": "Far below the benchmark games.",
+  "fix": "Light and material pass on one street first (the vertical slice).",
+  "effort": "L",
+  "phase": "1"
+ },
+ {
+  "id": "9-11",
+  "title": "A large blank pink sign hangs in the main Tokyo view",
+  "severity": "P2",
+  "kind": "visual",
+  "where": [
+   "docs/audit/9-runtime/tokyo-night-high.jpg"
+  ],
+  "evidence": "Upper right in all four Tokyo pictures: a tall pink panel with no lettering. It glows at night.",
+  "how": "ran",
+  "effect": "Looks like a missing texture. Cause not traced.",
+  "fix": "Find the board and give it a face.",
+  "effort": "S",
+  "phase": "1"
+ },
+ {
+  "id": "9-12",
+  "title": "Rain looks like snow",
+  "severity": "P2",
+  "kind": "visual",
+  "where": [
+   "docs/audit/9-runtime/tokyo-rain-high.jpg",
+   "src/world/weather.js"
+  ],
+  "evidence": "Seen: soft pale blobs, not streaks. The dry-looking road is NOT a finding: roads wet over about three minutes and the scene gave five seconds.",
+  "how": "ran",
+  "effect": "Rain does not read as rain in a still.",
+  "fix": "Thin long streaks; judge again in motion.",
+  "effort": "S",
+  "phase": "1"
+ },
+ {
+  "id": "9-13",
+  "title": "Every simulated number depends on a script, none runs in CI",
+  "severity": "P2",
+  "kind": "test",
+  "where": [
+   "docs/audit/9-runtime/scenes.mjs"
+  ],
+  "evidence": "scenes.mjs exits 1 over a budget and today fails on balanced (WebGL), medium, high and ultra. Nothing runs it.",
+  "how": "ran",
+  "effect": "Regressions go unseen.",
+  "fix": "Run it on balanced and high before a release.",
+  "effort": "S",
+  "phase": "0"
+ },
+ {
+  "id": "9-14",
+  "title": "Branch fix/find-the-features: the backflip lesson fails on the second try below 50 fps",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/game/tryIt.js:44 (on that branch)"
+  ],
+  "evidence": "Played by script at 30 frames a second: first try landed, second said TRY AGAIN before take-off. At 60 both landed. See REVIEW-find-the-features.md.",
+  "how": "ran",
+  "effect": "The lesson never succeeds again until a reload.",
+  "fix": "Clear flew when the step becomes flip and in start().",
+  "effort": "S",
+  "phase": "4"
+ }
+]

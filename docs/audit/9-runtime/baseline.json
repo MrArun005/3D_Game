@@ -1,0 +1,4006 @@
+{
+ "code": "main a23e3a4",
+ "machine": "4 cores, Xeon 2.1 GHz, no GPU (software WebGL and WebGPU). No frame rate here describes a player.",
+ "notes": [
+  "Scene draws/triangles/bytes are counted on the graphics API at 640x360 with rasterising dropped.",
+  "Program counts in scenes are programs made and not deleted; leak runs count with weak references.",
+  "WebGPU rows were read from the log: triangles in millions.",
+  "ultra on WebGPU: one scene only.",
+  "profile: unminified build, profiler on, draws dropped."
+ ],
+ "commands": [
+  "VITE_HOSTED=1 npx vite build --base=./   (public/models avatar, lib and metro removed first, as the Pages workflow does)",
+  "node docs/audit/9-runtime/boot.mjs <dist> webgl out.json",
+  "node docs/audit/9-runtime/scenes.mjs <dist> mobile,low,balanced,medium,high --gpu=webgl|webgpu --out=out.json",
+  "node docs/audit/9-runtime/scenes.mjs <dist> ultra --out=out.json   (alone: it ran the machine out of memory beside another)",
+  "node docs/audit/9-runtime/profile.mjs <dist-readable> drive webgpu balanced 20 out.json   (also: drive webgl balanced 20; drive webgpu high 20; walk webgpu balanced 15)",
+  "node docs/audit/9-runtime/leak.mjs <dist> webgl|webgpu low 5 out.json",
+  "node docs/audit/9-runtime/listeners.mjs <dist> webgl",
+  "node docs/audit/9-runtime/memory.mjs <dist> 60 balanced out.json webgl|webgpu   (stopped early)",
+  "node docs/audit/9-runtime/scenes.mjs <dist> high --pictures=<dir>   (stopped after six of ten)"
+ ],
+ "bundlesKB": {
+  "index": 2034,
+  "three": 1069,
+  "threeAddons": 253,
+  "net": 62,
+  "kit": 14,
+  "geometryWorker": 220,
+  "basisWasm": 527
+ },
+ "tests": {
+  "main": "1173 of 1173",
+  "fixFindTheFeatures": "1179 of 1179"
+ },
+ "boot": {
+  "gpu": "webgl",
+  "query": "?webgl&debug",
+  "times": {
+   "module": 4724,
+   "firstChunk": 280147,
+   "playable": 281631
+  },
+  "untilPlayable": {
+   "requests": 273,
+   "sentMB": 49.36,
+   "rawMB": 52.75,
+   "notFound": []
+  },
+  "biggestUntilPlayable": [
+   "1.85 MB /models/humans/humans_color.ktx2",
+   "1.68 MB /models/humans/humans_data.ktx2",
+   "1.49 MB /models/humans/humans.glb",
+   "1.27 MB /city/05581c1094e669c483d5.bin",
+   "1.23 MB /city/72d58f054105308750ec.bin",
+   "1.02 MB /city/77673eb183b7c15945c7.bin",
+   "0.97 MB /city/266a96cd4df24f608776.bin",
+   "0.83 MB /terrain/khumbu.webp",
+   "0.82 MB /city/01e7363959f8cd9f1c89.bin",
+   "0.79 MB /assets/index-CA7eHPq1.js",
+   "0.76 MB /city/41374ebad718f0491366.bin",
+   "0.71 MB /textures/bark_normal.png",
+   "0.68 MB /city/ed5fede15ff5c486dfb1.bin",
+   "0.63 MB /models/humans/motion.bin",
+   "0.61 MB /textures/asphalt_normal.png"
+  ],
+  "byFolder": {
+   "textures/ktx2": "87 files, 9.82 MB",
+   "models/humans": "6 files, 5.66 MB",
+   "models/vendor": "43 files, 4.85 MB",
+   "models/vegetation": "24 files, 4.15 MB",
+   "city/05581c1094e669c483d5.bin": "1 files, 1.27 MB",
+   "city/72d58f054105308750ec.bin": "1 files, 1.23 MB",
+   "models/buildings": "19 files, 1.15 MB",
+   "city/77673eb183b7c15945c7.bin": "1 files, 1.02 MB",
+   "models/characters": "2 files, 0.98 MB",
+   "city/266a96cd4df24f608776.bin": "1 files, 0.97 MB",
+   "terrain/khumbu.webp": "1 files, 0.83 MB",
+   "city/01e7363959f8cd9f1c89.bin": "1 files, 0.82 MB",
+   "assets/index-CA7eHPq1.js": "1 files, 0.79 MB",
+   "city/41374ebad718f0491366.bin": "1 files, 0.76 MB",
+   "textures/bark_normal.png": "1 files, 0.71 MB",
+   "city/ed5fede15ff5c486dfb1.bin": "1 files, 0.68 MB",
+   "textures/asphalt_normal.png": "1 files, 0.61 MB",
+   "textures/brick_red_normal.png": "1 files, 0.59 MB",
+   "textures/kerb_stone_normal.png": "1 files, 0.56 MB",
+   "terrain/khumbu.bin": "1 files, 0.53 MB",
+   "city/afec37b79206a67ff3e6.bin": "1 files, 0.50 MB",
+   "city/c5410cad62ee0bc19e32.bin": "1 files, 0.47 MB",
+   "textures/plaster_worn_normal.png": "1 files, 0.46 MB",
+   "textures/pavement_slab_normal.png": "1 files, 0.44 MB",
+   "city/cb2fb055f4fb46622713.bin": "1 files, 0.43 MB"
+  },
+  "afterwards": {
+   "requests": 54,
+   "sentMB": 0.89,
+   "rawMB": 0.89,
+   "notFound": []
+  },
+  "state": {
+   "quality": "high",
+   "tier": "FULL",
+   "gpu": "Google Inc. (Google) ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "backend": "webgl",
+   "chunks": 25,
+   "x": 2354,
+   "z": 1408,
+   "canvas": [
+    640,
+    360
+   ],
+   "counters": {
+    "textures": 358,
+    "textureMB": 602.1,
+    "targetsMB": 96.1,
+    "buffers": 7165,
+    "bufferMB": 224.2,
+    "programs": 1158,
+    "programsMade": 1158
+   },
+   "last": {
+    "draws": 0,
+    "tris": 0
+   }
+  },
+  "problems": {
+   "warning: THREE.AttributeNode: Vertex attribute \"aUvScale\" not found on geometry.": 30,
+   "warning: THREE.AttributeNode: Vertex attribute \"aWall\" not found on geometry.": 30,
+   "warning: [.WebGL-0x217c029e1e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels": 3,
+   "warning: THREE.AttributeNode: Vertex attribute \"aLane\" not found on geometry.": 2,
+   "warning: THREE.AttributeNode: Vertex attribute \"aTile\" not found on geometry.": 2,
+   "warning: THREE.AttributeNode: Vertex attribute \"aTint\" not found on geometry.": 2,
+   "warning: THREE.AttributeNode: Vertex attribute \"emit\" not found on geometry.": 2,
+   "warning: THREE.AttributeNode: Vertex attribute \"flick\" not found on geometry.": 2,
+   "warning: No available adapters.": 1,
+   "warning: [lag] 37.5s frame 1: 66.7 ms \u2014 physics (8.6ms) + render pass (26060.6ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 95.7s frame 2: 58228.3 ms \u2014 render pass (34104.2ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 116.3s frame 3: 20570.0 ms \u2014 render pass (79.6ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 117.5s frame 4: 1232.2 ms \u2014 render pass (53.5ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 119.2s frame 5: 1678.6 ms \u2014 render pass (47.3ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 120.6s frame 6: 1347.9 ms \u2014 render pass (84.1ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 122.0s frame 7: 1438.4 ms \u2014 render pass (39.8ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 123.4s frame 8: 1385.1 ms \u2014 render pass (36.4ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 125.2s frame 9: 1836.3 ms \u2014 render pass (58.8ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 127.1s frame 10: 1888.3 ms \u2014 render pass (115.1ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 128.6s frame 11: 1454.1 ms \u2014 render pass (36.7ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 129.9s frame 12: 1374.4 ms \u2014 render pass (56.1ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 131.3s frame 13: 1369.5 ms \u2014 render pass (36.4ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 132.7s frame 14: 1377.1 ms \u2014 render pass (33.7ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 134.1s frame 15: 1369.5 ms \u2014 render pass (34.8ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 135.4s frame 16: 1300.1 ms \u2014 render pass (34.2ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 136.7s frame 17: 1354.4 ms \u2014 render pass (79.8ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 138.2s frame 18: 1487.8 ms \u2014 render pass (114.5ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 139.7s frame 19: 1467.7 ms \u2014 render pass (82.0ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 141.2s frame 20: 1528.5 ms \u2014 render pass (141.1ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 142.6s frame 21: 1407.5 ms \u2014 render pass (65.1ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 144.0s frame 22: 1443.2 ms \u2014 render pass (43.7ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 145.6s frame 23: 1529.4 ms \u2014 render pass (67.5ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 147.0s frame 24: 1403.6 ms \u2014 render pass (67.3ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 149.0s frame 25: 2059.4 ms \u2014 physics (10.9ms) + render pass (173.1ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 150.6s frame 26: 1529.3 ms \u2014 render pass (71.4ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 152.1s frame 27: 1504.0 ms \u2014 render pass (58.9ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 153.6s frame 28: 1567.9 ms \u2014 render pass (88.9ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 155.5s frame 29: 1821.7 ms \u2014 render pass (57.5ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 156.9s frame 30: 1471.1 ms \u2014 render pass (112.4ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1,
+   "warning: [lag] 158.5s frame 31: 1544.3 ms \u2014 render pass (109.8ms) + 57 asset fetches in flight + boot: Warming shaders\u2026 @ 2359,1413": 1
+  }
+ },
+ "scenes": {
+  "webgl": {
+   "mobile": {
+    "tokyo-day": {
+     "draws": 408,
+     "parts": 1277,
+     "tris": 1799923,
+     "textures": 262,
+     "textureMB": 400.1,
+     "targetsMB": 34.8,
+     "buffers": 2813,
+     "bufferMB": 185.4,
+     "programs": 272,
+     "geometries": 389,
+     "chunks": 9,
+     "over": [],
+     "game": {
+      "draws": 408,
+      "bundledDraws": 251,
+      "tris": 1799923,
+      "bundledTris": 977724
+     }
+    },
+    "tokyo-sunset": {
+     "draws": 418,
+     "parts": 1287,
+     "tris": 1803994,
+     "textures": 262,
+     "textureMB": 400.1,
+     "targetsMB": 34.8,
+     "buffers": 2831,
+     "bufferMB": 190.8,
+     "programs": 272,
+     "geometries": 392,
+     "chunks": 9,
+     "over": [],
+     "game": {
+      "draws": 418,
+      "bundledDraws": 251,
+      "tris": 1803994,
+      "bundledTris": 977724
+     }
+    },
+    "tokyo-night": {
+     "draws": 417,
+     "parts": 1286,
+     "tris": 1807611,
+     "textures": 262,
+     "textureMB": 400.1,
+     "targetsMB": 34.8,
+     "buffers": 2839,
+     "bufferMB": 190.9,
+     "programs": 272,
+     "geometries": 393,
+     "chunks": 9,
+     "over": [],
+     "game": {
+      "draws": 417,
+      "bundledDraws": 251,
+      "tris": 1807611,
+      "bundledTris": 977724
+     }
+    },
+    "tokyo-rain": {
+     "draws": 418,
+     "parts": 1287,
+     "tris": 1845664,
+     "textures": 265,
+     "textureMB": 421.4,
+     "targetsMB": 34.8,
+     "buffers": 2868,
+     "bufferMB": 192.6,
+     "programs": 273,
+     "geometries": 396,
+     "chunks": 9,
+     "over": [],
+     "game": {
+      "draws": 418,
+      "bundledDraws": 251,
+      "tris": 1845664,
+      "bundledTris": 977724
+     }
+    },
+    "interior-shop": {
+     "draws": 423,
+     "parts": 1690,
+     "tris": 1716455,
+     "textures": 280,
+     "textureMB": 447,
+     "targetsMB": 34.8,
+     "buffers": 3425,
+     "bufferMB": 193.3,
+     "programs": 327,
+     "geometries": 452,
+     "chunks": 11,
+     "over": [],
+     "game": {
+      "draws": 423,
+      "bundledDraws": 266,
+      "tris": 1716455,
+      "bundledTris": 945708
+     }
+    },
+    "crossing-crowd": {
+     "draws": 485,
+     "parts": 1914,
+     "tris": 1989762,
+     "textures": 282,
+     "textureMB": 449.7,
+     "targetsMB": 34.8,
+     "buffers": 3679,
+     "bufferMB": 203.5,
+     "programs": 357,
+     "geometries": 471,
+     "chunks": 11,
+     "over": [],
+     "game": {
+      "draws": 485,
+      "bundledDraws": 251,
+      "tris": 1989762,
+      "bundledTris": 977724
+     }
+    },
+    "river-bank": {
+     "draws": 371,
+     "parts": 3603,
+     "tris": 1671009,
+     "textures": 315,
+     "textureMB": 488,
+     "targetsMB": 34.8,
+     "buffers": 4669,
+     "bufferMB": 193.2,
+     "programs": 500,
+     "geometries": 537,
+     "chunks": 11,
+     "over": [],
+     "game": {
+      "draws": 371,
+      "bundledDraws": 320,
+      "tris": 1671009,
+      "bundledTris": 1064824
+     }
+    },
+    "kingsway-corner": {
+     "draws": 442,
+     "parts": 1963,
+     "tris": 2124922,
+     "textures": 318,
+     "textureMB": 489.6,
+     "targetsMB": 34.8,
+     "buffers": 5277,
+     "bufferMB": 230.7,
+     "programs": 641,
+     "geometries": 521,
+     "chunks": 9,
+     "over": [],
+     "game": {
+      "draws": 442,
+      "bundledDraws": 263,
+      "tris": 2124922,
+      "bundledTris": 1117518
+     }
+    },
+    "regent-street": {
+     "draws": 458,
+     "parts": 1572,
+     "tris": 1807125,
+     "textures": 318,
+     "textureMB": 489.6,
+     "targetsMB": 34.8,
+     "buffers": 5443,
+     "bufferMB": 222,
+     "programs": 694,
+     "geometries": 503,
+     "chunks": 11,
+     "over": [],
+     "game": {
+      "draws": 458,
+      "bundledDraws": 294,
+      "tris": 1807125,
+      "bundledTris": 1001135
+     }
+    },
+    "drive-chase": {
+     "draws": 437,
+     "parts": 1464,
+     "tris": 1596014,
+     "textures": 318,
+     "textureMB": 489.6,
+     "targetsMB": 34.8,
+     "buffers": 5879,
+     "bufferMB": 229.7,
+     "programs": 754,
+     "geometries": 524,
+     "chunks": 9,
+     "peak": {
+      "draws": 496,
+      "tris": 1821912,
+      "x": 2354,
+      "z": 1592.275247384748
+     },
+     "over": [],
+     "game": {
+      "draws": 437,
+      "bundledDraws": 241,
+      "tris": 1596014,
+      "bundledTris": 908511
+     }
+    }
+   },
+   "low": {
+    "tokyo-day": {
+     "draws": 391,
+     "parts": 1260,
+     "tris": 1815811,
+     "textures": 249,
+     "textureMB": 395.4,
+     "targetsMB": 32.6,
+     "buffers": 2854,
+     "bufferMB": 186.8,
+     "programs": 261,
+     "geometries": 396,
+     "chunks": 9,
+     "over": [],
+     "game": {
+      "draws": 391,
+      "bundledDraws": 251,
+      "tris": 1815811,
+      "bundledTris": 977724
+     }
+    },
+    "tokyo-sunset": {
+     "draws": 401,
+     "parts": 1270,
+     "tris": 1817266,
+     "textures": 250,
+     "textureMB": 398,
+     "targetsMB": 32.6,
+     "buffers": 2881,
+     "bufferMB": 192.1,
+     "programs": 262,
+     "geometries": 400,
+     "chunks": 9,
+     "over": [],
+     "game": {
+      "draws": 401,
+      "bundledDraws": 251,
+      "tris": 1817266,
+      "bundledTris": 977724
+     }
+    },
+    "tokyo-night": {
+     "draws": 400,
+     "parts": 1269,
+     "tris": 1823263,
+     "textures": 250,
+     "textureMB": 398,
+     "targetsMB": 32.6,
+     "buffers": 2889,
+     "bufferMB": 192.3,
+     "programs": 262,
+     "geometries": 401,
+     "chunks": 9,
+     "over": [],
+     "game": {
+      "draws": 400,
+      "bundledDraws": 251,
+      "tris": 1823263,
+      "bundledTris": 977724
+     }
+    },
+    "tokyo-rain": {
+     "draws": 404,
+     "parts": 1273,
+     "tris": 1867545,
+     "textures": 253,
+     "textureMB": 419.4,
+     "targetsMB": 32.6,
+     "buffers": 2934,
+     "bufferMB": 194.1,
+     "programs": 263,
+     "geometries": 407,
+     "chunks": 9,
+     "over": [],
+     "game": {
+      "draws": 404,
+      "bundledDraws": 251,
+      "tris": 1867545,
+      "bundledTris": 977724
+     }
+    },
+    "interior-shop": {
+     "draws": 413,
+     "parts": 1680,
+     "tris": 1730443,
+     "textures": 268,
+     "textureMB": 445,
+     "targetsMB": 32.6,
+     "buffers": 3517,
+     "bufferMB": 195,
+     "programs": 317,
+     "geometries": 468,
+     "chunks": 11,
+     "over": [],
+     "game": {
+      "draws": 413,
+      "bundledDraws": 266,
+      "tris": 1730443,
+      "bundledTris": 945708
+     }
+    },
+    "crossing-crowd": {
+     "draws": 474,
+     "parts": 1903,
+     "tris": 2019368,
+     "textures": 270,
+     "textureMB": 447.6,
+     "targetsMB": 32.6,
+     "buffers": 3779,
+     "bufferMB": 205.2,
+     "programs": 347,
+     "geometries": 488,
+     "chunks": 11,
+     "over": [],
+     "game": {
+      "draws": 474,
+      "bundledDraws": 251,
+      "tris": 2019368,
+      "bundledTris": 977724
+     }
+    },
+    "river-bank": {
+     "draws": 361,
+     "parts": 3593,
+     "tris": 1691715,
+     "textures": 303,
+     "textureMB": 485.9,
+     "targetsMB": 32.6,
+     "buffers": 4769,
+     "bufferMB": 194.9,
+     "programs": 490,
+     "geometries": 554,
+     "chunks": 11,
+     "over": [],
+     "game": {
+      "draws": 361,
+      "bundledDraws": 320,
+      "tris": 1691715,
+      "bundledTris": 1064824
+     }
+    },
+    "kingsway-corner": {
+     "draws": 435,
+     "parts": 1956,
+     "tris": 2138080,
+     "textures": 306,
+     "textureMB": 487.6,
+     "targetsMB": 32.6,
+     "buffers": 5389,
+     "bufferMB": 232.5,
+     "programs": 631,
+     "geometries": 539,
+     "chunks": 9,
+     "over": [],
+     "game": {
+      "draws": 435,
+      "bundledDraws": 263,
+      "tris": 2138080,
+      "bundledTris": 1117518
+     }
+    },
+    "regent-street": {
+     "draws": 443,
+     "parts": 1557,
+     "tris": 1815541,
+     "textures": 306,
+     "textureMB": 487.6,
+     "targetsMB": 32.6,
+     "buffers": 5541,
+     "bufferMB": 223.7,
+     "programs": 684,
+     "geometries": 519,
+     "chunks": 11,
+     "over": [],
+     "game": {
+      "draws": 443,
+      "bundledDraws": 294,
+      "tris": 1815541,
+      "bundledTris": 1001135
+     }
+    },
+    "drive-chase": {
+     "draws": 430,
+     "parts": 1457,
+     "tris": 1605216,
+     "textures": 307,
+     "textureMB": 487.9,
+     "targetsMB": 32.6,
+     "buffers": 6018,
+     "bufferMB": 231.6,
+     "programs": 744,
+     "geometries": 544,
+     "chunks": 9,
+     "peak": {
+      "draws": 485,
+      "tris": 1827517,
+      "x": 2354,
+      "z": 1592.275247384748
+     },
+     "over": [],
+     "game": {
+      "draws": 430,
+      "bundledDraws": 241,
+      "tris": 1605216,
+      "bundledTris": 908511
+     }
+    }
+   },
+   "balanced": {
+    "tokyo-day": {
+     "draws": 494,
+     "parts": 1415,
+     "tris": 2592647,
+     "textures": 265,
+     "textureMB": 429.6,
+     "targetsMB": 66.8,
+     "buffers": 3457,
+     "bufferMB": 182.8,
+     "programs": 392,
+     "geometries": 407,
+     "chunks": 9,
+     "over": [],
+     "game": {
+      "draws": 494,
+      "bundledDraws": 251,
+      "tris": 2592647,
+      "bundledTris": 977724
+     }
+    },
+    "tokyo-sunset": {
+     "draws": 497,
+     "parts": 1647,
+     "tris": 2507369,
+     "textures": 266,
+     "textureMB": 432.3,
+     "targetsMB": 66.8,
+     "buffers": 3493,
+     "bufferMB": 192.9,
+     "programs": 394,
+     "geometries": 412,
+     "chunks": 9,
+     "over": [],
+     "game": {
+      "draws": 497,
+      "bundledDraws": 251,
+      "tris": 2507369,
+      "bundledTris": 977724
+     }
+    },
+    "tokyo-night": {
+     "draws": 505,
+     "parts": 1439,
+     "tris": 2634051,
+     "textures": 266,
+     "textureMB": 432.3,
+     "targetsMB": 66.8,
+     "buffers": 3542,
+     "bufferMB": 200.7,
+     "programs": 398,
+     "geometries": 418,
+     "chunks": 9,
+     "over": [],
+     "game": {
+      "draws": 505,
+      "bundledDraws": 251,
+      "tris": 2634051,
+      "bundledTris": 977724
+     }
+    },
+    "tokyo-rain": {
+     "draws": 510,
+     "parts": 1444,
+     "tris": 2684881,
+     "textures": 269,
+     "textureMB": 453.6,
+     "targetsMB": 66.8,
+     "buffers": 3588,
+     "bufferMB": 202.5,
+     "programs": 399,
+     "geometries": 423,
+     "chunks": 9,
+     "over": [],
+     "game": {
+      "draws": 510,
+      "bundledDraws": 251,
+      "tris": 2684881,
+      "bundledTris": 977724
+     }
+    },
+    "interior-shop": {
+     "draws": 515,
+     "parts": 1849,
+     "tris": 2273149,
+     "textures": 289,
+     "textureMB": 493.9,
+     "targetsMB": 66.8,
+     "buffers": 4416,
+     "bufferMB": 206.3,
+     "programs": 480,
+     "geometries": 507,
+     "chunks": 11,
+     "over": [],
+     "game": {
+      "draws": 515,
+      "bundledDraws": 266,
+      "tris": 2273149,
+      "bundledTris": 945708
+     }
+    },
+    "crossing-crowd": {
+     "draws": 571,
+     "parts": 2277,
+     "tris": 2697087,
+     "textures": 291,
+     "textureMB": 496.5,
+     "targetsMB": 66.8,
+     "buffers": 4714,
+     "bufferMB": 216.5,
+     "programs": 514,
+     "geometries": 527,
+     "chunks": 11,
+     "over": [],
+     "game": {
+      "draws": 571,
+      "bundledDraws": 251,
+      "tris": 2697087,
+      "bundledTris": 977724
+     }
+    },
+    "river-bank": {
+     "draws": 528,
+     "parts": 4053,
+     "tris": 2108614,
+     "textures": 323,
+     "textureMB": 527.1,
+     "targetsMB": 66.8,
+     "buffers": 6073,
+     "bufferMB": 203.7,
+     "programs": 719,
+     "geometries": 607,
+     "chunks": 11,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 528,
+      "bundledDraws": 320,
+      "tris": 2108614,
+      "bundledTris": 1064824
+     }
+    },
+    "kingsway-corner": {
+     "draws": 539,
+     "parts": 2171,
+     "tris": 2962569,
+     "textures": 326,
+     "textureMB": 528.8,
+     "targetsMB": 66.8,
+     "buffers": 6847,
+     "bufferMB": 252.3,
+     "programs": 896,
+     "geometries": 565,
+     "chunks": 9,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 539,
+      "bundledDraws": 263,
+      "tris": 2962569,
+      "bundledTris": 1117518
+     }
+    },
+    "regent-street": {
+     "draws": 545,
+     "parts": 1734,
+     "tris": 2346346,
+     "textures": 329,
+     "textureMB": 532.8,
+     "targetsMB": 66.8,
+     "buffers": 7098,
+     "bufferMB": 246.2,
+     "programs": 953,
+     "geometries": 549,
+     "chunks": 11,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 545,
+      "bundledDraws": 294,
+      "tris": 2346346,
+      "bundledTris": 1001135
+     }
+    },
+    "drive-chase": {
+     "draws": 531,
+     "parts": 1654,
+     "tris": 2264076,
+     "textures": 330,
+     "textureMB": 533.1,
+     "targetsMB": 66.8,
+     "buffers": 7673,
+     "bufferMB": 252.1,
+     "programs": 1029,
+     "geometries": 574,
+     "chunks": 9,
+     "peak": {
+      "draws": 594,
+      "tris": 2610230,
+      "x": 2354,
+      "z": 1592.275247384748
+     },
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 531,
+      "bundledDraws": 241,
+      "tris": 2264076,
+      "bundledTris": 908511
+     }
+    }
+   },
+   "medium": {
+    "tokyo-day": {
+     "draws": 498,
+     "parts": 1419,
+     "tris": 2668654,
+     "textures": 342,
+     "textureMB": 593.6,
+     "targetsMB": 85.6,
+     "buffers": 6527,
+     "bufferMB": 215,
+     "programs": 1030,
+     "geometries": 557,
+     "chunks": 9,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 498,
+      "bundledDraws": 251,
+      "tris": 2668654,
+      "bundledTris": 977724
+     }
+    },
+    "tokyo-sunset": {
+     "draws": 500,
+     "parts": 1650,
+     "tris": 2583482,
+     "textures": 342,
+     "textureMB": 593.6,
+     "targetsMB": 85.6,
+     "buffers": 6527,
+     "bufferMB": 215,
+     "programs": 1030,
+     "geometries": 557,
+     "chunks": 9,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 500,
+      "bundledDraws": 251,
+      "tris": 2583482,
+      "bundledTris": 977724
+     }
+    },
+    "tokyo-night": {
+     "draws": 509,
+     "parts": 1443,
+     "tris": 2723575,
+     "textures": 342,
+     "textureMB": 593.6,
+     "targetsMB": 85.6,
+     "buffers": 6572,
+     "bufferMB": 222.6,
+     "programs": 1034,
+     "geometries": 562,
+     "chunks": 9,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 509,
+      "bundledDraws": 251,
+      "tris": 2723575,
+      "bundledTris": 977724
+     }
+    },
+    "tokyo-rain": {
+     "draws": 512,
+     "parts": 1446,
+     "tris": 2758673,
+     "textures": 342,
+     "textureMB": 593.6,
+     "targetsMB": 85.6,
+     "buffers": 6572,
+     "bufferMB": 222.6,
+     "programs": 1034,
+     "geometries": 562,
+     "chunks": 9,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 512,
+      "bundledDraws": 251,
+      "tris": 2758673,
+      "bundledTris": 977724
+     }
+    },
+    "interior-shop": {
+     "draws": 513,
+     "parts": 1847,
+     "tris": 2280494,
+     "textures": 358,
+     "textureMB": 609,
+     "targetsMB": 85.6,
+     "buffers": 7369,
+     "bufferMB": 221.5,
+     "programs": 1114,
+     "geometries": 641,
+     "chunks": 11,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 513,
+      "bundledDraws": 266,
+      "tris": 2280494,
+      "bundledTris": 945708
+     }
+    },
+    "crossing-crowd": {
+     "draws": 570,
+     "parts": 2276,
+     "tris": 2742366,
+     "textures": 360,
+     "textureMB": 611.7,
+     "targetsMB": 85.6,
+     "buffers": 7690,
+     "bufferMB": 232,
+     "programs": 1149,
+     "geometries": 664,
+     "chunks": 11,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 570,
+      "bundledDraws": 251,
+      "tris": 2742366,
+      "bundledTris": 977724
+     }
+    },
+    "river-bank": {
+     "draws": 531,
+     "parts": 4056,
+     "tris": 2137957,
+     "textures": 383,
+     "textureMB": 629.1,
+     "targetsMB": 85.6,
+     "buffers": 9061,
+     "bufferMB": 224.2,
+     "programs": 1355,
+     "geometries": 747,
+     "chunks": 11,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 531,
+      "bundledDraws": 320,
+      "tris": 2137957,
+      "bundledTris": 1064824
+     }
+    },
+    "kingsway-corner": {
+     "draws": 539,
+     "parts": 2171,
+     "tris": 3002322,
+     "textures": 386,
+     "textureMB": 630.7,
+     "targetsMB": 85.6,
+     "buffers": 9829,
+     "bufferMB": 272.8,
+     "programs": 1532,
+     "geometries": 704,
+     "chunks": 9,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 539,
+      "bundledDraws": 263,
+      "tris": 3002322,
+      "bundledTris": 1117518
+     }
+    },
+    "regent-street": {
+     "draws": 546,
+     "parts": 1735,
+     "tris": 2371117,
+     "textures": 389,
+     "textureMB": 634.7,
+     "targetsMB": 85.6,
+     "buffers": 10070,
+     "bufferMB": 266.7,
+     "programs": 1589,
+     "geometries": 687,
+     "chunks": 11,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 546,
+      "bundledDraws": 294,
+      "tris": 2371117,
+      "bundledTris": 1001135
+     }
+    },
+    "drive-chase": {
+     "draws": 538,
+     "parts": 1661,
+     "tris": 2301881,
+     "textures": 389,
+     "textureMB": 634.7,
+     "targetsMB": 85.6,
+     "buffers": 10616,
+     "bufferMB": 283.3,
+     "programs": 1667,
+     "geometries": 704,
+     "chunks": 9,
+     "peak": {
+      "draws": 604,
+      "tris": 2743970,
+      "x": 2354,
+      "z": 1592.275247384748
+     },
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 538,
+      "bundledDraws": 241,
+      "tris": 2301881,
+      "bundledTris": 908511
+     }
+    }
+   },
+   "high": {
+    "tokyo-day": {
+     "draws": 632,
+     "parts": 2531,
+     "tris": 3033939,
+     "textures": 372,
+     "textureMB": 613.8,
+     "targetsMB": 96.1,
+     "buffers": 8693,
+     "bufferMB": 267.8,
+     "programs": 1315,
+     "geometries": 763,
+     "chunks": 25,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 632,
+      "bundledDraws": 363,
+      "tris": 3033939,
+      "bundledTris": 1117582
+     }
+    },
+    "tokyo-sunset": {
+     "draws": 654,
+     "parts": 2876,
+     "tris": 3103201,
+     "textures": 372,
+     "textureMB": 613.8,
+     "targetsMB": 96.1,
+     "buffers": 8693,
+     "bufferMB": 267.8,
+     "programs": 1315,
+     "geometries": 763,
+     "chunks": 25,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 654,
+      "bundledDraws": 363,
+      "tris": 3103201,
+      "bundledTris": 1117582
+     }
+    },
+    "tokyo-night": {
+     "draws": 649,
+     "parts": 2575,
+     "tris": 3103154,
+     "textures": 372,
+     "textureMB": 613.8,
+     "targetsMB": 96.1,
+     "buffers": 8697,
+     "bufferMB": 267.8,
+     "programs": 1316,
+     "geometries": 764,
+     "chunks": 25,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 649,
+      "bundledDraws": 363,
+      "tris": 3103154,
+      "bundledTris": 1117582
+     }
+    },
+    "tokyo-rain": {
+     "draws": 654,
+     "parts": 2580,
+     "tris": 3170106,
+     "textures": 372,
+     "textureMB": 613.8,
+     "targetsMB": 96.1,
+     "buffers": 8702,
+     "bufferMB": 267.8,
+     "programs": 1316,
+     "geometries": 764,
+     "chunks": 25,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 654,
+      "bundledDraws": 363,
+      "tris": 3170106,
+      "bundledTris": 1117582
+     }
+    },
+    "interior-shop": {
+     "draws": 646,
+     "parts": 3395,
+     "tris": 2763220,
+     "textures": 389,
+     "textureMB": 627,
+     "targetsMB": 96.1,
+     "buffers": 9491,
+     "bufferMB": 288.3,
+     "programs": 1407,
+     "geometries": 830,
+     "chunks": 29,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 646,
+      "bundledDraws": 367,
+      "tris": 2763220,
+      "bundledTris": 1129812
+     }
+    },
+    "crossing-crowd": {
+     "draws": 695,
+     "parts": 3229,
+     "tris": 3141547,
+     "textures": 391,
+     "textureMB": 629.6,
+     "targetsMB": 96.1,
+     "buffers": 9479,
+     "bufferMB": 295.4,
+     "programs": 1408,
+     "geometries": 813,
+     "chunks": 29,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 695,
+      "bundledDraws": 335,
+      "tris": 3141547,
+      "bundledTris": 1054716
+     }
+    },
+    "river-bank": {
+     "draws": 764,
+     "parts": 6846,
+     "tris": 3170081,
+     "textures": 396,
+     "textureMB": 640.8,
+     "targetsMB": 96.1,
+     "buffers": 11591,
+     "bufferMB": 307.4,
+     "programs": 1717,
+     "geometries": 975,
+     "chunks": 29,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 764,
+      "bundledDraws": 494,
+      "tris": 3170081,
+      "bundledTris": 1595338
+     }
+    },
+    "kingsway-corner": {
+     "draws": 645,
+     "parts": 3327,
+     "tris": 3485033,
+     "textures": 399,
+     "textureMB": 642.5,
+     "targetsMB": 96.1,
+     "buffers": 11984,
+     "bufferMB": 332.4,
+     "programs": 1859,
+     "geometries": 869,
+     "chunks": 25,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 645,
+      "bundledDraws": 344,
+      "tris": 3485033,
+      "bundledTris": 1270438
+     }
+    },
+    "regent-street": {
+     "draws": 665,
+     "parts": 2615,
+     "tris": 2644939,
+     "textures": 402,
+     "textureMB": 646.5,
+     "targetsMB": 96.1,
+     "buffers": 12242,
+     "bufferMB": 328.2,
+     "programs": 1899,
+     "geometries": 874,
+     "chunks": 29,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 665,
+      "bundledDraws": 378,
+      "tris": 2644939,
+      "bundledTris": 1088265
+     }
+    },
+    "drive-chase": {
+     "draws": 676,
+     "parts": 3347,
+     "tris": 2824021,
+     "textures": 402,
+     "textureMB": 646.5,
+     "targetsMB": 96.1,
+     "buffers": 12794,
+     "bufferMB": 341.3,
+     "programs": 1949,
+     "geometries": 925,
+     "chunks": 25,
+     "peak": {
+      "draws": 766,
+      "tris": 3357700,
+      "x": 2354,
+      "z": 1592.275241685371
+     },
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 676,
+      "bundledDraws": 347,
+      "tris": 2824021,
+      "bundledTris": 1106102
+     }
+    }
+   },
+   "ultra": {
+    "tokyo-day": {
+     "draws": 631,
+     "parts": 2530,
+     "tris": 3018119,
+     "textures": 372,
+     "textureMB": 1654.4,
+     "targetsMB": 1290.7,
+     "buffers": 8436,
+     "bufferMB": 271.8,
+     "programs": 1257,
+     "geometries": 726,
+     "chunks": 25,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 631,
+      "bundledDraws": 363,
+      "tris": 3018119,
+      "bundledTris": 1117582
+     }
+    },
+    "tokyo-sunset": {
+     "draws": 654,
+     "parts": 2876,
+     "tris": 3088374,
+     "textures": 372,
+     "textureMB": 1654.4,
+     "targetsMB": 1290.7,
+     "buffers": 8436,
+     "bufferMB": 271.8,
+     "programs": 1257,
+     "geometries": 726,
+     "chunks": 25,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 654,
+      "bundledDraws": 363,
+      "tris": 3088374,
+      "bundledTris": 1117582
+     }
+    },
+    "tokyo-night": {
+     "draws": 641,
+     "parts": 2567,
+     "tris": 3067387,
+     "textures": 372,
+     "textureMB": 1654.4,
+     "targetsMB": 1290.7,
+     "buffers": 8436,
+     "bufferMB": 271.8,
+     "programs": 1257,
+     "geometries": 726,
+     "chunks": 25,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 641,
+      "bundledDraws": 363,
+      "tris": 3067387,
+      "bundledTris": 1117582
+     }
+    },
+    "tokyo-rain": {
+     "draws": 644,
+     "parts": 2570,
+     "tris": 3140945,
+     "textures": 372,
+     "textureMB": 1654.4,
+     "targetsMB": 1290.7,
+     "buffers": 8437,
+     "bufferMB": 271.8,
+     "programs": 1257,
+     "geometries": 726,
+     "chunks": 25,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 644,
+      "bundledDraws": 363,
+      "tris": 3140945,
+      "bundledTris": 1117582
+     }
+    },
+    "interior-shop": {
+     "draws": 644,
+     "parts": 3393,
+     "tris": 2760797,
+     "textures": 390,
+     "textureMB": 1667.6,
+     "targetsMB": 1290.7,
+     "buffers": 9466,
+     "bufferMB": 293.5,
+     "programs": 1352,
+     "geometries": 830,
+     "chunks": 29,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 644,
+      "bundledDraws": 367,
+      "tris": 2760797,
+      "bundledTris": 1129812
+     }
+    },
+    "crossing-crowd": {
+     "draws": 694,
+     "parts": 3228,
+     "tris": 3145708,
+     "textures": 392,
+     "textureMB": 1670.3,
+     "targetsMB": 1290.7,
+     "buffers": 9470,
+     "bufferMB": 300.6,
+     "programs": 1353,
+     "geometries": 815,
+     "chunks": 29,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 694,
+      "bundledDraws": 335,
+      "tris": 3145708,
+      "bundledTris": 1054716
+     }
+    },
+    "river-bank": {
+     "draws": 768,
+     "parts": 6850,
+     "tris": 3156056,
+     "textures": 396,
+     "textureMB": 1670.8,
+     "targetsMB": 1290.7,
+     "buffers": 11575,
+     "bufferMB": 307.6,
+     "programs": 1637,
+     "geometries": 974,
+     "chunks": 29,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 768,
+      "bundledDraws": 494,
+      "tris": 3156056,
+      "bundledTris": 1595338
+     }
+    },
+    "kingsway-corner": {
+     "draws": 643,
+     "parts": 3325,
+     "tris": 3481794,
+     "textures": 399,
+     "textureMB": 1672.5,
+     "targetsMB": 1290.7,
+     "buffers": 11971,
+     "bufferMB": 332.6,
+     "programs": 1778,
+     "geometries": 868,
+     "chunks": 25,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 643,
+      "bundledDraws": 344,
+      "tris": 3481794,
+      "bundledTris": 1270438
+     }
+    },
+    "regent-street": {
+     "draws": 664,
+     "parts": 2614,
+     "tris": 2648547,
+     "textures": 402,
+     "textureMB": 1676.5,
+     "targetsMB": 1290.7,
+     "buffers": 12228,
+     "bufferMB": 328.4,
+     "programs": 1818,
+     "geometries": 873,
+     "chunks": 29,
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 664,
+      "bundledDraws": 378,
+      "tris": 2648547,
+      "bundledTris": 1088265
+     }
+    },
+    "drive-chase": {
+     "draws": 681,
+     "parts": 3352,
+     "tris": 2823321,
+     "textures": 402,
+     "textureMB": 1676.5,
+     "targetsMB": 1290.7,
+     "buffers": 12749,
+     "bufferMB": 330.6,
+     "programs": 1867,
+     "geometries": 920,
+     "chunks": 25,
+     "peak": {
+      "draws": 741,
+      "tris": 3114619,
+      "x": 2354,
+      "z": 1592.275247384748
+     },
+     "over": [
+      "textureMB"
+     ],
+     "game": {
+      "draws": 681,
+      "bundledDraws": 347,
+      "tris": 2823321,
+      "bundledTris": 1106102
+     }
+    }
+   }
+  },
+  "webgpu": {
+   "mobile": {
+    "tokyo-day": {
+     "draws": 560,
+     "parts": 560,
+     "trisM": 2.01,
+     "textureMB": 365.5,
+     "programs": 135,
+     "over": []
+    },
+    "tokyo-sunset": {
+     "draws": 568,
+     "parts": 568,
+     "trisM": 2.02,
+     "textureMB": 367.2,
+     "programs": 138,
+     "over": []
+    },
+    "tokyo-night": {
+     "draws": 563,
+     "parts": 563,
+     "trisM": 2.02,
+     "textureMB": 367.2,
+     "programs": 138,
+     "over": []
+    },
+    "tokyo-rain": {
+     "draws": 566,
+     "parts": 566,
+     "trisM": 2.06,
+     "textureMB": 388.5,
+     "programs": 140,
+     "over": []
+    },
+    "interior-shop": {
+     "draws": 560,
+     "parts": 560,
+     "trisM": 1.88,
+     "textureMB": 417.9,
+     "programs": 157,
+     "over": []
+    },
+    "crossing-crowd": {
+     "draws": 642,
+     "parts": 642,
+     "trisM": 2.2,
+     "textureMB": 433.9,
+     "programs": 163,
+     "over": []
+    },
+    "river-bank": {
+     "draws": 543,
+     "parts": 543,
+     "trisM": 1.97,
+     "textureMB": 480.9,
+     "programs": 171,
+     "over": []
+    },
+    "kingsway-corner": {
+     "draws": 591,
+     "parts": 591,
+     "trisM": 2.33,
+     "textureMB": 482.6,
+     "programs": 176,
+     "over": []
+    },
+    "regent-street": {
+     "draws": 592,
+     "parts": 592,
+     "trisM": 1.96,
+     "textureMB": 482.6,
+     "programs": 176,
+     "over": []
+    },
+    "drive-chase": {
+     "draws": 577,
+     "parts": 577,
+     "trisM": 1.77,
+     "textureMB": 482.6,
+     "programs": 180,
+     "peak": {
+      "draws": 707,
+      "trisM": 2.28
+     },
+     "over": []
+    }
+   },
+   "low": {
+    "tokyo-day": {
+     "draws": 542,
+     "parts": 542,
+     "trisM": 2.02,
+     "textureMB": 364.3,
+     "programs": 127,
+     "over": []
+    },
+    "tokyo-sunset": {
+     "draws": 552,
+     "parts": 552,
+     "trisM": 2.03,
+     "textureMB": 368.7,
+     "programs": 129,
+     "over": []
+    },
+    "tokyo-night": {
+     "draws": 551,
+     "parts": 551,
+     "trisM": 2.03,
+     "textureMB": 368.7,
+     "programs": 129,
+     "over": []
+    },
+    "tokyo-rain": {
+     "draws": 554,
+     "parts": 554,
+     "trisM": 2.07,
+     "textureMB": 390.0,
+     "programs": 131,
+     "over": []
+    },
+    "interior-shop": {
+     "draws": 552,
+     "parts": 552,
+     "trisM": 1.9,
+     "textureMB": 419.4,
+     "programs": 148,
+     "over": []
+    },
+    "crossing-crowd": {
+     "draws": 630,
+     "parts": 630,
+     "trisM": 2.23,
+     "textureMB": 432.8,
+     "programs": 153,
+     "over": []
+    },
+    "river-bank": {
+     "draws": 531,
+     "parts": 531,
+     "trisM": 1.99,
+     "textureMB": 479.8,
+     "programs": 161,
+     "over": []
+    },
+    "kingsway-corner": {
+     "draws": 580,
+     "parts": 580,
+     "trisM": 2.34,
+     "textureMB": 481.4,
+     "programs": 166,
+     "over": []
+    },
+    "regent-street": {
+     "draws": 578,
+     "parts": 578,
+     "trisM": 1.98,
+     "textureMB": 481.4,
+     "programs": 166,
+     "over": []
+    },
+    "drive-chase": {
+     "draws": 572,
+     "parts": 572,
+     "trisM": 1.77,
+     "textureMB": 481.4,
+     "programs": 170,
+     "peak": {
+      "draws": 701,
+      "trisM": 2.3
+     },
+     "over": []
+    }
+   },
+   "balanced": {
+    "tokyo-day": {
+     "draws": 643,
+     "parts": 643,
+     "trisM": 2.81,
+     "textureMB": 375.0,
+     "programs": 173,
+     "over": []
+    },
+    "tokyo-sunset": {
+     "draws": 645,
+     "parts": 645,
+     "trisM": 2.76,
+     "textureMB": 379.3,
+     "programs": 177,
+     "over": []
+    },
+    "tokyo-night": {
+     "draws": 666,
+     "parts": 666,
+     "trisM": 2.9,
+     "textureMB": 379.3,
+     "programs": 177,
+     "over": []
+    },
+    "tokyo-rain": {
+     "draws": 669,
+     "parts": 669,
+     "trisM": 2.94,
+     "textureMB": 400.6,
+     "programs": 179,
+     "over": []
+    },
+    "interior-shop": {
+     "draws": 648,
+     "parts": 648,
+     "trisM": 2.42,
+     "textureMB": 458.0,
+     "programs": 209,
+     "over": []
+    },
+    "crossing-crowd": {
+     "draws": 720,
+     "parts": 720,
+     "trisM": 2.9,
+     "textureMB": 471.4,
+     "programs": 215,
+     "over": []
+    },
+    "river-bank": {
+     "draws": 710,
+     "parts": 710,
+     "trisM": 2.42,
+     "textureMB": 509.0,
+     "programs": 225,
+     "over": []
+    },
+    "kingsway-corner": {
+     "draws": 680,
+     "parts": 680,
+     "trisM": 3.16,
+     "textureMB": 510.7,
+     "programs": 230,
+     "over": []
+    },
+    "regent-street": {
+     "draws": 686,
+     "parts": 686,
+     "trisM": 2.56,
+     "textureMB": 510.7,
+     "programs": 231,
+     "over": []
+    },
+    "drive-chase": {
+     "draws": 669,
+     "parts": 669,
+     "trisM": 2.45,
+     "textureMB": 510.7,
+     "programs": 235,
+     "peak": {
+      "draws": 821,
+      "trisM": 3.44
+     },
+     "over": []
+    }
+   },
+   "medium": {
+    "tokyo-day": {
+     "draws": 646,
+     "parts": 646,
+     "trisM": 2.85,
+     "textureMB": 586.5,
+     "programs": 435,
+     "over": [
+      "textureMB"
+     ]
+    },
+    "tokyo-sunset": {
+     "draws": 652,
+     "parts": 652,
+     "trisM": 2.8,
+     "textureMB": 588.1,
+     "programs": 500,
+     "over": [
+      "textureMB"
+     ]
+    },
+    "tokyo-night": {
+     "draws": 676,
+     "parts": 676,
+     "trisM": 2.94,
+     "textureMB": 588.1,
+     "programs": 500,
+     "over": [
+      "textureMB"
+     ]
+    },
+    "tokyo-rain": {
+     "draws": 680,
+     "parts": 680,
+     "trisM": 2.99,
+     "textureMB": 588.1,
+     "programs": 501,
+     "over": [
+      "textureMB"
+     ]
+    },
+    "interior-shop": {
+     "draws": 656,
+     "parts": 656,
+     "trisM": 2.43,
+     "textureMB": 621.5,
+     "programs": 529,
+     "over": [
+      "textureMB"
+     ]
+    },
+    "crossing-crowd": {
+     "draws": 726,
+     "parts": 726,
+     "trisM": 2.94,
+     "textureMB": 634.9,
+     "programs": 535,
+     "over": [
+      "textureMB"
+     ]
+    },
+    "river-bank": {
+     "draws": 710,
+     "parts": 710,
+     "trisM": 2.45,
+     "textureMB": 649.5,
+     "programs": 545,
+     "over": [
+      "textureMB"
+     ]
+    },
+    "kingsway-corner": {
+     "draws": 680,
+     "parts": 680,
+     "trisM": 3.2,
+     "textureMB": 651.2,
+     "programs": 550,
+     "over": [
+      "textureMB"
+     ]
+    },
+    "regent-street": {
+     "draws": 690,
+     "parts": 690,
+     "trisM": 2.59,
+     "textureMB": 651.2,
+     "programs": 551,
+     "over": [
+      "textureMB"
+     ]
+    },
+    "drive-chase": {
+     "draws": 669,
+     "parts": 669,
+     "trisM": 2.48,
+     "textureMB": 652.2,
+     "programs": 555,
+     "peak": {
+      "draws": 828,
+      "trisM": 3.46
+     },
+     "over": [
+      "textureMB"
+     ]
+    }
+   },
+   "high": {
+    "tokyo-day": {
+     "draws": 974,
+     "parts": 974,
+     "trisM": 3.38,
+     "textureMB": 672.3,
+     "programs": 468,
+     "over": [
+      "textureMB"
+     ]
+    },
+    "tokyo-sunset": {
+     "draws": 989,
+     "parts": 989,
+     "trisM": 3.27,
+     "textureMB": 674.0,
+     "programs": 526,
+     "over": [
+      "textureMB"
+     ]
+    },
+    "tokyo-night": {
+     "draws": 1003,
+     "parts": 1003,
+     "trisM": 3.45,
+     "textureMB": 674.0,
+     "programs": 526,
+     "over": [
+      "textureMB"
+     ]
+    },
+    "tokyo-rain": {
+     "draws": 1007,
+     "parts": 1007,
+     "trisM": 3.53,
+     "textureMB": 674.0,
+     "programs": 527,
+     "over": [
+      "textureMB"
+     ]
+    },
+    "interior-shop": {
+     "draws": 964,
+     "parts": 964,
+     "trisM": 3.01,
+     "textureMB": 700.8,
+     "programs": 550,
+     "over": [
+      "textureMB"
+     ]
+    },
+    "crossing-crowd": {
+     "draws": 1010,
+     "parts": 1010,
+     "trisM": 3.38,
+     "textureMB": 714.1,
+     "programs": 556,
+     "over": [
+      "textureMB"
+     ]
+    },
+    "river-bank": {
+     "draws": 1333,
+     "parts": 1333,
+     "trisM": 4.57,
+     "textureMB": 724.8,
+     "programs": 563,
+     "over": [
+      "tris",
+      "textureMB"
+     ]
+    },
+    "kingsway-corner": {
+     "draws": 965,
+     "parts": 965,
+     "trisM": 3.79,
+     "textureMB": 726.4,
+     "programs": 568,
+     "over": [
+      "textureMB"
+     ]
+    },
+    "regent-street": {
+     "draws": 962,
+     "parts": 962,
+     "trisM": 2.91,
+     "textureMB": 726.4,
+     "programs": 569,
+     "over": [
+      "textureMB"
+     ]
+    },
+    "drive-chase": {
+     "draws": 991,
+     "parts": 991,
+     "trisM": 3.12,
+     "textureMB": 726.4,
+     "programs": 573,
+     "peak": {
+      "draws": 1326,
+      "trisM": 4.25
+     },
+     "over": [
+      "tris",
+      "textureMB"
+     ]
+    }
+   },
+   "ultra": {
+    "tokyo-day": {
+     "draws": 974,
+     "parts": 974,
+     "trisM": 3.38,
+     "textureMB": 2163.7,
+     "programs": 523,
+     "over": [
+      "textureMB"
+     ]
+    }
+   }
+  }
+ },
+ "profile": {
+  "drive-webgpu": {
+   "what": "drive",
+   "gpu": "webgpu",
+   "quality": "balanced",
+   "frames": 1200,
+   "note": "milliseconds of main thread per frame on this machine; draws dropped",
+   "frameMs": {
+    "mean": 26.19,
+    "p50": 24.4,
+    "p95": 37.4,
+    "p99": 49.8,
+    "worst": 70.4
+   },
+   "over16": 1200,
+   "over50": 11,
+   "longFrames": [
+    [
+     321,
+     52
+    ],
+    [
+     370,
+     65
+    ],
+    [
+     471,
+     66
+    ],
+    [
+     656,
+     55
+    ],
+    [
+     740,
+     66
+    ],
+    [
+     922,
+     51
+    ],
+    [
+     979,
+     63
+    ],
+    [
+     1061,
+     70
+    ],
+    [
+     1062,
+     58
+    ],
+    [
+     1068,
+     70
+    ],
+    [
+     1105,
+     52
+    ]
+   ],
+   "busyPerFrame": 26.53,
+   "gcPerFrame": 0.244,
+   "byOwner": {
+    "RENDER SUBMIT (three, inside grade.render)": 20.447,
+    "src/world/districtWorld.js": 1.344,
+    "src/ui/hud.js": 0.579,
+    "src/main.js": 0.498,
+    "src/world/district.js": 0.422,
+    "src/game/crowd.js": 0.339,
+    "src/core/grade.js": 0.245,
+    "src/world/militaryBase.js": 0.199,
+    "other (harness, browser)": 0.147,
+    "src/world/forest.js": 0.135,
+    "src/game/cyclists.js": 0.13,
+    "src/game/humanMotion.js": 0.124,
+    "src/game/streetPeople.js": 0.122,
+    "src/vehicle/collision.js": 0.113,
+    "src/game/traffic.js": 0.112,
+    "src/world/humans.js": 0.103,
+    "src/world/humanSkeleton.js": 0.088,
+    "src/game/audio.js": 0.086,
+    "src/game/bikes.js": 0.075,
+    "src/world/bikePark.js": 0.066,
+    "src/vehicle/dynamics.js": 0.057,
+    "src/world/breakables.js": 0.054,
+    "src/game/habits.js": 0.047,
+    "src/core/renderer.js": 0.045,
+    "src/core/frameGate.js": 0.041,
+    "src/game/clock.js": 0.038,
+    "src/world/birds.js": 0.037,
+    "src/world/beach.js": 0.034,
+    "src/game/shooting.js": 0.033,
+    "src/world/bikeModel.js": 0.028,
+    "src/game/camera.js": 0.027,
+    "src/ui/stats.js": 0.024,
+    "src/game/speech.js": 0.023,
+    "src/game/rideBody.js": 0.023,
+    "src/world/spans.js": 0.022,
+    "src/world/stores.js": 0.021,
+    "src/world/artKit.js": 0.02,
+    "src/game/chatter.js": 0.02,
+    "src/world/tokyoRail.js": 0.019,
+    "src/world/streaks.js": 0.017
+   },
+   "inclusive": {
+    "src/main.js frame": 25.847,
+    "src/main.js renderTick": 25.846,
+    "src/main.js frameBody": 25.732,
+    "src/core/grade.js render": 20.447,
+    "src/core/renderer.js renderer2.render": 20.196,
+    "src/game/crowd.js update": 1.174,
+    "src/core/renderer.js renderer2._projectObject": 1.126,
+    "src/world/districtWorld.js nearbyBuildings": 0.992,
+    "src/ui/hud.js update": 0.58,
+    "src/game/bikes.js update": 0.565,
+    "src/vehicle/dynamics.js stepVehicle": 0.533,
+    "src/main.js crowd.solids": 0.519,
+    "src/game/cyclists.js update": 0.485,
+    "src/game/cyclists.js #ride": 0.43,
+    "src/world/districtWorld.js update": 0.374,
+    "src/game/cyclists.js #see": 0.368,
+    "src/game/cyclists.js #free": 0.361,
+    "src/game/cyclists.js reach2": 0.358,
+    "src/game/crowd.js #write": 0.314,
+    "src/main.js car.buildings": 0.273,
+    "src/ui/hud.js #drawMapOverlay": 0.269,
+    "src/game/crowd.js #walls": 0.269,
+    "src/world/district.js #nearest": 0.264,
+    "src/world/humans.js draw": 0.249,
+    "src/core/grade.js nodes.getForRenderAsync": 0.234,
+    "src/world/militaryBase.js update": 0.227,
+    "src/world/district.js roadDepth": 0.222,
+    "src/world/militaryBase.js #build": 0.221,
+    "src/game/traffic.js update": 0.217,
+    "src/world/militaryBase.js #steps": 0.19,
+    "src/game/camera.js update": 0.187,
+    "src/world/metrics.js groundHeightAt": 0.187,
+    "src/world/militaryBase.js baseSteps": 0.176,
+    "src/world/humans.js #skin": 0.171,
+    "src/game/streetPeople.js pace": 0.169,
+    "src/world/metrics.js roadDepth": 0.162,
+    "src/world/districtWorld.js updateSignals": 0.162,
+    "src/main.js chase.buildings": 0.161,
+    "src/ui/hud.js #drawMap": 0.15,
+    "src/world/militaryBase.js partSteps": 0.148,
+    "src/world/forest.js update": 0.135,
+    "src/world/districtWorld.js #buildSteps": 0.134,
+    "src/game/streetPeople.js write": 0.118,
+    "src/game/humanMotion.js update": 0.115,
+    "src/vehicle/collision.js resolveObstacles": 0.104,
+    "src/ui/hud.js #drawDials": 0.096,
+    "src/world/district.js elevationAt": 0.093,
+    "src/game/audio.js update": 0.08,
+    "src/game/crowd.js inWall": 0.077,
+    "src/world/militaryBase.js box$6": 0.062,
+    "src/game/cycling.js update": 0.061,
+    "src/world/humanSkeleton.js writePalette": 0.06,
+    "src/world/militaryBase.js place": 0.06,
+    "src/core/grade.js warmActor": 0.059,
+    "src/main.js prepareLandmark": 0.059,
+    "src/game/bikes.js solids": 0.058,
+    "src/game/traffic.js #place": 0.056,
+    "src/world/bikePark.js near": 0.056,
+    "src/world/breakables.js update": 0.053,
+    "src/game/clock.js update": 0.052
+   },
+   "selfTop": {
+    " writeBuffer": 1.896,
+    "nm/three/build/three.webgpu.js getNodeBuilderState": 1.547,
+    "nm/three/build/three.core.js updateMatrix": 1.174,
+    "nm/three/build/three.webgpu.js updateGroup": 1.032,
+    "src/world/districtWorld.js nearbyBuildings": 0.992,
+    "nm/three/build/three.core.js updateMatrixWorld": 0.918,
+    "nm/three/build/three.webgpu.js updateByType": 0.83,
+    "nm/three/build/three.webgpu.js get": 0.585,
+    "nm/three/build/three.webgpu.js getAttributes": 0.547,
+    "nm/three/build/three.webgpu.js update": 0.495,
+    "nm/three/build/three.webgpu.js _renderObjectDirect": 0.474,
+    "nm/three/build/three.webgpu.js _update": 0.468,
+    "nm/three/build/three.webgpu.js equals": 0.465,
+    "nm/three/build/three.webgpu.js _projectObject": 0.452,
+    "nm/three/build/three.webgpu.js getValueFromReference": 0.399,
+    "nm/three/build/three.webgpu.js get values": 0.381,
+    " submit": 0.362,
+    " setVertexBuffer": 0.358,
+    "nm/three/build/three.core.js multiplyMatrices": 0.35,
+    "nm/three/build/three.webgpu.js _renderBundle": 0.336,
+    "nm/three/build/three.webgpu.js getMaterialCacheKey": 0.31,
+    "nm/three/build/three.webgpu.js setNodeType": 0.304,
+    "nm/three/build/three.webgpu.js _getNodeChildren": 0.302,
+    "nm/three/build/three.webgpu.js getForRender": 0.283,
+    "src/main.js frameBody": 0.278,
+    "src/world/district.js #nearest": 0.263,
+    "nm/three/build/three.webgpu.js updateBinding": 0.257,
+    "src/ui/hud.js #drawMapOverlay": 0.239,
+    "nm/three/build/three.core.js intersectsObject": 0.224,
+    " setBindGroup": 0.213
+   },
+   "garbage": {
+    "MBPerSecondOfPlay": 103.69,
+    "KBPerFrame": 1728.2,
+    "byFunctionKBPerFrame": {
+     "src/world/districtWorld.js nearbyBuildings": 560.9,
+     "src/core/grade.js render": 473,
+     "src/core/renderer.js renderer2.render": 142.1,
+     "src/world/districtWorld.js nearbyParked": 56.6,
+     "src/game/crowd.js update": 32.9,
+     "src/core/grade.js nodes.getForRenderAsync": 31.2,
+     "src/world/forest.js update": 30.8,
+     "src/core/renderer.js renderer2._projectObject": 29.6,
+     "src/world/militaryBase.js box$6": 24.4,
+     "src/world/bikePark.js near": 21.6,
+     "src/ui/hud.js #drawMap": 18.4,
+     "src/vehicle/dynamics.js stepVehicle": 15.6,
+     "src/world/districtWorld.js update": 14.2,
+     "src/game/crowd.js ": 11.9,
+     "src/world/militaryBase.js ext": 10.3,
+     "src/world/humanSkeleton.js writePalette": 10.1,
+     "src/game/streetPeople.js write": 9.6,
+     "src/world/district.js elevationAt": 9,
+     "src/game/crowd.js inWall": 8.8,
+     "src/world/militaryBase.js weld": 7,
+     "src/world/bikeModel.js draw": 6.3,
+     "src/game/humanMotion.js ladder": 6.3,
+     "src/game/humanMotion.js update": 6.1,
+     "src/game/cyclists.js #ride": 6.1,
+     "src/game/cyclists.js ": 5.8
+    }
+   },
+   "heapMB": [
+    67.3,
+    72.4
+   ]
+  },
+  "drive-webgl": {
+   "what": "drive",
+   "gpu": "webgl",
+   "quality": "balanced",
+   "frames": 1200,
+   "note": "milliseconds of main thread per frame on this machine; draws dropped",
+   "frameMs": {
+    "mean": 44.59,
+    "p50": 38.8,
+    "p95": 61.6,
+    "p99": 192.6,
+    "worst": 587.7
+   },
+   "over16": 1200,
+   "over50": 180,
+   "longFrames": [
+    [
+     0,
+     301
+    ],
+    [
+     1,
+     53
+    ],
+    [
+     13,
+     138
+    ],
+    [
+     14,
+     56
+    ],
+    [
+     15,
+     51
+    ],
+    [
+     17,
+     54
+    ],
+    [
+     18,
+     87
+    ],
+    [
+     20,
+     52
+    ],
+    [
+     29,
+     62
+    ],
+    [
+     33,
+     58
+    ],
+    [
+     36,
+     51
+    ],
+    [
+     38,
+     96
+    ],
+    [
+     39,
+     57
+    ],
+    [
+     40,
+     57
+    ],
+    [
+     41,
+     63
+    ],
+    [
+     42,
+     58
+    ],
+    [
+     43,
+     59
+    ],
+    [
+     44,
+     64
+    ],
+    [
+     45,
+     59
+    ],
+    [
+     46,
+     59
+    ],
+    [
+     47,
+     58
+    ],
+    [
+     48,
+     58
+    ],
+    [
+     49,
+     72
+    ],
+    [
+     50,
+     62
+    ],
+    [
+     56,
+     67
+    ],
+    [
+     57,
+     55
+    ],
+    [
+     67,
+     55
+    ],
+    [
+     70,
+     57
+    ],
+    [
+     71,
+     54
+    ],
+    [
+     73,
+     54
+    ],
+    [
+     74,
+     52
+    ],
+    [
+     75,
+     55
+    ],
+    [
+     76,
+     54
+    ],
+    [
+     77,
+     60
+    ],
+    [
+     78,
+     53
+    ],
+    [
+     79,
+     55
+    ],
+    [
+     80,
+     53
+    ],
+    [
+     81,
+     54
+    ],
+    [
+     87,
+     51
+    ],
+    [
+     91,
+     53
+    ]
+   ],
+   "busyPerFrame": 46.458,
+   "gcPerFrame": 0.458,
+   "byOwner": {
+    "RENDER SUBMIT (three, inside grade.render)": 38.977,
+    "src/world/districtWorld.js": 1.14,
+    "src/world/humanParts.js": 0.613,
+    "src/ui/hud.js": 0.562,
+    "src/main.js": 0.549,
+    "src/core/grade.js": 0.472,
+    "other (harness, browser)": 0.396,
+    "src/world/district.js": 0.359,
+    "src/game/crowd.js": 0.299,
+    "src/world/militaryBase.js": 0.226,
+    "src/world/humans.js": 0.209,
+    "src/world/forest.js": 0.167,
+    "src/core/renderer.js": 0.165,
+    "src/game/humanMotion.js": 0.13,
+    "src/vehicle/collision.js": 0.127,
+    "src/game/streetPeople.js": 0.123,
+    "src/game/traffic.js": 0.11,
+    "src/game/cyclists.js": 0.109,
+    "src/world/humanMouth.js": 0.095,
+    "src/world/humanSkeleton.js": 0.087,
+    "src/game/audio.js": 0.084,
+    "src/world/bikeModel.js": 0.07,
+    "src/world/railRoute.js": 0.069,
+    "src/world/bikePark.js": 0.064,
+    "src/game/bikes.js": 0.052,
+    "src/world/breakables.js": 0.039,
+    "src/vehicle/dynamics.js": 0.039,
+    "src/game/clock.js": 0.037,
+    "src/game/habits.js": 0.034,
+    "src/ui/stats.js": 0.034,
+    "src/world/beach.js": 0.03,
+    "src/world/signals.js": 0.029,
+    "src/game/rideBody.js": 0.029,
+    "src/game/camera.js": 0.028,
+    "src/world/birds.js": 0.024,
+    "src/world/humanLook.js": 0.023,
+    "src/game/shooting.js": 0.021,
+    "src/world/footThings.js": 0.021,
+    "src/world/spans.js": 0.021,
+    "src/world/stores.js": 0.019
+   },
+   "inclusive": {
+    "src/main.js frame": 44.104,
+    "src/main.js renderTick": 44.102,
+    "src/main.js frameBody": 43.976,
+    "src/core/grade.js render": 38.977,
+    "src/core/renderer.js renderer2.render": 38.919,
+    "src/core/renderer.js renderer2._projectObject": 1.33,
+    "src/game/crowd.js update": 1.07,
+    "src/world/districtWorld.js nearbyBuildings": 0.842,
+    "src/world/humans.js load": 0.808,
+    "src/world/humans.js #build": 0.802,
+    "src/world/humanParts.js ": 0.644,
+    "src/ui/hud.js update": 0.565,
+    "src/vehicle/dynamics.js stepVehicle": 0.551,
+    "src/core/grade.js nodes.getForRenderAsync": 0.483,
+    "src/world/humanParts.js coverMap": 0.435,
+    "src/main.js crowd.solids": 0.419,
+    "src/game/bikes.js update": 0.41,
+    "src/world/districtWorld.js update": 0.361,
+    "src/game/cyclists.js update": 0.328,
+    "src/core/grade.js warmActor": 0.316,
+    "src/main.js prepareLandmark": 0.316,
+    "src/main.js car.buildings": 0.293,
+    "src/game/streetPeople.js warm": 0.288,
+    "src/game/crowd.js #walls": 0.285,
+    "src/game/cyclists.js #ride": 0.277,
+    "src/game/crowd.js #write": 0.263,
+    "src/world/militaryBase.js update": 0.252,
+    "src/world/militaryBase.js #build": 0.25,
+    "src/game/cyclists.js #see": 0.229,
+    "src/game/traffic.js update": 0.225,
+    "src/world/humans.js draw": 0.222,
+    "src/world/militaryBase.js #steps": 0.222,
+    "src/game/cyclists.js #free": 0.221,
+    "src/world/humanParts.js put": 0.22,
+    "src/game/cyclists.js reach2": 0.219,
+    "src/world/humanParts.js buildParts": 0.218,
+    "src/ui/hud.js #drawMapOverlay": 0.217,
+    "src/world/district.js #nearest": 0.214,
+    "src/world/militaryBase.js baseSteps": 0.211,
+    "src/world/district.js roadDepth": 0.178,
+    "src/world/militaryBase.js partSteps": 0.177,
+    "src/world/districtWorld.js updateSignals": 0.168,
+    "src/world/forest.js update": 0.166,
+    "src/game/streetPeople.js pace": 0.162,
+    "src/main.js ": 0.156,
+    "src/world/metrics.js groundHeightAt": 0.153,
+    "src/world/humans.js #skin": 0.143,
+    "src/ui/hud.js #drawMap": 0.136,
+    "src/world/metrics.js roadDepth": 0.129,
+    "src/game/camera.js update": 0.125,
+    "src/ui/hud.js #drawDials": 0.118,
+    "src/vehicle/collision.js resolveObstacles": 0.117,
+    "src/game/humanMotion.js update": 0.109,
+    "src/world/districtWorld.js #buildSteps": 0.106,
+    "src/main.js firstFacts": 0.106,
+    "src/game/streetPeople.js write": 0.1,
+    "src/main.js chase.buildings": 0.099,
+    "src/world/humanMouth.js openMouth": 0.093,
+    "src/world/militaryBase.js box$6": 0.086,
+    "src/world/district.js elevationAt": 0.084
+   },
+   "selfTop": {
+    "nm/three/build/three.webgpu.js update": 4.698,
+    "nm/three/build/three.webgpu.js getForRender": 2.38,
+    " bufferSubData": 2.097,
+    "nm/three/build/three.webgpu.js _renderObjectDirect": 1.361,
+    "nm/three/build/three.webgpu.js updateGroup": 1.163,
+    " bufferData": 1.093,
+    "nm/three/build/three.core.js updateMatrix": 1.048,
+    "nm/three/build/three.core.js updateMatrixWorld": 0.928,
+    "nm/three/build/three.webgpu.js getMaterialCacheKey": 0.907,
+    "nm/three/build/three.webgpu.js _getNodeChildren": 0.879,
+    " getProgramParameter": 0.85,
+    "src/world/districtWorld.js nearbyBuildings": 0.84,
+    " ": 0.785,
+    " bindBuffer": 0.738,
+    "nm/three/build/three.webgpu.js build": 0.738,
+    "nm/three/build/three.webgpu.js get": 0.716,
+    "nm/three/build/three.webgpu.js draw": 0.69,
+    "nm/three/build/three.webgpu.js _projectObject": 0.578,
+    "nm/three/build/three.webgpu.js get value": 0.546,
+    "nm/three/build/three.webgpu.js cyrb53": 0.541,
+    " bindVertexArray": 0.511,
+    " P.<computed>": 0.463,
+    "nm/three/build/three.core.js fromArray": 0.454,
+    " bindBufferBase": 0.441,
+    "nm/three/build/three.webgpu.js getValueFromReference": 0.426,
+    "src/world/humanParts.js ": 0.423,
+    "nm/three/build/three.core.js multiplyMatrices": 0.4,
+    "nm/three/build/three.webgpu.js renderObject": 0.397,
+    "nm/three/build/three.webgpu.js bindBufferBase": 0.392,
+    "nm/three/build/three.webgpu.js _getWeakMap": 0.38
+   },
+   "garbage": {
+    "MBPerSecondOfPlay": 217.79,
+    "KBPerFrame": 3629.8,
+    "byFunctionKBPerFrame": {
+     "src/core/grade.js render": 1457.7,
+     "src/core/renderer.js renderer2.render": 564.3,
+     "src/world/districtWorld.js nearbyBuildings": 477.2,
+     "src/world/humanParts.js ": 370.4,
+     "src/core/grade.js nodes.getForRenderAsync": 53.3,
+     "src/world/districtWorld.js nearbyParked": 49,
+     "src/core/renderer.js renderer2._projectObject": 46.7,
+     "src/game/crowd.js update": 38.5,
+     "src/world/forest.js update": 28.8,
+     "src/world/militaryBase.js box$6": 24.2,
+     "src/world/humanMouth.js slitOf": 23.3,
+     "src/world/humanParts.js packParts": 18.9,
+     "src/world/bikePark.js near": 17.9,
+     "src/ui/hud.js #drawMap": 16.7,
+     "src/world/humanParts.js cut": 16.2,
+     "src/vehicle/dynamics.js stepVehicle": 16.1,
+     "three / browser": 14.7,
+     "src/world/districtWorld.js update": 13.5,
+     "src/game/crowd.js ": 13.4,
+     "src/world/humans.js unpack": 12.5,
+     "src/world/railRoute.js at": 10.9,
+     "src/game/streetPeople.js write": 10.4,
+     "src/world/militaryBase.js ext": 10.3,
+     "src/world/humanSkeleton.js writePalette": 10,
+     "src/world/district.js elevationAt": 9.5
+    }
+   },
+   "heapMB": [
+    80.6,
+    93.7
+   ]
+  },
+  "drive-high": {
+   "what": "drive",
+   "gpu": "webgpu",
+   "quality": "high",
+   "frames": 1200,
+   "note": "milliseconds of main thread per frame on this machine; draws dropped",
+   "frameMs": {
+    "mean": 42.3,
+    "p50": 40.7,
+    "p95": 54.2,
+    "p99": 68.6,
+    "worst": 91.3
+   },
+   "over16": 1200,
+   "over50": 132,
+   "longFrames": [
+    [
+     0,
+     56
+    ],
+    [
+     3,
+     52
+    ],
+    [
+     5,
+     56
+    ],
+    [
+     8,
+     52
+    ],
+    [
+     9,
+     51
+    ],
+    [
+     10,
+     58
+    ],
+    [
+     12,
+     51
+    ],
+    [
+     15,
+     53
+    ],
+    [
+     16,
+     51
+    ],
+    [
+     21,
+     60
+    ],
+    [
+     29,
+     59
+    ],
+    [
+     40,
+     52
+    ],
+    [
+     44,
+     51
+    ],
+    [
+     52,
+     51
+    ],
+    [
+     66,
+     60
+    ],
+    [
+     81,
+     52
+    ],
+    [
+     82,
+     85
+    ],
+    [
+     85,
+     51
+    ],
+    [
+     95,
+     57
+    ],
+    [
+     100,
+     58
+    ],
+    [
+     105,
+     51
+    ],
+    [
+     115,
+     53
+    ],
+    [
+     126,
+     51
+    ],
+    [
+     128,
+     51
+    ],
+    [
+     130,
+     54
+    ],
+    [
+     132,
+     51
+    ],
+    [
+     147,
+     52
+    ],
+    [
+     152,
+     54
+    ],
+    [
+     163,
+     52
+    ],
+    [
+     166,
+     54
+    ],
+    [
+     171,
+     55
+    ],
+    [
+     175,
+     56
+    ],
+    [
+     178,
+     52
+    ],
+    [
+     184,
+     56
+    ],
+    [
+     186,
+     53
+    ],
+    [
+     191,
+     51
+    ],
+    [
+     193,
+     54
+    ],
+    [
+     196,
+     91
+    ],
+    [
+     197,
+     54
+    ],
+    [
+     202,
+     53
+    ]
+   ],
+   "busyPerFrame": 42.976,
+   "gcPerFrame": 0.562,
+   "byOwner": {
+    "RENDER SUBMIT (three, inside grade.render)": 32.943,
+    "src/world/districtWorld.js": 2.314,
+    "src/game/crowd.js": 0.935,
+    "src/ui/hud.js": 0.693,
+    "src/main.js": 0.657,
+    "src/world/district.js": 0.587,
+    "src/game/humanMotion.js": 0.371,
+    "src/world/metrics.js": 0.346,
+    "src/game/streetPeople.js": 0.284,
+    "src/core/grade.js": 0.282,
+    "src/world/humans.js": 0.259,
+    "src/world/forest.js": 0.219,
+    "src/game/traffic.js": 0.215,
+    "src/world/militaryBase.js": 0.208,
+    "src/world/humanSkeleton.js": 0.207,
+    "other (harness, browser)": 0.18,
+    "src/game/cyclists.js": 0.15,
+    "src/game/habits.js": 0.135,
+    "src/vehicle/collision.js": 0.134,
+    "src/world/breakables.js": 0.12,
+    "src/game/audio.js": 0.094,
+    "src/world/bikePark.js": 0.078,
+    "src/game/bikes.js": 0.066,
+    "src/vehicle/dynamics.js": 0.064,
+    "src/world/birds.js": 0.056,
+    "src/core/frameGate.js": 0.055,
+    "src/game/speech.js": 0.044,
+    "src/game/clock.js": 0.039,
+    "src/world/bikeModel.js": 0.037,
+    "src/ui/stats.js": 0.036,
+    "src/game/camera.js": 0.035,
+    "src/world/footThings.js": 0.034,
+    "src/world/railRoute.js": 0.033,
+    "src/game/chatter.js": 0.03,
+    "src/game/rideBody.js": 0.029,
+    "src/game/shooting.js": 0.028,
+    "src/world/spans.js": 0.028,
+    "src/world/beach.js": 0.024,
+    "src/world/artKit.js": 0.023,
+    "src/world/streaks.js": 0.021
+   },
+   "inclusive": {
+    "src/main.js frame": 41.929,
+    "src/main.js renderTick": 41.927,
+    "src/main.js frameBody": 41.81,
+    "src/core/grade.js render": 32.943,
+    "src/core/renderer.js renderer2.render": 32.471,
+    "src/game/crowd.js update": 3.294,
+    "src/core/renderer.js renderer2._projectObject": 1.732,
+    "src/world/districtWorld.js nearbyBuildings": 1.651,
+    "src/main.js crowd.solids": 1.223,
+    "src/game/crowd.js #walls": 0.947,
+    "src/game/crowd.js #write": 0.779,
+    "src/ui/hud.js update": 0.697,
+    "src/game/bikes.js update": 0.682,
+    "src/vehicle/dynamics.js stepVehicle": 0.66,
+    "src/world/humans.js draw": 0.596,
+    "src/game/cyclists.js update": 0.592,
+    "src/world/districtWorld.js update": 0.577,
+    "src/game/cyclists.js #ride": 0.534,
+    "src/game/cyclists.js #see": 0.474,
+    "src/game/streetPeople.js pace": 0.455,
+    "src/game/cyclists.js reach2": 0.451,
+    "src/game/cyclists.js #free": 0.449,
+    "src/world/metrics.js groundHeightAt": 0.431,
+    "src/world/humans.js #skin": 0.402,
+    "src/world/districtWorld.js updateSignals": 0.364,
+    "src/game/humanMotion.js update": 0.354,
+    "src/main.js car.buildings": 0.347,
+    "src/game/traffic.js update": 0.346,
+    "src/ui/hud.js #drawMapOverlay": 0.337,
+    "src/world/district.js #nearest": 0.314,
+    "src/world/district.js roadDepth": 0.308,
+    "src/game/streetPeople.js write": 0.29,
+    "src/core/grade.js nodes.getForRenderAsync": 0.272,
+    "src/world/militaryBase.js update": 0.237,
+    "src/world/militaryBase.js #build": 0.235,
+    "src/world/forest.js update": 0.219,
+    "src/world/militaryBase.js #steps": 0.203,
+    "src/world/militaryBase.js baseSteps": 0.19,
+    "src/game/crowd.js inWall": 0.189,
+    "src/world/district.js elevationAt": 0.186,
+    "src/world/districtWorld.js #buildSteps": 0.168,
+    "src/ui/hud.js #drawMap": 0.168,
+    "src/world/militaryBase.js partSteps": 0.159,
+    "src/world/humanSkeleton.js writePalette": 0.153,
+    "src/game/camera.js update": 0.133,
+    "src/game/humanMotion.js ladder": 0.124,
+    "src/vehicle/collision.js resolveObstacles": 0.123,
+    "src/game/habits.js Habits.hook": 0.119,
+    "src/world/breakables.js update": 0.118,
+    "src/game/traffic.js #place": 0.116,
+    "src/game/habits.js apply": 0.11,
+    "src/ui/hud.js #drawDials": 0.107,
+    "src/world/breakables.js collideVehicles": 0.102,
+    "src/main.js chase.buildings": 0.1,
+    "src/game/humanMotion.js #pair": 0.097,
+    "src/main.js firstFacts": 0.088,
+    "src/game/audio.js update": 0.085,
+    "src/game/crowd.js #spawn": 0.074,
+    "src/main.js getObstacles": 0.073,
+    "src/game/cycling.js update": 0.072
+   },
+   "selfTop": {
+    "nm/three/build/three.core.js updateMatrix": 3.007,
+    " writeBuffer": 2.458,
+    "nm/three/build/three.core.js updateMatrixWorld": 2.438,
+    "nm/three/build/three.webgpu.js getNodeBuilderState": 2.4,
+    "src/world/districtWorld.js nearbyBuildings": 1.651,
+    "nm/three/build/three.webgpu.js updateGroup": 1.582,
+    "nm/three/build/three.webgpu.js update": 1.106,
+    "nm/three/build/three.webgpu.js updateByType": 1.052,
+    "nm/three/build/three.core.js multiplyMatrices": 1.004,
+    "nm/three/build/three.webgpu.js _projectObject": 0.807,
+    "nm/three/build/three.webgpu.js _update": 0.693,
+    "nm/three/build/three.webgpu.js getValueFromReference": 0.692,
+    "nm/three/build/three.webgpu.js get": 0.667,
+    "nm/three/build/three.webgpu.js _renderBundle": 0.656,
+    "nm/three/build/three.webgpu.js get values": 0.611,
+    "nm/three/build/three.webgpu.js getForRender": 0.61,
+    " submit": 0.592,
+    "nm/three/build/three.webgpu.js setNodeType": 0.589,
+    "nm/three/build/three.webgpu.js equals": 0.571,
+    "src/game/crowd.js update": 0.55,
+    "nm/three/build/three.webgpu.js updateForRender": 0.549,
+    "nm/three/build/three.webgpu.js _renderObjectDirect": 0.537,
+    "nm/three/build/three.webgpu.js updateAttribute": 0.466,
+    " writeTexture": 0.431,
+    " setVertexBuffer": 0.407,
+    "nm/three/build/three.webgpu.js getMaterialCacheKey": 0.392,
+    "src/main.js frameBody": 0.38,
+    "nm/three/build/three.webgpu.js updateBinding": 0.366,
+    "src/world/metrics.js groundHeightAt": 0.338,
+    "nm/three/build/three.webgpu.js _getNodeChildren": 0.326
+   },
+   "garbage": {
+    "MBPerSecondOfPlay": 170.79,
+    "KBPerFrame": 2846.4,
+    "byFunctionKBPerFrame": {
+     "src/world/districtWorld.js nearbyBuildings": 1092,
+     "src/core/grade.js render": 602.8,
+     "src/game/crowd.js update": 162.3,
+     "src/core/renderer.js renderer2.render": 159.2,
+     "src/world/districtWorld.js nearbyParked": 53.9,
+     "src/world/forest.js update": 52.6,
+     "src/game/crowd.js ": 49.8,
+     "src/game/humanMotion.js update": 38.5,
+     "src/world/humanSkeleton.js writePalette": 33.9,
+     "src/world/district.js elevationAt": 32.1,
+     "src/world/districtWorld.js update": 31.9,
+     "src/game/streetPeople.js write": 31.9,
+     "src/core/grade.js nodes.getForRenderAsync": 30.4,
+     "src/world/humans.js ids.sort._nearest": 27,
+     "src/game/crowd.js #write": 25.1,
+     "src/world/militaryBase.js box$6": 24.6,
+     "src/core/renderer.js renderer2._projectObject": 24.5,
+     "src/world/bikePark.js near": 21.4,
+     "src/ui/hud.js #drawMap": 20.9,
+     "src/vehicle/dynamics.js stepVehicle": 17.5,
+     "src/game/crowd.js inWall": 11.6,
+     "src/world/districtWorld.js ": 10.7,
+     "src/game/cyclists.js ": 10.2,
+     "src/world/district.js tarmacDepth": 9.6,
+     "src/world/militaryBase.js ext": 9.2
+    }
+   },
+   "heapMB": [
+    87.9,
+    94.9
+   ]
+  },
+  "walk-webgpu": {
+   "what": "walk",
+   "gpu": "webgpu",
+   "quality": "balanced",
+   "frames": 900,
+   "note": "milliseconds of main thread per frame on this machine; draws dropped",
+   "frameMs": {
+    "mean": 45.92,
+    "p50": 42.3,
+    "p95": 64.3,
+    "p99": 154.6,
+    "worst": 434.2
+   },
+   "over16": 900,
+   "over50": 159,
+   "longFrames": [
+    [
+     10,
+     55
+    ],
+    [
+     27,
+     65
+    ],
+    [
+     31,
+     57
+    ],
+    [
+     36,
+     65
+    ],
+    [
+     38,
+     57
+    ],
+    [
+     41,
+     60
+    ],
+    [
+     54,
+     52
+    ],
+    [
+     70,
+     58
+    ],
+    [
+     83,
+     63
+    ],
+    [
+     86,
+     53
+    ],
+    [
+     87,
+     67
+    ],
+    [
+     88,
+     51
+    ],
+    [
+     90,
+     143
+    ],
+    [
+     93,
+     53
+    ],
+    [
+     94,
+     52
+    ],
+    [
+     101,
+     56
+    ],
+    [
+     105,
+     434
+    ],
+    [
+     106,
+     51
+    ],
+    [
+     108,
+     55
+    ],
+    [
+     115,
+     56
+    ],
+    [
+     119,
+     54
+    ],
+    [
+     120,
+     59
+    ],
+    [
+     124,
+     53
+    ],
+    [
+     131,
+     53
+    ],
+    [
+     135,
+     73
+    ],
+    [
+     137,
+     60
+    ],
+    [
+     144,
+     55
+    ],
+    [
+     145,
+     52
+    ],
+    [
+     149,
+     58
+    ],
+    [
+     157,
+     54
+    ],
+    [
+     166,
+     98
+    ],
+    [
+     171,
+     51
+    ],
+    [
+     186,
+     51
+    ],
+    [
+     188,
+     52
+    ],
+    [
+     197,
+     58
+    ],
+    [
+     199,
+     52
+    ],
+    [
+     212,
+     193
+    ],
+    [
+     214,
+     54
+    ],
+    [
+     215,
+     74
+    ],
+    [
+     220,
+     54
+    ]
+   ],
+   "busyPerFrame": 45.538,
+   "gcPerFrame": 0.509,
+   "byOwner": {
+    "RENDER SUBMIT (three, inside grade.render)": 34.17,
+    "src/world/railMesh.js": 1.636,
+    "src/world/districtWorld.js": 1.593,
+    "src/ui/hud.js": 1.457,
+    "src/world/railRoute.js": 0.735,
+    "src/main.js": 0.7,
+    "src/world/district.js": 0.417,
+    "src/game/onfoot.js": 0.339,
+    "src/world/humanSkeleton.js": 0.25,
+    "src/game/crowd.js": 0.241,
+    "src/world/billboards.js": 0.24,
+    "src/world/humans.js": 0.173,
+    "src/world/tokyoRail.js": 0.164,
+    "src/game/habits.js": 0.163,
+    "src/world/railPeople.js": 0.149,
+    "src/world/forest.js": 0.146,
+    "src/game/humanMotion.js": 0.142,
+    "src/game/traffic.js": 0.141,
+    "src/game/cyclists.js": 0.138,
+    "src/game/streetPeople.js": 0.131,
+    "src/world/bikePark.js": 0.13,
+    "src/world/officerHuman.js": 0.104,
+    "src/vehicle/collision.js": 0.103,
+    "src/world/railWay.js": 0.101,
+    "src/game/audio.js": 0.078,
+    "src/game/bikes.js": 0.075,
+    "src/world/breakables.js": 0.071,
+    "src/world/railLook.js": 0.059,
+    "src/core/frameGate.js": 0.057,
+    "other (harness, browser)": 0.055,
+    "src/world/railLand.js": 0.053,
+    "src/game/streetActs.js": 0.053,
+    "src/game/clock.js": 0.051,
+    "src/game/shooting.js": 0.049,
+    "src/vehicle/dynamics.js": 0.048,
+    "src/core/grade.js": 0.046,
+    "src/world/airspace.js": 0.046,
+    "src/game/rideBody.js": 0.04,
+    "src/world/birds.js": 0.039,
+    "src/game/speech.js": 0.039
+   },
+   "inclusive": {
+    "src/main.js frame": 44.951,
+    "src/main.js renderTick": 44.95,
+    "src/main.js frameBody": 44.782,
+    "src/core/grade.js render": 34.17,
+    "src/core/renderer.js renderer2.render": 33.72,
+    "src/world/tokyoRail.js update": 3.167,
+    "src/world/tokyoRail.js ": 2.789,
+    "src/world/tokyoRail.js #make": 2.739,
+    "src/world/railMesh.js in": 2.047,
+    "src/world/railWay.js ": 1.544,
+    "src/ui/hud.js update": 1.443,
+    "src/core/renderer.js renderer2._projectObject": 1.294,
+    "src/world/railWay.js lineChunk": 1.282,
+    "src/world/districtWorld.js nearbyBuildings": 1.257,
+    "src/game/crowd.js update": 1.012,
+    "src/game/onfoot.js update": 0.968,
+    "src/world/railMesh.js vert": 0.913,
+    "src/world/railMesh.js ": 0.859,
+    "src/world/railMesh.js box": 0.808,
+    "src/world/railMesh.js face": 0.744,
+    "src/world/railRoute.js at": 0.713,
+    "src/world/railWay.js verge": 0.687,
+    "src/world/railRoute.js near": 0.678,
+    "src/world/railWay.js free2": 0.678,
+    "src/game/bikes.js update": 0.677,
+    "src/world/railRoute.js open2": 0.677,
+    "src/ui/hud.js #drawDials": 0.634,
+    "src/world/humans.js draw": 0.592,
+    "src/game/onfoot.js solve": 0.574,
+    "src/world/humans.js #skin": 0.57,
+    "src/main.js crowd.solids": 0.563,
+    "src/game/cyclists.js update": 0.561,
+    "src/main.js ": 0.545,
+    "src/world/railRoute.js y": 0.544,
+    "src/game/cyclists.js #ride": 0.518,
+    "src/vehicle/dynamics.js stepVehicle": 0.478,
+    "src/ui/hud.js #drawMapOverlay": 0.473,
+    "src/game/cyclists.js #see": 0.446,
+    "src/game/cyclists.js reach2": 0.434,
+    "src/game/cyclists.js #free": 0.434,
+    "src/world/railWay.js on": 0.414,
+    "src/world/railMesh.js at": 0.386,
+    "src/world/railParts.js put": 0.378,
+    "src/ui/hud.js #letterS": 0.362,
+    "src/game/crowd.js #write": 0.295,
+    "src/world/railStations.js buildElevated": 0.293,
+    "src/game/traffic.js update": 0.285,
+    "src/world/railStations.js ": 0.265,
+    "src/world/railParts.js ": 0.264,
+    "src/world/railMesh.js geometry": 0.261,
+    "src/world/district.js #nearest": 0.245,
+    "src/world/railRoute.js #raw": 0.244,
+    "src/main.js car.buildings": 0.244,
+    "src/game/crowd.js #walls": 0.243,
+    "src/world/billboards.js update": 0.24,
+    "src/world/railPeople.js update": 0.239,
+    "src/world/district.js roadDepth": 0.238,
+    "src/world/billboards.js ": 0.234,
+    "src/world/districtWorld.js update": 0.206,
+    "src/world/railWay.js sweep": 0.195
+   },
+   "selfTop": {
+    " copyExternalImageToTexture": 12.228,
+    " writeBuffer": 1.676,
+    "nm/three/build/three.webgpu.js getForRender": 1.618,
+    "src/world/districtWorld.js nearbyBuildings": 1.257,
+    "nm/three/build/three.core.js updateMatrix": 1.173,
+    "nm/three/build/three.core.js updateMatrixWorld": 1,
+    "nm/three/build/three.webgpu.js updateGroup": 0.97,
+    "nm/three/build/three.webgpu.js updateByType": 0.809,
+    "src/world/railMesh.js vert": 0.75,
+    "nm/three/build/three.webgpu.js get": 0.659,
+    "nm/three/build/three.webgpu.js _projectObject": 0.575,
+    "nm/three/build/three.webgpu.js _renderObjectDirect": 0.569,
+    " drawImage": 0.566,
+    "nm/three/build/three.webgpu.js getAttributes": 0.528,
+    "nm/three/build/three.webgpu.js _update": 0.513,
+    " submit": 0.495,
+    "nm/three/build/three.core.js multiplyMatrices": 0.492,
+    "nm/three/build/three.webgpu.js update": 0.486,
+    "nm/three/build/three.webgpu.js equals": 0.485,
+    "nm/three/build/three.webgpu.js getMaterialCacheKey": 0.459,
+    " setVertexBuffer": 0.44,
+    "nm/three/build/three.webgpu.js _getNodeChildren": 0.43,
+    "nm/three/build/three.webgpu.js getValueFromReference": 0.425,
+    "nm/three/build/three.webgpu.js setNodeType": 0.375,
+    "nm/three/build/three.webgpu.js get values": 0.367,
+    "src/ui/hud.js #letterS": 0.349,
+    "src/main.js frameBody": 0.318,
+    "src/world/railRoute.js y": 0.3,
+    " setBindGroup": 0.298,
+    "src/game/onfoot.js solve": 0.289
+   },
+   "garbage": {
+    "MBPerSecondOfPlay": 258.84,
+    "KBPerFrame": 4314,
+    "byFunctionKBPerFrame": {
+     "src/world/railMesh.js vert": 1182.2,
+     "src/world/districtWorld.js nearbyBuildings": 723,
+     "src/core/grade.js render": 578,
+     "src/core/renderer.js renderer2.render": 249.5,
+     "src/game/onfoot.js solve": 170,
+     "src/world/railMesh.js face": 147.6,
+     "src/world/railRoute.js at": 139.9,
+     "src/world/railMesh.js geometry": 138.1,
+     "src/world/districtWorld.js nearbyParked": 100.5,
+     "src/world/railMesh.js ": 92.2,
+     "src/world/railMesh.js box": 56.7,
+     "src/world/forest.js update": 43.6,
+     "src/world/humanSkeleton.js writePalette": 38.4,
+     "src/world/railWay.js ": 35.8,
+     "src/game/crowd.js update": 31.4,
+     "src/world/bikePark.js near": 27.9,
+     "src/world/railMesh.js lathe": 25.8,
+     "src/world/railMesh.js put": 22,
+     "src/core/renderer.js renderer2._projectObject": 20.7,
+     "src/ui/hud.js #drawMap": 19.2,
+     "src/world/railMesh.js A2": 17,
+     "src/world/railRoute.js y": 15.8,
+     "src/world/railWay.js sweep": 15.4,
+     "src/world/railPeople.js update": 14.8,
+     "src/world/district.js tarmacDepth": 14.4
+    }
+   },
+   "heapMB": [
+    67.4,
+    72.5
+   ]
+  }
+ },
+ "leak": {
+  "webgl": {
+   "gpu": "webgl",
+   "quality": "low",
+   "rows": [
+    {
+     "what": "start",
+     "heapMB": 507.1,
+     "textures": 249,
+     "textureMB": 397.4,
+     "targetsMB": 32.6,
+     "buffers": 2853,
+     "bufferMB": 186.2,
+     "programs": 260,
+     "programsMade": 260,
+     "shaderTexts": 343,
+     "shaderTextsWithoutIds": 257,
+     "geometries": 396,
+     "threePrograms": 343,
+     "chunks": 9
+    },
+    {
+     "what": "1 A Regent Street",
+     "heapMB": 533.9,
+     "textures": 253,
+     "textureMB": 400.8,
+     "targetsMB": 32.6,
+     "buffers": 3550,
+     "bufferMB": 186.8,
+     "programs": 336,
+     "programsMade": 336,
+     "shaderTexts": 419,
+     "shaderTextsWithoutIds": 279,
+     "geometries": 461,
+     "threePrograms": 419,
+     "chunks": 11
+    },
+    {
+     "what": "1 B Little Tokyo",
+     "heapMB": 608.4,
+     "textures": 269,
+     "textureMB": 424.6,
+     "targetsMB": 32.6,
+     "buffers": 4081,
+     "bufferMB": 212.4,
+     "programs": 390,
+     "programsMade": 390,
+     "shaderTexts": 475,
+     "shaderTextsWithoutIds": 292,
+     "geometries": 508,
+     "threePrograms": 475,
+     "chunks": 9
+    },
+    {
+     "what": "1 C north",
+     "heapMB": 587.5,
+     "textures": 271,
+     "textureMB": 425.6,
+     "targetsMB": 32.6,
+     "buffers": 4263,
+     "bufferMB": 128.8,
+     "programs": 465,
+     "programsMade": 465,
+     "shaderTexts": 550,
+     "shaderTextsWithoutIds": 313,
+     "geometries": 463,
+     "threePrograms": 550,
+     "chunks": 9
+    },
+    {
+     "what": "2 A Regent Street",
+     "heapMB": 714.8,
+     "textures": 278,
+     "textureMB": 455,
+     "targetsMB": 32.6,
+     "buffers": 5322,
+     "bufferMB": 182.4,
+     "programs": 611,
+     "programsMade": 611,
+     "shaderTexts": 701,
+     "shaderTextsWithoutIds": 338,
+     "geometries": 522,
+     "threePrograms": 701,
+     "chunks": 9
+    },
+    {
+     "what": "2 B Little Tokyo",
+     "heapMB": 766.5,
+     "textures": 279,
+     "textureMB": 460.3,
+     "targetsMB": 32.6,
+     "buffers": 5665,
+     "bufferMB": 204.6,
+     "programs": 695,
+     "programsMade": 695,
+     "shaderTexts": 785,
+     "shaderTextsWithoutIds": 338,
+     "geometries": 505,
+     "threePrograms": 785,
+     "chunks": 9
+    },
+    {
+     "what": "2 C north",
+     "heapMB": 707.3,
+     "textures": 285,
+     "textureMB": 465.2,
+     "targetsMB": 32.6,
+     "buffers": 6098,
+     "bufferMB": 138.3,
+     "programs": 827,
+     "programsMade": 827,
+     "shaderTexts": 920,
+     "shaderTextsWithoutIds": 395,
+     "geometries": 472,
+     "threePrograms": 920,
+     "chunks": 9
+    },
+    {
+     "what": "3 A Regent Street",
+     "heapMB": 833.1,
+     "textures": 286,
+     "textureMB": 465.6,
+     "targetsMB": 32.6,
+     "buffers": 7101,
+     "bufferMB": 194.1,
+     "programs": 961,
+     "programsMade": 961,
+     "shaderTexts": 1054,
+     "shaderTextsWithoutIds": 395,
+     "geometries": 530,
+     "threePrograms": 1054,
+     "chunks": 9
+    },
+    {
+     "what": "3 B Little Tokyo",
+     "heapMB": 882.7,
+     "textures": 288,
+     "textureMB": 466.9,
+     "targetsMB": 32.6,
+     "buffers": 7670,
+     "bufferMB": 229,
+     "programs": 1062,
+     "programsMade": 1062,
+     "shaderTexts": 1155,
+     "shaderTextsWithoutIds": 395,
+     "geometries": 540,
+     "threePrograms": 1155,
+     "chunks": 9
+    },
+    {
+     "what": "3 C north",
+     "heapMB": 834.4,
+     "textures": 288,
+     "textureMB": 466.9,
+     "targetsMB": 32.6,
+     "buffers": 7684,
+     "bufferMB": 140,
+     "programs": 1122,
+     "programsMade": 1122,
+     "shaderTexts": 1215,
+     "shaderTextsWithoutIds": 395,
+     "geometries": 478,
+     "threePrograms": 1215,
+     "chunks": 9
+    },
+    {
+     "what": "4 A Regent Street",
+     "heapMB": 958.2,
+     "textures": 288,
+     "textureMB": 466.9,
+     "targetsMB": 32.6,
+     "buffers": 8325,
+     "bufferMB": 184.5,
+     "programs": 1223,
+     "programsMade": 1223,
+     "shaderTexts": 1316,
+     "shaderTextsWithoutIds": 395,
+     "geometries": 496,
+     "threePrograms": 1316,
+     "chunks": 9
+    },
+    {
+     "what": "4 B Little Tokyo",
+     "heapMB": 1000.8,
+     "textures": 288,
+     "textureMB": 466.9,
+     "targetsMB": 32.6,
+     "buffers": 9130,
+     "bufferMB": 226.9,
+     "programs": 1340,
+     "programsMade": 1340,
+     "shaderTexts": 1433,
+     "shaderTextsWithoutIds": 395,
+     "geometries": 555,
+     "threePrograms": 1433,
+     "chunks": 9
+    },
+    {
+     "what": "4 C north",
+     "heapMB": 949.5,
+     "textures": 288,
+     "textureMB": 466.9,
+     "targetsMB": 32.6,
+     "buffers": 9133,
+     "bufferMB": 141.5,
+     "programs": 1404,
+     "programsMade": 1404,
+     "shaderTexts": 1497,
+     "shaderTextsWithoutIds": 395,
+     "geometries": 482,
+     "threePrograms": 1497,
+     "chunks": 9
+    },
+    {
+     "what": "5 A Regent Street",
+     "heapMB": 1075.5,
+     "textures": 288,
+     "textureMB": 466.9,
+     "targetsMB": 32.6,
+     "buffers": 10199,
+     "bufferMB": 194.9,
+     "programs": 1547,
+     "programsMade": 1547,
+     "shaderTexts": 1640,
+     "shaderTextsWithoutIds": 395,
+     "geometries": 544,
+     "threePrograms": 1640,
+     "chunks": 9
+    },
+    {
+     "what": "5 B Little Tokyo",
+     "heapMB": 1126.7,
+     "textures": 288,
+     "textureMB": 466.9,
+     "targetsMB": 32.6,
+     "buffers": 10498,
+     "bufferMB": 211.5,
+     "programs": 1629,
+     "programsMade": 1629,
+     "shaderTexts": 1722,
+     "shaderTextsWithoutIds": 395,
+     "geometries": 523,
+     "threePrograms": 1722,
+     "chunks": 9
+    },
+    {
+     "what": "5 C north",
+     "heapMB": 1057,
+     "textures": 288,
+     "textureMB": 466.9,
+     "targetsMB": 32.6,
+     "buffers": 10603,
+     "bufferMB": 142.9,
+     "programs": 1692,
+     "programsMade": 1692,
+     "shaderTexts": 1785,
+     "shaderTextsWithoutIds": 395,
+     "geometries": 477,
+     "threePrograms": 1785,
+     "chunks": 9
+    }
+   ],
+   "problems": [
+    "warning: [.WebGL-0x2a340035d400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "warning: No available adapters.",
+    "warning: [lag] 24.4s frame 1: 66.7 ms \u2014 physics (7.8ms) + render pass (12640.4ms) + 30 asset fetches in flight @ 2359,1413",
+    "warning: [.WebGL-0x2a340035d400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+    "warning: [lag] 25.1s frame 2: 691.9 ms \u2014 physics (11.2ms) + render pass (197.3ms) + 30 asset fetches in flight @ 2359,1413",
+    "warning: [lag] 25.4s frame 3: 260.5 ms \u2014 physics (29.4ms) + render pass (105.7ms) + 30 asset fetches in flight @ 2359,1413",
+    "warning: [lag] 25.7s frame 4: 305.7 ms \u2014 physics (8.6ms) + render pass (140.2ms) + 30 asset fetches in flight @ 2359,1413",
+    "warning: THREE.KTX2Loader: Multiple active KTX2 loaders may cause performance issues. Use a single KTX2Loader instance, or call .dispose() on old instances.",
+    "warning: [lag] 26.1s frame 6: 186.4 ms \u2014 render pass (56.4ms) + 29 asset fetches in flight @ 2359,1413",
+    "warning: [lag] 26.8s frame 7: 693.9 ms \u2014 physics (9.4ms) + render pass (238.8ms) + 29 asset fetches in flight @ 2359,1413"
+   ]
+  },
+  "webgpu": {
+   "gpu": "webgpu",
+   "quality": "low",
+   "rows": [
+    {
+     "what": "start",
+     "heapMB": 503,
+     "textures": 197,
+     "textureMB": 384,
+     "targetsMB": 45.5,
+     "buffers": 3749,
+     "bufferMB": 170.7,
+     "programs": 135,
+     "programsMade": 135,
+     "shaderTexts": 195,
+     "shaderTextsWithoutIds": 190,
+     "geometries": 578,
+     "threePrograms": 194,
+     "chunks": 9
+    },
+    {
+     "what": "1 A Regent Street",
+     "heapMB": 529.1,
+     "textures": 202,
+     "textureMB": 398.1,
+     "targetsMB": 45.5,
+     "buffers": 4909,
+     "bufferMB": 188.9,
+     "programs": 155,
+     "programsMade": 155,
+     "shaderTexts": 211,
+     "shaderTextsWithoutIds": 195,
+     "geometries": 738,
+     "threePrograms": 210,
+     "chunks": 11
+    },
+    {
+     "what": "1 B Little Tokyo",
+     "heapMB": 601.6,
+     "textures": 205,
+     "textureMB": 420.4,
+     "targetsMB": 45.5,
+     "buffers": 5523,
+     "bufferMB": 213.6,
+     "programs": 157,
+     "programsMade": 157,
+     "shaderTexts": 215,
+     "shaderTextsWithoutIds": 199,
+     "geometries": 805,
+     "threePrograms": 214,
+     "chunks": 9
+    },
+    {
+     "what": "1 C north",
+     "heapMB": 615.6,
+     "textures": 206,
+     "textureMB": 420.8,
+     "targetsMB": 45.5,
+     "buffers": 4955,
+     "bufferMB": 126.8,
+     "programs": 157,
+     "programsMade": 157,
+     "shaderTexts": 215,
+     "shaderTextsWithoutIds": 199,
+     "geometries": 609,
+     "threePrograms": 214,
+     "chunks": 9
+    },
+    {
+     "what": "2 A Regent Street",
+     "heapMB": 751.9,
+     "textures": 206,
+     "textureMB": 420.8,
+     "targetsMB": 45.5,
+     "buffers": 6036,
+     "bufferMB": 158.8,
+     "programs": 159,
+     "programsMade": 159,
+     "shaderTexts": 219,
+     "shaderTextsWithoutIds": 203,
+     "geometries": 690,
+     "threePrograms": 218,
+     "chunks": 9
+    },
+    {
+     "what": "2 B Little Tokyo",
+     "heapMB": 797.1,
+     "textures": 208,
+     "textureMB": 426.8,
+     "targetsMB": 45.5,
+     "buffers": 6982,
+     "bufferMB": 198.3,
+     "programs": 159,
+     "programsMade": 159,
+     "shaderTexts": 219,
+     "shaderTextsWithoutIds": 203,
+     "geometries": 787,
+     "threePrograms": 218,
+     "chunks": 9
+    },
+    {
+     "what": "2 C north",
+     "heapMB": 781.1,
+     "textures": 209,
+     "textureMB": 427.1,
+     "targetsMB": 45.5,
+     "buffers": 6637,
+     "bufferMB": 129,
+     "programs": 159,
+     "programsMade": 159,
+     "shaderTexts": 219,
+     "shaderTextsWithoutIds": 203,
+     "geometries": 639,
+     "threePrograms": 218,
+     "chunks": 9
+    },
+    {
+     "what": "3 A Regent Street",
+     "heapMB": 913.8,
+     "textures": 219,
+     "textureMB": 457.3,
+     "targetsMB": 45.5,
+     "buffers": 8405,
+     "bufferMB": 193.4,
+     "programs": 163,
+     "programsMade": 163,
+     "shaderTexts": 226,
+     "shaderTextsWithoutIds": 210,
+     "geometries": 833,
+     "threePrograms": 225,
+     "chunks": 9
+    },
+    {
+     "what": "3 B Little Tokyo",
+     "heapMB": 984.4,
+     "textures": 220,
+     "textureMB": 457.9,
+     "targetsMB": 45.5,
+     "buffers": 9265,
+     "bufferMB": 241.9,
+     "programs": 163,
+     "programsMade": 163,
+     "shaderTexts": 226,
+     "shaderTextsWithoutIds": 210,
+     "geometries": 882,
+     "threePrograms": 225,
+     "chunks": 9
+    },
+    {
+     "what": "3 C north",
+     "heapMB": 1008.6,
+     "textures": 226,
+     "textureMB": 462.9,
+     "targetsMB": 45.5,
+     "buffers": 8796,
+     "bufferMB": 143.5,
+     "programs": 231,
+     "programsMade": 231,
+     "shaderTexts": 297,
+     "shaderTextsWithoutIds": 267,
+     "geometries": 660,
+     "threePrograms": 296,
+     "chunks": 9
+    },
+    {
+     "what": "4 A Regent Street",
+     "heapMB": 1142.2,
+     "textures": 226,
+     "textureMB": 462.9,
+     "targetsMB": 45.5,
+     "buffers": 10365,
+     "bufferMB": 201.6,
+     "programs": 231,
+     "programsMade": 231,
+     "shaderTexts": 297,
+     "shaderTextsWithoutIds": 267,
+     "geometries": 825,
+     "threePrograms": 296,
+     "chunks": 9
+    },
+    {
+     "what": "4 B Little Tokyo",
+     "heapMB": 1206.3,
+     "textures": 227,
+     "textureMB": 463.5,
+     "targetsMB": 45.5,
+     "buffers": 11280,
+     "bufferMB": 243.9,
+     "programs": 231,
+     "programsMade": 231,
+     "shaderTexts": 297,
+     "shaderTextsWithoutIds": 267,
+     "geometries": 893,
+     "threePrograms": 296,
+     "chunks": 9
+    },
+    {
+     "what": "4 C north",
+     "heapMB": 1218,
+     "textures": 227,
+     "textureMB": 463.5,
+     "targetsMB": 45.5,
+     "buffers": 10609,
+     "bufferMB": 148.1,
+     "programs": 231,
+     "programsMade": 231,
+     "shaderTexts": 297,
+     "shaderTextsWithoutIds": 267,
+     "geometries": 681,
+     "threePrograms": 296,
+     "chunks": 9
+    },
+    {
+     "what": "5 A Regent Street",
+     "heapMB": 1353.2,
+     "textures": 227,
+     "textureMB": 463.5,
+     "targetsMB": 45.5,
+     "buffers": 11429,
+     "bufferMB": 177.3,
+     "programs": 231,
+     "programsMade": 231,
+     "shaderTexts": 297,
+     "shaderTextsWithoutIds": 267,
+     "geometries": 722,
+     "threePrograms": 296,
+     "chunks": 9
+    },
+    {
+     "what": "5 B Little Tokyo",
+     "heapMB": 1395.2,
+     "textures": 227,
+     "textureMB": 463.5,
+     "targetsMB": 45.5,
+     "buffers": 12433,
+     "bufferMB": 224,
+     "programs": 231,
+     "programsMade": 231,
+     "shaderTexts": 297,
+     "shaderTextsWithoutIds": 267,
+     "geometries": 841,
+     "threePrograms": 296,
+     "chunks": 9
+    },
+    {
+     "what": "5 C north",
+     "heapMB": 1384.8,
+     "textures": 227,
+     "textureMB": 463.5,
+     "targetsMB": 45.5,
+     "buffers": 12031,
+     "bufferMB": 147.3,
+     "programs": 231,
+     "programsMade": 231,
+     "shaderTexts": 297,
+     "shaderTextsWithoutIds": 267,
+     "geometries": 686,
+     "threePrograms": 296,
+     "chunks": 9
+    }
+   ],
+   "problems": [
+    "warning: [lag] 13.4s frame 1: 66.7 ms \u2014 physics (6.6ms) + render pass (2806.8ms) + 30 asset fetches in flight @ 2359,1413",
+    "warning: [lag] 13.8s frame 2: 317.8 ms \u2014 physics (12.3ms) + render pass (117.1ms) + 30 asset fetches in flight @ 2359,1413",
+    "warning: THREE.KTX2Loader: Multiple active KTX2 loaders may cause performance issues. Use a single KTX2Loader instance, or call .dispose() on old instances.",
+    "warning: [lag] 15.2s frame 3: 1473.1 ms \u2014 GC / script execution @ 2354,1402",
+    "warning: [lag] 15.5s frame 9: 50.0 ms \u2014 GC / script execution @ 2354,1402",
+    "warning: [lag] 15.8s frame 15: 50.0 ms \u2014 GC / script execution @ 2354,1402",
+    "warning: [lag] 16.1s frame 21: 50.0 ms \u2014 GC / script execution @ 2354,1402",
+    "warning: [lag] 16.4s frame 27: 50.0 ms \u2014 GC / script execution @ 2354,1402",
+    "warning: [lag] 16.7s frame 33: 50.0 ms \u2014 GC / script execution @ 2354,1402",
+    "warning: [lag] 17.0s frame 39: 50.0 ms \u2014 GC / script execution @ 2354,1402"
+   ]
+  }
+ },
+ "listeners": "street_car_far 35 -> 142, street_paint 11 -> 84 over six moves",
+ "memoryStoppedEarly": {
+  "webgpu": {
+   "gpu": "webgpu",
+   "quality": "balanced",
+   "dtMs": 50,
+   "rows": [
+    {
+     "minute": 0.1,
+     "what": "start",
+     "heapMB": 510.8,
+     "textures": 212,
+     "textureMB": 393.3,
+     "targetsMB": 54.8,
+     "buffers": 4216,
+     "bufferMB": 172.4,
+     "programs": 184,
+     "programsMade": 184,
+     "shaderTexts": 270,
+     "shaderTextsWithoutIds": 258,
+     "geometries": 596,
+     "objects": 1960,
+     "chunks": 9,
+     "dom": 215,
+     "laps": 0,
+     "longest": "cars 14, police 1, people 80"
+    },
+    {
+     "minute": 2.6,
+     "what": "round 1: road",
+     "heapMB": 616.7,
+     "textures": 246,
+     "textureMB": 460.3,
+     "targetsMB": 54.8,
+     "buffers": 7451,
+     "bufferMB": 135.8,
+     "programs": 290,
+     "programsMade": 290,
+     "shaderTexts": 378,
+     "shaderTextsWithoutIds": 343,
+     "geometries": 665,
+     "objects": 1693,
+     "chunks": 14,
+     "dom": 209,
+     "laps": 0,
+     "longest": "cars 14, police 1, people 80"
+    }
+   ],
+   "problems": {
+    "warning: THREE.KTX2Loader: Multiple active KTX2 loaders may cause performance issues. Use a single KTX2Loader instance, or call .dispose() on old instances.": 1
+   }
+  },
+  "webglOldStrongCounters": {
+   "gpu": "webgl",
+   "quality": "balanced",
+   "dtMs": 50,
+   "rows": [
+    {
+     "minute": 0.1,
+     "what": "start",
+     "heapMB": 559.2,
+     "textures": 265,
+     "textureMB": 431.6,
+     "targetsMB": 66.8,
+     "buffers": 3422,
+     "bufferMB": 192.8,
+     "programs": 373,
+     "programsMade": 373,
+     "geometries": 410,
+     "objects": 1745,
+     "chunks": 9,
+     "dom": 215,
+     "laps": 0,
+     "longest": "cars 14, police 1, people 80"
+    },
+    {
+     "minute": 2.6,
+     "what": "round 1: road",
+     "heapMB": 568.3,
+     "textures": 284,
+     "textureMB": 470.6,
+     "targetsMB": 66.8,
+     "buffers": 7152,
+     "bufferMB": 144.1,
+     "programs": 994,
+     "programsMade": 994,
+     "geometries": 510,
+     "objects": 1538,
+     "chunks": 11,
+     "dom": 217,
+     "laps": 0,
+     "longest": "cars 14, police 1, people 80"
+    },
+    {
+     "minute": 4.2,
+     "what": "round 1: eight places",
+     "heapMB": 852.5,
+     "textures": 349,
+     "textureMB": 538.7,
+     "targetsMB": 66.8,
+     "buffers": 12894,
+     "bufferMB": 206.8,
+     "programs": 1946,
+     "programsMade": 1946,
+     "geometries": 558,
+     "objects": 1600,
+     "chunks": 9,
+     "dom": 229,
+     "laps": 0,
+     "longest": "cars 14, police 1, people 80"
+    },
+    {
+     "minute": 4.9,
+     "what": "round 1: chase",
+     "heapMB": 1074.2,
+     "textures": 355,
+     "textureMB": 540.5,
+     "targetsMB": 66.8,
+     "buffers": 14639,
+     "bufferMB": 311.5,
+     "programs": 2285,
+     "programsMade": 2285,
+     "geometries": 697,
+     "objects": 1991,
+     "chunks": 9,
+     "dom": 262,
+     "laps": 0,
+     "longest": "cars 14, police 3, people 80"
+    },
+    {
+     "minute": 7.4,
+     "what": "round 2: road",
+     "heapMB": 1036.7,
+     "textures": 355,
+     "textureMB": 540.5,
+     "targetsMB": 66.8,
+     "buffers": 16244,
+     "bufferMB": 211.5,
+     "programs": 2760,
+     "programsMade": 2760,
+     "geometries": 591,
+     "objects": 1690,
+     "chunks": 11,
+     "dom": 256,
+     "laps": 0,
+     "longest": "cars 14, police 3, people 80"
+    },
+    {
+     "minute": 9,
+     "what": "round 2: eight places",
+     "heapMB": 1235.2,
+     "textures": 355,
+     "textureMB": 540.5,
+     "targetsMB": 66.8,
+     "buffers": 21731,
+     "bufferMB": 237.6,
+     "programs": 3724,
+     "programsMade": 3724,
+     "geometries": 585,
+     "objects": 1650,
+     "chunks": 9,
+     "dom": 256,
+     "laps": 0,
+     "longest": "cars 14, police 3, people 80"
+    },
+    {
+     "minute": 9.7,
+     "what": "round 2: chase",
+     "heapMB": 1441.9,
+     "textures": 355,
+     "textureMB": 540.5,
+     "targetsMB": 66.8,
+     "buffers": 23215,
+     "bufferMB": 340.8,
+     "programs": 3908,
+     "programsMade": 3908,
+     "geometries": 698,
+     "objects": 1991,
+     "chunks": 9,
+     "dom": 283,
+     "laps": 0,
+     "longest": "cars 14, police 3, people 80"
+    }
+   ],
+   "problems": {
+    "warning: [.WebGL-0x121c00359400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels": 3,
+    "warning: No available adapters.": 1,
+    "warning: [.WebGL-0x121c00359400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)": 1,
+    "warning: THREE.KTX2Loader: Multiple active KTX2 loaders may cause performance issues. Use a single KTX2Loader instance, or call .dispose() on old instances.": 1
+   }
+  }
+ }
+}
