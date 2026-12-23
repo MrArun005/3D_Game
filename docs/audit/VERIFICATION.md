@@ -11,6 +11,13 @@ Checked by the lead at a23e3a4 by reading the code, apart from the cross-check f
 | 3-05 (part), 3-11 reflections, contact shadows and rain are off for every player | confirmed | `src/main.js:174,400,401` they come on only with `?rain`, `?ssr`, `?ao` in the address |
 | 11-01 the preset Auto gives an M2 Air has no anti-aliasing | confirmed by reading | `src/core/quality.js:71-82` balanced: `msaa: false`, `aa: false`, 960 x 573 pixels stretched to the window; `:188` Auto picks it on an integrated GPU, and its comment names the M2 Air |
 | 11-12 desktops load the texture library as PNG | partly wrong, sent back | `src/world/catalogue.js:240-275` loads the KTX2 twin on every device, PNG only if that fails. Only the second path, `src/core/pbrTexture.js:29`, is PNG on desktops: 23 files, 6.2 MB by that file's own comment. The saving is that, not 11.8 MB |
+| 5-03 one raceway race blocks the first story job until a reload | confirmed, **P0** | `src/game/raceCircuit.js:281` leaves the state at `finished`; the only way back to `idle` is `endRace()` (`:168`), called when the next race starts; `src/main.js:963` counts the player as free only at `idle`. Session 6 agrees and adds that other phone jobs do still run |
+| 5-01 traffic jams | partly (session 6 ran it) | real, up to 36 of 36 cars; it clears when the player drives off; the heading check alone does not cure it at 26 or 36 cars |
+| 5-02 raceway race cannot be won | confirmed (session 6 ran it) | a rival's score grows 276,000 a lap, the player's 122,000 |
+| 5-06, 5-10 | partly (session 6), down to P2 | the game does announce the choice; a shotgun head shot does put an officer down |
+| 5-11 | confirmed (session 6), down to P2 | only peers in a shared room |
+
+**Ruling on severity:** restarting the one job in hand after an arrest, a death or a reload (5-05) is P1 for every slice: money and finished jobs stay. P0 is for losing something already saved, or not being able to go on.
 
 ## Consequence for fix/find-the-features (864974c)
 "Swim in the river" puts the player about 640 m from the car, so 1-03 applies: near buildings and walls there are not loaded. The fix should not be released before 1-03 is.
