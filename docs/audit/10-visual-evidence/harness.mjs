@@ -26,12 +26,12 @@ function inPage() {
   window.setInterval = (cb, ms = 0, ...a) => { if (!on || typeof cb !== 'function') return SI(cb, ms, ...a); const every = Math.max(1, +ms || 1); timers.set(++id, { due: vt + every, cb, a, every }); return id; };
   window.clearInterval = (i) => { if (!timers.delete(i)) CI(i); };
   Math.random = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const V = window.V = { errors: [], cam: null, each: null, seed: (n) => { seed = n | 0; }, get t() { return vt; } };
+  let D = 0, N = 0; const V = window.V = { errors: [], cam: null, each: null, seed: (n) => { seed = n | 0; }, get t() { return vt; } };
   V.hold = () => { vt = now(); on = true; };
   V.step = (ms) => {
     vt += ms; drift = 0;
     for (const [i, t] of [...timers]) if (t.due <= vt) { if (t.every) t.due += t.every; else timers.delete(i); try { t.cb(...t.a); } catch (e) { V.errors.push('timer ' + e.message); } }
-    for (const cb of q.splice(0)) try { cb(vt); } catch (e) { V.errors.push('raf ' + e.message); }
+    D = N = 0; for (const cb of q.splice(0)) try { cb(vt); } catch (e) { V.errors.push('raf ' + e.message); } if (D) V.last = { draws: D, tris: Math.round(N) };
   };
   V.key = (code, down) => { const o = { code, key: code.replace(/^(Key|Digit)/, '').toLowerCase(), bubbles: true, cancelable: true }; (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', o)); };
   V.ground = (x, z) => window.district?.elevationAt?.(x, z) ?? 0;
@@ -46,6 +46,17 @@ function inPage() {
     const wrap = (o, k) => { const f = o[k].bind(o); o[k] = (...a) => { const r = f(...a); V.lens(); return r; }; };
     wrap(window.__chase(), 'update'); wrap(window.onFoot, 'update'); if (window._cast) wrap(window._cast, 'frame');
     const st = document.createElement('style'); st.textContent = 'body.v-clean>*:not(#gl):not([data-engine]){visibility:hidden!important}'; document.head.append(st);
+  };
+  /* Draws and triangles counted on the graphics API itself: photo.line() at a23e3a4 counts the city's chunks twice on WebGL.
+     `V.mute` drops the draws once counted, for a run that wants the numbers and no picture. */
+  V.last = { draws: 0, tris: 0 };
+  const G = WebGL2RenderingContext.prototype, add = (mode, n, k = 1) => { D++; if (mode === 4) N += (n / 3) * k; };
+  for (const [name, f] of [['drawElements', (m, n) => add(m, n)], ['drawArrays', (m, _, n) => add(m, n)], ['drawElementsInstanced', (m, n, _t, _o, k) => add(m, n, k)], ['drawArraysInstanced', (m, _, n, k) => add(m, n, k)]]) { const o = G[name]; G[name] = function (...a) { f(...a); if (!V.mute) return o.apply(this, a); }; }
+  /* A multi-draw is one draw of many parts. */
+  const X = G.getExtension; G.getExtension = function (n) {
+    const e = X.call(this, n); if (n !== 'WEBGL_multi_draw' || !e || e.seen) return e; e.seen = true;
+    const many = (name, ci, ki, li) => { const o = e[name].bind(e); e[name] = (...a) => { const b = D; for (let i = 0; i < a[li]; i++) add(a[0], a[ci][a[ci + 1] + i], ki ? a[ki][a[ki + 1] + i] : 1); D = b + 1; if (!V.mute) o(...a); }; };
+    many('multiDrawElementsWEBGL', 1, 0, 6); many('multiDrawElementsInstancedWEBGL', 1, 6, 8); many('multiDrawArraysWEBGL', 3, 0, 5); many('multiDrawArraysInstancedWEBGL', 3, 5, 7); return e;
   };
   /* Pictures nobody will see are not drawn, from the very first frame: only what is baked into a texture (sky, car reflections) is. */
   /* One drawn pixel to a screen pixel, as on a player's 1080p screen: ?res=1 says so, but at a23e3a4 it draws 3,840 across whatever the number. */

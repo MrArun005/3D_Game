@@ -44,8 +44,10 @@
   S.other = (x, z, yaw, free = () => false) => {
     const ok = (c) => c.kit?.body && !c.spec.long, far = (c) => Math.hypot(c.x - x, c.z - z);
     const c = T().cars.find((c) => !c.live && ok(c)) ?? T().cars.filter(ok).sort((a, b) => far(b) - far(a))[0];
-    Object.assign(c, { live: true, held: true, speed: 0, x, z, yaw }); c.mesh.visible = true; S.mem.c = c;
-    V.each = () => { if (!free(c)) { c.x = x; c.z = z; c.yaw = yaw; c.speed = 0; } };
+    /* The game works a car's place out from its path every frame, so it gets a straight path of its own through this place. */
+    const at = 20, dx = Math.cos(yaw), dz = -Math.sin(yaw), path = []; for (let d = 0; d <= 160; d += 8) path.push([x + dx * (d - at), z + dz * (d - at), d]);
+    Object.assign(c, { live: true, held: false, empty: false, speed: 0, x, z, yaw, path, gates: [], pathLen: 160, s: at, stuckT: -99, panic: 0, fleeT: 0 }); c.mesh.visible = true; S.mem.c = c;
+    V.each = () => { if (!free(c)) { c.s = at; c.speed = 0; c.stuckT = -99; } };
   };
   S.wrap = wrap;
 })();

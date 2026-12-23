@@ -1,5 +1,5 @@
 {
- "about": "Audit slice 10. The public build of a23e3a4 (hosted, whole bay), photographed on 2026-12-23 in headless Chromium with a software renderer on WebGL, balanced preset. The pictures show composition, models, materials and light on that path only: they say nothing about speed, and WebGPU was not tried. Work was stopped early: all films, and five interiors, are small drafts (films 480x270 with only every tenth frame drawn, so they are jerky by construction), and some planned shots were never made.",
+ "about": "x",
  "defaults": {
   "query": "?debug&webgl&nodrs&res=1&quality=balanced&nofirst&novoice&nowarm",
   "settle": 90,
@@ -998,14 +998,15 @@
    "kind": "film",
    "hour": 15.5,
    "seconds": 9,
-   "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
+   "setup": "S.car(2352,1440,-1.5707963267948966);S.out()",
    "settle": 150,
    "then": "S.foot(2362,1412,-1.5707963267948966);S.tap('Digit1');__wanted(3);",
-   "warm": 480,
+   "warm": 20,
+   "until": "__traffic().police.some(c=>c.live&&c.deployed&&!c.down&&Math.hypot(c.coverX-onFoot.x,c.coverZ-onFoot.z)<17)",
    "beats": [
     {
      "t": 0,
-     "js": "__aim(true);S.mem.aim=()=>{const f=onFoot,o=__traffic().police.filter(c=>c.live).map(c=>c.deployed?{x:c.coverX,z:c.coverZ}:{x:c.x,z:c.z}).sort((a,b)=>Math.hypot(a.x-f.x,a.z-f.z)-Math.hypot(b.x-f.x,b.z-f.z))[0];if(o){f.camYaw=Math.atan2(-(o.z-f.z),o.x-f.x);f.camPitch=0.02;}};V.each=S.mem.aim"
+     "js": "__aim(true);S.mem.aim=()=>{const f=onFoot,o=__traffic().police.filter(c=>c.live&&c.deployed&&!c.down).map(c=>({x:c.coverX,z:c.coverZ})).sort((a,b)=>Math.hypot(a.x-f.x,a.z-f.z)-Math.hypot(b.x-f.x,b.z-f.z))[0];if(o){f.camYaw=Math.atan2(-(o.z-f.z),o.x-f.x);f.camPitch=0.02;S.mem.o=o}};V.each=S.mem.aim;V.cam=()=>{const m=S.me(),o=S.mem.o;if(!o)return null;const a=Math.atan2(o.z-m.z,o.x-m.x),c=Math.cos(a),s=Math.sin(a);return{pos:[m.x-c*2.6-s*0.95,m.y+1.75,m.z-s*2.6+c*0.95],look:[o.x-s*0.4,m.y+1.05,o.z+c*0.4],fov:22}}"
     },
     {
      "t": 1,
@@ -1145,7 +1146,7 @@
    "seconds": 8,
    "setup": "S.car(2360,1380,-1.5707963267948966);S.out()",
    "settle": 150,
-   "then": "S.clear(2360,1414,40);S.other(2361,1414,-1.5707963267948966,()=>S.mem.go);S.foot(2363.6,1411.2,-1.5707963267948966);V.cam={pos:[2366.4,1.75,1418.2],look:[2361.4,0.85,1413.6],fov:50}",
+   "then": "S.clear(2360,1414,40);S.other(2361,1414,-1.5707963267948966,()=>S.mem.go);S.foot(2363.6,1411.2,-1.5707963267948966);V.cam={pos:[2366.4,1.75,1418.2],look:[2361.8,0.95,1413.4],fov:42}",
    "warm": 30,
    "beats": [
     {
@@ -1364,7 +1365,7 @@
    "seconds": 8,
    "setup": "S.car(2360,1388,-1.5707963267948966)",
    "settle": 60,
-   "then": "S.clear(2356,1430,60);S.other(2360.3,1432,0,c=>S.mem.hit||=Math.hypot(S.mycar().x-c.x,S.mycar().z-c.z)<5.2);V.cam={pos:[2366.4,2.0,1422.5],look:[2360.2,0.7,1429.5],fov:56}",
+   "then": "S.clear(2356,1430,60);S.other(2360.3,1432,0,c=>S.mem.hit||=Math.hypot(S.mycar().x-c.x,S.mycar().z-c.z)<5.2);V.cam={pos:[2365.8,1.9,1424.2],look:[2360.6,0.8,1430.6],fov:52}",
    "beats": [
     {
      "t": 0,
@@ -1662,10 +1663,10 @@
   {
    "id": "bicycle-ramp",
    "group": "Transport",
-   "title": "A bicycle over a kicker, with a trick",
+   "title": "A bicycle over a kicker",
    "kind": "film",
    "hour": 13,
-   "seconds": 8,
+   "seconds": 6.4,
    "setup": "S.car(2530,1160,-0.03);S.out()",
    "settle": 150,
    "then": "S.foot(2545,1173.1,-0.03);S.clear(2557,1174,40);_bikes.bring('trail');",
@@ -1715,7 +1716,7 @@
    "beats": [
     {
      "t": 0,
-     "js": "V.cam=()=>{const m=S.me();return{pos:[m.x+2.6,-1.2,m.z+3.2],look:[m.x,-2.4,m.z],fov:50}}"
+     "js": "V.cam=()=>{const m=S.me();return{pos:[m.x+2.6,-1.2,m.z+3.2],look:[m.x,-2.4,m.z],fov:38}}"
     },
     {
      "t": 0,
@@ -1838,7 +1839,7 @@
    "seconds": 10,
    "setup": "S.car(2360,1402,-1.5707963267948966)",
    "settle": 60,
-   "then": "S.clear(2360,1416,40);S.other(2360,1411,-1.5707963267948966,()=>S.mem.hit);V.cam={pos:[2365.8,1.75,1414.6],look:[2360.8,0.95,1410],fov:52}",
+   "then": "S.clear(2360,1416,40);S.other(2360,1411,-1.5707963267948966,()=>S.mem.hit);V.cam={pos:[2366.4,1.8,1411.4],look:[2360.6,0.95,1407.4],fov:60}",
    "warm": 6,
    "beats": [
     {
