@@ -10,7 +10,7 @@ Commit a23e3a4, built as `pages.yml` builds it. Measured 23 December 2026. Nothi
 2. **About 19 MB of it buys nothing.** 9.0 MB is Regent Street in baked form, which the game can still build itself in 0.32 s (node). 9.8 MB is 34 textures fetched as PNG beside the same ones as KTX2, on every desktop.
 3. **Small first, sharp later works.** The prototype had 6.0 MB in when the card went instead of 32 MB. On 4G the card went after 19-20 s instead of 29-30 s, and the car moved after 22-24 s instead of 32-33 s. It then swapped 87 textures under the running game without a page error. The comment that says three.js cannot do this is wrong.
 4. **After the download, GPU memory is the wall.** The game holds 490 MB of textures at the spawn on Balanced and 706 MB on High. The budget is 512 MB, and BUDGETS.md says about 80 are used. 290 MB of the 490 is painted on canvases by the game itself and never compressed. A better download alone would run into this at once.
-5. **Returning players never get a new city (P0).** A second cache with a fixed name keeps the old asset list, district file and street models, and nothing empties it. Three visits after a pretend deploy still ran the old list. Every plan below needs this fixed first, and so does the next release.
+5. **Returning players never get a new city (P1, the same fault as 1-01).** A second cache with a fixed name keeps the old asset list, district file and street models, and nothing empties it. Three visits after a pretend deploy still ran the old list. Every plan below needs this fixed first, and so does the next release.
 
 ## What is
 

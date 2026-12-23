@@ -2,7 +2,7 @@
  {
   "id": "14-01",
   "title": "After a deploy, returning players run new code on the old city, for ever",
-  "severity": "P0",
+  "severity": "P1",
   "kind": "bug",
   "where": [
    "src/core/assetCache.js:13",
@@ -13,7 +13,7 @@
    "src/world/catalogue.js:404",
    "src/world/district.js:1596"
   ],
-  "evidence": "Two caches keep the same files. The service worker empties its own on a new version; 'halstead-bay-assets-v1' has a fixed name, is read first and is emptied by nobody (clearAssetCache has no caller in src, public/sw.js or index.html). scripts/stale-deploy.mjs put a marker in models/manifest.json, visited twice, 'deployed' a new manifest and a new offline.json version: visits 1, 2 and 3 after it still got the old manifest from that cache (raw/stale-deploy.json).",
+  "evidence": "Two caches keep the same files. The service worker empties its own on a new version; 'halstead-bay-assets-v1' has a fixed name, is read first and is emptied by nobody (clearAssetCache has no caller in src, public/sw.js or index.html). scripts/stale-deploy.mjs put a marker in models/manifest.json, visited twice, 'deployed' a new manifest and a new offline.json version: visits 1, 2 and 3 after it still got the old manifest from that cache (raw/stale-deploy.json). Same as 1-01, and graded P1 with it (first graded P0 here); first in the repair batch.",
   "how": "measured",
   "effect": "The district file, the asset list, library.json and every street-kit GLB of a new release never reach anybody who has played before. A renamed asset is missing, a moved road is not there, and no reload helps.",
   "fix": "Take assetCache.js out of the path (the service worker already keeps these files). For players who already have it, delete 'halstead-bay-assets-v1' once at start. Test: two builds, one browser profile.",
