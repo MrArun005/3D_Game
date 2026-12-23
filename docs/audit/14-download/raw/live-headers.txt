@@ -1,0 +1,80 @@
+== 
+HTTP/2 200 
+content-type: text/html; charset=utf-8
+last-modified: Wed, 23 Dec 2026 15:48:13 GMT
+etag: W/"6b2bed3d-35ec"
+cache-control: max-age=600
+content-encoding: gzip
+accept-ranges: bytes
+content-length: 5360
+== sw.js
+HTTP/2 200 
+content-type: application/javascript; charset=utf-8
+last-modified: Wed, 23 Dec 2026 15:48:13 GMT
+etag: W/"6b2bed3d-d2a"
+cache-control: max-age=600
+content-encoding: gzip
+accept-ranges: bytes
+content-length: 1458
+== offline.json
+HTTP/2 200 
+content-type: application/json; charset=utf-8
+last-modified: Wed, 23 Dec 2026 15:48:08 GMT
+etag: W/"6b2bed38-5a8c"
+cache-control: max-age=600
+content-encoding: gzip
+accept-ranges: bytes
+content-length: 3781
+== halstead-bay.district.json
+HTTP/2 200 
+content-type: application/json; charset=utf-8
+last-modified: Wed, 23 Dec 2026 15:48:13 GMT
+etag: W/"6b2bed3d-c9dbe"
+cache-control: max-age=600
+content-encoding: gzip
+accept-ranges: bytes
+content-length: 111409
+== models/humans/humans.glb
+HTTP/2 200 
+content-type: model/gltf-binary
+last-modified: Wed, 23 Dec 2026 15:48:08 GMT
+etag: W/"6b2bed38-16c868"
+cache-control: max-age=600
+content-encoding: gzip
+accept-ranges: bytes
+content-length: 1167302
+== models/humans/humans_color.ktx2
+HTTP/2 200 
+content-type: image/ktx2
+last-modified: Wed, 23 Dec 2026 15:48:08 GMT
+etag: "6b2bed38-1c475a"
+cache-control: max-age=600
+accept-ranges: bytes
+content-length: 1853274
+== terrain/khumbu.bin
+HTTP/2 200 
+content-type: application/octet-stream
+last-modified: Wed, 23 Dec 2026 15:48:13 GMT
+etag: W/"6b2bed3d-80c04"
+cache-control: max-age=600
+content-encoding: gzip
+accept-ranges: bytes
+content-length: 469039
+== basis/basis_transcoder.wasm
+HTTP/2 200 
+content-type: application/wasm
+last-modified: Wed, 23 Dec 2026 15:48:13 GMT
+etag: W/"6b2bed3d-80be5"
+cache-control: max-age=600
+content-encoding: gzip
+accept-ranges: bytes
+content-length: 244643
+== city/index.json
+HTTP/2 200 
+content-type: application/json; charset=utf-8
+last-modified: Wed, 23 Dec 2026 15:48:13 GMT
+etag: W/"6b2bed3d-323"
+cache-control: max-age=600
+content-encoding: gzip
+accept-ranges: bytes
+content-length: 413
