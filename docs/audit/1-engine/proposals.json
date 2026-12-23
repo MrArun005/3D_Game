@@ -23,8 +23,8 @@
    "1-05"
   ],
   "current": "About 30 hb.* keys, read and written from at least 10 files, some without a guard.",
-  "limitation": "Ran: with storage blocked the game stops at 35%. Ran: damaged values are survived but fall back without a word. Read: no version anywhere, purchases in several writes.",
-  "solution": "src/core/saves.js: memory fallback, one versioned document, a migration for each version, validation as in settings.js, one write per change, a listener for other tabs. Old keys are read once and kept as a backup.",
+  "limitation": "Ran: with storage blocked the game stops at 35%. Ran: damaged values are survived but fall back without a word. Ran by slice 3: Settings, ScreenPixels and Coach throw in the same way, so fixing main.js:410 alone is not enough. Read: no version anywhere, and nothing listens for a second tab.",
+  "solution": "Step 1 (small, on its own): safeStore(), used at main.js:410, garage.js:89 and as the default store of Settings, ScreenPixels, Coach, Improv, PixelLadder and createBuzz. Step 2: src/core/saves.js, one versioned document, a migration for each version, validation as in settings.js, a listener for other tabs. Old keys are read once and kept as a backup.",
   "quality": "The game starts for everybody, and progress survives updates.",
   "cost": "Frame: none expected (estimate: a few small writes a minute). Memory and download: a few kB (estimate).",
   "complexity": "M",
@@ -40,12 +40,12 @@
   ],
   "current": "main.js works out currentVehicle, quarry, playerTarget and hud.you side by side.",
   "limitation": "Ran: on foot at (2700, 2100) with the car at (2354, 1408), chunk 10,8 never loaded and there were no walls. Moving the car there loaded it.",
-  "solution": "One player position per frame, used by world.update, the sky dome, weather, the clock and far traffic. While a car is close behind you nothing changes.",
+  "solution": "One player position and velocity per frame, used by world.update (both), the sky dome, weather, the clock and far traffic. In the car nothing changes.",
   "quality": "The street is there when you walk, cycle or ride the train.",
   "cost": "Frame and memory: the same number of chunks as when driving (counted: 9 at a time on Low). Going back to a car left far away streams its street again.",
   "complexity": "S",
   "dependsOn": [],
-  "accept": "Yes/no: 20 s after arriving 700 m from the car on foot, your chunk is loaded and its walls stop you.",
+  "accept": "Yes/no: 20 s after arriving 700 m from the car on foot, your chunk is loaded and its walls stop you. On a bicycle at 8 m/s the chunk ahead is queued before you cross the line.",
   "verify": "Headless Low build: exit, move the player, read world.chunks and nearbyBuildings; then one walk by a person along the railway to the beach."
  },
  {
@@ -108,9 +108,9 @@
   "answers": [
    "1-09"
   ],
-  "current": "WebGPU shows a reload button. WebGL has no listener.",
-  "limitation": "Read: frameGate has no device to watch on WebGL and no webglcontextlost listener exists. Not forced.",
-  "solution": "Listen for webglcontextlost as well, save at once, show the same button, and put the player back where they were after the reload.",
+  "current": "WebGPU shows a reload button. On WebGL three hears the loss, but the game does not.",
+  "limitation": "Ran on WebGL: after a forced loss nothing is drawn, traffic moves on and no button appears. WebGPU was read only.",
+  "solution": "Wrap renderer.onDeviceLost, which three calls on both backends: stop the simulation, save at once, show the same button, and put the player back where they were after the reload.",
   "quality": "A driver reset costs a reload, not the session.",
   "cost": "None (estimate).",
   "complexity": "S",
@@ -181,5 +181,23 @@
   ],
   "accept": "Difference between neighbouring frames on a still scene with a slowly moving camera falls by half, with no trails behind people or cars.",
   "verify": "Recorded replay on a real GPU, looked at by the owner; needs 1-P06 stage 1."
+ },
+ {
+  "id": "1-P12",
+  "title": "Let go of a city chunk completely",
+  "answers": [
+   "1-21"
+  ],
+  "current": "Leaving a chunk frees its geometry and instance buffers.",
+  "limitation": "Counted: about 13 shader programs, 60 uniform buffers and 4.7 MB of page memory stay behind per chunk (WebGL, Low).",
+  "solution": "Record three's render objects by mesh as they are made (one small patch, in the patch file of 1-P08) and dispose them in #releaseChunk, spread over frames as BlockRetirement does for geometry. Share the signal lens material and dispose the glare material. Then trace the remaining 1.6 MB a chunk with heap snapshots.",
+  "quality": "No change to the picture is meant; the control run did not compare pictures. Long sessions stay stable.",
+  "cost": "Frame: some work when a chunk is dropped, spread out (not measured). Memory: about 3 MB a chunk less (counted, WebGL, Low). Download: none.",
+  "complexity": "M",
+  "dependsOn": [
+   "1-P08"
+  ],
+  "accept": "After 72 chunks in the 'laps' run: programs and uniform buffers within 15% of the first visit to the same place, no render object left for a chunk that is gone, page memory within 10%.",
+  "verify": "node docs/audit/1-engine/repro/chunk-leak.cjs laps, before and after; the same on WebGPU on a real graphics card; a picture of one place before and after."
  }
 ]

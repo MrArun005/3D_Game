@@ -1,0 +1,11 @@
+laps 0 2354,1408 {"built":9,"loaded":9,"leftMats":0,"leftAlive":0,"leftObj":0,"objAlive":0,"ro":0,"geometries":321,"textures":211,"programs":284,"uniformBuffers":1024,"attrMB":134.2,"texMB":292.6,"heapMB":372}
+laps 1 1300,1400 {"built":18,"loaded":9,"leftMats":14,"leftAlive":14,"leftObj":276,"objAlive":276,"ro":201,"geometries":367,"textures":248,"programs":411,"uniformBuffers":1595,"attrMB":115.6,"texMB":331.4,"heapMB":451}
+laps 2 2300,2300 {"built":27,"loaded":9,"leftMats":26,"leftAlive":26,"leftObj":574,"objAlive":574,"ro":405,"geometries":341,"textures":248,"programs":516,"uniformBuffers":2128,"attrMB":93.5,"texMB":331.4,"heapMB":428}
+laps 3 2354,1408 {"built":36,"loaded":9,"leftMats":48,"leftAlive":42,"leftObj":904,"objAlive":767,"ro":600,"geometries":359,"textures":248,"programs":638,"uniformBuffers":2647,"attrMB":150.7,"texMB":331.4,"heapMB":530}
+laps 4 1300,1400 {"built":45,"loaded":9,"leftMats":68,"leftAlive":56,"leftObj":1316,"objAlive":1043,"ro":801,"geometries":404,"textures":248,"programs":769,"uniformBuffers":3248,"attrMB":122.4,"texMB":331.4,"heapMB":577}
+laps 5 2300,2300 {"built":54,"loaded":9,"leftMats":82,"leftAlive":70,"leftObj":1652,"objAlive":1379,"ro":1039,"geometries":342,"textures":248,"programs":874,"uniformBuffers":3742,"attrMB":93.6,"texMB":331.4,"heapMB":567}
+laps 6 2354,1408 {"built":63,"loaded":9,"leftMats":104,"leftAlive":86,"leftObj":1982,"objAlive":1572,"ro":1234,"geometries":359,"textures":248,"programs":996,"uniformBuffers":4259,"attrMB":145.7,"texMB":331.4,"heapMB":675}
+laps 7 1300,1400 {"built":72,"loaded":9,"leftMats":122,"leftAlive":100,"leftObj":2356,"objAlive":1848,"ro":1435,"geometries":405,"textures":248,"programs":1127,"uniformBuffers":4860,"attrMB":122.5,"texMB":331.4,"heapMB":706}
+before loss {"rendererLost":false,"traffic":38024,"reloadButton":false}
+after loss {"rendererLost":true,"traffic":38151,"reloadButton":false}
+later {"rendererLost":true,"traffic":38304,"reloadButton":false}

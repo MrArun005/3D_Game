@@ -82,10 +82,10 @@
  {
   "id": "3-16",
   "verdict": "confirmed",
-  "how": "read",
-  "evidence": "#releaseChunk (districtWorld.js:885-909) queues instanced meshes and owned geometry, never a material. The lens material is new for each chunk (1596).",
-  "severity": "P1",
-  "note": "They say P2. I would raise it: a progressive leak is a named release gate (directive sections 10 and 12). The size per chunk was not measured by either of us; if it proves tiny, P2 is right."
+  "how": "measured",
+  "evidence": "#releaseChunk (districtWorld.js:885-909) queues instanced meshes and owned geometry, never a material. The lens material is new for each chunk (1596). Then counted in the built game over 72 chunks: 122 such materials left behind (about 1.9 a chunk). See 1-21. (counted, WebGL, Low)",
+  "severity": "P2",
+  "note": "Measured after I had raised it to P1: the two materials alone are the small part, so P2 as they said. The large leak has the same place and a different cause: three's render objects held by the SHARED materials, about 13 programs, 60 uniform buffers and 4.7 MB a chunk. That is my new finding 1-21, P1."
  },
  {
   "id": "missed-1",

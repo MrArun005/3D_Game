@@ -1,6 +1,6 @@
 # 1-engine: how the game is held together
 
-Code at a23e3a4 (what is live). All 54 files read whole. 20 findings: 1 P0, 9 P1, 10 P2; 11 proposals.
+Code at a23e3a4 (what is live). All 54 files read whole. 21 findings: 1 P0, 8 P1, 12 P2; 12 proposals.
 Numbers here are `counted` unless they say otherwise; the headless runs used a `software renderer` and give no frame rates.
 All 1,173 tests pass and the build succeeds. The built game was started three ways (normal, storage blocked, damaged saves) in headless Chromium with software drawing.
 
@@ -81,7 +81,19 @@ Damaged values do not stop the game (tried with 16 keys at once); they quietly f
 
 71 listeners are added in this and the neighbouring folders and none is removed. Nearly all are on the page and live as long
 as it does, so that is not a leak. The held gun is swapped without disposing it, but its geometry and material are shared, so that
-is right too. I found no leak in this slice. Memory over a long session was not measured.
+is right too.
+
+**City chunks leak (1-21, measured after the first hand-in).** Three places visited in turn on WebGL at Low, 72 chunks built, 9 loaded at any time.
+The same place on the first and the third visit:
+
+| | visit 1 | visit 3 | visit 3, test frees the render objects |
+|---|---|---|---|
+| shader programs | 411 | 1,127 | 303 |
+| uniform buffers | 1,595 | 4,860 | 1,243 |
+| page memory | 451 MB | 706 MB | 536 MB |
+| geometries / textures | 367 / 248 | 405 / 248 | 410 / 250 |
+
+Geometry and textures are let go properly. What stays is three's own state per mesh, held by the shared materials.
 
 ## Against the directive
 
@@ -102,8 +114,10 @@ is right too. I found no leak in this slice. Memory over a long session was not 
 1. **1-01** Returning players keep the old city and models after every deploy. Proven. Small fix.
 2. **1-03** On foot the city stays round your parked car. Proven. Small fix.
 3. **1-02** With site storage blocked the game never starts. Proven. Small fix.
-4. **1-05** Saves have no version. Fix before any save format changes.
-5. **1-04** `main.js`. Stages 1 and 2 above fix 1-02, 1-03 and 1-05 on the way.
+4. **1-21** Every chunk you leave keeps about 4.7 MB. Measured. Blocks the memory release gate.
+5. **1-05** Saves have no version. Fix before any save format changes.
+
+Then **1-04** `main.js`: stages 1 and 2 above fix 1-02, 1-03 and 1-05 on the way.
 
 ## Where the notes are wrong
 
@@ -116,6 +130,7 @@ is right too. I found no leak in this slice. Memory over a long session was not 
 
 - **Frame rate and anything WebGPU**: this machine has no graphics card. WebGPU paths were read only.
 - **Sound**: nobody listened. The hidden-tab finding (1-19) is a suspicion.
-- **A lost graphics device** (1-09): read, not forced.
+- **A lost graphics device** (1-09): forced on WebGL only; WebGPU was read.
+- **The chunk leak on WebGPU** (1-21): the software adapter died before the first move. The code that holds on is shared by both, the numbers may differ.
 - **A real pad, phone or Safari**, multiplayer with two people, and an hour-long session for memory.
-- **1-06 and 1-07** come from reading the code, not from playing.
+- **1-06 and 1-07** were run in node by slice 3, not played.

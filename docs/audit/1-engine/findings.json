@@ -29,12 +29,15 @@
    "src/game/garage.js:89",
    "src/game/settings.js:20",
    "src/core/screenPixels.js:26",
-   "src/game/coach.js:16"
+   "src/game/coach.js:16",
+   "src/game/improv.js:123",
+   "src/phone/pixels.js:26",
+   "src/phone/buzz.js:8"
   ],
-  "evidence": "main.js:410 reads localStorage at module top level with no guard. Ran the built game in headless Chromium with a localStorage getter that throws SecurityError, as Chrome does with site data blocked: 'The game could not start', stuck at 35% for the 90 s watched. garage.js:89 and default parameters such as 'store = globalThis.localStorage' (outside any try) look set to throw next once 410 is fixed; those were read, not reached.",
+  "evidence": "main.js:410 reads localStorage at module top level with no guard. Ran the built game in headless Chromium with a localStorage getter that throws SecurityError, as Chrome does with site data blocked: 'The game could not start', stuck at 35% for the 90 s watched. Slice 3 then ran Settings, ScreenPixels and Coach with the same getter: all three throw, because the default parameter 'store = globalThis.localStorage' is evaluated outside their try. garage.js:89 is the same kind of bare read (read, not reached).",
   "how": "ran",
   "effect": "Players with cookies and site data blocked, or in an embed where storage is denied, never get in. The loading card shows an error that tells them nothing useful. Graded P0 on the shared scale because the player cannot go on at all; few players are affected (share not known).",
-  "fix": "One storage module that never throws (falls back to memory), used by every reader. Add the throwing-getter boot to the smoke test.",
+  "fix": "One storage function that never throws (falls back to memory), used at main.js:410 and garage.js:89 and as the default store of Settings, ScreenPixels, Coach, Improv, PixelLadder and createBuzz. Fixing line 410 alone only moves the crash. Add the throwing-getter boot to the smoke test.",
   "effort": "S",
   "phase": "Phase 0"
  },
@@ -48,12 +51,13 @@
    "src/main.js:3903",
    "src/main.js:3909",
    "src/world/districtWorld.js:651",
-   "src/world/districtWorld.js:2895"
+   "src/world/districtWorld.js:2895",
+   "src/main.js:3905"
   ],
-  "evidence": "currentVehicle is the car whenever you are on foot (3539), and world.update gets its position (3903-3909). Ran the built game (Low, WebGL) in headless Chromium: got out at (2354, 1408), 9 chunks loaded, building walls found around the player. Put the player at (2700, 2100), inside the compact city, chunk 10,8, which is on the list of chunks to build. After 18 s the same 9 chunks were loaded, 10,8 was not, and no building wall existed near the player. The player was moved by hand, not walked. Control: moving the car to the same spot loaded 10,8 and 497 wall hits within 30 s. This was the compact map; the live site plays the full map (main.js:186), where the same lines feed the same streamer.",
+  "evidence": "currentVehicle is the car whenever you are on foot (3539), and world.update gets its position (3903-3909). Ran the built game (Low, WebGL) in headless Chromium: got out at (2354, 1408), 9 chunks loaded, building walls found around the player. Put the player at (2700, 2100), inside the compact city, chunk 10,8, which is on the list of chunks to build. After 18 s the same 9 chunks were loaded, 10,8 was not, and no building wall existed near the player. The player was moved by hand, not walked. Control: moving the car to the same spot loaded 10,8 and 497 wall hits within 30 s. This was the compact map; the live site plays the full map (main.js:186), where the same lines feed the same streamer. Slice 3 repeated it at the river (1716, 1576): 0 walls streamed round the car, 119 streamed round the player. It also found that the parked car's velocity is passed (3905), so the look-ahead that builds chunks early does nothing on foot or on a bicycle.",
   "how": "ran",
   "effect": "Walk, cycle or ride the train beyond the chunks loaded round your car and there is only the far stand-in city: no detailed street and no building walls to stop you. Every preset below High loads a 3x3 ring, so the edge is 256 to 512 m from the car. The sky dome (3764), weather (3868) and the clock's player (3805) also use the car's position. Graded P1: most players who walk far would notice, but nobody was shown to get stuck.",
-  "fix": "Work out one 'where the player is' per frame (it exists as playerTarget, main.js:3565) and pass it to world.update and the others. Test: exit, move 700 m, expect the chunk and its solids.",
+  "fix": "Work out one 'where the player is' per frame (it exists as playerTarget, main.js:3565) and pass its position AND its velocity (feet, bicycle or train) to world.update; give the position to the dome, weather and clock too. Test: exit, move 700 m, expect the chunk and its solids; ride at 8 m/s, expect the chunk ahead to be asked for early.",
   "effort": "S",
   "phase": "Phase 0"
  },
@@ -78,7 +82,7 @@
  },
  {
   "id": "1-05",
-  "title": "Saves have no version, no single owner, and one purchase is several separate writes",
+  "title": "Saves have no version and no single owner, and two tabs overwrite each other",
   "severity": "P1",
   "kind": "architecture",
   "where": [
@@ -90,24 +94,24 @@
    "src/main.js:1110",
    "src/game/settings.js:20"
   ],
-  "evidence": "About 30 localStorage keys are written from 10 or more files. None carries a version number. A purchase writes hb.cash in one call and the item in another. Nothing listens for the 'storage' event, so with two tabs the last writer wins. Disproved: damaged values do not stop the boot. With 16 keys filled with rubbish the built game started and played (hb.cash 'abc' became 0 plus the debug grant). Only settings.js validates every field.",
+  "evidence": "About 30 localStorage keys are written from 10 or more files. None carries a version number. A purchase writes hb.cash and the item separately, but in one turn with nothing awaited between (garage.js:124-128), so closing the tab cannot normally split it; only storage filling up between the two could (corrected after slice 3's check). Nothing listens for the 'storage' event, so with two tabs the last writer wins. Disproved: damaged values do not stop the boot. With 16 keys filled with rubbish the built game started and played (hb.cash 'abc' became 0 plus the debug grant). Only settings.js validates every field.",
   "how": "ran",
   "effect": "A format change can only be handled by guessing at old values. A bad value silently costs the player that progress. There is no export or backup.",
-  "fix": "One save module: a versioned document, migrations, validation, one write per change, and the old hb.* keys read once and kept. Tests: old save in, same progress out; rubbish in, defaults out.",
+  "fix": "One save module: a versioned document, migrations, validation, a listener for other tabs, and the old hb.* keys read once and kept. Tests: old save in, same progress out; rubbish in, defaults out.",
   "effort": "M",
   "phase": "Phase 0"
  },
  {
   "id": "1-06",
   "title": "Gamepad aim assist in shooting does nothing",
-  "severity": "P1",
+  "severity": "P2",
   "kind": "bug",
   "where": [
    "src/main.js:1294",
    "src/main.js:1295",
    "src/main.js:1264"
   ],
-  "evidence": "dx, dy and dz are copied from _triggerDir at 1264. aimAssist then bends _triggerDir at 1294, but 1295 fires along the old copies. The touch path (1297) uses the returned direction, so it works. CLAUDE.md already notes this.",
+  "evidence": "dx, dy and dz are copied from _triggerDir at 1264. aimAssist then bends _triggerDir at 1294, but 1295 fires along the old copies. The touch path (1297) uses the returned direction, so it works. CLAUDE.md already notes this. Slice 3 ran aimAssist: it bends the vector it is given while the copy that is fired stays put. Lowered to P2 on its advice: only pad players are affected.",
   "how": "read",
   "effect": "Pad players get no soft lock, although the code and comments say they do. The directive asks for full controller play.",
   "fix": "Take ax, ay, az from the aimAssist result on the pad path as well. Move the choice into a pure function with a test.",
@@ -125,8 +129,8 @@
    "src/vehicle/collision.js:208",
    "src/game/damage.js:235"
   ],
-  "evidence": "collision.js sets hitTag, hitForce, hitAt and impact for the same contact. main.js:4195 calls damageModel.hit for hitTag, then 4201 calls it again for impact over 2.4 in the same frame. hit() limits dents to one per 0.12 s but not damage. At 10 m/s each call takes 0.164, so 0.33 before the difficulty scale. A wall sets no hitTag and is charged once.",
-  "how": "read",
+  "evidence": "collision.js sets hitTag, hitForce, hitAt and impact for the same contact. main.js:4195 calls damageModel.hit for hitTag, then 4201 calls it again for impact over 2.4 in the same frame. hit() limits dents to one per 0.12 s but not damage. At 10 m/s each call takes 0.164, so 0.33 before the difficulty scale. A wall sets no hitTag and is charged once. Slice 3 ran one 10 m/s contact through the real resolveObstacles: hitForce 10, impact 10, so 0.164 twice. It holds above 2.4 m/s.",
+  "how": "ran",
   "effect": "Hitting a parked or moving car hurts yours twice as much as a wall at the same speed, and repair bills follow.",
   "fix": "Charge once per contact, with the larger force. Test: one contact, one hit call.",
   "effort": "S",
@@ -143,7 +147,7 @@
    "src/game/input.js:269",
    "src/main.js:1521"
   ],
-  "evidence": "Only the player's car runs on a fixed step (1/120 s). Traffic, crowd, player on foot, helicopter and tank step by the frame's own dt. Counted in src: about 184 Math.random() calls (world 71, game 66, main 25, vehicle 16, ui 6; includes a few in comments), 128 performance.now() and 54 setTimeout, some of which change health and money. Chunk and model arrival depends on real time. What helps: mulberry32 in rng.js, the fixed car step, and input.read(), which returns one control struct.",
+  "evidence": "Only the player's car runs on a fixed step (1/120 s). Traffic, crowd, player on foot, helicopter and tank step by the frame's own dt. Counted in src: about 184 Math.random() calls (world 71, game 66, main 25, vehicle 16, ui 6; includes a few in comments), 128 performance.now() and 54 setTimeout, some of which change health and money. Chunk and model arrival depends on real time. What helps: mulberry32 in rng.js, the fixed car step, and input.read(), which returns one control struct. Slice 3 counted 130 performance.now() where this says 128.",
   "how": "read",
   "effect": "No repeatable bug reports, no before-and-after frame comparison of the same scene. Directive section 4 asks for this.",
   "fix": "In order: a game clock for timers; a seeded stream for rules and a separate one for effects; record the control struct plus actions per step; fixed step for traffic, crowd and foot; a mode that waits for loading. Start with car only: same input, same end position.",
@@ -152,7 +156,7 @@
  },
  {
   "id": "1-09",
-  "title": "If the graphics device is lost the game is over; on WebGL nothing even says so",
+  "title": "If the graphics device is lost the game is over; on WebGL it plays on unseen, with no message",
   "severity": "P1",
   "kind": "missing",
   "where": [
@@ -160,17 +164,17 @@
    "src/core/frameGate.js:33",
    "src/main.js:3165"
   ],
-  "evidence": "On WebGPU a lost device makes blocked() true for ever and shows 'Graphics device disconnected - Reload game'. frameGate only watches renderer.backend.device, which the WebGL backend does not have, and there is no webglcontextlost listener anywhere in src. What the player sees on WebGL was not reproduced.",
-  "how": "suspected",
-  "effect": "A driver reset or a phone reclaiming memory ends the session. Unsaved progress is up to 5 s of ammunition and time, plus the running job. On WebGL probably a frozen or black picture with no message.",
-  "fix": "Listen for webglcontextlost and show the same button. Save before offering the reload and come back where you were.",
+  "evidence": "On WebGPU a lost device makes blocked() true for ever and shows 'Graphics device disconnected - Reload game' (read). On WebGL three itself hears webglcontextlost, sets _isDeviceLost and draws nothing more, but nothing in src is told. Ran in headless Chromium (software renderer): context lost on purpose with WEBGL_lose_context; 60 frames later the traffic was still moving, nothing was drawn (_isDeviceLost) and no reload button was there. repro/chunk-leak.cjs, end of 'laps'. Corrected after slice 3's check.",
+  "how": "ran",
+  "effect": "A driver reset or a phone reclaiming memory ends the session. Unsaved progress is up to 5 s of ammunition and time, plus the running job. On WebGL the picture stops while cars and police carry on, so you can be hit or arrested without seeing it.",
+  "fix": "Wrap renderer.onDeviceLost, which three calls on both backends: stop the simulation, save, show the same button, come back where you were.",
   "effort": "S",
   "phase": "Phase 6"
  },
  {
   "id": "1-10",
-  "title": "The game patches private parts of three.js while package.json allows other versions",
-  "severity": "P1",
+  "title": "Upgrading three.js can silently switch off the game's five patches to it",
+  "severity": "P2",
   "kind": "architecture",
   "where": [
    "package.json:24",
@@ -180,7 +184,7 @@
    "src/core/cityInstances.js:14",
    "src/core/localLights.js:43"
   ],
-  "evidence": "package.json has \"three\": \"^0.185.1\". The code replaces renderer._projectObject, _currentRenderBundle handling and nodes.getForRenderAsync. Two other patches check REVISION '185' and turn themselves off silently on any other version. For a 0.x version the caret allows only 0.185.x, and package-lock with npm ci holds it further, so this bites on a deliberate upgrade.",
+  "evidence": "package.json has \"three\": \"^0.185.1\". The code replaces renderer._projectObject, _currentRenderBundle handling and nodes.getForRenderAsync. Two other patches check REVISION '185' and turn themselves off silently on any other version. For a 0.x version the caret allows only 0.185.x, and package-lock with npm ci holds it further, so this bites on a deliberate upgrade. Lowered to P2 after slice 3's check: installed copies cannot drift to another minor version.",
   "how": "read",
   "effect": "An upgrade can bring back ghost shadows or skipped objects on WebGPU, or lose the instance and light savings, without an error.",
   "fix": "Pin the exact version. Put the five patches in one file with one version check that fails loudly, and run tools/webgpu-check.mjs on every upgrade.",
@@ -366,5 +370,23 @@
   "fix": "Fix each when working in that area.",
   "effort": "S",
   "phase": "Phase 4"
+ },
+ {
+  "id": "1-21",
+  "title": "Every city chunk you leave keeps its drawing state in memory, so memory grows for as long as you travel",
+  "severity": "P1",
+  "kind": "broken",
+  "where": [
+   "src/world/districtWorld.js:885",
+   "src/world/districtWorld.js:1596",
+   "src/world/glare.js:63",
+   "node_modules/three/src/renderers/common/RenderObject.js:346"
+  ],
+  "evidence": "Counted in the built game, headless Chromium, WebGL, Low, full map, 3x3 ring, garbage collected before each count. Three places visited in turn, 72 chunks built, always 9 loaded. Same place on visit 1 and visit 3, 54 chunks later: shader programs 411 -> 1,127, uniform buffers 1,595 -> 4,860, three's render objects of chunks that are gone 201 -> 1,435, page memory 451 -> 706 MB. That is about 13 programs, 60 uniform buffers, 23 render objects and 4.7 MB a chunk. Going back to a place does not reuse them. Always-new streets grow the same way: 487 -> 1,177 programs. NOT leaking: geometries (367 -> 405), textures (248 -> 248), vertex data. Cause: three keeps one render object per mesh and hangs it on the material's 'dispose' event; the city's materials are shared and never disposed, so the mesh and all it holds stay reachable. Control: the same run with the test disposing those render objects: programs 284 -> 303, uniform buffers 1,068 -> 1,243, render objects 0; page memory still 448 -> 536 MB, so about a third of the memory growth has another cause, not traced. The two unfreed materials a chunk of 3-16 are real but the small part: disposing only those left programs at 842 against 876. repro/chunk-leak.cjs and its three logs.",
+  "how": "measured",
+  "effect": "Memory and shader state climb with distance driven, and a street you return to has its shaders built again. The release gate 'no progressive memory leaks' cannot be met. When it would crash a phone was not measured.",
+  "fix": "When a chunk is released, dispose three's render objects for its meshes. three r185 has no public call for it, so it is one more patch for the single patch file (1-P08). Dispose the lens and glare materials too, or share the lens material (A.mat.signalLamp).",
+  "effort": "M",
+  "phase": "Phase 6"
  }
 ]
