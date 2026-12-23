@@ -1801,7 +1801,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
   /* Compact city: build only the cells within 128 m of where a body may stand
      (the city and the raceway island, district.wall); photo mode lifts it. */
   world = new DistrictWorld(scene, assets, district, {
-    pack: cityPack,
+    pack: cityPack, renderer,
     cityInstances: renderer.backend.isWebGPUBackend && !new URLSearchParams(location.search).has('legacyinstances') && installCityInstances(),
     day: DAY, catalogue, lite: Q.streamRadius < 2, radius: Q.streamRadius, only: RACE_MODE ? isRacewayArea : null,
     keep: district.wall ? (x, z) => district.wall.probe(x, z).d < 128 || !!rail?.nearLine(x, z, 140) : null,
