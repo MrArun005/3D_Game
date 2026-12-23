@@ -12,7 +12,7 @@ nothing here is approved. Numbers are labelled: **counted**, **software renderer
 | branch `audit/<slice>` | each session's report and scripts |
 
 ## Still open when this was written
-- Slices 9 (performance, review of `fix/find-the-features`) and 10 (pictures, recordings) had not reported. The leak 1-21 is confirmed; a picture after the repair, and any real device, are not.
+- Slice 9 (performance, review of `fix/find-the-features`) had not reported. Slice 10 stopped early: 59 final stills, 13 recordings that are drafts only (480x270, one frame in ten), 20 planned shots missing; its 17 findings are not in `DEBT.md` yet. New among them: 169 of 506 blocks have no building, the harbour builder is never called, 48% of road length is 26 m wide or more. The leak 1-21 is confirmed; a picture after the repair, and any real device, are not.
 - Finished commits of slices 1, 2, 4, 5, 7, 8, 11, 12, 13 and 14 were on their own machines only, because uploads were on hold. `DEBT.md` is built from what had been uploaded,
   plus the rulings in `merge.mjs`. Run `node docs/audit/merge.mjs` and `inventory.mjs --strict` after they are up.
 - Nobody ran the game on a MacBook or an iPhone, listened to it, or played the story through by hand.
