@@ -190,7 +190,7 @@ export function createWeather(scene, { hemi = null, onStrike = null, dome = null
       rain.material.opacity = (0.25 + 0.30 * amount) + 0.4 * flash;
       // the sky under rain: the dome (tinted per frame by the clock, so multiplying never accumulates) darkens with the rain and whites out with the flash
       const d = domeOf();
-      if (d?.material?.color) d.material.color.multiplyScalar(1 - 0.45 * amount).addScalar(0.7 * flash);
+      if (d?.material?.color) { d.material.color.multiplyScalar(1 - 0.45 * amount); if (d.userData.sky) d.userData.sky.flash.value = 0.7 * flash; }
     },
   });
   return api;

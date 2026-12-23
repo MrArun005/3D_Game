@@ -3806,7 +3806,6 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     carStreet.at(clock.hour);
     const on = setEnvNight?.(k > 0.6 ? true : k < 0.4 ? false : frame.envNight ?? false);
     frame.envNight = on;
-    if (on && k > 0.6) scene.environmentIntensity = 0.32;
   }
   updateStores(dt);
   showroom?.update(onFoot.active ? onFoot.x : currentVehicle.x, onFoot.active ? onFoot.z : currentVehicle.z, onFoot.active);
@@ -3878,6 +3877,8 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
         ? districtRef?.districtAt?.(camera.position.x, camera.position.z) === 'LITTLE TOKYO'
         : lastDistrict === 'LITTLE TOKYO';
       const look = wetTarmacLook(Math.max(car.wet, nk > 0.65 && tokyoHere ? 0.7 : 0), nk);
+      /* After dark a road is lit by every shop and lamp along it; only six of those are lights here. So the stone itself comes up, a little warm. */
+      tm.color.setRGB(0.27 + 0.45 * nk, 0.287 + 0.36 * nk, 0.314 + 0.29 * nk);
       tm.roughness = look.roughness;
       tm.envMapIntensity = look.envMapIntensity;
       tm.normalScale.setScalar(look.normalScale);

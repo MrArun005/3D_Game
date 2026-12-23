@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { uniform, materialColor, mix, vec3, smoothstep, positionLocal } from 'three/tsl';
+import { Fn, uniform, materialColor, materialReference, mix, vec3, dot, exp, normalize, smoothstep, positionLocal } from 'three/tsl';
 import { texSky, cv, toTex } from '../world/textures.js';
 import { glow } from './additive.js';
 import { DAY_SUN } from './renderer.js';
@@ -71,21 +71,26 @@ export function createSky(scene, renderer, day = false) {
   skyTex.minFilter = THREE.LinearMipmapLinearFilter;
   skyTex.needsUpdate = true;
 
-  /* A horizon band (2026-09-23): golden hour and dusk tinted the WHOLE dome
-     through material.color, and a warm multiplier on the blue half of the
-     texture is grey-beige mud -- the recording's sky. clock.js now keeps
-     `color` near white and sets this band instead: full strength at the
-     horizon, gone by ~20 degrees up, so the sky stays blue overhead and goes
-     amber where the sun is. White is no effect (every other hour).
-     materialColor is color x map: no second texture sample. */
-  const horizon = uniform(new THREE.Color(1, 1, 1)), blush = uniform(new THREE.Color(1, 1, 1));   // the band above it: evening rose between the amber and the blue
+  /* By day the painted noon sky times `tint`. Mornings, evenings and nights are painted over it
+     (`paint`): three colours up the dome, a glow round the bearing of the sun, and the noon sky's
+     own clouds lit from below by that glow. clock.js writes them all from game/daylight.js. One
+     texture sample, as before. `material.color` is the weather's (rain), `flash` its lightning. */
+  const col = () => uniform(new THREE.Color(1, 1, 1)), sky = { tint: col(), zen: col(), mid: col(), hor: col(), glow: col(), paint: uniform(0), flash: uniform(0), sun: uniform(new THREE.Vector3(1, 0, 0)) };
   const domeMat = new THREE.MeshBasicNodeMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false });
-  domeMat.colorNode = materialColor.mul(mix(mix(horizon, blush, smoothstep(0.02, 0.17, positionLocal.normalize().y)), vec3(1), smoothstep(0.12, 0.5, positionLocal.normalize().y)));
+  domeMat.colorNode = Fn(() => {
+    const p = positionLocal.normalize().toVar(), up = p.y.max(0).toVar(), noon = materialColor.toVar(), weather = materialReference('color', 'color', domeMat);
+    const round = dot(normalize(vec3(p.x, 0, p.z)), sky.sun).mul(0.5).add(0.5).toVar();                       // 1 on the sun's side, 0 behind you
+    const g = mix(mix(sky.hor, sky.mid, smoothstep(0, 0.24, up)), sky.zen, smoothstep(0.16, 0.72, up)).toVar();
+    g.mulAssign(mix(0.62, 1, round)); g.addAssign(sky.glow.mul(round.pow(9)).mul(exp(up.mul(-7))).mul(0.8));
+    const cloud = noon.r.mul(smoothstep(0.03, 0.2, up)).mul(smoothstep(0.95, 0.4, up));
+    g.addAssign(mix(sky.mid, sky.glow, round.mul(round)).mul(cloud).mul(0.55));
+    return mix(noon.mul(sky.tint), g.mul(weather), sky.paint).add(noon.mul(sky.flash));
+  })();
   const dome = new THREE.Mesh(
     new THREE.SphereGeometry(9000, 64, 32),   // must contain the mountain ring; 24 segments banded the sun glare
     domeMat,
   );
-  dome.userData.horizon = horizon; dome.userData.blush = blush;
+  dome.userData.sky = sky;
   dome.renderOrder = -1;
   scene.add(dome);
 
