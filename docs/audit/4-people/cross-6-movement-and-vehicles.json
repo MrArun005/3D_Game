@@ -1,0 +1,87 @@
+[
+ {
+  "id": "6-01",
+  "verdict": "confirmed",
+  "how": "measured",
+  "evidence": "Own run of the real Garage.update inside the real physics, 60 frames a second, from 100 km/h for 3.5 s, without -> with: van 114 -> 386, RIVA SIX 142 -> 390, KESTREL 156 -> 395. src/game/garage.js:329-340 adds 26 m/s a second with no speed limit; setNos and update run once a frame (src/main.js:3318).",
+  "severity": "P1",
+  "note": "My figures are 7-8 km/h lower than theirs (394, 398, 402): I kept setNos, which refuses under a gauge of 0.05. Needs the $3,000 purchase, so only owners meet it."
+ },
+ {
+  "id": "6-02",
+  "verdict": "confirmed",
+  "how": "measured",
+  "evidence": "Own points, not theirs: 49 pavement points in three places, groundHeightAt minus elevationAt = 0.150 at all. One whole RIVA SIX settled at (2274, 1330): wheels at 0.15, body group at 0.000; on tarmac the two agree. Cause as given, src/main.js:3462.",
+  "severity": "P1",
+  "note": "The visual effect was not seen by either of us. main.js:1425 and 2361 already take the larger of the two heights; line 3462 does not. See the missed finding below before fixing: the same line has a second fault."
+ },
+ {
+  "id": "6-03",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "The eight SpotLights exist and are never hidden: true. The cost claim is not: src/core/renderer.js:124 installs gateLocalLights (src/core/localLights.js), which packs plain spots and points in one table and leaves out any whose 180 m sphere is outside the picture. Real packLights with the real lamps, turning the camera in 24 steps in Little Tokyo (nearest lamp 1,568 m): 0 kept in 16 of 24 directions, 2 to 8 in the other 8. For a kept lamp the shader does one distance test per pixel and skips the lighting. My camera had far 3,000 m, the game has 14,000; neither cuts at 1.6 km.",
+  "severity": "P2",
+  "note": "\"three counts every visible light in every lit material\" is true of stock three, not of this renderer, unless ?legacyLights is given. What remains: up to eight distance tests a pixel when you look towards the raceway, and lamps burning at noon. Milliseconds unknown (no real GPU)."
+ },
+ {
+  "id": "6-04",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Own 5 m grid over the whole island, 19,344 points, in the built city: 9 lie within 1 m of any solid from nearbyBuildings, and world.things holds none there. raceTrack.js registers no solid. Their repro rerun: 0 of 3,960.",
+  "severity": "P1",
+  "note": "The 9 were not traced. The island edge does have the soft wall of playArea.js."
+ },
+ {
+  "id": "6-05",
+  "verdict": "confirmed",
+  "how": "measured",
+  "evidence": "Own run, RIVA SIX: 0-100 in 4.32 s fresh, 4.64 at the lowest engine factor (0.88, damage.js:330); top speed after 25 s more 219 -> 209 km/h. No drift. Tyres start at 0.62 (damage.js:424). FIRE_AT is Infinity (damage.js:5).",
+  "severity": "P1",
+  "note": "\"No pull to one side\" holds only while the tyres are round: one flat front tyre does pull (18 m in 10 s in my run, 33 m in 40 s in theirs). Numbers with flat tyres differ a little with the test (my 0-100 with one flat 4.47 s, theirs 4.67)."
+ },
+ {
+  "id": "6-06",
+  "verdict": "confirmed",
+  "how": "measured",
+  "evidence": "Own run, side on into a parked body at 20, 60, 150 and 300 km/h: left with 0, 0, 0 and 1.6 km/h; the other body moved 0 m each time. collision.js:198-199 gives all of the correction to the player.",
+  "severity": "P1",
+  "note": "No other code moves a struck car: searched traffic.js, roadRage.js and districtWorld.js."
+ },
+ {
+  "id": "6-07",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Own run of the real TankVehicle driven beside a traffic car: after 1 s the car had the same x and speed 8, no vhp, vx 720 which nothing reads, height scale 0.35. No reader of vx, health or explode and no reset of scale.y in traffic.js; tank.js never calls damageVehicle (main.js:657). The shell writes the same unread fields; read, not fired.",
+  "severity": "P1",
+  "note": "Only players who order the tank see it; P1 because the vehicle's whole purpose fails."
+ },
+ {
+  "id": "6-09",
+  "verdict": "partly",
+  "how": "measured",
+  "evidence": "Effect confirmed in all 17 cars: full lock and power at 30 km/h 3 to 5 degrees; lift-off at 100 km/h 1 to 2, MORROW V8 12; handbrake 37 to 61. Cause not confirmed. Same tests with the aids off altogether (assist null): power 3 to 5, lift-off 1 to 2 in EVERY car, MORROW V8 included, handbrake 2 to 7. With only betaMax, betaCut and esc disabled: no change but MORROW 13. With traction control and drive cap off too: MORROW 22 and KESTREL 11 on power, the other 15 still 3 to 5.",
+  "severity": "P1",
+  "note": "The aids do not flatten the cars, they are what makes them slide at all. Turning them down would lose the handbrake slide and gain nothing in 15 of 17. The sameness is in the profiles and the base tyre and chassis model. Any proposal for this finding should be rewritten on that cause."
+ },
+ {
+  "id": "missed-1",
+  "verdict": "missed by slice 6",
+  "how": "measured",
+  "severity": "P1",
+  "where": [
+   "src/main.js:3462",
+   "src/world/district.js:914",
+   ".github/workflows/pages.yml:34"
+  ],
+  "evidence": "In the full bay the car body is drawn on the expressway deck while you drive on the street under it. Line 3462 asks elevationAt without a height, so it gets the top deck; the physics asks with one. Driving the real physics at about 43 km/h through 17 street underpasses: body drawn 7.0 m too high for up to 0.3 s at each. A car standing under the deck beside the road stays drawn up there (four places tried, e.g. 2506, 2790: physics y 0.62, body at 7.00). A ramp (edge 2925) gave 2.3 s; not looked into.",
+  "note": "REPORT.md of slice 6 says \"It is not\" after 130,134 points. That is right for the compact city, the only one its decks.mjs loads (0 there in my run too). The public GitHub Pages build sets VITE_HOSTED=1, and src/main.js:186 then opens the full bay. The wheels are placed from the physics, so they should stay below. Not seen in a browser. Repeat: node docs/audit/4-people/probe-underpass.mjs. Fix together with 6-02: pass the car height and take the ground with the kerb."
+ },
+ {
+  "id": "contradictions",
+  "verdict": "none",
+  "how": "read",
+  "evidence": "Nothing in slice 6 contradicts findings 4-01 to 4-30. 6-13 (officers not solid) fits what slice 4 read.",
+  "severity": "",
+  "note": "P2 findings were read by title and effect only, not checked; none looked graded too low. Probes: AID=off|slip|tc node docs/audit/4-people/probe-cars.mjs car (no AID = as shipped); the same file with \"city\" is only a scan and is not needed."
+ }
+]
