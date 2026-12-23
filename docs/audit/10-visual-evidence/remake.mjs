@@ -44,6 +44,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const [query, shots] of byQuery) {
     const g = await boot({ url: web.url, query: process.env.GPU ? query.replace('&webgl', '') : query, gpu: !!process.env.GPU });
     await g.page.addScriptTag({ path: here + '/scenes.page.js' });
+    /* The first key of a session only closes the title: spend it here, not in a scene. */
+    await g.page.evaluate(() => V.key('KeyT', true)); await g.step(2, 33, true); await g.page.evaluate(() => V.key('KeyT', false)); await g.step(20, 33, true);
     for (const s of shots) { const t = Date.now(); try { const r = await shoot(g, s, { out, defaults: all.defaults, every: +arg('every', 1), count: process.argv.includes('--count') }); g.say(s.id, r.draws, 'draws', r.mtris + 'M', ((Date.now() - t) / 1000).toFixed(0) + ' s', r.errors.slice(0, 2).join(' | ')); fs.mkdirSync(out + '/counts', { recursive: true }); fs.writeFileSync(`${out}/counts/${s.id}.json`, JSON.stringify({ id: s.id, draws: r.draws, mtris: r.mtris, errors: r.errors })); } catch (e) { failed.push(s.id); g.say('FAILED', s.id, e.message.slice(0, 300)); } }
     if (g.errors.length) fs.writeFileSync(`${out}/errors-${process.pid}.txt`, g.errors.join('\n') + '\n');
     await g.close();

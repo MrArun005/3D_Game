@@ -1295,30 +1295,31 @@
    "title": "Handbrake corner seen from the kerb",
    "kind": "film",
    "hour": 15.5,
-   "seconds": 7,
+   "seconds": 5.5,
    "setup": "S.car(2360,1395,-1.5707963267948966)",
    "settle": 60,
-   "then": "S.clear(2356,1450,70);V.cam=()=>{const m=S.mycar();return{pos:[2368,1.7,1438],look:[m.x,0.8,m.z],fov:48}}",
+   "then": "S.clear(2356,1450,70);V.cam=()=>{const m=S.mycar();return{pos:[2365.5,1.6,1441],look:[m.x,0.8,m.z],fov:48}}",
+   "until": "(V.key('KeyW',true),S.mycar().z>1408)",
    "beats": [
     {
-     "t": 0.1,
-     "down": "KeyW"
-    },
-    {
-     "t": 3.3,
+     "t": 0.95,
      "down": "KeyD"
     },
     {
-     "t": 3.4,
+     "t": 1.05,
      "down": "Space"
     },
     {
-     "t": 4.4,
+     "t": 2.05,
      "up": "Space"
     },
     {
-     "t": 5.4,
+     "t": 3,
      "up": "KeyD"
+    },
+    {
+     "t": 5.3,
+     "up": "KeyW"
     }
    ],
    "size": [
