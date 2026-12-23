@@ -9,6 +9,7 @@ From the repository root, after `npm ci`. They read the game's code and change n
 | `till-marker-places.mjs` | the empty till of THE CREW I; a job hiding a story's marker; safehouses and steps outside the city; where a street drop lands | 5-04, 5-09, 5-17, 5-19 |
 | `story-order.mjs` | every job played in the order offered, and what it pays; reload, arrest, replay; a checkpoint run after a fare | 5-05, 5-06, 5-13, 5-15, 5-16 |
 | `dents.mjs` | dents by road height, on a stand-in box | 5-18 |
+| `cross4-crowd.mjs`, `cross4-shot.mjs`, `cross4-feet.mjs` | the cross-check of slice 4: crossings, shaking, carjacks; one gunshot at 24 places; foot slide and turning. The first two build the whole city: a few minutes | 4-01 to 4-09, 4-11 |
 | `police.mjs wanted` or `cost` | arrest and escape times; time per update | report only |
 
 `hook.mjs` is their shared start. The rest of the findings come from reading; each names its lines.

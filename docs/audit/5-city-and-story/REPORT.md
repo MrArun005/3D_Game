@@ -1,7 +1,10 @@
 # 5. City and story: traffic, police, combat, missions, money, multiplayer, sound
 
 All 40 files were read whole. The full test run passes (1,173 of 1,173). The claims below marked "run" come from
-driving the game's own code in node, on the compact city. Findings are in `findings.json`: 12 P1, 18 P2, no P0.
+driving the game's own code in node, on the compact city. Findings are in `findings.json`: 3 P0, 9 P1, 18 P2.
+P0 by the audit's common scale: 5-02 (a race nobody can win), 5-03 (the story stops until a reload), 5-05 (progress lost).
+5-04 stays P1: the till fills by itself if you leave the shop for five minutes.
+The cross-check of slice 4 is in `cross-4-people.json`.
 Repairs are in `proposals.json` (13), and `repro/` holds the scripts, so anybody can repeat the runs.
 Everything is about commit a23e3a4; `src/` on this branch is the same.
 

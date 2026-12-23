@@ -20,7 +20,7 @@
  {
   "id": "5-02",
   "title": "The raceway race cannot be won: the player is always 6th of 6",
-  "severity": "P1",
+  "severity": "P0",
   "kind": "bug",
   "where": [
    "src/game/raceCircuit.js:369",
@@ -37,7 +37,7 @@
  {
   "id": "5-03",
   "title": "One raceway race switches the story off until the page is reloaded",
-  "severity": "P1",
+  "severity": "P0",
   "kind": "bug",
   "where": [
    "src/game/raceCircuit.js:281",
@@ -72,7 +72,7 @@
  {
   "id": "5-05",
   "title": "Every story job except the first starts over after an arrest, a death or a reload",
-  "severity": "P1",
+  "severity": "P0",
   "kind": "missing",
   "where": [
    "src/game/storyMissions.js:367",

@@ -1,0 +1,122 @@
+[
+ {
+  "id": "4-01",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "repro/cross4-crowd.mjs: a driver put out at 15 points in a lane, roads 11 to 30 m wide: 15 of 15 shook for the whole 20 s (19.5 s after the one-second threshold) and moved 0.0 m. Their probe gives the same.",
+  "severity": "P1",
+  "note": "The third of drivers who fight back end the same way: main.js gives them speed 2.6 after 1.1 s. \"For good\" holds until you are 200 m away or somebody frightens them: raising a gun within 9 m made the driver run 21 m, after which they shook again for 17 of 25 s."
+ },
+ {
+  "id": "4-02",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "repro/cross4-shot.mjs: one gunshot with the game's own 24 m radius at 24 mid-block pavement points: 88 people ran, 31 of them (35%) then shook for over a second, the longest 24 s of the 30 watched. At the end 22 stood on tarmac, 6 past the leash, 3 in a wall's margin.",
+  "severity": "P1",
+  "note": "The bug and cause are real. \"Most of the street\" is too strong: their run used a 40 m fright, larger than any in the game (shot 24 m, blast 34 m). About a third after one shot. Tarmac is the main cause, so moving the anchor alone would not cure it; the walk back to the pavement in their fix is the part that matters."
+ },
+ {
+  "id": "4-03",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "repro/cross4-shot.mjs: of the same 88 people, 18 (20%) went into a building and all 18 were taken away, 0.0 to 1.2 m behind the wall, within half a second of entering.",
+  "severity": "P1",
+  "note": "People do run through walls. \"Deleted in front of you\" is not what happens in most cases: at that moment they are already behind the facade. Not seen in a browser. In my runs nobody was taken away outside a wall; their 11 gone with 4 seen inside is probably people removed at the check itself, before the probe counted them as inside."
+ },
+ {
+  "id": "4-04",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "repro/cross4-crowd.mjs: 110 people at 8 other places for 90 s, 1,320 person-minutes: 0 crossings. 2 of 221 junctions have pavement within 7 m of the middle; 97 have some within 12 m.",
+  "severity": "P1",
+  "note": "Raising the 7 m to 12 m would reach fewer than half of the junctions, so their fix (kerb points of each approach) is the right one."
+ },
+ {
+  "id": "4-05",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "repro/cross4-crowd.mjs: 8 people at 8 places shook for 89 of 90 calm seconds, every one inside a wall's 0.35 m margin. repro/cross4-shot.mjs: 11 more at 24 other places, and all 11 had been placed as somebody's companion.",
+  "severity": "P1",
+  "note": "They missed the cause: crowd.js:188 puts the second person of a pair 0.7 m to the side without asking about walls or road, although the first person was checked. Checking that spot stops these at the source; allowing a step out of the margin is the safety net."
+ },
+ {
+  "id": "4-06",
+  "verdict": "confirmed",
+  "how": "measured",
+  "evidence": "repro/cross4-feet.mjs: stepping aside at 1.3 m/s moves the planted ankle 55 cm a step (they say 58). The half-turn was read (yaw changes by 180 degrees in one frame, the drawn body eases at 9/s) and their probe-crowd.mjs repeated: 14 to 22 cm.",
+  "severity": "P1",
+  "note": "Side steps are rare: 15 and 10 of about 2,000 steps in their city runs. They matter because they happen next to you. My ankle measure reads 6.5 cm for a clean walk at 1.2 m/s, because an ankle rolls over the foot; theirs uses the sole and is finer."
+ },
+ {
+  "id": "4-07",
+  "verdict": "confirmed",
+  "how": "measured",
+  "evidence": "repro/cross4-feet.mjs: ankle slide at 1.2 m/s 34, 49, 15 and 23 cm at 30, 45, 60 and 135 degrees off. Running the unused hip turn brings each back to the level of a straight walk (6.5, 6.5, 0.4, 1.7). HumanPose has no caller in src/.",
+  "severity": "P1",
+  "note": "So the fix works as they say. It covers aiming on foot and officers. At 2.4 m/s exactly sideways 24 cm remain even with it (72 without), because the side-step clip is only used below 1.45 m/s."
+ },
+ {
+  "id": "4-08",
+  "verdict": "partly",
+  "how": "read",
+  "evidence": "HumanPose is constructed only in test/humanMotion.test.js. HumanFleet.#skin has no ground height a foot, no lean and no breathing layer; setPose takes one height for the body.",
+  "severity": "P1",
+  "note": "The part about look-at is wrong: the live path has its own (HumanFleet.setLook, used by eyeContact.js and scenes). \"Stand like boards\" is too strong: the standing clips are captured from people, and habits.js moves them. Foot planting on kerbs and stairs is the real gap."
+ },
+ {
+  "id": "4-09",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "All six users set I.turn = 0. repro/cross4-feet.mjs: with 2 rad/s passed in, somebody standing normally plays turn_l; in guard, crouch, talk and panic the clip never comes, because humanMotion.js:379 asks for a stand without its own clip (!L.stand).",
+  "severity": "P1",
+  "note": "The effect is real and the fix is not enough. Officers and you with the sights up stand in guard, so passing the number changes nothing for them. That condition must go too, or the legs turn under the upper body."
+ },
+ {
+  "id": "4-10",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "crowd.js people carry position, yaw, speed, flags and a leash; #spawn reuses the slot. No file of the crowd reads the clock, and main.js never changes the size of the crowd by the hour.",
+  "severity": "P1",
+  "note": "Agrees with my slice: story characters have no relationships either (5-07). One table should serve both."
+ },
+ {
+  "id": "4-11",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "repro/cross4-crowd.mjs: crowds of 110 and 320: no free slot after 8 s in 15 of 15 tries, slot 0 taken every time, from 15 to 128 m away.",
+  "severity": "P1",
+  "note": "While the crowd is still filling, the first seconds after a start, a free slot is used instead. If the story or a scene holds slot 0, it is slot 1. One of the 15 was taken from 15 m away, in plain view."
+ },
+ {
+  "id": "4-12",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "humanLook.js moves jaw, lips and lids only; the eye shading (349 to 354) is fixed to the face, with no gaze input; setMouth and setLook are the only face controls of the fleet.",
+  "severity": "P1",
+  "note": "Pictures not judged by me. The directive asks for expressions and eye tracking by name."
+ },
+ {
+  "id": "4-30",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "A search of src/ for ambulance, paramedic, fire engine and firetruck finds nothing. crowd.js clears a dead person after 45 s.",
+  "severity": "P1",
+  "note": "Graded P2 by them. Directive section 7 asks for emergency responses, so by the common scale it is P1. My report lists it as absent as well."
+ },
+ {
+  "id": "contradictions",
+  "verdict": "cannot tell",
+  "how": "read",
+  "evidence": "None found between slices 4 and 5. My traffic runs (5-01) had no pedestrians; because nobody crosses (4-04), people would not have changed them much.",
+  "severity": "P2",
+  "note": "Traffic cars do not look for people at all: traffic.js reads the crowd only for witnesses, frights, bystanders in a line of fire and drivers who get out. So once people cross (4-04), and today for a driver left in the lane (4-01), cars drive through them. Braking for people must be part of the repair of 4-04, and 5-01 should come first, or the extra stops will add jams."
+ },
+ {
+  "id": "missed",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Three things: companions are placed without a check (cause of 4-05); turn clips cannot play in guard, crouch or talk (4-09); at 2.4 m/s sideways the legs slide even with the hip turn (4-07). Scripts: repro/cross4-shot.mjs, repro/cross4-feet.mjs.",
+  "severity": "P1",
+  "note": "None needs a finding of its own; each belongs to the repair of the one named."
+ }
+]
