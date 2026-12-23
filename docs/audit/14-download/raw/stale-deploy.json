@@ -1,0 +1,62 @@
+[
+ {
+  "visit": "first, old build",
+  "marker": 1,
+  "heldBy": {
+   "halstead-bay-assets-v1": 1,
+   "hb-offline-v1": 1
+  },
+  "caches": {
+   "halstead-bay-assets-v1": 3,
+   "hb-offline-v1": 104
+  }
+ },
+ {
+  "visit": "second, old build",
+  "marker": 1,
+  "heldBy": {
+   "halstead-bay-assets-v1": 1,
+   "hb-offline-v1": 1
+  },
+  "caches": {
+   "halstead-bay-assets-v1": 37,
+   "hb-offline-v1": 263
+  }
+ },
+ {
+  "visit": "after deploy, 1st",
+  "marker": 1,
+  "heldBy": {
+   "halstead-bay-assets-v1": 1,
+   "hb-offline-v1": null
+  },
+  "caches": {
+   "halstead-bay-assets-v1": 37,
+   "hb-offline-v1": 107
+  }
+ },
+ {
+  "visit": "after deploy, 2nd",
+  "marker": 1,
+  "heldBy": {
+   "halstead-bay-assets-v1": 1,
+   "hb-offline-v1": null
+  },
+  "caches": {
+   "halstead-bay-assets-v1": 37,
+   "hb-offline-v1": 217
+  }
+ },
+ {
+  "visit": "after deploy, 3rd",
+  "marker": 1,
+  "heldBy": {
+   "halstead-bay-assets-v1": 1,
+   "hb-offline-v1": null
+  },
+  "caches": {
+   "halstead-bay-assets-v1": 37,
+   "hb-offline-v1": 217
+  }
+ }
+]

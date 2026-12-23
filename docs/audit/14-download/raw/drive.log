@@ -10,3 +10,47 @@
 {"t":180003,"d":3418,"len":13458,"f":617,"x":2893,"z":2554,"chunks":12,"tex":585030965,"cx":36876496,"buf":932908630}
 {"t":195222,"d":3759,"len":13458,"f":707,"x":3223,"z":2496,"chunks":9,"tex":585030965,"cx":36876496,"buf":1006379438}
 {"t":210302,"d":4102,"len":13458,"f":779,"x":3297,"z":2467,"chunks":12,"tex":585030965,"cx":36876496,"buf":1063354650}
+{"t":225474,"d":4440,"len":13458,"f":895,"x":3065,"z":2417,"chunks":12,"tex":585030965,"cx":36876496,"buf":1147174062}
+{"t":240559,"d":4779,"len":13458,"f":975,"x":3097,"z":2090,"chunks":14,"tex":585030965,"cx":36876496,"buf":1213303628}
+{"t":255651,"d":5117,"len":13458,"f":1078,"x":3179,"z":1761,"chunks":12,"tex":585052809,"cx":36876496,"buf":1301112028}
+{"t":270699,"d":5454,"len":13458,"f":1139,"x":3207,"z":1433,"chunks":9,"tex":585052809,"cx":36876496,"buf":1361171600}
+{"t":285942,"d":5795,"len":13458,"f":1223,"x":3401,"z":1267,"chunks":10,"tex":585052809,"cx":36876496,"buf":1443546484}
+{"t":300990,"d":6133,"len":13458,"f":1305,"x":3611,"z":1224,"chunks":10,"tex":585052809,"cx":36876496,"buf":1515998204}
+{"t":316081,"d":6472,"len":13458,"f":1369,"x":3273,"z":1238,"chunks":9,"tex":585052809,"cx":36876496,"buf":1586381984}
+{"t":331183,"d":6810,"len":13458,"f":1499,"x":2936,"z":1267,"chunks":8,"tex":585052809,"cx":36876496,"buf":1728460952}
+{"t":346707,"d":7157,"len":13458,"f":1595,"x":2590,"z":1285,"chunks":7,"tex":585751877,"cx":36876496,"buf":1844314392}
+{"t":361989,"d":7497,"len":13458,"f":1694,"x":2301,"z":1346,"chunks":4,"tex":585751877,"cx":36876496,"buf":1937229064}
+{"t":377054,"d":7837,"len":13458,"f":1752,"x":1961,"z":1335,"chunks":1,"tex":585751877,"cx":36876496,"buf":1989306250}
+{"t":393152,"d":8187,"len":13458,"f":1813,"x":1645,"z":1287,"chunks":2,"tex":585751877,"cx":36876496,"buf":2033938298}
+{"t":408595,"d":8539,"len":13458,"f":1870,"x":1299,"z":1256,"chunks":1,"tex":585751877,"cx":36876496,"buf":2059272082}
+{"t":423765,"d":8882,"len":13458,"f":1924,"x":1026,"z":1279,"chunks":1,"tex":585751877,"cx":36876496,"buf":2094542790}
+{"t":440723,"d":9262,"len":13458,"f":1983,"x":711,"z":1285,"chunks":3,"tex":589946177,"cx":36876496,"buf":2132300538}
+{"t":455787,"d":9596,"len":13458,"f":2005,"x":499,"z":1390,"chunks":3,"tex":589946177,"cx":36876496,"buf":2147846702}
+{"t":472267,"d":9969,"len":13458,"f":2027,"x":695,"z":1205,"chunks":5,"tex":589946177,"cx":36876496,"buf":2173746922}
+{"t":487340,"d":10307,"len":13458,"f":2069,"x":968,"z":1189,"chunks":5,"tex":589946177,"cx":36876496,"buf":2233281346}
+{"t":502388,"d":10645,"len":13458,"f":2146,"x":1174,"z":1071,"chunks":5,"tex":589946177,"cx":36876496,"buf":2316966042}
+{"t":517424,"d":10982,"len":13458,"f":2226,"x":1440,"z":960,"chunks":3,"tex":589946177,"cx":36876496,"buf":2405334754}
+{"t":532899,"d":11312,"len":13458,"f":2287,"x":1734,"z":899,"chunks":6,"tex":589946177,"cx":36876496,"buf":2465761198}
+{"t":548146,"d":11667,"len":13458,"f":2373,"x":1923,"z":728,"chunks":7,"tex":589946177,"cx":36876496,"buf":2546476816}
+{"t":563382,"d":12004,"len":13458,"f":2416,"x":2052,"z":496,"chunks":14,"tex":595116985,"cx":36876496,"buf":2598974560}
+{"t":578479,"d":12347,"len":13458,"f":2507,"x":2395,"z":479,"chunks":10,"tex":595116985,"cx":36876496,"buf":2668897760}
+{"t":593629,"d":12685,"len":13458,"f":2609,"x":2451,"z":773,"chunks":9,"tex":595116985,"cx":36876496,"buf":2750654536}
+{"t":608719,"d":13026,"len":13458,"f":2675,"x":2367,"z":1025,"chunks":9,"tex":595116985,"cx":36876496,"buf":2817892224}
+{"t":624018,"d":13361,"len":13458,"f":2759,"x":2357,"z":1360,"chunks":4,"tex":595116985,"cx":36876496,"buf":2919029756}
+{"t":639201,"d":13462,"len":13458,"f":2780,"x":2359,"z":1550,"chunks":6,"tex":595116985,"cx":36876496,"buf":3040619086}
+stopped
+stopped
+../raw/drive.json first open 17133 play 24143 requests 517 phases {"Waking the GPU…":77,"Starting the renderer…":323,"Analyzing GPU architecture…":435,"Loading car fleet…":1796,"Reading the city plan…":3109,"Loading essentials… 12/34":3851,"Loading essentials… 16/34":3880,"Loading essentials… 24/34":3997,"Loading essentials… 34/34":4027,"Preparing graphics…":4077,"Ready!":17133} [
+  'No available adapters.',
+  'THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend.',
+  '[.WebGL-0x1d5401040e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels',
+  '[lag] 16.7s frame 1: 66.7 ms — physics (6.3ms) + render pass (8239.3ms) + 30 asset fetches in flight @ 2359,1413',
+  '[lag] 19.5s frame 2: 2787.7 ms — physics (7.8ms) + render pass (1886.8ms) + 30 asset fetches in flight @ 2354,1402'
+]
+../raw/drive.json second open 20790 play 31204 requests 276 phases {"Waking the GPU…":69,"Starting the renderer…":234,"Analyzing GPU architecture…":5476,"Loading car fleet…":6623,"Reading the city plan…":7770,"Loading essentials… 16/34":8330,"Loading essentials… 34/34":8368,"Preparing graphics…":8418,"Ready!":20790} [
+  'No available adapters.',
+  'THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend.',
+  '[.WebGL-0x1d54003bac00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)',
+  '[lag] 20.3s frame 1: 66.7 ms — render pass (7855.3ms) + 30 asset fetches in flight @ 2359,1413',
+  '[lag] 23.2s frame 2: 2889.7 ms — physics (21.2ms) + render pass (2108.0ms) + 30 asset fetches in flight @ 2354,1402'
+]
