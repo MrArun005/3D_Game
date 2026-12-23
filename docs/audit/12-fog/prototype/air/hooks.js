@@ -1,10 +1,14 @@
 /* What a benchmark or a picture script needs from the page: __air(name), __airHold(on), __airDraw(), __airBench(). */
 import { OPTIONS } from './air.js';
 export function installAir({ name, material, grade, renderer, camera, airLights, updateEnv }) {
-  const hooks = { held: false, frames: 0, before() {
+  const p = new URLSearchParams(location.search);
+  /* ?airblind: no picture until the city stands. Without a GPU a frame takes 17 s, and the boot needs dozens. */
+  const hooks = { held: false, frames: 0, blind: p.has('airblind'), before() {
+    if (this.blind) return false;
     this.frames++;
     if (material) updateEnv(airLights(), camera, 1, 1);
     else if (this.frames === 8 && name !== 'none') grade.setAir(name);      // the shadow map exists only after the first pictures
+    return true;
   } };
   const gl = renderer.backend.gl, q = renderer.backend.device?.queue;
   /** Until the GPU has really finished: queue on WebGPU, one read pixel on WebGL. */
@@ -25,7 +29,7 @@ export function installAir({ name, material, grade, renderer, camera, airLights,
     if (show) { const p = document.createElement('pre'); p.style.cssText = 'position:fixed;inset:0;z-index:999;margin:0;padding:12px;background:#111;color:#eee;font:12px ui-monospace,monospace;overflow:auto;user-select:text'; p.textContent = JSON.stringify(out, null, 1); document.body.appendChild(p); }
     hooks.held = false; return out;
   };
-  const p = new URLSearchParams(location.search);
+  window.__airHooks = hooks;
   if (p.has('airbench')) { const wait = setInterval(() => { if (!document.getElementById('boot') && hooks.frames > 600) { clearInterval(wait); window.__airBench(); } }, 1000); }
   return hooks;
 }

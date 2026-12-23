@@ -73,7 +73,7 @@ index 6e13bbf..5dfa426 100644
      },
  
 diff --git a/src/main.js b/src/main.js
-index a1aff8b..e80a33b 100644
+index a1aff8b..7c93694 100644
 --- a/src/main.js
 +++ b/src/main.js
 @@ -4,6 +4,9 @@ import { installCityInstances } from './core/cityInstances.js';
@@ -122,11 +122,12 @@ index a1aff8b..e80a33b 100644
    if (clockwork.held) {                       // paused: the pad still works the menu, and a resized window gets one picture
      padNav.update(1 / 60);
      if (pauseDraw && clockwork.held && !gate.blocked(performance.now())) { pauseDraw = false; grade.render(renderer, performance.now() / 1000); gate.submitted(); }
-@@ -3935,6 +3943,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
+@@ -3935,7 +3943,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
    if (above) for (const g of above) g.visible = false;
    camera.updateMatrixWorld();
    bikes?.draw(camera); crowd?.bodies?.fleet.draw();                 // who is in the picture, now that everybody has moved and the lens has settled
-+  airHooks.before();
-   grade.render(renderer, now / 1000);
+-  grade.render(renderer, now / 1000);
++  if (airHooks.before()) grade.render(renderer, now / 1000);
    if (above) for (const g of above) g.visible = true;
    gate.submitted();
+   const renderMs = performance.now() - tRender0;
