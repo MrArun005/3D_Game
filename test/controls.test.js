@@ -112,14 +112,15 @@ test('in the air every key does what the help says', () => {
   assert.equal(says.SPACE, 'Up'); assert.equal(says.SHIFT, 'Down');
 });
 
-test('on foot the camera comes round behind you as you walk, and only then', () => {
+test('on foot the camera is yours: it turns by itself only with "Camera follows you" on', () => {
   const off = (f) => Math.abs(Math.atan2(Math.sin(f.yaw - f.camYaw), Math.cos(f.yaw - f.camYaw)));
-  const go = (c, o = {}, n = 180) => { const f = Object.assign(walker(), o); for (let i = 0; i < n; i++) f.update({ ...still, ...c }, 1 / 60, lens(), null, () => 0); return f; };
+  const go = (c, o = {}, n = 180) => { const f = Object.assign(walker(), { follow: true }, o); for (let i = 0; i < n; i++) f.update({ ...still, ...c }, 1 / 60, lens(), null, () => 0); return f; };
+  assert.equal(go({ steer: 1 }, { follow: false }).camYaw, 0, 'off: it stays'); const g = go({ steer: 1 }, { follow: false }); g.recentre(); assert.ok(off(g) < 1e-9, 'until you ask');
   assert.ok(go({ steer: 1 }).camYaw > 1, 'walking left turns the view left');
   assert.ok(go({ steer: -1 }).camYaw < -1);
   assert.equal(go({ throttle: 1 }).camYaw, 0, 'straight on is straight on'); assert.ok(off(go({ throttle: 1 })) < 0.01);
   for (const [c, o] of [[{ brake: 1 }], [{ brake: 1, steer: 1 }], [{ steer: 1 }, { ads: 1 }], [{ steer: 1 }, { armed: true }]]) assert.equal(go(c, o).camYaw, 0, JSON.stringify([c, o]));
-  const f = walker(); for (let i = 0; i < 50; i++) { f.look(0.001, 0); f.update({ ...still, steer: 1 }, 1 / 60, lens(), null, () => 0); }
+  const f = walker(); f.follow = true; for (let i = 0; i < 50; i++) { f.look(0.001, 0); f.update({ ...still, steer: 1 }, 1 / 60, lens(), null, () => 0); }
   assert.ok(Math.abs(f.camYaw) < 0.01, 'your hand on the mouse wins');
 });
 

@@ -118,8 +118,8 @@ test('lens roll does not read the physics step-rate ripple in yawRate / lastAy',
 });
 
 /** Free look: 15 frames of 20 px to the right, then hands off, at speed v. */
-function lookThenLetGo(v, rig) {
-  const cam = new ChaseCamera(lens());
+function lookThenLetGo(v, rig, follow = true) {
+  const cam = new ChaseCamera(lens()); cam.follow = follow;
   const opts = { y: 10.62 };
   const at = (t) => ({ ...carAt(v, t, 0, opts), customRig: rig });
   cam.snap(at(0));
@@ -172,6 +172,13 @@ test('free look eases home behind the car once you drive, with no big frame', ()
   assert.equal(s.cam.looking, false, 'recentred once home');
   // and it held for a second first
   assert.ok(frames.filter((f) => f.t < 0.98).every((f) => f.lookYaw === frames[0].lookYaw), 'no ease in the first second');
+});
+
+test('the look stays where you put it while you drive, until you ask for the road', () => {
+  const s = lookThenLetGo(16.7, undefined, false), yaw = s.cam.lookYaw;
+  s.run(5); assert.equal(s.cam.lookYaw, yaw);
+  s.cam.home(); const { worst } = s.run(1.2); assert.equal(s.cam.lookYaw, 0); assert.ok(worst < 12, `${worst}`);
+  const b = lookThenLetGo(16.7, undefined, false); b.cam.setLookBack(true); b.run(0.3); b.cam.setLookBack(false); b.run(1.5); assert.equal(b.cam.lookYaw, 0, 'letting go of look-back looks ahead');
 });
 
 test('a mouse spun three turns still comes home the short way and recentres', () => {

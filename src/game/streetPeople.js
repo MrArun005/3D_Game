@@ -1,3 +1,4 @@
+import { faceAhead } from '../world/eyeContact.js';
 import { HumanFleet } from '../world/humans.js';
 import { MotionLibrary, HumanMotion, motionInput } from './humanMotion.js';
 import { umbrellaOpen } from '../world/umbrellas.js';
@@ -122,11 +123,12 @@ export class StreetPeople {
       S.hook = (q, h) => {
         if (S.ride) { S.ride.apply(q, h); return; }                          // on a bicycle (cyclists.js): feet on the pedals, hands on the grips
         if (S.lean) for (const j of [1, 2, 3]) { const a = -S.lean / 6, s = Math.sin(a), c = Math.cos(a), o = j * 4, x = q[o], y = q[o + 1], z = q[o + 2], w = q[o + 3]; q[o] = c * x - s * y; q[o + 1] = c * y + s * x; q[o + 2] = c * z + s * w; q[o + 3] = c * w - s * z; }      // about Z: bent forward
+        if (S.eyes > 0.01) faceAhead(q, S.eyes);
         if (S.up > 0.01) scaredArms(q, h, who.offsets, 'up', S.up); else if (this.habits[i].busy) this.habits[i].hook(q, h);
       };
       this.stage.set(i, S);
     }
-    S.up = p.up; S.lean = p.lean; S.ride = p.scene.body ?? null;
+    S.up = p.up; S.lean = p.lean; S.ride = p.scene.body ?? null; S.eyes = (S.eyes ?? 0) + ((p.eyes ? 1 : 0) - (S.eyes ?? 0)) * 0.12;
     if (p.pin) this.yawed(i, p.yaw);
     this.fleet.setLook(id, p.headYaw, p.headNod);
   }

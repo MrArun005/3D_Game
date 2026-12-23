@@ -5,7 +5,7 @@
  */
 const KEY = 'hb.settings';
 export const LIMITS = { sens: [0.2, 3, 0.1], volume: [0, 1, 0.05] };   // min, max, one press of - or +
-export const DEFAULTS = { invert: false, sens: 1, volume: 1, story: true };    // story: the next one is marked in the street (game/nextStory.js)
+export const DEFAULTS = { invert: false, sens: 1, volume: 1, story: true, follow: false };    // follow: the camera comes round behind you by itself (off: 2026-12-23); story: the next one is marked in the street (game/nextStory.js)
 
 const clamp = (name, v) => {
   const [lo, hi, step] = LIMITS[name], n = typeof v === 'number' && Number.isFinite(v) ? v : DEFAULTS[name];
@@ -13,7 +13,7 @@ const clamp = (name, v) => {
 };
 export function tidy(raw) {
   const o = raw && typeof raw === 'object' ? raw : {};
-  return { invert: o.invert === true, sens: +clamp('sens', o.sens).toFixed(2), volume: +clamp('volume', o.volume).toFixed(2), story: o.story !== false };
+  return { invert: o.invert === true, sens: +clamp('sens', o.sens).toFixed(2), volume: +clamp('volume', o.volume).toFixed(2), story: o.story !== false, follow: o.follow === true };
 }
 
 export class Settings {
@@ -24,8 +24,8 @@ export class Settings {
     Object.assign(this, tidy(raw));
   }
   set(name, value) {
-    Object.assign(this, tidy({ invert: this.invert, sens: this.sens, volume: this.volume, story: this.story, [name]: value }));
-    try { this.store.setItem(KEY, JSON.stringify({ invert: this.invert, sens: this.sens, volume: this.volume, story: this.story })); } catch { /* it still holds for this session */ }
+    Object.assign(this, tidy({ invert: this.invert, sens: this.sens, volume: this.volume, story: this.story, follow: this.follow, [name]: value }));
+    try { this.store.setItem(KEY, JSON.stringify({ invert: this.invert, sens: this.sens, volume: this.volume, story: this.story, follow: this.follow })); } catch { /* it still holds for this session */ }
     return this[name];
   }
   /** A look movement as the player wants it: [dx, dy], dy positive = look down. */

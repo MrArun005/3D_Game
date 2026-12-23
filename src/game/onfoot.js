@@ -40,6 +40,7 @@ export class OnFoot {
     this.active = false;
     this.bob = 0;
     this.camYaw = 0;
+    this.follow = false;  // the lens turns only when you turn it (the menu's "Camera follows you", game/settings.js)
     this.lookT = 99;      // seconds since the last mouse look; the camera only follows once you stop steering it
     this.camPitch = 0.08;
     this.camPos = new THREE.Vector3();
@@ -154,6 +155,8 @@ export class OnFoot {
     this.camPitch = Math.max(-0.6, Math.min(0.9, this.camPitch + dy * 0.0026));
   }
 
+  /** Behind you, now (the middle mouse button). */
+  recentre() { this.camYaw = this.yaw; this.camPitch = 0.1; this.lookT = 0; }
   /** Recoil, a hit, a blast: the view jumps UP by `rad`. */
   kick(rad) { this.camPitch = Math.max(-0.6, this.camPitch - rad); }
 
@@ -350,13 +353,14 @@ export class OnFoot {
       this.yaw += diff * Math.min(1, dt * 14);
     }
     if (this.ads > 0.05 && speed <= 0.2) this.yaw = this.camYaw;
-    /* The camera comes round behind you as you walk off to a side, once the
+    /* Only if the player asks for it: since 2026-12-23 the camera is his ("camera followup is bad manual adjust").
+       The camera comes round behind you as you walk off to a side, once the
        mouse has been still a second (Arun, 2026-12-22: "pov should be as he
        moves"). Slowly: movement is camera-relative, so its turn bends your path
        (a 7 m circle at a run). Never while you back up, the trap above, nor
        with a gun or your fists up, when a sidestep has to stay one. */
     this.lookT += dt;
-    if (this.lookT > 1 && fwd > -0.05 && speed > 0.8 && !this.backing && this.ads < 0.05 && !this.armed && !this.holding && !this.motion.fists && !push) {
+    if (this.follow && this.lookT > 1 && fwd > -0.05 && speed > 0.8 && !this.backing && this.ads < 0.05 && !this.armed && !this.holding && !this.motion.fists && !push) {
       const d = Math.atan2(-this.vz, this.vx) - this.camYaw, ease = Math.min(1, this.lookT - 1);
       this.camYaw += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 0.55 * ease));
     }

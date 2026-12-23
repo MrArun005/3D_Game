@@ -2917,6 +2917,9 @@ const onInputAction = (action) => {
 /* Every way of turning the view, by the player's own settings. dy > 0 looks down. */
 const settings = new Settings();
 audio.volume(settings.volume);
+const cameraFollows = () => { onFoot.follow = chase.follow = settings.follow; };
+cameraFollows();
+addEventListener('mousedown', (e) => { if (e.button !== 1 || menu.open || photo.on) return; e.preventDefault(); if (onFoot.active) onFoot.recentre(); else chase.home(); });
 function look(dx, dy) {
   if (menu.open) return;
   const [x, y] = settings.turn(dx, dy);
@@ -3027,7 +3030,7 @@ const menu = createMenu(settings, {
     lastTime = performance.now(); idleT = 0; pixels?.reset();
     if (!TOUCH && menuLock) grabPointer();
   },
-  changed: (name) => { if (name === 'volume') audio.volume(settings.volume); },
+  changed: (name) => { if (name === 'volume') audio.volume(settings.volume); if (name === 'follow') cameraFollows(); },
   live: () => !!net,
   phone: kit,
   quality: { label: () => qualityLabel(qualityChosen) + (qualityChosen === 'auto' ? ` (${quality.name})` : ''), next: nextQuality,

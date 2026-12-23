@@ -140,7 +140,7 @@ export class ChaseCamera {
     /* Free look. Without it the camera is welded behind the car, which is why
        a helicopter orbiting 60m overhead was invisible: there was no way to
        point the view at anything the car was not driving towards. */
-    this.lookYaw = 0;
+    this.lookYaw = 0; this.follow = false; this.homing = false;
     this.lookPitch = 0;
     this.looking = false;
     this.lookBehind = false;
@@ -164,15 +164,18 @@ export class ChaseCamera {
   look(dx, dy) {
     this.lookYaw += dx * 0.0032;   // the rig orbits to yaw - lookYaw: mouse right looks right, as on foot
     this.lookPitch = Math.max(-0.5, Math.min(1.15, this.lookPitch + dy * 0.0026));
-    this.looking = true;
+    this.looking = true; this.homing = false;
     this.mouseIdle = 0;
   }
+  /** Back behind the car, quickly (the middle mouse button, or letting go of the look-back key). */
+  home() { this.homing = this.looking; }
 
   setLookBack(active) {
+    if (this.lookBehind && !active) this.home();
     this.lookBehind = !!active;
   }
 
-  recentre() { this.lookYaw = 0; this.lookPitch = 0; this.looking = false; this.mouseIdle = 0; }
+  recentre() { this.lookYaw = 0; this.lookPitch = 0; this.looking = this.homing = false; this.mouseIdle = 0; }
 
   cycle() { this.mode = (this.mode + 1) % RIGS.length; }
   /** Is the lens inside `car`'s cabin? main.js shows the cabin and the near plane comes in. */
@@ -259,7 +262,8 @@ export class ChaseCamera {
       }
     }
 
-    /* Free look comes home GTA's way, and only here. It used to SNAP to 0
+    /* Free look stays where you put it unless `follow` (the menu) or home() says otherwise (2026-12-23).
+       With follow it comes home GTA's way, and only here. It used to SNAP to 0
        after 2 s idle (a 30.7 deg one-frame jump parked, 5.2 at 60 km/h) while
        main.js ran a second ease on top that also fought live mouse input.
        Now: a 1 s hold after the last input, then an ease home at 2.5/s --
@@ -272,8 +276,8 @@ export class ChaseCamera {
     else if (this.looking) {
       this.mouseIdle += dt;
       const moving = Math.abs(car.fwdSpeed ?? car.speed ?? 0) > 2;
-      if (this.mouseIdle > 1.0 && moving && !rig.holdLook) {
-        const d = 1 - Math.exp(-2.5 * dt);
+      if ((this.follow || this.homing) && this.mouseIdle > (this.homing ? 0 : 1) && (moving || this.homing) && !rig.holdLook) {
+        const d = 1 - Math.exp(-(this.homing ? 9 : 2.5) * dt);
         this.lookYaw = wrap(this.lookYaw);
         this.lookYaw -= this.lookYaw * d;
         this.lookPitch -= this.lookPitch * d;

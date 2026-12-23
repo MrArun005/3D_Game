@@ -70,7 +70,7 @@ export class StoryCast {
     this.actors.set(who, a);
   }
   /** The part is over: somebody walking off down the street, in the same clothes until nobody can see them change. */
-  #exit(a) { this.actors.delete(a.who); const p = a.p; if (p.scene === a) { p.scene = null; p.posture = null; p.speed = 1.3; this.crowd()?.bodies?.unstage(a.i); } }
+  #exit(a) { this.actors.delete(a.who); const p = a.p; if (p.scene === a) { p.scene = null; p.posture = null; p.eyes = false; p.speed = 1.3; this.crowd()?.bodies?.unstage(a.i); } }
 
   /** The scene is cut short: what was being said is over, the job goes on. */
   skip() { if (!this.on || this.t < 0.5) return false; this.talk.skip(...SPOKEN); this.#cut(); return true; }
@@ -102,6 +102,7 @@ export class StoryCast {
       p.want = go && Math.abs(turn) < 0.7 ? 1.35 : 0; p.posture = p.want ? 'normal' : mine || (this.on && this.last?.who === a.who) ? 'talk' : (speaks || this.on) && near ? 'listen' : 'normal';
       if (mine && (line !== a.line || T.left > a.left + 0.1)) C.bodies.say?.(a.i, line.text, T.left); else if (!mine && a.line) C.bodies.hush?.(a.i);      // lips and hands (speech.js); a line that comes back after the menu starts again
       a.line = mine ? line : null; a.left = T.left;
+      p.eyes = near && !p.want && (mine || this.on || speaks);                                                    // on you while there is talk (world/eyeContact.js)
       p.headNod = mine ? Math.sin(this.k * 5.1) * 0.05 + Math.sin(this.k * 2.3) * 0.06 : 0;                // a head moves with what it says
       p.headYaw += ((near && Math.abs(turn) < 1.3 ? turn * 0.7 : 0) - p.headYaw) * Math.min(1, dt * 5);
     }
@@ -132,7 +133,7 @@ export class StoryCast {
     const flip = this.shot % 2 ? -1 : 1, wide = !this.face || this.shot % 4 === 3, push = Math.min(1, this.k / 5);
     /* [angle off the line between you, how far, how high, what it looks at, lens]: their face from beside your shoulder; the other side, closer; or both of you from the side. */
     const mid = { x: (A.x + Y.x) / 2, y: (A.y + Y.y) / 2 - 0.15, z: (A.z + Y.z) / 2 }, span = Math.hypot(A.x - Y.x, A.z - Y.z);
-    const plan = (s) => (wide ? { at: mid, a: to + s * 1.35, r: 2.6 + span * 0.75, h: 0.25, fov: 40 } : { at: A, a: to + s * (this.shot ? 0.62 : 0.42), r: (this.shot ? 1.35 : 1.75) - push * 0.12, h: 0.04, fov: 34 });
+    const plan = (s) => (wide ? { at: mid, a: to + s * 1.35, r: 2.6 + span * 0.75, h: 0.25, fov: 40 } : { at: A, a: to + s * (this.shot ? 0.5 : 0.42), r: (this.shot ? 1.35 : 1.75) - push * 0.12, h: 0.04, fov: 34 });
     if (!this.set) {                                                       // which side has room: chosen once a shot
       const free = (s) => { const q = plan(s); return Math.min(q.r, this.clear(q.at.x, q.at.y, q.at.z, Math.cos(q.a), 0, -Math.sin(q.a), q.r + 0.3) - 0.25); };
       const one = free(flip), two = free(-flip); this.set = one > plan(flip).r * 0.8 || one >= two ? { s: flip, r: one } : { s: -flip, r: two };

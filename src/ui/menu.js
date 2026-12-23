@@ -10,8 +10,8 @@ import { LIMITS } from '../game/settings.js';
  * all work it.
  */
 export const CONTROLS = {
-  CAR: [['W / S', 'Go / brake, reverse'], ['A / D', 'Steer'], ['SPACE', 'Handbrake'], ['SHIFT', 'Hold gear, nitrous'], ['MOUSE', 'Look round as you drive'], [', / .', 'Glance left / right'], ['Q', 'Look back'], ['C', 'Camera'], ['F', 'Get out'], ['R', 'Respawn'], ['H / I', 'Lights / horn'], ['L', 'Radio'], ['Y', 'Focus: slow motion'], ['E', 'Fire'], ['TAB', 'Map'], ['M', 'Phone: jobs, heists'], ['G', 'Take or drop a job'], ['B / N', 'Browse bodies / buy'], ['P', 'Photo mode'], ['T / U', 'Time of day / mute'], ['ENTER', 'Chat']],
-  'ON FOOT': [['W A S D', 'Walk'], ['SHIFT', 'Run'], ['SPACE', 'Jump, vault'], ['MOUSE', 'Look, and turn'], [', / .', 'Glance left / right as you walk'], ['LEFT / RIGHT BUTTON', 'Fire / aim'], ['C', 'Crouch'], ['F', 'Get in, doors, trains'], ['1-6, 0', 'Weapons, fists'], ['X', 'Reload'], ['K', 'Clothes'], ['Z', 'Scanner'], ['M', 'Phone']],
+  CAR: [['W / S', 'Go / brake, reverse'], ['A / D', 'Steer'], ['SPACE', 'Handbrake'], ['SHIFT', 'Hold gear, nitrous'], ['MOUSE', 'Look round: it stays where you put it'], ['MIDDLE BUTTON', 'Look ahead again'], [', / .', 'Glance left / right'], ['Q', 'Look back'], ['C', 'Camera'], ['F', 'Get out'], ['R', 'Respawn'], ['H / I', 'Lights / horn'], ['L', 'Radio'], ['Y', 'Focus: slow motion'], ['E', 'Fire'], ['TAB', 'Map'], ['M', 'Phone: jobs, heists'], ['G', 'Take or drop a job'], ['B / N', 'Browse bodies / buy'], ['P', 'Photo mode'], ['T / U', 'Time of day / mute'], ['ENTER', 'Chat']],
+  'ON FOOT': [['W A S D', 'Walk'], ['SHIFT', 'Run'], ['SPACE', 'Jump, vault'], ['MOUSE', 'Look, and turn'], ['MIDDLE BUTTON', 'Camera behind you'], [', / .', 'Glance left / right as you walk'], ['LEFT / RIGHT BUTTON', 'Fire / aim'], ['C', 'Crouch'], ['F', 'Get in, doors, trains'], ['1-6, 0', 'Weapons, fists'], ['X', 'Reload'], ['K', 'Clothes'], ['Z', 'Scanner'], ['M', 'Phone']],
   BICYCLE: [['W / S', 'Pedal / brake, walk it back'], ['A / D', 'Lean into the turn'], ['SHIFT', 'Sprint, while your legs last'], ['SPACE', 'Hop a kerb'], ['F', 'Get on beside one; get off'], ['I', 'Bell'], ['H', 'Lamps'], ['C / Q', 'Camera / look back']],
   HELICOPTER: FLIGHT_KEYS,
   GAMEPAD: [['R2 / L2', 'Go / brake · fire / aim'], ['L STICK', 'Steer · walk'], ['R STICK', 'Look'], ['✕', 'Handbrake · run'], ['□', 'Lights · jump'], ['△', 'Get out / in'], ['○', 'Camera · reload'], ['L1 / R1', 'Hold gear, nitrous / fire'], ['L3 / R3', 'Horn · crouch / look back'], ['D-PAD', 'Phone, Focus, radio · weapon'], ['TOUCHPAD', 'Map'], ['OPTIONS', 'Tap: job. Hold: this menu']],
@@ -80,6 +80,7 @@ export function createMenu(settings, o) {
       <div class="eyebrow">HALSTEAD BAY</div><h2 data-title>Paused</h2>
       <button type="button" class="go" data-do="resume" data-pad-default>Resume</button>
       <div class="row"><span>Invert vertical look</span><button type="button" class="wide" data-do="invert"></button></div>
+      <div class="row"><span>Camera follows you</span><button type="button" class="wide" data-do="follow"></button></div>
       ${slider('sens', 'Look sensitivity')}${slider('volume', 'Master volume')}
       <div class="row"><span>Story marker</span><button type="button" class="wide" data-do="story"></button></div>
       ${o.phone?.buzz.has ? '<div class="row"><span>Vibration</span><button type="button" class="wide" data-do="buzz"></button></div>' : ''}
@@ -92,6 +93,7 @@ export function createMenu(settings, o) {
       const d = b.dataset;
       if (d.do === 'resume') return api.close();
       if (d.do === 'invert') change('invert', !settings.invert);
+      if (d.do === 'follow') change('follow', !settings.follow);
       if (d.do === 'story') change('story', !settings.story);
       if (d.do === 'buzz') { o.phone.buzz.on = !o.phone.buzz.on; o.phone.buzz.play('bump'); }
       if (d.do === 'quality') o.quality.next();
@@ -110,6 +112,7 @@ export function createMenu(settings, o) {
     $('[data-note]').hidden = !live;
     const inv = $('[data-do=invert]'); inv.textContent = settings.invert ? 'ON' : 'OFF'; inv.classList.toggle('on', settings.invert); inv.setAttribute('aria-pressed', settings.invert);
     const st = $('[data-do=story]'); st.textContent = settings.story ? 'ON' : 'OFF'; st.classList.toggle('on', settings.story); st.setAttribute('aria-pressed', settings.story);
+    const fo = $('[data-do=follow]'); fo.textContent = settings.follow ? 'ON' : 'OFF'; fo.classList.toggle('on', settings.follow); fo.setAttribute('aria-pressed', settings.follow);
     for (const n of ['sens', 'volume']) $(`[data-range=${n}]`).value = settings[n];
     $('[data-out=sens]').textContent = settings.sens.toFixed(1) + '×';
     $('[data-out=volume]').textContent = Math.round(settings.volume * 100) + '%';
