@@ -31,7 +31,7 @@ for(const id of Object.keys(coupes))test(id+' has finite body, lamps, glass and 
 
 test('both bumper caps face outwards when backface culling is enabled',()=>{
   const m=new MeshStandardMaterial();
-  const {hull}=sedanKit('riva-6',{headMat:m,tailMat:m,reverseMat:m});
+  const {hull}=sedanKit('kestrel-r',{headMat:m,tailMat:m,reverseMat:m});
   const p=hull.geometry.attributes.position;
   for(const end of [0,4.64]){
     let count=0;

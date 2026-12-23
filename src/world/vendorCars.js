@@ -1,5 +1,6 @@
 import { streetBuilding, streetMaterials, paced } from '../vehicle/bodies.js';   // not import(): see noEntryLoop in vite.config.js
 import { builtKit, isBuilt } from '../vehicle/sedans.js';
+import { detailSheet } from '../vehicle/streetArt.js';
 import { rigWheels, rigDoors } from '../vehicle/carRig.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -8,6 +9,7 @@ import { clone as skeletonClone } from 'three/examples/jsm/utils/SkeletonUtils.j
 import { BODY_TYPES, BODY_KEYS } from '../vehicle/config.js';
 import { toTex } from './textures.js';
 import { wearPaint } from './ultraTextures.js';
+import * as TSL from 'three/tsl';
 import { texture, uv, attribute, uniform, vec3, max, mix, materialReference } from 'three/tsl';
 import { isTouchDevice } from '../core/device.js';
 import { drawn } from '../vehicle/bodySpecs.js';
@@ -679,14 +681,14 @@ export const bootBodyIds = () => [...new Set(bootStyles().map(([, id]) => id))].
 /** A body of vehicle/bodies.js in the contract of the fleet. One at a time, in slices: the loading bar keeps moving. */
 let queue = Promise.resolve();
 const drawnKit = (id, assets) => (queue = queue.catch(() => {}).then(async () => {
-  const mats = streetMaterials({ attribute }), k = await paced(streetBuilding(id), 24), dress = drawn[id].dress;
-  const finish = { metalness: 0.45, roughness: 0.3, env: 1 };
+  const mats = streetMaterials(TSL), k = await paced(streetBuilding(id), 24), dress = drawn[id].dress;
+  const finish = { metalness: 0.3, roughness: 0.2, env: 1 };
   assets.mat.parkedFar ??= Object.assign(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.42, envMapIntensity: 0.6 }), { name: 'street_car_far' });
   return {
     body: k.near.paint, glass: k.near.detail, detail: k.near.detail, detailMat: mats.seen, lodBody: k.far, lodMat: assets.mat.parkedFar, occupant: k.drivers[0], vendor: true,
-    street: k, spec: k.spec, lamps: k.near, finish, paints: dress === 'taxi' ? [drawn[id].color] : null, palette: STREET_PAINT,
+    street: k, paintMat: mats.paint, sheet: detailSheet(), spec: k.spec, lamps: k.near, finish, paints: dress === 'taxi' ? [drawn[id].color] : null, palette: STREET_PAINT,
     // along the kerb: nobody inside, so the middle distance version and nothing to blend
-    kerb: { body: k.mid.paint, detail: k.mid.detail, detailMat: mats.shut, lodBody: k.far, lodMat: assets.mat.parkedFar },
+    kerb: { paintMat: mats.paint, body: k.mid.paint, detail: k.mid.detail, detailMat: mats.shut, lodBody: k.far, lodMat: assets.mat.parkedFar },
   };
 }));
 

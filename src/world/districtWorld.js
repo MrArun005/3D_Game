@@ -2727,7 +2727,7 @@ export class DistrictWorld {
     for (const bk of Object.keys(parked)) {
       const kit = A.geo.stunt[bk]?.kerb ?? A.geo.stunt[bk];   // `kerb`: a street car's own parked version (vendorCars.js)
       if (!kit) continue;
-      inst(kit.body, A.mat.parked, parked[bk], true, parkedCol[bk]);
+      inst(kit.body, kit.paintMat ?? A.mat.parked, parked[bk], true, parkedCol[bk]);
       const n = group.children[group.children.length - 1];
       if (n) { n.name = `parkedNear:${bk}`; nearParked.push(n); }
       /* Vendor kits split paint from detail (glass, tyres, trim in the kit's

@@ -5,6 +5,9 @@
    `classics` are cars of the garage. `street` are the shapes the traffic is
    made of: take one and it is built for you to the same standard. */
 export const classics = {
+  'riva-6': { name: 'RIVA SIX', color: 0xb4100a, trim: 0x8c5a3a, plate: 'RV  620', length: 4.64, half: 0.955, roof: 1.27,
+    front: 0.96, rear: 3.68, tyre: [0.345, 0.35], tread: [0.118, 0.134], track: 1.63, metal: 0.5, rough: 0.3, coat: 1, wheel: 'seven', low: 0.09,
+    fit: { cowl: [1.72, 0.945], head: [2.36, 1.215], roof: 1.26, half: 0.7, belt: 0.93, back: 3.3 } },
   'bracken': { name: 'BRACKEN 4X4', color: 0x59633f, trim: 0x6b6247, plate: 'BK  407', length: 4.3, half: 0.9, roof: 1.86,
     front: 0.82, rear: 3.36, tyre: [0.39, 0.39], tread: [0.115, 0.115], track: 1.54, metal: 0.12, rough: 0.46, coat: 0.35, wheel: 'steel',
     fit: { cowl: [1.5, 1.15], head: [1.86, 1.74], roof: 1.8, half: 0.68, belt: 1.16, back: 3.1, floor: 0.66 } },

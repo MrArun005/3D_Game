@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { loadTextureAsync } from '../core/pbrTexture.js';
-import { attribute, texture, vec3, vec4, smoothstep, mix, uv } from 'three/tsl';
+import { attribute, texture, vec3, vec4, smoothstep, mix, uv, sin, varying, clamp } from 'three/tsl';
 import { ultraTexture } from './ultraTextures.js';
 
 const atlas = {
@@ -9,6 +9,9 @@ const atlas = {
   ash: ['ginkgo','willow'],
   pine: ['pine','cypress']
 };
+
+/** Two fields of -1 to 1 as one of 0 to 1, the large lumps leading. */
+const clumps=(lump,fine)=>lump.mul(.95).add(fine.mul(.22)).mul(.5).add(.5).clamp();
 
 export async function forestMaterials() {
   const result = {};
@@ -32,9 +35,15 @@ export async function forestMaterials() {
     const p=attribute('position','vec3');
     const sunlight=smoothstep(1.8,8,p.y);
     const outside=smoothstep(.35,2.5,p.xz.length());
-    const light=sunlight.mul(.58).add(outside.mul(.42));
+    /* A crown is not one green: boughs of it catch the light and the hollows
+       between them do not. A field of soft lumps a metre or two across, worked
+       out at the corners of the leaf cards, so a pixel costs what it did. */
+    const lump=sin(p.x.mul(1.9).add(p.z.mul(.7))).mul(sin(p.y.mul(2.3).add(p.x.mul(.45)))).mul(sin(p.z.mul(2.1).sub(p.y.mul(.6)).add(.8)));
+    const fine=sin(p.x.mul(6.3).add(p.y.mul(4.1))).mul(sin(p.z.mul(5.7).sub(p.y.mul(3.3))));
+    const bough=clumps(lump,fine);
+    const light=varying(clamp(sunlight.mul(.5).add(outside.mul(.32)).add(bough.mul(.36)).sub(.09),0,1));
     const tex=texture(map,uv());
-    const shade=mix(vec3(.53,.62,.63),vec3(1.32,1.26,1.12),light);
+    const shade=mix(vec3(.3,.42,.46),vec3(1.5,1.4,1.02),light);
     // Black space between leaves is discarded, including in shadow maps.
     // The green channel carries the veins and highlights independently of
     // each tree's hue, so autumn, flowering and summer species share maps.

@@ -1,6 +1,5 @@
 // Original coupe bodywork. Coordinates run from front to rear in metres.
 export const coupes={
-  'riva-6':{name:'RIVA SIX',color:0xd31c12,trim:0x8c5a3a,roof:1.27,width:.974,plate:'RV  620',rear:4.12},
   'kestrel-r':{name:'KESTREL R',color:0xffaa16,trim:0x33363d,roof:1.18,width:.998,plate:'KR  810',rear:3.64},
   'lumen-t':{name:'LUMEN TOURING',color:0xb9dddb,trim:0x6d7f83,roof:1.35,width:.944,plate:'LT  420',rear:4.23}
 };
@@ -13,7 +12,6 @@ export function coupeProfile(id,h,r){
 }
 export function dressCoupe(id,w,{box,add,black,inside,silver,finish,u,T}){
   const track=id==='kestrel-r', tour=id==='lumen-t';
-  const riva=id==='riva-6';
   function disc(m,x,y,z,r,inner=0){
     const g=inner?new T.TorusGeometry(r,inner,7,36):new T.CylinderGeometry(r,r,.042,36);
     if(inner)g.rotateY(Math.PI/2);else g.rotateZ(Math.PI/2);
@@ -85,21 +83,8 @@ export function dressCoupe(id,w,{box,add,black,inside,silver,finish,u,T}){
       box(black,4.291,1.064,s*.488,.118,.287,.046,.014,-.29);
       box(black,4.388,1.21,s*.923,.325,.156,.026,.012);
     }
-    // Recessed twin-ring lamps give the Riva its own silhouette at night.
-    // All pieces feed the existing material batches and brake-light circuit.
-    if(riva){
-      for(const offset of [.52,.72]){
-        const z=s*offset, x=4.75-.113*z*z;
-        disc(black,x,.744,z,.088);
-        disc(silver,x+.023,.744,z,.078,.004);
-        disc(u.tailMat,x+.029,.744,z,.063,.009);
-        disc(u.tailMat,x+.03,.744,z,.035,.004);
-      }
-      // A slim sill blade follows the lower edge of the door.
-      box(silver,2.42,.193,side*1.02,1.63,.012,.014,.004);
-    }
     const start=tour?.355:.16;
-    for(let i=0;i<(riva?0:track?3:2);i++){
+    for(let i=0;i<(track?3:2);i++){
       const z0=i===0?start:.343;
       band(u.tailMat,4.741,.764-i*.043,s<0?-.802:z0,s<0?-z0:.802,.027,.021,.122,.032);
     }
@@ -116,10 +101,6 @@ export function dressCoupe(id,w,{box,add,black,inside,silver,finish,u,T}){
     }
   }
   if(track)box(black,4.39,1.209,0,.269,.05,1.85,.022,.09);
-  else if(riva){
-    band(finish,4.69,.959,-.81,.81,.065,.185,.17,.047);
-    band(black,4.697,.939,-.805,.805,.023,.084,.17,.047);
-  }
   else box(finish,4.551,.944,0,.144,.048,1.58,.023,.11);
   if(track)for(let k=0;k<4;k++)box(black,4.146+k*.086,.958,0,.044,.019,1.036);
 }
