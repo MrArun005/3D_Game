@@ -14,7 +14,12 @@
   "complexity": "S",
   "dependsOn": [],
   "accept": "A push to main publishes nothing; a release run stops at 'waiting for review' until the owner approves.",
-  "verify": "Push a harmless commit to main and see no deploy; start a release and see it wait; ask for one from a red commit and see it refused."
+  "verify": "Push a harmless commit to main and see no deploy; start a release and see it wait; ask for one from a red commit and see it refused.",
+  "gates": [
+   1,
+   2,
+   14
+  ]
  },
  {
   "id": "7-P02",
@@ -33,7 +38,10 @@
    "7-P01"
   ],
   "accept": "All six main.js faults in repro/faults.json turn CI red.",
-  "verify": "Run repro/mutate.mjs's faults through the browser jobs one at a time."
+  "verify": "Run repro/mutate.mjs's faults through the browser jobs one at a time.",
+  "gates": [
+   5
+  ]
  },
  {
   "id": "7-P03",
@@ -51,7 +59,10 @@
    "7-P02"
   ],
   "accept": "Red when a scene exceeds 1,400 draws, 4.0M triangles, 512 MB of textures, 25 MB of download, or its baseline by 3%.",
-  "verify": "Add 300 meshes to a scene in a branch: red. Two runs without a change: the same counts."
+  "verify": "Add 300 meshes to a scene in a branch: red. Two runs without a change: the same counts.",
+  "gates": [
+   3
+  ]
  },
  {
   "id": "7-P04",
@@ -69,7 +80,10 @@
    "7-P02"
   ],
   "accept": "Ten runs without a change all green; six planted visual faults (light off, texture missing, fog doubled, roof removed, wheels missing, sky black) all red.",
-  "verify": "Repeat both lists on another machine with the same container image."
+  "verify": "Repeat both lists on another machine with the same container image.",
+  "gates": [
+   4
+  ]
  },
  {
   "id": "7-P05",
@@ -87,7 +101,10 @@
    "7-P02"
   ],
   "accept": "Slope of the last ten laps under 0.5% a lap for each counter.",
-  "verify": "Plant a leak of one geometry per chunk built: red. Without it: green three nights running."
+  "verify": "Plant a leak of one geometry per chunk built: red. Without it: green three nights running.",
+  "gates": [
+   11
+  ]
  },
  {
   "id": "7-P06",
@@ -103,7 +120,10 @@
   "complexity": "M",
   "dependsOn": [],
   "accept": "Each key renamed on reading turns a test red (all of them, not three of seven); every old save loads with the same money, jobs, cars, guns, houses and tuning.",
-  "verify": "Rename each key in turn with repro/mutate.mjs."
+  "verify": "Rename each key in turn with repro/mutate.mjs.",
+  "gates": [
+   10
+  ]
  },
  {
   "id": "7-P07",
@@ -121,7 +141,10 @@
    "7-P02"
   ],
   "accept": "Every job of the campaign, crew and first-train stories passes on the build to be released.",
-  "verify": "Remove one fact from firstFacts() in main.js: the job that needs it is red."
+  "verify": "Remove one fact from firstFacts() in main.js: the job that needs it is red.",
+  "gates": [
+   9
+  ]
  },
  {
   "id": "7-P08",
@@ -139,7 +162,8 @@
    "7-P02"
   ],
   "accept": "No test reads main.js as text except names and parses, which read all of src.",
-  "verify": "grep the test folder for main.js; repeat the two harmless edits in repro/faults.json: green."
+  "verify": "grep the test folder for main.js; repeat the two harmless edits in repro/faults.json: green.",
+  "gates": []
  },
  {
   "id": "7-P09",
@@ -157,7 +181,10 @@
    "7-P01"
   ],
   "accept": "Green today with the list; red for one new asset over budget.",
-  "verify": "Add an asset 10% over its triangle budget in a branch."
+  "verify": "Add an asset 10% over its triangle budget in a branch.",
+  "gates": [
+   3
+  ]
  },
  {
   "id": "7-P10",
@@ -175,7 +202,10 @@
    "7-P01"
   ],
   "accept": "Every file of the built folder matches one row that may ship.",
-  "verify": "Leave models/avatar in the build: red."
+  "verify": "Leave models/avatar in the build: red.",
+  "gates": [
+   12
+  ]
  },
  {
   "id": "7-P11",
@@ -193,7 +223,12 @@
    "7-P01"
   ],
   "accept": "A missing entry, a result other than pass, or another commit stops the release.",
-  "verify": "Remove one entry and start a release: refused."
+  "verify": "Remove one entry and start a release: refused.",
+  "gates": [
+   6,
+   7,
+   13
+  ]
  },
  {
   "id": "7-P12",
@@ -211,6 +246,51 @@
    "7-P02"
   ],
   "accept": "phone.js and roadblock.js over 60% of lines; no more than 25 files never loaded.",
-  "verify": "repro/coverage.mjs on a fresh run."
+  "verify": "repro/coverage.mjs on a fresh run.",
+  "gates": [
+   1
+  ]
+ },
+ {
+  "id": "7-P13",
+  "title": "The game starts in Firefox and WebKit as well",
+  "answers": [
+   "7-13"
+  ],
+  "current": "Only Chromium has been driven by a tool.",
+  "limitation": "Read: smoke-boot and webgpu-check launch Chromium with Chromium flags. Other engines not tried here.",
+  "solution": "smoke-boot.mjs with a browser argument, run on Playwright's Firefox and WebKit. WebKit on Linux is not Safari, so a person still tries Safari on a Mac and an iPhone.",
+  "quality": "Players on other browsers are not met by a black screen.",
+  "cost": "Nothing in the game (no shipped file changes). CI: about 5 minutes a browser (estimate).",
+  "complexity": "M",
+  "dependsOn": [
+   "7-P02"
+  ],
+  "accept": "Both engines report the district loaded, 4 or more chunks, no page error; a dated Safari entry in the release record.",
+  "verify": "Run the two jobs; break the WebGL fallback in a branch: red.",
+  "gates": [
+   6
+  ]
+ },
+ {
+  "id": "7-P14",
+  "title": "Critical defects are listed and block a release",
+  "answers": [
+   "7-13"
+  ],
+  "current": "Issue forms with the labels bug and enhancement; no severity.",
+  "limitation": "Read: nothing a release could ask for open critical defects.",
+  "solution": "Labels P0, P1, P2; release-check asks GitHub for open P0 issues and is red for one or more, or if the question fails; one signed entry says somebody looked for visual and play defects on this build.",
+  "quality": "Known bad faults do not go out.",
+  "cost": "Nothing in the game (no shipped file changes). CI: under half a minute (estimate).",
+  "complexity": "S",
+  "dependsOn": [
+   "7-P01"
+  ],
+  "accept": "One open P0 issue, or no answer from GitHub, stops the release.",
+  "verify": "Open a test issue labelled P0 and start a release: refused.",
+  "gates": [
+   8
+  ]
  }
 ]
