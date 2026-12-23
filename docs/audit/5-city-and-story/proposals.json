@@ -132,9 +132,9 @@
    "5-31"
   ],
   "current": "Story, G jobs, the Halstead Mile and the checkpoint run all write to the same Mission object.",
-  "limitation": "Run in node: a job that is dropped or runs out leaves the story without a marker, whichever was started first; a run after a fare ignores rings passed at speed.",
+  "limitation": "Run in node: a job that is dropped or runs out leaves the story without its marker and instructions, whichever was started first (the route on the map stays); during the job the route leads to the story, not to the job; a run after a fare ignores rings passed at speed.",
   "solution": "Whoever starts a route holds it; starting another activity ends the first with a message; stop() from anyone else does nothing; start() resets every flag. Pay what the banner says.",
-  "quality": "The marker on the road is always the one for what you are doing.",
+  "quality": "The marker, the text and the route are always the ones for what you are doing.",
   "cost": "Frame, memory and download: next to nothing (estimate, from the size of the change; it adds no draws and no files).",
   "complexity": "S",
   "dependsOn": [],

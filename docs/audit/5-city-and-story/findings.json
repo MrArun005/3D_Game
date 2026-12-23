@@ -149,20 +149,20 @@
  {
   "id": "5-09",
   "title": "A phone story started during a G job loses its marker when the job runs out",
-  "severity": "P1",
+  "severity": "P2",
   "kind": "bug",
   "where": [
    "src/game/storyMissions.js:212",
    "src/game/jobs.js:206",
    "src/game/mission.js:153"
   ],
-  "evidence": "startMission() does not look at Jobs, and both share one Mission object. Run: take a courier job, start race_1, let the courier time out. jobs.fail() calls mission.stop(): the story is still active, but its marker is hidden and mission.active is false.",
+  "evidence": "startMission() does not look at Jobs, and both share one Mission object. Run: take a courier job, start race_1, let the courier time out. jobs.fail() calls mission.stop(): the story is still active, but its marker is hidden and mission.active is false. The route on both maps stays, because main.js:4106 feeds it from the story itself (run: repro/marker-or-route.mjs).",
   "how": "ran",
-  "effect": "The story goes on with nothing on the road to show where, until the next step or a restart.",
+  "effect": "The ring on the road and the line that says what to do are gone until the next step. The pink route and the turn hints still lead there.",
   "fix": "One owner for the marker: starting a story ends the job, and stop() only acts for whoever placed the route.",
   "effort": "S",
   "phase": 5,
-  "crosscheck": "Confirmed by slice 6; the easier half is now 5-31."
+  "crosscheck": "Confirmed by slice 6; the easier half is now 5-31. Corrected afterwards by my own run: P1 to P2, because the route on the map still leads to the place. Neither of us had looked at main.js:4106."
  },
  {
   "id": "5-10",
@@ -518,20 +518,20 @@
  },
  {
   "id": "5-31",
-  "title": "G during a story job takes its marker away, and dropping the job does not give it back",
-  "severity": "P1",
+  "title": "G during a story job takes its marker and its instructions, and dropping the job does not give them back",
+  "severity": "P2",
   "kind": "bug",
   "where": [
    "src/main.js:2880",
    "src/game/jobs.js:80",
    "src/game/mission.js:153"
   ],
-  "evidence": "Found by slice 6 and run again here. main.js gives G to jobs.toggle() without asking whether a story is on; both write to one Mission object. Run with tokyo_1: the story marker is gone the moment the job is taken. Two minutes after the job was dropped, or ran out, the story is still active at the same step with no marker. Only finding the place without it brings the next one.",
+  "evidence": "Found by slice 6 and run again here. main.js gives G to jobs.toggle() without asking whether a story is on; both write to one Mission object. Run with tokyo_1: the story marker is gone the moment the job is taken. Two minutes after the job was dropped, or ran out, the story is still active at the same step with no marker. Reaching the place brings the next one. The route is fed from the story first, so it never goes away; but while the G job is on it leads to the story, not to the job (run: marker-or-route.mjs, sixteen starts: it ends 7 to 55 m from the story's place each time, and anything from 0 to 428 m from the job's).",
   "how": "ran",
-  "effect": "One key press in the middle of a mission, and the mission shows nothing on the road until you find the place yourself or start again. No phone needed. The guided first job puts its own marker back.",
+  "effect": "The ring and the text of the step are gone, with only the route on the map left to follow; and during the G job the route sends you to the wrong place. Nothing is lost and nobody is stuck. The guided first job puts its own marker back.",
   "fix": "Ask before a job replaces a story, or refuse with a line; when the job ends, give the marker back to the story. One repair with 5-09.",
   "effort": "S",
   "phase": 5,
-  "crosscheck": "Added from the cross-check by slice 6."
+  "crosscheck": "Added from the cross-check by slice 6; the same fault as theirs. Corrected afterwards: P1 to P2, \"shows nothing\" was wrong, the route stays."
  }
 ]

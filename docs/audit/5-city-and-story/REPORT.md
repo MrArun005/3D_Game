@@ -1,7 +1,7 @@
 # 5. City and story: traffic, police, combat, missions, money, multiplayer, sound
 
 All 40 files were read whole. The full test run passes (1,173 of 1,173). The claims below marked "run" come from
-driving the game's own code in node, on the compact city. Findings are in `findings.json`: 1 P0, 9 P1, 21 P2.
+driving the game's own code in node, on the compact city. Findings are in `findings.json`: 1 P0, 7 P1, 23 P2.
 The P0 is 5-03: the story stops until a reload. Slice 6 cross-checked the P0 and P1 findings: 8 confirmed, 4 partly,
 none wrong; every correction is taken in and answered in the field `crosscheck`.
 The cross-check of slice 4 is in `cross-4-people.json`.
@@ -68,9 +68,10 @@ first job (counted as done, not played), crew 1-4, campaign 1-8, 9a, 10, 11, hei
 3. **The raceway race cannot be won (5-02).** You can finish it for $2,000, but at any speed a car here can hold you are 6th.
 4. **Failure and reload cost the whole job (5-05), and Crew 1 can open on an empty till (5-04).** The second is on the
    new player's path: the first job robs the same shop.
-5. **One press of G in a story job takes its marker for good (5-31, 5-09).** Jobs and stories write to one marker.
+5. **Nothing you hear was recorded (5-08).** Every voice is the computer's own, and a tunnel does not echo.
 
-Numbers 1, 3, 5 and the till of 4 are small repairs. Together with 5-10 they would be a good first day.
+Numbers 1, 3 and the till of 4 are small repairs. Together with 5-10 and the shared marker (5-09, 5-31; P2 now,
+because the route on the map stays) they would be a good first day.
 
 ## Where the notes, comments or directive are wrong
 - `multiplayer.js:13`: traffic and police are not the same for both players (5-12).

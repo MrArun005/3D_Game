@@ -1,0 +1,26 @@
+[
+ {
+  "id": "11-06",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Searched src/ and public/: the only speech calls are chatter.js:219 and radio.js:98 and 114, and the repository ships no audio file. Dialogue lines go to chatter.story (main.js:2002). The browser here offers 0 voices (repro/audio-mixes.mjs), so all of it would be silent, with subtitles. No code listens to the voice's own events. Each speaker has a rate from 0.94 (Mrs. Oda) to 1.2 (Pip), but speech.js:21 gives every mouth the same 13 letters a second, so the lips cannot match both.",
+  "severity": "P1",
+  "note": "The same finding as the first half of my 5-08: count it once. 'The widest gap of all' is a judgement; nobody here has listened. Proposal 5-P07 answers it."
+ },
+ {
+  "id": "11-11",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "No reverb, no occlusion and no limiter: confirmed by search (no convolver, compressor or PannerNode; the master gain goes straight out, audio.js:57). 'Loud moments can clip': not found. 97 sounds and mixes rendered offline at full volume (repro/audio-mixes.mjs): the loudest single sound peaks at about -12 dB, a chase with 42 shots, two blasts, crash, horn and siren at -6.8, four shotguns within 0.03 s at -5.1 (two runs, 1.4 dB apart at most). Clipping starts at 0.",
+  "severity": "P1",
+  "note": "Keep P1 for the missing space, which directive section 9 asks for and which is the second half of my 5-08 (count once). The limiter alone is P2: a safety net for when recordings come in. The radio was not in the mix. 'Tunnel, lane and quay sound alike' is too strong: the beds under them differ (surf, harbour, Little Tokyo) and shots at a distance are duller. But there is a bed for under a bridge (sfx.js:341), and nothing in src/ ever calls it. The echo at audio.js:270 is for guns; summitMusic.js:8 has a second one."
+ },
+ {
+  "id": "5-31",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "It is the same fault slice 6 described in the note to 5-09: G during a story job other than the first. I ran their script and mine: in both, isStory goes from true to false at once, and after dropping the job the story is active with no marker. But my own effect, 'the mission shows nothing', is wrong. main.js:4106 feeds the route from the story first; repro/marker-or-route.mjs shows it still ending 7 to 55 m from the story's place, 30 s after the job is over. The text of the step does go.",
+  "severity": "P2",
+  "note": "I lower 5-31 and 5-09 from P1 to P2: nobody is stuck, the pink route and the turn hints still lead there. New in the same place: while the G job is on, the route leads to the story, not to the job (in 16 starts it ended 0 to 428 m from the pickup). Slice 6's 'story then G' without dropping showed a marker in my rerun, because it takes a random kind of job and some do not run out; use 'dropped' to repeat it."
+ }
+]

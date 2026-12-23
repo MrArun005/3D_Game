@@ -7,7 +7,7 @@ test, which must fail on a23e3a4 (that is 5-P12, done as we go). "New" tests do 
 | Step | Proposal | Needs first | Files | The test that proves it |
 |---|---|---|---|---|
 | 1a | 5-P02 a race that ends and can be won (5-03 **P0**, 5-02) | nothing | `raceCircuit.js`, `main.js` | `raceTrack.test.js`, changed: idle within 15 s of the flag and of leaving; 1st at 45 m/s, not at 25 |
-| 1b | 5-P03 shops ready for a job (5-04), then 5-P08 one owner for the marker (5-09, 5-31) | nothing; one after the other | `robbery.js`, `storyMissions.js`, `mission.js`, `jobs.js`, `main.js` | `crewStory.test.js` with the real shop: till $200 or more. New: every pair of activities leaves one active, with its marker |
+| 1b | 5-P03 shops ready for a job (5-04), then 5-P08 one owner for the marker (5-09, 5-31: P2 now, but small and in the same files) | nothing; one after the other | `robbery.js`, `storyMissions.js`, `mission.js`, `jobs.js`, `main.js` | `crewStory.test.js` with the real shop: till $200 or more. New: every pair of activities leaves one active, with its marker and route |
 | 1c | 5-P01 traffic that untangles itself (5-01) | nothing | `traffic.js` | New, from `repro/traffic-jam.mjs` and `respawn-in-view.mjs`: 15 minutes, 14, 26 and 36 cars, **also while the player stares at the jam** |
 | 1d | 4-P01 walking rules with a way out (4-01, 4-02, 4-03, 4-05, 4-06) | nothing | `crowd.js` | `crowdWalls.test.js`, longer: calm, a shot, a carjack; nobody turns twice in a second |
 | 1e | 4-P03 hips and feet (4-07, 4-08), then 4-P04 steps when turning (4-09) | nothing; one after the other | `humans.js`, `humanMotion.js`, then `streetPeople.js`, `hero.js`, `officerHuman.js`, `storePeople.js`, `railPeople.js` | `humanMotion.test.js` pointed at the pose the game draws: under 5 cm a step at every angle; a turn in guard as well |
@@ -19,10 +19,11 @@ test, which must fail on a23e3a4 (that is 5-P12, done as we go). "New" tests do 
 | 3c | 5-P11 something to earn (5-16) | 5-P04; the owner's word on `?rpg` | `garage.js`, `reputation.js`, `main.js` | New: each job once buys about two thirds of what is for sale |
 | 3d | 5-P07 recordings, echo, voices (5-08) | nothing; can start any time | `audio.js`, `engine-samples.js`, `radio.js`, `chatter.js` | `tools/audio-audit.mjs`, and somebody listening |
 | 4a | 4-P05 a table of citizens (4-10) | 4-P01, 4-P02 | a new file, `crowd.js`, `streetPeople.js`, `looks.js` | New: 24 game hours; one citizen's day, and heads by the hour |
-| 4b | Emergency services (4-30, now P1) | 5-P01, 4-P02 | not known yet | **No proposal answers it yet: slice 4 should write one** |
+| 4b | 4-P12 somebody comes when a person is hurt (4-30) | 5-P01, 4-P01 | `traffic.js`, `crowd.js`, a new file (my guess) | As in 4-P12: it arrives, also through a queue, and leaves |
+| 4c | 4-P09 hits, falls and limps that differ (4-18) | 4-P03 | `humanMotion.js`, `streetPeople.js`, `officerHuman.js`, `hero.js` | New: no joint moves over 20 cm in a frame; four falls from four sides |
 | 5 | 5-P06 one job with two ways in (5-07) | 5-P04, 5-P05, and 4-P05 for who remembers you | `campaign.js`, `storyMissions.js`, `improv.js` | New: a script plays both ways; then two people do |
 
-**Longest chain:** 5-P01 and 4-P01, then 4-P02, 4-P05, 5-P06. If time is short, step 1 alone removes the P0 and 13 of the 22 P1.
+**Longest chain:** 5-P01 and 4-P01, then 4-P02, 4-P05, 5-P06. If time is short, step 1 alone removes the P0 and 11 of the 21 P1.
 
 ## Why traffic comes before crossings
 Cars never look for people, so 4-P02 has to teach them to brake for people. Every such stop is one more car standing in
