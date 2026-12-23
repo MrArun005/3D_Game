@@ -108,6 +108,21 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **People fight back, and the street acts by itself (2026-12-23; Arun: "they dont fight,
+  they dont act").** Tests: test/streetActs.test.js, roadRage, fists. `?noacts` switches the scenes off.
+  - **Why nobody fought** (walked up to people in the built game, the last one read from the code): a click with the pointer not
+    locked was swallowed; a punch at somebody walking away fell short; over half of people
+    never hit back and the rest took up to 2.5 s; before the bodies were in, nobody could answer.
+  - **Now** `streetTemper`: four in five hit back, about a second after your punch lands; they
+    come after you (`chase`: 12 s or 16 m), shout, and friends join more. Still one swing at a
+    time. More drivers get out (`temperOf`). `startRage` runs at once, bodies or not.
+    `FIST.see` 2.3 / `stepT` 1.1: a walker 1.6 m off is hit.
+  - **`game/streetActs.js`**: rows that may come to blows, friends who hug, phone, waiting,
+    photo, bench (`seatsOn`), late for the green man, and people who jump back from you or speak to
+    you. 5 scenes and 10 people at most, on the crowd's bodies: nothing more is drawn. A second
+    person only appears out of sight or past 25 m. `p.scene.kind === 'act'`: roadRage's own `Scene` has a method `act`, so never test `scene.act`.
+  - On foot three in four new people are put down within 70 m (`WALK_R`, crowd.js).
+  - Not done: kicks and dancing (no clip), a phone in the hand. fps not measured.
 - **People talk with their mouths and their hands (2026-12-23; Arun: "fix mika's stiff arms
   and make lips move when talking").** `game/speech.js` (pure): a line's letters -> jaw and
   lips (`mouthAt`), and which hand movement goes with it (`Speaker`). `streetPeople.say(i,

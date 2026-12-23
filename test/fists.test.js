@@ -36,8 +36,9 @@ test('left and right in turn; the third of a quick three is slower and harder, a
 
 test('you turn to the nearest in front and step in; nobody behind you, out of reach or gone is hit', () => {
   const B = bout([{ x: 1.5, z: 0.8 }]); B.F.press(); B.run(0.5); assert.equal(B.out.land.length, 1); assert.ok(Math.hypot(B.me.x, B.me.z) < FIST.stepT + 0.01 && B.me.x > 0.3); assert.ok(Math.abs(B.me.yaw - Math.atan2(-0.8, 1.5)) < 0.25);
-  for (const at of [{ x: -1, z: 0 }, { x: 2.6, z: 0 }]) { const M = bout([at]); M.F.press(); M.run(0.5); assert.equal(M.out.land.length, 0); assert.equal(M.out.miss, 1); }
-  const far = bout([{ x: 2.09, z: 0 }]); far.F.press(); far.run(0.5); assert.equal(far.out.land.length, 0, 'too far even with the step');
+  for (const at of [{ x: -1, z: 0 }, { x: 2.8, z: 0 }]) { const M = bout([at]); M.F.press(); M.run(0.5); assert.equal(M.out.land.length, 0); assert.equal(M.out.miss, 1); }
+  const far = bout([{ x: 2.29, z: 0 }]); far.F.press(); far.run(0.5); assert.equal(far.out.land.length, 0, 'too far even with the step');
+  const off = { x: 1.6, z: 0 }, A = bout([off]); A.F.press(); A.run(0.4, false, () => { off.x += 1.4 * DT; }); assert.equal(A.out.land.length, 1, 'somebody walking away from you at 1.4 m/s is still hit: most of the street is');
   const who = { x: 1.2, z: 0 }, D = bout([who]); D.F.press(); D.run(0.4, false, () => { who.x += 5 * DT; }); assert.equal(D.out.land.length, 0, 'they stepped back in time');
   const near = { x: 1.4, z: 0 }, side = { x: 0.5, z: -1.4 }; assert.equal(pick([side, near], 0, 0, 0), near); assert.ok(!lands(0, 0, 0, 0.83, 0.3, 0.9)); assert.ok(lands(0, 0, 0, 0.83, 1.1, 0.1));
 });
