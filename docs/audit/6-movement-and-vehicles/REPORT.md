@@ -1,7 +1,7 @@
 # Movement and vehicles
 
-Code: `main` at a23e3a499d14946fe640531d6e19a2651a273ee8. 61 files: 58 read whole, 3 skimmed (railSiteLook, railWay, railParts:
-long drawing lines). 27 findings: 0 P0, 8 P1, 19 P2. Numbers come from the game's own code run in node.
+Code: `main` at a23e3a499d14946fe640531d6e19a2651a273ee8. 61 files, all read whole.
+27 findings: 0 P0, 8 P1, 19 P2. Numbers come from the game's own code run in node.
 In the protocol's labels they are `counted`: the same on every machine. There is no `real GPU` and no `software renderer` number here.
 Repeat them with the scripts in `repro/`. What to do about it: `proposals.json`, 11 entries, whose costs are `estimate`.
 Nothing here was seen on a screen or felt in the hand.
@@ -116,3 +116,10 @@ the frame rate and does not tunnel. What flattens the cars is the aid on top and
 - The cost of the eight lamps, and the sinking body on a screen.
 - The whole bay: measurements used the compact map, except the start of the Halstead Mile.
 - `npm test` passes (1,173 of 1,173). None of the P1 findings has a failing test, so none is pinned.
+
+## Second round: slice 5, city and story
+All 12 P1 findings checked, in `cross-5-city-and-story.json`: 8 confirmed, 4 partly, none wrong. My runs: `repro/cross5-*.mjs`.
+- Graded up: 5-03 to P0 (after one raceway race the first job cannot go on until a reload). Graded down to P2: 5-06, 5-10, 5-11.
+- No contradiction with this slice. They meet at the raceway (6-04, no solids there), the engine sound (5-08) and money (5-16 with 6-21).
+- What slice 5 missed: G pressed in the middle of a story job takes its marker for good; and the traffic jam at 26 and 36 cars
+  has more causes than cars face to face, so ignoring oncoming cars alone does not cure it.

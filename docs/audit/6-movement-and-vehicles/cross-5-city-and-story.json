@@ -1,0 +1,98 @@
+[
+ {
+  "id": "5-01",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "counted, own script repro/cross5-traffic-jam.mjs, 15 minutes, player beside the road at the spawn. Cars standing over 45 s at the end: 4 of 8, 9 of 14, 25 of 26, 36 of 36. With the player driving a loop through town at 14 m/s: 0 of 18 and 0 of 36 in all 15 minutes. In a scratch copy of traffic.js where the corridor test (2038) skips cars pointing the other way: 0 of 14 and 0 of 18, but still 26 of 26 and 33 of 36.",
+  "severity": "P1",
+  "note": "The jam is real. Two corrections. Their 18 and 24 cars belong to no preset: quality.js has 8, 14, 14, 26, 36, 36 (40 at night), and on high it locks in 2 to 4 minutes, not 5 to 10. The face-to-face pair is the cause at 14 to 18 cars, not the only one: at 26 and 36 crossing cars and full queues lock too. So the heading check alone is no fix; the right of way and the respawn are needed. It clears once you drive off, so 'for good' holds only while you stay."
+ },
+ {
+  "id": "5-02",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "counted. My sum of the two scores (raceCircuit.js:369-383, repro/cross5-race-and-job.mjs): a rival earns 276,000 a lap, the player 122,000, so a player 1.3 laps ahead still ranks behind. Their simulation at higher speeds: place 6 at 90 and 100 m/s, 4 at 110, 1 at a constant 130 m/s (468 km/h) through every corner.",
+  "severity": "P1",
+  "note": "Not strictly impossible, but no car here can do it: the fastest I measured is 394 km/h, on a straight with nitrous. Not P0, because the race can be finished and pays $2,000; what cannot be had is places 1 to 5 and their prizes."
+ },
+ {
+  "id": "5-03",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "endRace() (raceCircuit.js:167) has one caller, line 87, the start of the next race. The 'finished' branch of update() only drives the rivals. The endRace() at main.js:3575 belongs to traffic, another object. main.js:963 needs 'idle'. Their script ran and showed 'finished' ten minutes later, and 'racing' after leaving the track.",
+  "severity": "P0",
+  "note": "I grade it higher: storyMissions.js #guided returns at once while the player is not free, so the FIRST job, if it is under way or started from the phone afterwards, stops counting steps and cannot go on until a reload. Its saved step survives the reload. Other phone jobs do run."
+ },
+ {
+  "id": "5-04",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Ran their script: till $0 after two minutes inside and after 100 s outside, $930 after 320 s. By reading, also silent: with an empty till reach() (robbery.js:85) returns null, so there is no F line, and prompt() ends in null. lose() (211) does not restock.",
+  "severity": "P1",
+  "note": "The common way in is a retry: an arrest puts you at the precinct (2860, 1344), about 620 m in a straight line from the shop, far less than the 300 s the till needs. You can go on by waiting 5 minutes away from the shop, but nothing says so, hence not P0."
+ },
+ {
+  "id": "5-05",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "storyMissions.js:367 abandons every job that is not guided; hb.story is written only on completion (257); no other key holds a step except hb.first. Ran their script: nothing active after a reload or an arrest.",
+  "severity": "P1",
+  "note": "By the letter of the scale ('loses progress') it could be P0. I keep P1: finished jobs and banked money stay, and what is lost is the one job in hand. The lead should decide this for all slices alike."
+ },
+ {
+  "id": "5-06",
+  "verdict": "partly",
+  "how": "read",
+  "evidence": "The ring does always offer camp_9a (nextStory.js:20 takes the first of equal rank) and starts it after 0.8 s standing in it. But the player IS told of the choice: the end of camp_8 says 'Your call, driver. Fetch him, or finish him. They're both on your phone.', the NEXT STORY flash names both titles joined by OR (storyMissions.js, completion), Mika's call says 'Pick one off your phone', and the phone card says which job closes the other.",
+  "severity": "P2",
+  "note": "The effect 'never learns there was a choice' is wrong. What is left: the ring line itself names one job, does not say it closes the other, and contradicts the call. Their fix is still right."
+ },
+ {
+  "id": "5-07",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "dialogue.js is a queue with say, drop and interrupt and no input. campaign.js branches on camp_9a or camp_9b only, through `unless`, `if` and `payouts`. improv.js holds remarks, not opinions that change anything.",
+  "severity": "P1",
+  "note": "Missing work, not a defect: directive section 9 lists dialogue choices, several approaches and relationships."
+ },
+ {
+  "id": "5-08",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "Searched src/: speechSynthesis in radio.js and chatter.js only; no ConvolverNode; no mp3, ogg, wav, m4a, opus or webm in public/. My own slice found the same engine model for every car, with pitch and level changed.",
+  "severity": "P1",
+  "note": "One small slip: the gunshot delay is not the only echo, summitMusic.js:8 has another. Nobody has listened, so 'robot voice' is a judgement about browser speech, not something heard."
+ },
+ {
+  "id": "5-09",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Ran their case, and the other order in repro/cross5-race-and-job.mjs: start a story job, then press G. The job takes the marker at once (mission.isStory true -> false), and when it ends or is dropped the story job is still active with marker hidden and mission.active false.",
+  "severity": "P1",
+  "note": "They missed the easier half: G alone does it during ANY story job that is not the first one (main.js:2880, jobs.js:80 never ask about the story), with no phone involved. The step still counts if you find the place yourself."
+ },
+ {
+  "id": "5-10",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "Real Weapon.fire against the body and head targets main.js builds (1255, 1257), 400 magazines a row, repro/cross5-shotgun.mjs. Aimed at the chest with the sights up: 0% of officers down in six shells at 2 to 8 m, 17% at 15 m. Aimed at the head with the sights up: 100% at 2 m, 56 to 82% from 4 to 15 m, because a hit on the head counts three times (45) and eight pellets often touch it.",
+  "severity": "P2",
+  "note": "Real for body shots, and the one-hit-per-shell cause is right; the title is wrong as an absolute. Their table leaves out the head. It is still the weakest gun."
+ },
+ {
+  "id": "5-11",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "multiplayer.js: `{ t: performance.now(), ...data }` lets a peer overwrite t; no finite check before apply(); onRace goes straight to mission.start or stop; no peer cap. Also: msg.t is used as `(msg.t ?? 0).toFixed(1)` (main.js, joinRoom), so a text there throws in the handler. No real room was opened by either of us.",
+  "severity": "P2",
+  "note": "Graded down: only somebody who was given the link and means harm, or a broken client, can do it; rooms are opt-in; and the directive puts multiplayer after Little Tokyo."
+ },
+ {
+  "id": "5-16",
+  "verdict": "partly",
+  "how": "read",
+  "evidence": "Payouts ($384,500, their script rerun) and car prices are right, and reputation exists only with ?rpg (main.js:2015). But money does have repeat uses they leave out: a tank $12,000 and a helicopter $2,500 a call (dispatch.js:41,85), armour $800, grenades $600, ammunition, repairs, the $500 hospital fee.",
+  "severity": "P1",
+  "note": "There is nothing to work towards, only things to use up. My 6-21 makes it worse: chat commands give cars and repairs for nothing."
+ }
+]
