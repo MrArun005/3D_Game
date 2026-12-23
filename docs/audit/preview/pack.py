@@ -1,5 +1,5 @@
 import os,json,re,mimetypes
-S='/tmp/claude-0/s/754088190564/scratchpad'; D=S+'/wt-fix/dist'; O=S+'/preview'
+S='/tmp/claude-0/s/754088190564/scratchpad'; D=S+'/wt-fix/dist'; O=S+'/pv2'
 real=re.compile(r'^(assets/.*\.(js|css|woff2)|boot/|fonts/|index\.html)'); skip=re.compile(r'^(textures/ultra/|sw\.js|offline\.json|_headers|manifest|share/|icons/)')
 files=sorted(os.path.relpath(os.path.join(r,f),D) for r,_,fs in os.walk(D) for f in fs)
 def noeval(s):
@@ -11,6 +11,9 @@ def noeval(s):
 idx={}; packs=[]; cur=None; out=[]; MAX=24<<20
 def grp(p): return 'a' if not p.startswith(('models/','textures/','city/')) else p.split('/')[0]
 todo=[p for p in files if not skip.match(p) and not real.match(p)]
+import shutil
+pics=[p for p in todo if p.endswith(('.png','.jpg','.webp'))]; todo=[p for p in todo if p not in set(pics)]      # pictures go as pictures: the host wants to see what they are
+for n,p in enumerate(pics): q=f'i/{n}.'+p.split('.')[-1]; idx[p]=q; out.append(q); shutil.copy(f'{D}/{p}',f'{O}/{q}')
 for g in sorted(set(map(grp,todo))):
     buf=bytearray()
     def flush():
@@ -37,7 +40,7 @@ shim='''<script>
   const TYPE = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', json: 'application/json', wasm: 'application/wasm', svg: 'image/svg+xml' };
   const rel = (u) => { const h = new URL(u, document.baseURI).href.split(/[?#]/)[0]; return h.startsWith(base) ? decodeURIComponent(h.slice(base.length)) : h.startsWith(location.origin + '/') ? decodeURIComponent(h.slice(location.origin.length + 1)) : null; };
   const pack = (i) => packs[i] ??= fetch0(base + 'pack' + i + '.bin').then((r) => { if (!r.ok) throw Error('pack ' + i + ' ' + r.status); return r.blob(); });
-  const take = async (p) => { const e = (await index)[p]; return e ? (await pack(e[0])).slice(e[1], e[1] + e[2], TYPE[p.split('.').pop()] || 'application/octet-stream') : null; };
+  const take = async (p) => { const e = (await index)[p]; if (typeof e === 'string') return (await fetch0(base + e)).blob(); return e ? (await pack(e[0])).slice(e[1], e[1] + e[2], TYPE[p.split('.').pop()] || 'application/octet-stream') : null; };
   const make = URL.createObjectURL.bind(URL), drop = URL.revokeObjectURL.bind(URL);
   URL.createObjectURL = (b) => { const u = make(b); if (b instanceof Blob) blobs.set(u, b); return u; }; URL.revokeObjectURL = (u) => { blobs.delete(u); drop(u); };
   window.fetch = async (q, o) => {
