@@ -39,6 +39,8 @@ Checked by the lead at a23e3a4 by reading the code, apart from the cross-check f
 | 7-01, 7-03 | confirmed by reading | `.github/workflows/pages.yml`: push to main, `npm ci`, `npm test`, build, publish; no approval step, the built game is never opened; it is the only workflow. The repository's own settings could not be read |
 | 11-01, 11-05, 11-08 | now run by session 11 (`repro/log.txt`), software renderer, counts only | Balanced makes no multisampled buffer and loads no SMAA table, High does both; at 22:00 2 street lamps on Balanced, 6 on High; 24 hits from 8 sides at 3 speeds all play `fall_back` |
 | PNG second copies: 23, 29 or 30 files | settled | by preset: 23 (6.24 MB) on Balanced, 29 or 30 (7.60 to 8.03 MB) on High |
+| slice 8: 7 confirmed, 3 partly, none wrong | session 6, `cross-8-tools-docs-licences.json` | 8-02: the two characters load only with `?me=` or `?statues`; 8-09: `--only <name>` keeps all 136 |
+| MISSED-1 every branch push publishes a public preview | confirmed by the lead, **P0** | Cloudflare's check on 864974c names a preview address that answers 200 without a login; the Workers and Vercel production addresses still serve main's bundle. Vercel did the same until it was rate limited |
 
 **Rulings on duplicates:** every crowd fall uses one clip (11-08, 4-18) is one finding, P1. Saves without a version (1-05, 5-28, 11-10) is one finding, P1, owned by slice 1.
 
@@ -51,3 +53,4 @@ Checked by the lead at a23e3a4 by reading the code, apart from the cross-check f
 - **Where the MIT licence came from.** The lead told the owner that a Claude session added `LICENSE` in 784561a. That was wrong: the lead's clone was shallow, and 784561a was only its oldest commit. The full history has b330d09, 2026-10-28, "chore: MIT license", author name Arun Mallikarjuna, no Claude line. A git name can be set by anybody, so only the owner can confirm it. `UNLICENSED` in `package.json` came from a Claude session (0fdc089, 2026-09-09).
 - 438 of the 831 commits are by a second person, Varun M (2026-08-31 to 2026-09-23). No terms for that work are written down in the repository.
 - `fix/find-the-features` no longer changes `package.json` to MIT (put back in 864974c).
+- **Previews.** The lead said that pushing branches publishes nothing. Wrong: Cloudflare builds a public preview of every pushed branch, `fix/find-the-features` among them. Pushes are on hold until the owner has switched branch builds off.
