@@ -34,6 +34,9 @@ h=open(D+'/index.html').read()
 h=re.sub(r'\s*<link rel="(manifest|canonical|apple-touch-icon)"[^>]*>','',h); h=re.sub(r'\s*<meta (property="og:|name="twitter:)[^>]*>','',h); h=re.sub(r'\s*<script type="application/ld\+json">.*?</script>','',h,flags=re.S)
 h=re.sub(r'<title>.*?</title>','<title>Nightfall Drive preview: find the features</title>\n  <meta name="claude:search" content="A private test build of Nightfall Drive, an open-world driving and walking game in the browser. It opens the review branch with the new pause menu: first or third person, a bicycle backflip and a swim, each taught one key at a time.">\n  <meta name="robots" content="noindex">',h,flags=re.S)
 shim='''<script>
+/* the preview only: a page that blocks storage must still open (finding 1-02) */
+for (const k of ['localStorage', 'sessionStorage']) { let ok = false; try { window[k].setItem('_t', '1'); window[k].removeItem('_t'); ok = true; } catch {}
+  if (!ok) { const m = new Map(); Object.defineProperty(window, k, { configurable: true, value: { getItem: (x) => m.has(String(x)) ? m.get(String(x)) : null, setItem: (x, v) => { m.set(String(x), String(v)); }, removeItem: (x) => { m.delete(String(x)); }, clear: () => m.clear(), key: (i) => [...m.keys()][i] ?? null, get length() { return m.size; } } }); } }
 /* The preview's own loader: the game asks for its files as it always does, and gets them out of the packs. */
 { const base = new URL('./', document.baseURI).href, index = fetch0('packs.json').then((r) => r.json()), packs = {}, blobs = new Map();
   function fetch0(u, o) { return (window.__fetch0 ??= window.fetch.bind(window))(u, o); }
