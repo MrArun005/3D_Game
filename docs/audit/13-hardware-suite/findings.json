@@ -45,7 +45,7 @@
   "where": [
    "src/ui/stats.js:264"
   ],
-  "evidence": "The overlay multiplies the number of textures by 0.35 MB. At Medium the game had 321 textures: the guess is 112 MB, three.js's own sum (renderer.info.memory.texturesSize) was 558 MB, over the 512 MB budget. Both are counts of what was asked for, not of what a graphics chip holds.",
+  "evidence": "The overlay multiplies the number of textures by 0.35 MB. At Medium the game had 321 textures: the guess is 112 MB, three.js's own sum (renderer.info.memory.texturesSize) was 558 MB, over the 512 MB budget. Both are counts of what was asked for, not of what a graphics chip holds. three.js r185 books a compressed texture as one byte, so the real sum is higher still.",
   "how": "measured",
   "effect": "The budget looks kept when it is not, which matters most on the iPhone, where Safari closes heavy pages.",
   "fix": "Show renderer.info.memory.texturesSize.",

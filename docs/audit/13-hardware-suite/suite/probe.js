@@ -13,6 +13,7 @@ const NEED = ['grade', 'renderer', 'camera', 'car', 'photo', 'stats', 'traffic',
  * Draws and triangles of a frame. On WebGPU three.js replays each city chunk from a recording (a render bundle) that its own
  * counter does not see, so the game counts those apart and they are added. Its WebGL backend cannot record (no beginBundle):
  * there the chunks are in the first figure already, and adding them counts the city twice. The same holds with ?nobundles.
+ * A game with the mended counter (review/00-counters) has `replayedDraws` and no `bundledDraws`: its figures are whole already.
  */
 export const replays = (renderer, chunks) => typeof renderer.backend?.beginBundle === 'function' && [...chunks.values()].some((g) => g.isBundleGroup);
 export const countOf = (s, replayed) => ({ draws: s.draws + (replayed ? s.bundledDraws || 0 : 0), tris: s.tris + (replayed ? s.bundledTris || 0 : 0) });
@@ -163,7 +164,7 @@ export class Probe {
     const w = this.win, b = w.renderer.backend, a = b.device?.adapterInfo;
     return {
       backend: b.isWebGPUBackend ? 'WebGPU' : 'WebGL2', gpu: w.__gpuInfo?.gpuDesc || [a?.vendor, a?.architecture].filter(Boolean).join(' ') || null, softwareGpu: a?.isFallbackAdapter ?? null,
-      timestamps: b.isWebGPUBackend ? !!b.device?.features?.has('timestamp-query') : !!b.disjoint, counts: replays(w.renderer, w._world.chunks) ? 'chunks added' : 'counter alone', quality: w.__quality?.name, qualitySource: w.__quality?.source, lite: !!w.__isLite,
+      timestamps: b.isWebGPUBackend ? !!b.device?.features?.has('timestamp-query') : !!b.disjoint, counts: 'replayedDraws' in w.stats.snapshot ? 'whole frame' : replays(w.renderer, w._world.chunks) ? 'chunks added' : 'counter alone', quality: w.__quality?.name, qualitySource: w.__quality?.source, lite: !!w.__isLite,
       map: w._world.district?.play ? 'compact' : 'full', view: [w.innerWidth, w.innerHeight], dpr: w.devicePixelRatio, isolated: !!w.crossOriginIsolated, revision: w.__THREE__ ?? null,
     };
   }
