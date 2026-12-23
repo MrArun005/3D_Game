@@ -303,6 +303,87 @@
   "note": "2 ms is the intention. They ran the generator: 265 of 693 building frames took over 4 ms, the worst 58 ms, on this container. I did not repeat the run. Sentence corrected."
  },
  {
+  "yours": "11-03",
+  "theirs": "3-25",
+  "relation": "same",
+  "right": "theirs, confirmed",
+  "where": [
+   "src/core/grade.js:396",
+   "node_modules/three/examples/jsm/tsl/display/SSRNode.js:974"
+  ],
+  "how": "ran",
+  "note": "CONFIRMED with my own scene (repro/render.mjs: green sign, black environment). Both backends: no green in the reflection target or on the floor, floor 42.6 to 29.1 of 255 when wet, unchanged when dry, and the same error text. With an environment the green comes."
+ },
+ {
+  "yours": "11-19",
+  "theirs": "3-25",
+  "relation": "overlaps",
+  "right": "both",
+  "where": [
+   "src/core/grade.js:402",
+   "node_modules/three/examples/jsm/tsl/display/SSRNode.js:1249"
+  ],
+  "how": "ran",
+  "note": "Their fix alone is not enough. The alpha is a distance, 10,000 for a miss, and grade.js uses it as a weight. Their count of 678 redder pixels was taken with this overshoot in it."
+ },
+ {
+  "yours": "11-02 and TECHNIQUES 5",
+  "theirs": "3-06 (cross-11: temporal)",
+  "relation": "same",
+  "right": "theirs, accepted",
+  "where": [
+   "node_modules/three/src/nodes/accessors/Position.js:54",
+   "src/core/grade.js:265"
+  ],
+  "how": "ran",
+  "note": "ACCEPTED: works on both backends, bundled objects refresh each frame, vertex-moved things must write positionPrevious, High gives up MSAA, the glow target is not steadied. I repeated the still pose: 0.1732 without, 0 with. The rest is their run and my reading."
+ },
+ {
+  "yours": "TECHNIQUES 3",
+  "theirs": "3-05 (cross-11: technique-3)",
+  "relation": "contradicts",
+  "right": "mine, on better grounds than before",
+  "where": [
+   "node_modules/three/examples/jsm/tsl/lighting/ClusteredLightsNode.js:558",
+   "src/core/localLights.js:69"
+  ],
+  "how": "ran",
+  "note": "They saw one lamp work on WebGL2 and called my \"WebGPU only\" wrong, asking for a test with many. With 8 and 48 lamps on a street-sized floor the clusters show none of them on WebGL2, silently; on WebGPU the picture equals plain three. It compiles on WebGL2, so my old reason (\"compute, so WebGPU\") was too short; the conclusion stands."
+ },
+ {
+  "yours": "TECHNIQUES 6",
+  "theirs": "3-25 (cross-11: technique-6)",
+  "relation": "contradicts",
+  "right": "theirs, accepted",
+  "where": [
+   "node_modules/three/examples/jsm/tsl/display/SSRNode.js:1060"
+  ],
+  "how": "read",
+  "note": "ACCEPTED: \"runs on WebGL\" was too wide. Mirror mode does not compile there (their run; I read the line, a float and an int in one max). The random mode runs, but needs a map the game does not have."
+ },
+ {
+  "yours": "11-05",
+  "theirs": "3-05 (cross-11: 11-05)",
+  "relation": "overlaps",
+  "right": "theirs adds a fact",
+  "where": [
+   "src/core/quality.js:72"
+  ],
+  "how": "read",
+  "note": "ACCEPTED: the low number on Balanced was cut at the wish of the owner, so more lamps there is a question first. Now in 11-P05."
+ },
+ {
+  "yours": "11-20",
+  "theirs": "none",
+  "relation": "no counterpart",
+  "right": "not checked by another slice",
+  "where": [
+   "src/core/localLights.js:69"
+  ],
+  "how": "ran",
+  "note": "Found while testing the clusters. Harmless while the sun is created first."
+ },
+ {
   "yours": "11-15",
   "theirs": "none",
   "relation": "no counterpart",

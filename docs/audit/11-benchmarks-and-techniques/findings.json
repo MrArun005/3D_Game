@@ -26,10 +26,10 @@
    "src/world/humanLook.js:57",
    "src/world/bikeModel.js:257"
   ],
-  "evidence": "The scene pass has output, emissive and, on request, normal: no velocity. People and bicycles move in positionNode. three r185 then assigns positionLocal only (node_modules/three/src/materials/nodes/NodeMaterial.js:804) and positionPrevious stays the raw geometry (nodes/accessors/Position.js:54), so their vectors would be wrong. With a velocity target the material observer refreshes every object every frame (materials/nodes/manager/NodeMaterialObserver.js:166), which costs part of what render bundles save.",
-  "how": "read",
+  "evidence": "The scene pass has output, emissive and, on request, normal: no velocity. People and bicycles move in positionNode. three r185 then assigns positionLocal only (node_modules/three/src/materials/nodes/NodeMaterial.js:804) and positionPrevious stays the raw geometry (nodes/accessors/Position.js:54), so their vectors are wrong. Ran repro/render.mjs on both backends: somebody standing still in a pose half a metre from the rest pose gets a vector of 0.1732 where 0 is right, and 0 once positionPrevious is written in the same node. Session 3 ran the same for movement and showed that bundled objects do get right vectors. With a velocity target the material observer refreshes every object every frame (materials/nodes/manager/NodeMaterialObserver.js:166), which costs part of what render bundles save.",
+  "how": "ran",
   "effect": "Blocks steady edges, clean reflections, clean ambient light and per-object motion blur.",
-  "fix": "Camera motion from depth for the static city; vectors only for movers, each with its previous pose; a mask for rain, glass and screens.",
+  "fix": "Camera motion from depth for the static city; vectors only for movers, each writing positionPrevious from last frame's pose; a mask for rain, glass and screens.",
   "effort": "L",
   "phase": "rendering"
  },
@@ -44,8 +44,8 @@
    "src/main.js:400",
    "src/core/grade.js:392"
   ],
-  "evidence": "Little Tokyo's tarmac is made wet after dark (rain itself needs ?rain, main.js:174). Wetness changes the roughness, environment strength and bump. The environment is one map for the whole city. Screen-space reflections exist but only with ?ssr in the address, on no preset.",
-  "how": "read",
+  "evidence": "Little Tokyo's tarmac is made wet after dark (rain itself needs ?rain, main.js:174). Wetness changes the roughness, environment strength and bump. The environment is one map for the whole city. Screen-space reflections exist only with ?ssr in the address, on no preset, and that switch reflects nothing: confirmed 3-25 with my own scene (repro/render.mjs), both backends: no green from a green sign on the floor, and the floor 32% darker (42.6 to 29.1 of 255). See 11-19 for a second fault behind it.",
+  "how": "ran",
   "effect": "The signature picture of the city, neon lying on wet tarmac, is missing in normal play.",
   "fix": "Known sign rectangles reflected in the road shader; baked local probes; screen-space reflections on High once they can be cleaned over time.",
   "effort": "L",
@@ -83,7 +83,7 @@
   "evidence": "lights is 2 on balanced, 4 on medium, 6 on high; the pool lends them to the nearest lamp heads. Headlamps, the police beacon and flashes are extra. Eight more real spots stand on the raceway and are paid for everywhere (6-03). docs/BUDGETS.md plans 48 clustered lights. Everything else glows as a sprite or a painted pool. Ran repro/picture.cjs at 22:00 at the spawn: Balanced has 2 street lamps lit and High 6; on both, the eight raceway spots burn as well, the nearest 1.5 km away with a reach of 180 m.",
   "how": "ran",
   "effect": "A night street full of signs is not lit by them; lamps change as you move.",
-  "fix": "Switch the raceway spots off away from it, then clustered lights: compute on WebGPU, a table made on the CPU for WebGL, starting from core/localLights.js.",
+  "fix": "Switch the raceway spots off away from it, then clustered lights: three's compute clusters on WebGPU; on WebGL a table made on the CPU, because there three's clusters lose the lamps (run). Start from core/localLights.js.",
   "effort": "M",
   "phase": "rendering"
  },
@@ -304,5 +304,39 @@
   "fix": "Plan workers around transferred buffers; revisit only if something measured needs threads.",
   "effort": "S",
   "phase": "architecture"
+ },
+ {
+  "id": "11-19",
+  "title": "The ?ssr switch uses the distance of a hit as its strength",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/core/grade.js:402",
+   "node_modules/three/examples/jsm/tsl/display/SSRNode.js:1249",
+   "node_modules/three/examples/jsm/tsl/utils/SpecularHelpers.js:16"
+  ],
+  "evidence": "In r185 the alpha of the random mode is the ray length in metres, 10,000 for a ray that hit nothing. grade.js mixes with alpha x 0.45. Ran repro/render.mjs with a black environment supplied: 1,870 of 4,096 pixels had an alpha over 100, and floor that should keep its own red fell from 42.5 to 11.2 of 255. So curing 3-25 alone gives a road that is black or glaring.",
+  "how": "ran",
+  "effect": "Nobody sees it today: only ?ssr reaches it. It would spoil the first attempt to switch reflections on.",
+  "fix": "Work out the strength from hit or miss, distance over reach, and angle; test with a red and a green box and a plain floor.",
+  "effort": "S",
+  "phase": "rendering"
+ },
+ {
+  "id": "11-20",
+  "title": "The game's lamp table shows only the last lamp if no sun comes before it",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/core/localLights.js:69",
+   "src/main.js:393",
+   "node_modules/three/src/nodes/lighting/LightsNode.js:36"
+  ],
+  "evidence": "Ran repro/render.mjs: with a sun created before the lamps the table gives exactly the picture of plain three (1, 8 and 48 lamps). With the sun created last each pixel keeps only the last lamp that reaches it (48 lamps: mean 3.3 in place of 8.6); without a sun it is the same. Likely cause: the shader declares the running total inside the loop when nothing outside has used it. The game makes its sun first, so players do not see it.",
+  "how": "ran",
+  "effect": "None today. It bites whoever draws a second scene without a sun, makes the lamps first, or reorders lights.",
+  "fix": "Touch the running total before the loop, and a browser test with three lamps and no sun.",
+  "effort": "S",
+  "phase": "rendering"
  }
 ]

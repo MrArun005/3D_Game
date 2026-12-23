@@ -39,3 +39,51 @@ pushed towards 225 deg at 2 m/s: body turned in one frame to 315 deg, clips idle
 pushed towards 270 deg at 2 m/s: body turned in one frame to 270 deg, clips idle_folded / fall_back
 pushed towards 315 deg at 2 m/s: body turned in one frame to 225 deg, clips idle_folded / fall_back
 24 hits (8 directions x 2, 8, 15 m/s), 4 moments each: 22 joints, largest difference of any joint between any fall and the first 0.040 deg
+
+Output of render.mjs
+== WebGPU
+  road, ssr off: {"floor":[42.5,42.6,45.2]}
+  road, ?ssr as shipped, DRY: {"floor":[42.5,42.6,45.2],"ssrTarget":{"pixels":4096,"green":0,"alphaUpTo100":4096,"largestSuchAlpha":1,"alphaOver100":0}}
+  road, ?ssr as shipped, wet: {"floor":[29,29.1,30.8],"ssrTarget":{"pixels":4096,"green":0,"alphaUpTo100":4096,"largestSuchAlpha":1,"alphaOver100":0}}
+  road, ?ssr + black environment, wet: {"floor":[11.2,224.2,25.2],"ssrTarget":{"pixels":4096,"green":363,"alphaUpTo100":718,"largestSuchAlpha":100,"alphaOver100":1870}}
+  1 point lights + 1 spot + sun, stock: mean 0.9, values more than 3 off the first way: 0, worst 0
+  1 point lights + 1 spot + sun, game table: mean 0.9, values more than 3 off the first way: 0, worst 0
+  1 point lights + 1 spot + sun, game table, sun made last: mean 0.4, values more than 3 off the first way: 0, worst 1
+  1 point lights + 1 spot + sun, clusters: mean 0.9, values more than 3 off the first way: 0, worst 0
+  1 point lights + 1 spot + sun, both: mean 0.9, values more than 3 off the first way: 0, worst 0
+  8 point lights + 1 spot + sun, stock: mean 2.0, values more than 3 off the first way: 0, worst 0
+  8 point lights + 1 spot + sun, game table: mean 2.0, values more than 3 off the first way: 0, worst 0
+  8 point lights + 1 spot + sun, game table, sun made last: mean 1.1, values more than 3 off the first way: 1919, worst 105
+  8 point lights + 1 spot + sun, clusters: mean 2.0, values more than 3 off the first way: 0, worst 0
+  8 point lights + 1 spot + sun, both: mean 2.0, values more than 3 off the first way: 0, worst 0
+  48 point lights + 1 spot + sun, stock: mean 8.6, values more than 3 off the first way: 0, worst 0
+  48 point lights + 1 spot + sun, game table: mean 8.6, values more than 3 off the first way: 0, worst 0
+  48 point lights + 1 spot + sun, game table, sun made last: mean 3.3, values more than 3 off the first way: 13238, worst 161
+  48 point lights + 1 spot + sun, clusters: mean 8.6, values more than 3 off the first way: 0, worst 0
+  48 point lights + 1 spot + sun, both: mean 8.6, values more than 3 off the first way: 0, worst 0
+  motion vector of a STILL pose, positionNode only: 0.1732
+  motion vector of a STILL pose, positionPrevious written: 0
+  messages: >> road, ?ssr as shipped, DRY -> THREE.TSL: TypeError: Cannot read properties of null (reading 'sampleEnvironmentBRDF') [Unknown location]
+== WebGL2
+  road, ssr off: {"floor":[42.5,42.6,45.2]}
+  road, ?ssr as shipped, DRY: {"floor":[42.5,42.6,45.2],"ssrTarget":{"pixels":4096,"green":0,"alphaUpTo100":4096,"largestSuchAlpha":1,"alphaOver100":0}}
+  road, ?ssr as shipped, wet: {"floor":[29,29.1,30.8],"ssrTarget":{"pixels":4096,"green":0,"alphaUpTo100":4096,"largestSuchAlpha":1,"alphaOver100":0}}
+  road, ?ssr + black environment, wet: {"floor":[13.4,216.5,27.2],"ssrTarget":{"pixels":4096,"green":377,"alphaUpTo100":741,"largestSuchAlpha":100,"alphaOver100":1847}}
+  1 point lights + 1 spot + sun, stock: mean 0.9, values more than 3 off the first way: 0, worst 0
+  1 point lights + 1 spot + sun, game table: mean 0.9, values more than 3 off the first way: 0, worst 0
+  1 point lights + 1 spot + sun, game table, sun made last: mean 0.4, values more than 3 off the first way: 0, worst 1
+  1 point lights + 1 spot + sun, clusters: mean 0.9, values more than 3 off the first way: 76, worst 62
+  1 point lights + 1 spot + sun, both: mean 0.9, values more than 3 off the first way: 76, worst 62
+  8 point lights + 1 spot + sun, stock: mean 2.0, values more than 3 off the first way: 0, worst 0
+  8 point lights + 1 spot + sun, game table: mean 2.0, values more than 3 off the first way: 0, worst 0
+  8 point lights + 1 spot + sun, game table, sun made last: mean 1.1, values more than 3 off the first way: 1919, worst 105
+  8 point lights + 1 spot + sun, clusters: mean 0.9, values more than 3 off the first way: 3548, worst 106
+  8 point lights + 1 spot + sun, both: mean 0.9, values more than 3 off the first way: 3548, worst 106
+  48 point lights + 1 spot + sun, stock: mean 8.6, values more than 3 off the first way: 0, worst 0
+  48 point lights + 1 spot + sun, game table: mean 8.6, values more than 3 off the first way: 0, worst 0
+  48 point lights + 1 spot + sun, game table, sun made last: mean 3.3, values more than 3 off the first way: 13238, worst 161
+  48 point lights + 1 spot + sun, clusters: mean 0.9, values more than 3 off the first way: 18646, worst 164
+  48 point lights + 1 spot + sun, both: mean 0.9, values more than 3 off the first way: 18646, worst 164
+  motion vector of a STILL pose, positionNode only: 0.1732
+  motion vector of a STILL pose, positionPrevious written: 0
+  messages: >> road, ?ssr as shipped, DRY -> THREE.TSL: TypeError: Cannot read properties of null (reading 'sampleEnvironmentBRDF') [Unknown location]

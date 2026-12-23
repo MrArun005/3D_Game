@@ -70,8 +70,8 @@ What follows:
 
 ## 3. Clustered lighting
 
-- **In three r185:** yes, `examples/jsm/tsl/lighting/ClusteredLightsNode.js`: up to 1,024 lights, 32-pixel tiles, 24 slices, 64 lights a cell. **Point lights without shadows only** (`:218`): headlamps, which are spots, stay outside it. It fills its cells with compute, so WebGPU.
-- **On WebGL:** build the same table on the CPU and pass it as a texture. The game already packs its lights into one table (`src/core/localLights.js:8`), so this is a step, not a rewrite. It could serve both.
+- **In three r185:** yes, `examples/jsm/tsl/lighting/ClusteredLightsNode.js`: up to 1,024 lights, 32-pixel tiles, 24 slices, 64 lights a cell. **Point lights without shadows only** (`:218`): headlamps, which are spots, stay outside it. It fills its cells with compute. `Ran` on WebGPU (`repro/render.mjs`): 1, 8 and 48 lamps give the same picture as plain three, also together with the game's own lamp table.
+- **On WebGL:** it compiles, without an error, and **the lamps are missing**: 8 lamps, mean brightness 0.9 in place of 2.0; 48 lamps, 0.9 in place of 8.6. (Slice 3 saw one lamp work in a smaller scene; I could not repeat that with a lamp on a street-sized floor.) Read: each compute step writes to places it chooses (`node_modules/three/examples/jsm/tsl/lighting/ClusteredLightsNode.js:558`), which transform feedback cannot do. So build the same table on the CPU and pass it as a texture. The game already packs its lights into one table (`src/core/localLights.js:8`), so this is a step, not a rewrite; mend 11-20 first. It could serve both.
 - **Cost.** `measured by others`: 1,024 lights, 50 to 80 fps looping over all of them, 240 (screen limit) with clusters, on an RTX 4090 ([three.js forum](https://discourse.threejs.org/t/clustered-rendering-on-webgpu/81042)). `estimate` here: what matters is lights per pixel. A lane with 48 lights, four or five reaching any pixel, should cost near what the present six do; dense corners more.
 - **For this game.** Two to six street lamps are lent out today (`src/core/quality.js:72`), and eight raceway floodlights burn in every material of every game wherever you are (`src/world/raceTrack.js:550`, slice 6): clusters would skip those, once spots are supported; until then they should be switched off. With 48 to 64, each lit sign, lamp and shopfront can light its own pavement. `docs/BUDGETS.md` already allows for 48.
 - **Effort** M. **Verdict: prototype, then ship** on Medium and up.
@@ -88,22 +88,25 @@ What follows:
 ## 5. Temporal anti-aliasing and upscaling
 
 - **In three r185:** `TRAANode.js` (same size), `TAAUNode.js` (draws small, rebuilds large), and spatial `FSR1Node.js`. Both temporal ones need motion vectors and **MSAA off**.
-- **On WebGL:** they use render targets, not compute, so they should run; untested. Otherwise SMAA.
+- **On WebGL:** both build and draw there as on WebGPU (run by slice 3, `cross-11-temporal.mjs`; picture quality judged by nobody). Otherwise SMAA.
 - **Cost.** `measured by others`: AMD's FSR 2, a heavier relative, takes 2.3 ms to build 2560 x 1440 on an RX 590 and 0.9 ms on an RX 6700 XT, in DX12 ([AMD's table](https://github.com/GPUOpen-Effects/FidelityFX-FSR2/blob/master/README.md)). `estimate` for a laptop with an M2: 2 to 4 ms at 2.6 megapixels, by its share of an RX 590's power. The project's notes record 16.6 ms at 0.78 MP and 40.6 ms at 8.29 MP, so about 3.2 ms per megapixel: drawing 1.15 MP in place of 2.6 would save about 4.6 ms. **So it may just pay for itself, and the steadier picture is the profit.** Only a real machine can say.
 - **For this game.** The cure for crawling wires, rails and window grids, on the preset that has no smoothing at all (`src/core/quality.js:72`). It also cleans up noise, so sections 6 and 7 depend on it.
-- **Three obstacles, read in the code:**
-  1. *Bundles.* With a velocity target, three refreshes every object every frame (`node_modules/three/src/materials/nodes/manager/NodeMaterialObserver.js:166`), which eats into what bundles save. Way round: take camera motion from depth for the static city, and draw vectors only for what moves.
-  2. *People, wheels, bicycles, trees.* They move in the vertex stage. three replaces the current position there but not the previous one (`node_modules/three/src/materials/nodes/NodeMaterial.js:804`, `node_modules/three/src/nodes/accessors/Position.js:54`), so their vectors would be wrong and they would smear. Each needs last frame's pose.
+- **Obstacles.** Slice 3 ran three r185 against this list; accepted, and the second point repeated here:
+  1. *Bundles.* With a velocity target, bundled objects do get right vectors, but three refreshes every object every frame, 200 of 200 in slice 3's test where 1 was before (`node_modules/three/src/materials/nodes/manager/NodeMaterialObserver.js:166`), which eats into what bundles save. Way round: take camera motion from depth for the static city, and draw vectors only for what moves.
+  2. *People, wheels, bicycles, trees.* They move in the vertex stage. three replaces the current position there but not the previous one (`node_modules/three/src/materials/nodes/NodeMaterial.js:804`, `node_modules/three/src/nodes/accessors/Position.js:54`), so the vector holds the *whole* offset from the rest pose: even somebody standing still gets a false one (`ran`: 0.1732 where 0 is right). The cure is one assignment to `positionPrevious` in each such material, plus last frame's pose (`ran`: 0).
   3. *Rain, glass, sparks, screens.* No vectors at all: they need a mask that trusts the new frame.
+  4. *High and Medium lose MSAA* before they gain anything. The comparison to win is against MSAA, not against nothing.
+  5. *Neon.* Bloom reads its own glow target (`src/core/grade.js:265`), which the temporal pass does not steady, so signs may still flicker. Steady that target too, or take the glow from the finished picture.
 - **Effort** L. **Verdict: prototype first of all**, in one street, judged by eye and by GPU time on the owner's laptop. Until then, SMAA on Balanced.
 
 ## 6. Screen-space reflections
 
-- **In three r185:** `SSRNode.js`, wired in behind `?ssr` (`src/core/grade.js:392`). Its random mode expects a denoiser; `TemporalReprojectNode.js` and `RecurrentDenoiseNode.js` are there and not used.
-- **On WebGL:** runs (render targets). Off on Balanced and below in any case.
+- **As shipped, `?ssr` is broken twice.** `Ran` (`repro/render.mjs`, both backends): it reflects nothing and darkens wet ground by a third, because the random mode needs an environment map with its pixels in memory and gets none (3-25, confirmed). Given one, it does reflect, but `src/core/grade.js:402` then uses the ray's *length* as strength, and rays that miss carry 10,000 (11-19).
+- **In three r185:** `SSRNode.js`. Its random mode expects a denoiser; `TemporalReprojectNode.js` and `RecurrentDenoiseNode.js` are there and not used.
+- **On WebGL:** the random mode runs, with that map. The plain mirror mode does not compile there (run by slice 3); it does on WebGPU. Off on Balanced and below in any case.
 - **Cost.** I found no trustworthy figure for a comparable GPU. `estimate`: 1 to 3 ms at half resolution on an integrated GPU. The effect also asks for a normal target.
 - **For this game.** Wet streets on High. It reaches 13 m and sees only what is on screen, so signs above the frame vanish from the road: the wrong half of the picture for a neon street. Hence the order: probes (4), signs worked out in the road's own shader, then this for cars and people.
-- **Effort** M. **Verdict: prototype, after 5.** Alone and undenoised, it should stay off.
+- **Effort** M, after two small repairs (3-25, 11-19). **Verdict: prototype, after 5.** Alone and undenoised, it should stay off.
 
 ## 7. Screen-space indirect light and ambient occlusion
 
