@@ -1,7 +1,9 @@
 # Movement and vehicles
 
-Code: `main` at a23e3a4. 61 files: 58 read whole, 3 skimmed (railSiteLook, railWay, railParts:
+Code: `main` at a23e3a499d14946fe640531d6e19a2651a273ee8. 61 files: 58 read whole, 3 skimmed (railSiteLook, railWay, railParts:
 long drawing lines). 27 findings: 0 P0, 8 P1, 19 P2. Numbers come from the game's own code run in node.
+In the protocol's labels they are `counted`: the same on every machine. There is no `real GPU` and no `software renderer` number here.
+Repeat them with the scripts in `repro/`. What to do about it: `proposals.json`, 11 entries, whose costs are `estimate`.
 Nothing here was seen on a screen or felt in the hand.
 
 ## How it works

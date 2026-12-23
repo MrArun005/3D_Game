@@ -1,0 +1,4 @@
+const R=new URL('../../../../',import.meta.url).pathname;const {buildCity}=await import(R+'tools/sim/city.mjs');const {world,district}=await buildCity({});
+const {getSampledTrack}=await import(R+'src/world/raceTrack.js');const s=getSampledTrack(10);let hit=0,n=0,wall=0;
+for(let i=0;i<s.length;i++){const a=s[i],b=s[(i+1)%s.length],L=Math.hypot(b.x-a.x,b.z-a.z),nx=-(b.z-a.z)/L,nz=(b.x-a.x)/L;for(const k of [-1,1])for(const o of [7,8,9,10,11,12,13,14,16]){const x=a.x+nx*o*k,z=a.z+nz*o*k;n++;if(district.wall&&district.wall.probe(x,z).d>0)wall++;if((world.nearbyBuildings(x,z)||[]).some(q=>{const ca=Math.cos(q.angle),sa=Math.sin(q.angle),dx=x-q.x,dz=z-q.z;return Math.abs(dx*ca+dz*sa)<q.hw+.5&&Math.abs(-dx*sa+dz*ca)<q.hd+.5}))hit++}}
+let near=0;for(const p of s)near=Math.max(near,(world.nearbyBuildings(p.x,p.z)||[]).length);console.log('points beside track 7-16 m',n,'with a solid',hit,'outside play wall',wall,'most solids near',near);process.exit()

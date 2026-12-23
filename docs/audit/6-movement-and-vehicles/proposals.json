@@ -1,0 +1,195 @@
+[
+ {
+  "id": "6-P01",
+  "title": "Nitrous through the engine",
+  "answers": [
+   "6-01",
+   "6-19"
+  ],
+  "current": "garage.js adds 26 m/s of speed a second to the car once a drawn frame.",
+  "limitation": "Counted by the real physics in node: 3.5 s from 100 km/h ends at 394 (van), 398 (RIVA SIX), 402 (KESTREL). car.nosActive is never set (read), so camera and speed effect stay off.",
+  "solution": "A torque factor in stepVehicle while nitrous is on, limited by grip and gears; set car.nosActive from the garage.",
+  "quality": "A strong push that differs by car, with the lens widening as it was meant to.",
+  "cost": "Frame, memory, download: none (estimate: one multiplication a physics step).",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "No car passes 1.15 times its own top speed on nitrous; 100 to 150 km/h is at least 20 per cent quicker with it; car.nosActive is true while it burns.",
+  "verify": "node docs/audit/6-movement-and-vehicles/repro/surfaces-damage-nitrous-fps.mjs, moved into a node test that goes through stepVehicle."
+ },
+ {
+  "id": "6-P02",
+  "title": "Draw the car where the physics has it",
+  "answers": [
+   "6-02"
+  ],
+  "current": "main.js:3462 places the group at elevationAt, without the kerb.",
+  "limitation": "Counted: 0.15 m lower than the physics at 4,791 of 4,791 pavement points. Not seen on a screen.",
+  "solution": "groundHeightAt(renderX, renderZ, car.y - 0.6), in one small function that a test can call.",
+  "quality": "The car climbs a kerb instead of sinking into the paving.",
+  "cost": "None (estimate: one more road lookup a frame).",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "Drawn ground and physics ground agree within 1 cm at every one of those points and on the compact decks.",
+  "verify": "node docs/audit/6-movement-and-vehicles/repro/city.mjs (first line), and a screenshot of a car parked on a pavement."
+ },
+ {
+  "id": "6-P03",
+  "title": "Raceway light without eight lamps",
+  "answers": [
+   "6-03"
+  ],
+  "current": "Eight SpotLights of intensity 40 in every game with a district.",
+  "limitation": "Read: nothing hides or removes them, and three compiles every visible light into every lit material. The cost in ms is unknown: nobody here has a real GPU.",
+  "solution": "Glowing heads that exist already, plus soft pools on the track as the street lamps have. Real lamps only in race mode, there from boot so that nothing is compiled again.",
+  "quality": "The same city picture, with room for effects that are seen. The circuit keeps its lit look.",
+  "cost": "Expected to save frame time (estimate, from eight fewer lamps a lit pixel; the size is not known). Pools: 1 draw. Download: none.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "Visible SpotLights at the spawn fall by exactly eight; frame time on a real GPU is no worse at the spawn and on the circuit.",
+  "verify": "Count visible lights in the scene at the spawn; F3 before and after on a real machine with the same view."
+ },
+ {
+  "id": "6-P04",
+  "title": "A solid raceway",
+  "answers": [
+   "6-04"
+  ],
+  "current": "Rails, pit wall, garages, stand and pylons are meshes only.",
+  "limitation": "Counted: 0 of 3,960 points beside the track has a solid.",
+  "solution": "Boxes made from the same numbers as the meshes, given to nearbyBuildings.",
+  "quality": "Barriers you can lean on, scrape and crash into.",
+  "cost": "Estimate: about 300 to 700 boxes on the island, read only near it; a few microseconds a frame there. No draws, no download.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "Every drawn rail and wall has a solid within 0.3 m; a car at 250 km/h does not pass the rail anywhere on the lap; the pit entry and causeway stay open.",
+  "verify": "node docs/audit/6-movement-and-vehicles/repro/raceway.mjs, and the robot sent round the circuit."
+ },
+ {
+  "id": "6-P05",
+  "title": "Damage you can feel",
+  "answers": [
+   "6-05"
+  ],
+  "current": "Dents, soot, late flat tyres, 12 per cent less power at worst.",
+  "limitation": "Counted: at full damage with round tyres RIVA SIX does 0-100 in 4.64 s for 4.32 and holds the same 1.45 g at 80. The fire code cannot run (FIRE_AT = Infinity).",
+  "solution": "Five zones from the contact point the collider gives. Front corner: pull and less lock. Front: power and top speed. Rear: tail grip. Side: door and tyre. Shown on the HUD, put right by the garage. Easy gets about half.",
+  "quality": "A bad crash changes the next minute and makes the garage worth the trip.",
+  "cost": "Frame: none (estimate: a few multiplications a step). Memory and download: none.",
+  "complexity": "M",
+  "dependsOn": [
+   "6-P06"
+  ],
+  "accept": "After one 80 km/h hit on the front left the car drifts at least 3 m to one side in 100 m with no hands; at full damage 0-100 is at least 40 per cent slower; it can always still be driven to a garage; an undamaged car keeps the same digits.",
+  "verify": "Extend repro/surfaces-damage-nitrous-fps.mjs into a test, one line a zone."
+ },
+ {
+  "id": "6-P06",
+  "title": "Cars that give when you hit them",
+  "answers": [
+   "6-06"
+  ],
+  "current": "All of the push goes to the player; the other car only slows along its path.",
+  "limitation": "Counted: a parked car hit at 60 to 400 km/h does not move, and you stop dead.",
+  "solution": "A small pool of free bodies: a struck car leaves its path or bay, takes its share of the impulse by mass, slides and spins with friction against the same walls, then drives on or stays as a wreck.",
+  "quality": "A tap nudges, a big hit throws. The largest step in crash feel.",
+  "cost": "Estimate: 8 bodies at most at 60 steps a second, under 0.2 ms of processor time. A parked car that moves needs its own meshes: up to 5 draws each while it moves.",
+  "complexity": "L",
+  "dependsOn": [],
+  "accept": "Momentum before and after agrees within 10 per cent for two free cars; a 1,480 kg car at 80 km/h moves a parked saloon by 1 to 6 m; no struck car ends in a wall or off the ground in 1,000 seeded hits; no more than 8 at once.",
+  "verify": "A seeded node test with repro/walls.mjs as its start; then a drive by hand."
+ },
+ {
+  "id": "6-P07",
+  "title": "A tank that is a tank",
+  "answers": [
+   "6-07",
+   "6-08"
+  ],
+  "current": "It writes fields nobody reads and squashes the mesh for good.",
+  "limitation": "Run in node: a car driven over keeps place, speed 8 and full health at 0.35 of its height; a parked car is passed through.",
+  "solution": "Send crush and shell through damageVehicle and the free bodies; reset the scale when a car is used again; ask for parked cars; its own hull.",
+  "quality": "Shells and tracks do what they look like.",
+  "cost": "None beyond 6-P06 (estimate).",
+  "complexity": "M",
+  "dependsOn": [
+   "6-P06"
+  ],
+  "accept": "A shell within 4 m stops a car; a crushed car stops and is a wreck; after it is used again its scale is 1; a parked car in the way is crushed, never passed.",
+  "verify": "node docs/audit/6-movement-and-vehicles/repro/city.mjs (the tank line), turned into tests in test/tank.test.js."
+ },
+ {
+  "id": "6-P08",
+  "title": "Give each car its own character",
+  "answers": [
+   "6-09",
+   "6-10",
+   "6-26"
+  ],
+  "current": "One model with good numbers, and one set of aids and one hull over all.",
+  "limitation": "Counted for 17 cars: power slide 3 to 5 degrees in all, lift-off 1 to 4 in 16. Four garage cars lie within 0.5 s and 0.07 g of each other.",
+  "solution": "Keep the model. Per car: betaMax, esc, rear grip, gearing, track, hull points. Targets on paper first: planted, playful, heavy, nervous. A test holds the table.",
+  "quality": "You could tell the cars apart with the picture off.",
+  "cost": "None (estimate: numbers in a table).",
+  "complexity": "M",
+  "dependsOn": [
+   "6-P01"
+  ],
+  "accept": "Between any two garage cars at least two of these differ by 15 per cent: 0-100, grip at 80, power slide, lift-off slide, weight. At least two cars hold a 15 degree power slide and still straighten in 1.5 s. Nose gap at a wall is 0.05 to 0.2 m for every car.",
+  "verify": "node docs/audit/6-movement-and-vehicles/repro/cars.mjs before and after; blind test by the owner with three cars."
+ },
+ {
+  "id": "6-P09",
+  "title": "One height rule for vaulting, climbing and falling",
+  "answers": [
+   "6-15",
+   "6-16",
+   "6-17"
+  ],
+  "current": "A vault for three kinds of parked car; no other climb on land; falls are free; one step a drawn frame.",
+  "limitation": "Counted: 430 of 1,128 parked cars can be vaulted. Jump height 0.780 m at 30 frames a second and 0.848 at 120. A 30 m fall does nothing.",
+  "solution": "Step the foot model at 1/120 s. Read the height of what stands in the way (footThings.js knows it): under 1.1 m vault, under 1.9 m mantle. Health from hard landings.",
+  "quality": "Chases on foot get a flow, and height gets a price.",
+  "cost": "Estimate: up to 4 foot steps a frame at 30 frames a second, under 0.1 ms. No draws. Clips: the climb out of water is used again.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "Jump height is the same within 1 cm at 20, 30, 60 and 120; every fence, bench and barrier under 1.1 m with free ground behind it can be vaulted; no vault ends in a solid in a full robot run; a 3 m drop is free and 15 m is not survived.",
+  "verify": "node docs/audit/6-movement-and-vehicles/repro/city.mjs, and node tools/robot.mjs --minutes=20."
+ },
+ {
+  "id": "6-P10",
+  "title": "The other missing solids and bounces",
+  "answers": [
+   "6-11",
+   "6-12",
+   "6-13",
+   "6-18"
+  ],
+  "current": "Ramps are air to cars, officers are air to you, the helicopter bounces along map axes, car hits are charged twice.",
+  "limitation": "All read in the code; the helicopter was run against a wall at 45 degrees and came straight back.",
+  "solution": "Ramps into getObstacles, officers into footSolid by floor, reflect the helicopter off the wall and charge damage, one damage call a contact.",
+  "quality": "Things that look solid are.",
+  "cost": "None worth naming (estimate).",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "One test for each of the four.",
+  "verify": "Node tests; walk into an officer by hand."
+ },
+ {
+  "id": "6-P11",
+  "title": "Three dashboards for one",
+  "answers": [
+   "6-23"
+  ],
+  "current": "One cabin cut to every body, about 11,000 triangles.",
+  "limitation": "Read: same shell, dead centre map, blank mirror.",
+  "solution": "Sports, everyday, and van or truck; a live map on the screen from the minimap canvas.",
+  "quality": "The view from the seat belongs to the car.",
+  "cost": "Triangles held at today's 11,000 and 5 draws; one 256 px texture refreshed 4 times a second, about 0.35 MB (estimate). No download.",
+  "complexity": "L",
+  "dependsOn": [
+   "6-P08"
+  ],
+  "accept": "Cabin triangles and draws no higher than now; three clearly different pictures from the seat.",
+  "verify": "tools/car-studio.mjs with the cockpit view, and test/cabin.test.js."
+ }
+]
