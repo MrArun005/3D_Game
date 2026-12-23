@@ -9,8 +9,8 @@ Ten scenes a preset. Range over the scenes, and the peak while driving. Limits: 
 
 | Preset | Backend | Draws | Peak driving | Triangles (M) | Textures (MB) |
 | --- | --- | --- | --- | --- | --- |
-| mobile | WebGL | 371-485 | 496 / 1.82M | 1.60-2.12 | 400-490 |
-| mobile | WebGPU | 543-642 | 707 / 2.28M | 1.77-2.33 | 366-483 |
+| mobile, asked for on a desktop | WebGL | 371-485 | 496 / 1.82M | 1.60-2.12 | 400-490 |
+| mobile, asked for on a desktop | WebGPU | 543-642 | 707 / 2.28M | 1.77-2.33 | 366-483 |
 | low | WebGL | 361-474 | 485 / 1.83M | 1.61-2.14 | 395-488 |
 | low | WebGPU | 531-630 | 701 / 2.30M | 1.77-2.34 | 364-481 |
 | balanced | WebGL | 494-571 | 594 / 2.61M | 2.11-2.96 | 430-**533** |
@@ -24,6 +24,22 @@ Ten scenes a preset. Range over the scenes, and the peak while driving. Limits: 
 
 Before you can play (WebGL, high): **49.36 MB in 273 requests**; the budget is 25 MB. No missing file, no page error.
 WebGL draws are fewer because one multi-draw call holds many parts.
+
+## What a phone really holds
+
+An earlier version of this report let 483-490 MB pass for a phone. **That was wrong.** It is a computer asked for the mobile
+preset. The game halves its painted pictures only when it sees a touch screen (`main.js:380`). One counter over all cases,
+WebGL, counted, MB of 1,000,000 bytes:
+
+| Case | At the start | After six places | Painted pictures | Render targets |
+| --- | --- | --- | --- | --- |
+| Desktop page, 640x360 (mine) | 405 | 489 | 264 | 37 |
+| Desktop page, 1280x720 | 431 | 504 | 264 | 52 |
+| The same page told it is a phone (session 14's way; they had 219) | 213 | 235 | 71 | 52 |
+| **iPhone 15 emulated, nothing asked for** | **239** | **254** | 73 | 71 |
+
+**Use 239 to 254 MB for an iPhone 15.** Its window was 734x343 at 3x, drawn at 1962x917. This is an emulated phone in
+Chromium, not Safari on a real one, and WebGPU was not counted. The heap rose from 515 to 824 MB over the same six places.
 
 ## The five that matter most
 
@@ -68,6 +84,7 @@ Good to merge after one small fix (9-14). See `REVIEW-find-the-features.md`.
 
 ## Not measured
 
+- A real phone, or the phone on WebGPU.
 - Frame rate, GPU time and 1% lows on any real machine; phones; browsers other than Chromium; sound.
 - The 60-minute drive. The WebGPU run was stopped at 2.6 simulated minutes, an older WebGL one at 9. So the leak is
   measured by jumping between places, not over an hour, and nobody has seen the tab run out of memory.

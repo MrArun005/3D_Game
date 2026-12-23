@@ -97,8 +97,8 @@ const counters = () => {
   }
 };
 
-export async function open(browser, url, { w = 640, h = 360, count = true, mute = false, limit = 420, say = () => {}, before } = {}) {
-  const page = await browser.newPage({ viewport: { width: w, height: h } }), problems = new Map(), t0 = Date.now();
+export async function open(browser, url, { w = 640, h = 360, count = true, mute = false, limit = 420, say = () => {}, before, context } = {}) {
+  const page = await browser.newPage({ viewport: { width: w, height: h }, ...context }), problems = new Map(), t0 = Date.now();
   const note = (k, t) => { const s = `${k}: ${t.replace(/http:\/\/127[^/]*\//g, '/').slice(0, 300)}`; problems.set(s, (problems.get(s) ?? 0) + 1); };
   page.on('pageerror', (e) => note('PAGEERR', e.message)); page.on('crash', () => note('PAGEERR', 'the page crashed'));
   page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) note(m.type(), m.text()); }); page.on('requestfailed', (r) => note('failed', r.url() + ' ' + r.failure()?.errorText));

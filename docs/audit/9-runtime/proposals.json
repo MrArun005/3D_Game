@@ -1,0 +1,160 @@
+[
+ {
+  "id": "9-P01",
+  "title": "Let go of streamed-out meshes",
+  "answers": [
+   "9-01",
+   "9-02"
+  ],
+  "current": "#releaseChunk disposes the InstancedMesh; three keeps its render object through listeners on shared materials and geometry.",
+  "limitation": "Measured with leak.mjs and listeners.mjs. The cause was read and fits the listener counts; no fix has been tried.",
+  "solution": "Free the render objects of a released chunk: a small release hook on the renderer, or a geometry wrapper per chunk that can be disposed without freeing shared buffers.",
+  "quality": "Long sessions stop growing; fewer hitches on WebGL.",
+  "cost": "Frame, download: none expected (estimate, from reading). Memory falls.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "Over 15 moves the heap after collection rises less than 50 MB from the second turn to the fifth, on both backends.",
+  "verify": "node leak.mjs <dist> webgl|webgpu low 5"
+ },
+ {
+  "id": "9-P02",
+  "title": "Share shader programs on WebGL",
+  "answers": [
+   "9-02"
+  ],
+  "current": "three writes object numbers into buffer names, so equal materials compile again; released programs are never deleted.",
+  "limitation": "Counted: 1,497 shader texts, 395 different without the numbers.",
+  "solution": "Stable buffer names and a real destroyProgram, as a pinned patch or upstream.",
+  "quality": "Fewer stalls when new streets load.",
+  "cost": "None expected (estimate). Carries the upkeep of a three patch.",
+  "complexity": "M",
+  "dependsOn": [
+   "9-P01"
+  ],
+  "accept": "Programs stay under 500 in leak.mjs, WebGL low.",
+  "verify": "node leak.mjs <dist> webgl low 5"
+ },
+ {
+  "id": "9-P03",
+  "title": "Bring high on WebGPU under 4.0M triangles",
+  "answers": [
+   "9-03",
+   "9-07"
+  ],
+  "current": "River view 4.57M and 1,333 draws; WebGL high 3.17M for the same view.",
+  "limitation": "Counted. Why the backends differ this much was not traced.",
+  "solution": "Trace the river view pass by pass, then cut the outer ring or the shadow casters there.",
+  "quality": "Steadier frames on strong computers; no visible loss intended.",
+  "cost": "Saves at least 0.6M triangles in that view (counted need, not a result).",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "All ten scenes and the drive peak inside 1,400 and 4.0M.",
+  "verify": "node scenes.mjs <dist> high --gpu=webgpu"
+ },
+ {
+  "id": "9-P04",
+  "title": "Bake the painted pictures",
+  "answers": [
+   "9-04"
+  ],
+  "current": "Facades, signs and shop rooms are painted on canvases at boot and stay uncompressed.",
+  "limitation": "Counted: 264 MB of 431 at the start on a desktop at the mobile preset; 71 of 213 with touch.",
+  "solution": "Paint them at build time and ship KTX2; phones take the smaller level.",
+  "quality": "Same picture, less memory, shorter start.",
+  "cost": "Memory: about a quarter of today for those pictures at one byte a texel (estimate from the format). Download goes up; must be measured.",
+  "complexity": "L",
+  "dependsOn": [],
+  "accept": "Under 512 MB on balanced and high after travelling; download not above the budget.",
+  "verify": "scenes.mjs and phone.mjs"
+ },
+ {
+  "id": "9-P05",
+  "title": "Start with less",
+  "answers": [
+   "9-05"
+  ],
+  "current": "49.36 MB before play.",
+  "limitation": "Counted, one preset and backend.",
+  "solution": "See session 14, whose slice this is.",
+  "quality": "Playing sooner.",
+  "cost": "See session 14.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "25 MB or less before play.",
+  "verify": "node boot.mjs <dist> webgl"
+ },
+ {
+  "id": "9-P06",
+  "title": "One nearby-buildings list",
+  "answers": [
+   "9-06"
+  ],
+  "current": "A new array on each call, for each person, camera and car query.",
+  "limitation": "Measured by heap sampling: 561 KB a frame balanced, 1,092 high.",
+  "solution": "Cache by small grid cell until a chunk changes; callers must not write to it.",
+  "quality": "Fewer collection pauses.",
+  "cost": "About 1 ms a frame less on this machine at most (from the profile); a player's machine unknown.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "Under 30 KB a frame from nearbyBuildings.",
+  "verify": "node profile.mjs <readable dist> drive webgpu balanced 20"
+ },
+ {
+  "id": "9-P07",
+  "title": "One street to the final standard",
+  "answers": [
+   "9-10",
+   "9-11",
+   "9-12"
+  ],
+  "current": "Flat daylight, clean plastic surfaces, a blank sign.",
+  "limitation": "Seen in six stills on WebGL high; motion not judged.",
+  "solution": "Take the first Tokyo view and finish light, wear on surfaces, contact shadows and traffic there before spreading it.",
+  "quality": "The first view would look finished.",
+  "cost": "Not known; must fit under 9-P03 and 9-P04.",
+  "complexity": "XL",
+  "dependsOn": [
+   "9-P03",
+   "9-P04"
+  ],
+  "accept": "The owner accepts the same six views side by side.",
+  "verify": "scenes.mjs --pictures"
+ },
+ {
+  "id": "9-P08",
+  "title": "Lesson works every time",
+  "answers": [
+   "9-14"
+  ],
+  "current": "flew survives from the last jump.",
+  "limitation": "Played at 30 and 60 frames a second.",
+  "solution": "Clear it when the step becomes flip and in start().",
+  "quality": "The lesson can be repeated.",
+  "cost": "None.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "A test does the lesson twice at 1/30 s.",
+  "verify": "node play-fix.mjs <dist> <dir> 33.333"
+ },
+ {
+  "id": "9-P09",
+  "title": "A budget gate before each release",
+  "answers": [
+   "9-08",
+   "9-09",
+   "9-13"
+  ],
+  "current": "Nothing checks draws, triangles or memory.",
+  "limitation": "Checked: no workflow runs the scene script, which is new.",
+  "solution": "Run scenes.mjs on balanced and high, phone.mjs case D, and leak.mjs.",
+  "quality": "None directly.",
+  "cost": "About ten minutes a run (estimate from the runs here).",
+  "complexity": "S",
+  "dependsOn": [
+   "9-P01",
+   "9-P03"
+  ],
+  "accept": "A release stops when a scene is over budget.",
+  "verify": "break a budget on purpose"
+ }
+]

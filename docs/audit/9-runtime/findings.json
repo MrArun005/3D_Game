@@ -8,7 +8,7 @@
    "src/world/districtWorld.js:885",
    "node_modules/three/build/three.webgpu.js:29958"
   ],
-  "evidence": "leak.mjs, low, 15 moves between three places, garbage collected before each count. WebGPU heap 503 -> 1,385 MB, buffers 3,749 -> 12,031. WebGL heap 507 -> 1,057 MB, buffers 2,853 -> 10,603. Textures and geometries level off. listeners.mjs: dispose listeners on the shared material street_car_far went 35 -> 142 in six moves with the mesh count flat. Cause as read: three hooks each drawn object to its material and geometry; #releaseChunk disposes the InstancedMesh, which three does not listen to for this, while the shared material and geometry live on. The fix has not been tried.",
+  "evidence": "leak.mjs, low, 15 moves between three places, garbage collected before each count. WebGPU heap 503 -> 1,385 MB, buffers 3,749 -> 12,031. WebGL heap 507 -> 1,057 MB, buffers 2,853 -> 10,603. Textures and geometries level off. listeners.mjs: dispose listeners on the shared material street_car_far went 35 -> 142 in six moves with the mesh count flat. Cause as read: three hooks each drawn object to its material and geometry; #releaseChunk disposes the InstancedMesh, which three does not listen to for this, while the shared material and geometry live on. The fix has not been tried. On an emulated iPhone 15 (WebGL) the heap went from 515 to 824 MB after six places.",
   "how": "measured",
   "effect": "A long session fills memory; the directive asks for no progressive leak in 60 minutes. A crash was not observed: the hour-long run was stopped early.",
   "fix": "Free the render objects of a released chunk (a per-chunk geometry wrapper or a release hook in three), then gate with leak.mjs.",
@@ -218,5 +218,21 @@
   "fix": "Clear flew when the step becomes flip and in start().",
   "effort": "S",
   "phase": "4"
+ },
+ {
+  "id": "9-15",
+  "title": "?quality=mobile on a computer is not what a phone gets",
+  "severity": "P2",
+  "kind": "test",
+  "where": [
+   "src/main.js:380",
+   "src/world/textures.js:24"
+  ],
+  "evidence": "Same preset, same 1280x720 window, at the start: 431 MB of textures without touch, 213 MB with it. Pictures painted on canvases 264 against 71 MB: they are halved in size only when a touch screen is seen.",
+  "how": "measured",
+  "effect": "Two audit sessions reported 483-490 MB and 219 MB for \"the phone\". Any check of the mobile preset on a desktop misleads.",
+  "fix": "Measure phones with ?mobile or an emulated phone; say so in BUDGETS.md.",
+  "effort": "S",
+  "phase": "0"
  }
 ]

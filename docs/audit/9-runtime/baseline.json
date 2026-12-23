@@ -6,7 +6,10 @@
   "Program counts in scenes are programs made and not deleted; leak runs count with weak references.",
   "WebGPU rows were read from the log: triangles in millions.",
   "ultra on WebGPU: one scene only.",
-  "profile: unminified build, profiler on, draws dropped."
+  "profile: unminified build, profiler on, draws dropped.",
+  "textureMB in scenes and leak is in units of 1,048,576 bytes; phoneTextures uses 1e6.",
+  "The mobile rows in scenes are a DESKTOP page asked for ?quality=mobile. They are not a phone: see phoneTextures.",
+  "Draws, triangles, bytes, objects: counted. Milliseconds: software renderer machine. Nothing here is real GPU."
  ],
  "commands": [
   "VITE_HOSTED=1 npx vite build --base=./   (public/models avatar, lib and metro removed first, as the Pages workflow does)",
@@ -4000,6 +4003,451 @@
     "warning: No available adapters.": 1,
     "warning: [.WebGL-0x121c00359400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)": 1,
     "warning: THREE.KTX2Loader: Multiple active KTX2 loaders may cause performance issues. Use a single KTX2Loader instance, or call .dispose() on old instances.": 1
+   }
+  }
+ },
+ "phoneTextures": {
+  "label": "counted; phone emulated, WebGL; MB = 1e6 bytes",
+  "command": "node docs/audit/9-runtime/phone.mjs <dist> A,B,C,D,E out.json webgl",
+  "rows": {
+   "A": {
+    "what": "desktop page, 640x360, ?quality=mobile (how scenes.mjs asked)",
+    "query": "?debug&nofirst&noscenes&quality=mobile&webgl",
+    "times": {
+     "module": 3573,
+     "firstChunk": 26249,
+     "playable": 27119
+    },
+    "spawn": {
+     "textureMB": 404.9,
+     "renderbufferMB": 0,
+     "textures": 260,
+     "byKind": {
+      "render targets": {
+       "n": 20,
+       "MB": 36.5
+      },
+      "painted on a canvas": {
+       "n": 87,
+       "MB": 263.9
+      },
+      "data from code": {
+       "n": 68,
+       "MB": 22.1
+      },
+      "compressed files (0x9275)": {
+       "n": 20,
+       "MB": 14.5
+      },
+      "compressed files (0x93b0)": {
+       "n": 39,
+       "MB": 18.9
+      },
+      "pictures unpacked": {
+       "n": 26,
+       "MB": 48.9
+      }
+     },
+     "buffer": "640x360",
+     "window": "640x360@1",
+     "touch": false,
+     "backend": "webgl",
+     "line": "Nightfall Drive: free open-world driving game in your browser",
+     "heapMB": 498.3
+    },
+    "afterSixPlaces": {
+     "textureMB": 488.5,
+     "renderbufferMB": 0,
+     "textures": 284,
+     "byKind": {
+      "render targets": {
+       "n": 20,
+       "MB": 36.5
+      },
+      "painted on a canvas": {
+       "n": 102,
+       "MB": 321
+      },
+      "data from code": {
+       "n": 68,
+       "MB": 22.1
+      },
+      "compressed files (0x9275)": {
+       "n": 20,
+       "MB": 14.5
+      },
+      "compressed files (0x93b0)": {
+       "n": 39,
+       "MB": 18.9
+      },
+      "pictures unpacked": {
+       "n": 35,
+       "MB": 75.5
+      }
+     },
+     "buffer": "640x360",
+     "window": "640x360@1",
+     "touch": false,
+     "backend": "webgl",
+     "line": "Nightfall Drive: free open-world driving game in your browser",
+     "heapMB": 823.2
+    }
+   },
+   "C": {
+    "what": "desktop page told it is a phone, 1280x720, ?quality=mobile&mobile (session 14)",
+    "query": "?debug&nofirst&noscenes&quality=mobile&mobile&webgl",
+    "times": {
+     "module": 6662,
+     "firstChunk": 31922,
+     "playable": 34222
+    },
+    "spawn": {
+     "textureMB": 212.7,
+     "renderbufferMB": 0,
+     "textures": 261,
+     "byKind": {
+      "render targets": {
+       "n": 20,
+       "MB": 51.6
+      },
+      "painted on a canvas": {
+       "n": 87,
+       "MB": 71
+      },
+      "data from code": {
+       "n": 68,
+       "MB": 22.1
+      },
+      "compressed files (0x9275)": {
+       "n": 27,
+       "MB": 15.7
+      },
+      "compressed files (0x93b0)": {
+       "n": 54,
+       "MB": 24.1
+      },
+      "compressed files (0x9274)": {
+       "n": 1,
+       "MB": 0.2
+      },
+      "pictures unpacked": {
+       "n": 4,
+       "MB": 28
+      }
+     },
+     "buffer": "1280x720",
+     "window": "1280x720@1",
+     "touch": true,
+     "backend": "webgl",
+     "line": "Nightfall Drive: free open-world driving game in your browser",
+     "heapMB": 511.5
+    },
+    "afterSixPlaces": {
+     "textureMB": 234.8,
+     "renderbufferMB": 0,
+     "textures": 278,
+     "byKind": {
+      "render targets": {
+       "n": 20,
+       "MB": 51.6
+      },
+      "painted on a canvas": {
+       "n": 99,
+       "MB": 86.3
+      },
+      "data from code": {
+       "n": 68,
+       "MB": 22.1
+      },
+      "compressed files (0x9275)": {
+       "n": 28,
+       "MB": 15.9
+      },
+      "compressed files (0x93b0)": {
+       "n": 57,
+       "MB": 25.2
+      },
+      "compressed files (0x9274)": {
+       "n": 1,
+       "MB": 0.2
+      },
+      "pictures unpacked": {
+       "n": 5,
+       "MB": 33.6
+      }
+     },
+     "buffer": "1280x720",
+     "window": "1280x720@1",
+     "touch": true,
+     "backend": "webgl",
+     "line": "Nightfall Drive: free open-world driving game in your browser",
+     "heapMB": 824
+    }
+   },
+   "E": {
+    "what": "iPhone 15 emulated, picture size held at its first step (?px=1.8)",
+    "query": "?debug&nofirst&noscenes&px=1.8&webgl",
+    "times": {
+     "module": 2683,
+     "firstChunk": 17544,
+     "playable": 19961
+    },
+    "spawn": {
+     "textureMB": 239.2,
+     "renderbufferMB": 0,
+     "textures": 265,
+     "byKind": {
+      "render targets": {
+       "n": 20,
+       "MB": 70.7
+      },
+      "painted on a canvas": {
+       "n": 90,
+       "MB": 72.7
+      },
+      "data from code": {
+       "n": 68,
+       "MB": 22.1
+      },
+      "compressed files (0x9275)": {
+       "n": 27,
+       "MB": 15.7
+      },
+      "compressed files (0x93b0)": {
+       "n": 54,
+       "MB": 24.1
+      },
+      "compressed files (0x9274)": {
+       "n": 1,
+       "MB": 0.2
+      },
+      "pictures unpacked": {
+       "n": 5,
+       "MB": 33.6
+      }
+     },
+     "buffer": "1962x917",
+     "window": "734x343@3",
+     "touch": true,
+     "backend": "webgl",
+     "line": "Nightfall Drive: free open-world driving game in your browser",
+     "heapMB": 514.9
+    },
+    "afterSixPlaces": {
+     "textureMB": 254,
+     "renderbufferMB": 0,
+     "textures": 278,
+     "byKind": {
+      "render targets": {
+       "n": 20,
+       "MB": 70.7
+      },
+      "painted on a canvas": {
+       "n": 99,
+       "MB": 86.3
+      },
+      "data from code": {
+       "n": 68,
+       "MB": 22.1
+      },
+      "compressed files (0x9275)": {
+       "n": 28,
+       "MB": 15.9
+      },
+      "compressed files (0x93b0)": {
+       "n": 57,
+       "MB": 25.2
+      },
+      "compressed files (0x9274)": {
+       "n": 1,
+       "MB": 0.2
+      },
+      "pictures unpacked": {
+       "n": 5,
+       "MB": 33.6
+      }
+     },
+     "buffer": "1962x917",
+     "window": "734x343@3",
+     "touch": true,
+     "backend": "webgl",
+     "line": "Nightfall Drive: free open-world driving game in your browser",
+     "heapMB": 824.4
+    }
+   },
+   "B": {
+    "what": "desktop page, 1280x720, ?quality=mobile",
+    "query": "?debug&nofirst&noscenes&quality=mobile&webgl",
+    "times": {
+     "module": 3540,
+     "firstChunk": 28405,
+     "playable": 29953
+    },
+    "spawn": {
+     "textureMB": 431.1,
+     "renderbufferMB": 0,
+     "textures": 261,
+     "byKind": {
+      "render targets": {
+       "n": 20,
+       "MB": 51.6
+      },
+      "painted on a canvas": {
+       "n": 87,
+       "MB": 263.9
+      },
+      "data from code": {
+       "n": 68,
+       "MB": 22.1
+      },
+      "compressed files (0x9275)": {
+       "n": 20,
+       "MB": 14.5
+      },
+      "compressed files (0x93b0)": {
+       "n": 39,
+       "MB": 18.9
+      },
+      "pictures unpacked": {
+       "n": 27,
+       "MB": 60.1
+      }
+     },
+     "buffer": "1280x720",
+     "window": "1280x720@1",
+     "touch": false,
+     "backend": "webgl",
+     "line": "Nightfall Drive: free open-world driving game in your browser",
+     "heapMB": 504.5
+    },
+    "afterSixPlaces": {
+     "textureMB": 504.3,
+     "renderbufferMB": 0,
+     "textures": 285,
+     "byKind": {
+      "render targets": {
+       "n": 20,
+       "MB": 51.6
+      },
+      "painted on a canvas": {
+       "n": 103,
+       "MB": 321.7
+      },
+      "data from code": {
+       "n": 68,
+       "MB": 22.1
+      },
+      "compressed files (0x9275)": {
+       "n": 20,
+       "MB": 14.5
+      },
+      "compressed files (0x93b0)": {
+       "n": 39,
+       "MB": 18.9
+      },
+      "pictures unpacked": {
+       "n": 35,
+       "MB": 75.5
+      }
+     },
+     "buffer": "1280x720",
+     "window": "1280x720@1",
+     "touch": false,
+     "backend": "webgl",
+     "line": "Nightfall Drive: free open-world driving game in your browser",
+     "heapMB": 824.7
+    }
+   },
+   "D": {
+    "what": "iPhone 15 emulated, landscape, no preset asked for",
+    "query": "?debug&nofirst&noscenes&webgl",
+    "times": {
+     "module": 6780,
+     "firstChunk": 30047,
+     "playable": 33768
+    },
+    "spawn": {
+     "textureMB": 239.2,
+     "renderbufferMB": 0,
+     "textures": 264,
+     "byKind": {
+      "render targets": {
+       "n": 20,
+       "MB": 70.7
+      },
+      "painted on a canvas": {
+       "n": 90,
+       "MB": 72.7
+      },
+      "data from code": {
+       "n": 67,
+       "MB": 22.1
+      },
+      "compressed files (0x9275)": {
+       "n": 27,
+       "MB": 15.7
+      },
+      "compressed files (0x93b0)": {
+       "n": 54,
+       "MB": 24.1
+      },
+      "compressed files (0x9274)": {
+       "n": 1,
+       "MB": 0.2
+      },
+      "pictures unpacked": {
+       "n": 5,
+       "MB": 33.6
+      }
+     },
+     "buffer": "1962x917",
+     "window": "734x343@3",
+     "touch": true,
+     "backend": "webgl",
+     "line": "Nightfall Drive: free open-world driving game in your browser",
+     "heapMB": 514.8
+    },
+    "afterSixPlaces": {
+     "textureMB": 253.9,
+     "renderbufferMB": 0,
+     "textures": 277,
+     "byKind": {
+      "render targets": {
+       "n": 20,
+       "MB": 70.7
+      },
+      "painted on a canvas": {
+       "n": 99,
+       "MB": 86.3
+      },
+      "data from code": {
+       "n": 67,
+       "MB": 22.1
+      },
+      "compressed files (0x9275)": {
+       "n": 28,
+       "MB": 15.9
+      },
+      "compressed files (0x93b0)": {
+       "n": 57,
+       "MB": 25.2
+      },
+      "compressed files (0x9274)": {
+       "n": 1,
+       "MB": 0.2
+      },
+      "pictures unpacked": {
+       "n": 5,
+       "MB": 33.6
+      }
+     },
+     "buffer": "1962x917",
+     "window": "734x343@3",
+     "touch": true,
+     "backend": "webgl",
+     "line": "Nightfall Drive: free open-world driving game in your browser",
+     "heapMB": 824.3
+    }
    }
   }
  }
