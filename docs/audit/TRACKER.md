@@ -1,0 +1,49 @@
+# Engineering tracker (the only one)
+
+Kept by the lead session on `audit/base`. Sessions report; only the lead edits this file. Owner's decisions of 24 December 2026 are below and override older text.
+
+## Rules
+- Nothing is merged to `main`, published or deployed without the owner's explicit yes. No release exceptions.
+- Work happens on `review/<task>` branches cut from `review/batch-1`; the lead integrates them there, one at a time, after an independent check.
+- **Uploading a branch:** it must contain the guard commit (`tools/preview-guard.mjs`) and its newest commit message must contain `[skip ci]`. Check afterwards that Cloudflare says "skipped". Previews only behind a login.
+- Every task: a test that fails before and passes after, evidence before and after, an independent check by another session. Acceptance criteria are never weakened. Numbers carry their label; an estimate is never called measured.
+- One owner per file at a time (column Files). `main.js` changes stay small and local.
+
+## Owner's decisions
+Licence files stay as they are until ownership, contributor agreements and third-party duties are verified. Hosting stays for now; audit it first. Assets with unclear licences leave distributable builds, their history stays, replacements follow. Crossings come back with the traffic and pedestrian work. Haze: compare all on real devices, the owner chooses. Budgets stay until real devices justify a change. First batch 1 to 10 approved for review branches; 11 needs its own yes. Little Tokyo is the reference district; no new world until it meets the standard.
+
+## Audit: open until every line is done
+| | Requirement | Who | State |
+|---|---|---|---|
+| A1 | All session reports recovered on GitHub | all | open |
+| A2 | Slices 9 and 10 finished | 9, 10 | open |
+| A3 | Phone texture memory: 219 MB or 483 to 490 MB | 9 with 14 | open |
+| A4 | Every finding in `DEBT.md` | lead | open |
+| A5 | `inventory.mjs --strict` passes | 8, lead | open |
+| A6 | Every P0 checked by a second session | lead | open |
+| A7 | Findings of 9 and 10 cross-checked | 11 | open |
+| A8 | Hosting audit: purpose, configuration, duplication | 8 | open |
+| A9 | Audit pinned to the reviewed commit | lead | open |
+
+## Wave 1 (before the rest of the batch)
+| Task | Batch item | Branch | Files | Who | Checked by | State |
+|---|---|---|---|---|---|---|
+| T0 no public previews | 1 | `review/batch-1` | `tools/preview-guard.mjs`, `vite.config.js`, `vercel.json` | lead | 7 | done, check open |
+| T1 release waits for the owner; CI runs the built game | 1, 2 | `review/01-release` | `.github/`, `tools/smoke*`, tests | 7 | 8 | open |
+| T2 memory leak | 9 | `review/09-leak` | `districtWorld.js`, `cityInstances.js`, chunk retirement | 3 | 1 | open |
+| T3 true counters | priority | `review/00-counters` | `ui/stats.js`, `photo.js`, `commands.js`, one line of `main.js` | 13 | 9 | open |
+| T4 benchmark suite for the M2 and iPhone 15 | priority | `audit/13-hardware-suite` | its own folder | 13 | 11 | open |
+
+## Wave 2 (starts when wave 1 is integrated)
+| Task | Batch item | Files | Who | Needs |
+|---|---|---|---|---|
+| T5 returning players get the whole new game | 3 | `assetCache.js`, `sw.js`, `district.js`, `catalogue.js` | 1 | T1 |
+| T6 start without storage; versioned saves | 4 | new save module and its writers | 1 | T5 |
+| T7 a race that ends and can be won | 5 | `raceCircuit.js`, `main.js` | 5 | |
+| T8 streaming round the player | 6 | `main.js` streaming call, `districtWorld.js` | 3 | T2 |
+| T9 car body on its wheels | 7 | `main.js` car pose | 6 | |
+| T10 lift bridge in the public game | 8 | `main.js:1835` region | 3 | T8 |
+| T11 quarantine unclear assets | 10 | `public/models`, manifest, ledger, build | 8 | T5 |
+
+## Next, not started
+Startup waste (14-P02), texture residency (14-P06), garbage from `nearbyBuildings` (9-06), shader permutations: investigated in the audit, planned as batch 2. Item 11 of the batch waits for its own approval.
