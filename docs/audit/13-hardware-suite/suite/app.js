@@ -46,19 +46,21 @@ function putAside() { if (!read(K.saved)) { const o = {}; for (const k of Object
 function putBack() { const o = read(K.saved); if (!o) return; drop((k) => k.startsWith('hb.')); for (const [k, v] of Object.entries(o)) try { localStorage.setItem(k, v); } catch { /* full */ } localStorage.removeItem(K.saved); }
 
 async function begin(mode) {
-  const test = {}; for (const [k, f] of [['secs', Number], ['minutes', Number], ['passes', Number], ['only', (s) => s.split(',')]]) if (ask.get(k)) test[k] = f(ask.get(k));
+  const test = {}; for (const [k, f] of [['secs', Number], ['minutes', Number], ['passes', Number], ['only', (s) => s.split(',')], ['mps', (s) => s.split(',').map(Number)]]) if (ask.get(k)) test[k] = f(ask.get(k));
   const A = flagsOf($('a').value), B = flagsOf($('b').value), base = flagsOf(ask.get('flags') ?? $('flags').value);
   if (mode === 'ab' && A.flags === B.flags && A.mp === B.mp) { $('warn').textContent = 'A and B are the same: change one of them.'; return; }
-  $('home').hidden = true; status('Looking at this machine …');
+  $('home').hidden = true; $('bar').hidden = false;
+  while (upright()) { status('Turn the phone on its side, and keep it so.'); await sleep(300); }          // before the window is measured: every scene keeps that size
+  status('Looking at this machine …'); await sleep(300);
   try {
     drop((k) => k.startsWith('nf13.') && k !== K.saved); putAside();
     const d = await device(), view = ask.get('view')?.split('x').map(Number) ?? viewNow();
     let build = null; try { build = await (await fetch(GAME + 'bench-build.json', { cache: 'no-store' })).json(); } catch { /* another copy of the game */ }
     run = { kind: 'nightfall-bench', version: VERSION, startedAt: new Date().toISOString(), mode, status: 'running', software: d.automated || !!ask.get('test'), test: Object.keys(test).length || ask.get('test') ? { ...test } : null, build, device: d, view, flags: mode === 'ab' ? { A, B } : base, steps: plan(mode, test), tries: {}, boots: [], events: [], seenAt: Date.now() };
-    if (d.refresh && d.refresh.hz <= 31 && !d.automated) { run.lowPower = true; if (!confirm('This screen is only refreshing 30 times a second. That is what Low Power Mode (iPhone) or an energy saver (Mac) does, and it hides what the game can do.\n\nBest: press Cancel, switch Low Power Mode off in Settings > Battery, and start again.\n\nOK = measure anyway (the result will say so).')) { putBack(); run = null; $('home').hidden = false; return; } }
+    if (d.refresh && d.refresh.hz <= 31 && !d.automated) { run.lowPower = true; if (!confirm('This screen is only refreshing 30 times a second. That is what Low Power Mode (iPhone) or an energy saver (Mac) does, and it hides what the game can do.\n\nBest: press Cancel, switch Low Power Mode off in Settings > Battery, and start again.\n\nOK = measure anyway (the result will say so).')) { putBack(); run = null; $('home').hidden = false; $('bar').hidden = true; return; } }
     if (!saveRun()) throw new Error('This browser has no room to keep the result.');
     go();
-  } catch (e) { putBack(); $('home').hidden = false; $('warn').textContent = e.message; }
+  } catch (e) { putBack(); $('home').hidden = false; $('bar').hidden = true; $('warn').textContent = e.message; }
 }
 
 /* ---- the work --------------------------------------------------------- */
@@ -92,7 +94,7 @@ async function go() {
     for (; i >= 0 && run.steps[i].boot === boot; i = next()) {
       if (stopping) return;
       const seg = await visit(i); if (stopping) return;
-      if (seg === 'again') { run.tries[i] = tries(i) + 1; saveRun(); if (tries(i) >= 4) saveSeg(i, { ...head(i), ok: false, why: 'disturbed four times' }); continue; }
+      if (seg === 'again') { run.tries[i] = tries(i) + 1; saveRun(); if (tries(i) >= 4) saveSeg(i, { ...head(i), ok: false, why: 'disturbed four times' }); while (document.hidden) await sleep(300); return again(); }           // out of sight the game opens its pause menu: start it afresh
       saveSeg(i, seg);
     }
     const b = run.boots.at(-1); b.errors = P.errors; b.memory = P.memory(); b.pageMemoryMB = await wholePage(); run.seenAt = Date.now(); saveRun();
@@ -127,8 +129,9 @@ async function visit(i) {
   }
   const settle = performance.now() - t0; if (P.dead) throw new Error(P.dead);
   P.calm(); P.reset(); P.metres = 0; const built = w.stats.chunkTotals?.length, ms = st.secs * 1000, drive = SCENES[st.scene].drive;
-  s.start(ms); P.rec = true; await sleep(ms); for (let k = 0; k < 120 && P.t.length < 4 && !P.dead; k++) await sleep(500); P.rec = false; await sleep(60);
+  s.start(ms); P.rec = true; await sleep(ms); for (let k = 0; k < 120 && P.t.length < 4 && !P.dead && !hiddenAt; k++) await sleep(500); P.rec = false; await sleep(60);
   if (P.dead) throw new Error(P.dead);
+  if (hiddenAt || document.hidden) { event('covered', { step: i, scene: st.scene }); return 'again'; }
   if (w.document !== P.hooked) throw new Error('the game loaded itself again in the middle of a scene');
   const seg = { ...head(i), ok: true, steady, settleMs: Math.round(settle), at: new Date().toISOString() };
   const f = S.gaps(P.t); seg.frames = S.frames(f, run.device.refresh?.ms); if (!seg.frames) throw new Error('no pictures were drawn');
@@ -188,7 +191,7 @@ function home() {
   $('hints').textContent = hints.join(' ');
   $('home').hidden = false; $('last').hidden = !run; $('last').onclick = () => finish(run.status);
 }
-$('stop').onclick = () => { if (confirm('Stop here and show what has been measured so far?')) { event('stopped by hand'); finish('stopped early'); } };
+$('stop').onclick = () => { if (!run) return location.reload(); if (confirm('Stop here and show what has been measured so far?')) { event('stopped by hand'); finish('stopped early'); } };
 $('back').onclick = () => location.assign(location.pathname);
 (async () => {
   if (run?.status !== 'running') { if (read(K.saved)) putBack(); home(); if (ask.get('auto') && !run) begin(ask.get('auto')); return; }

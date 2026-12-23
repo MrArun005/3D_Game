@@ -1,0 +1,74 @@
+# 13: a benchmark for real machines
+
+The project has never had a measured number from a real graphics chip. This branch holds the tool that gets one: a page
+with one button, which the owner opens on the MacBook Air M2 and the iPhone 15. **No such number exists yet**: this container has
+no graphics chip, and every run made here is marked "software renderer" by the page itself and refused by the compare script.
+
+- How to use it, in plain steps: `HOW-TO.md`. On the Mac: double-click `start.command`.
+- The game is untouched: `tools/build.mjs` builds the public edition and notes that its files are those of a23e3a4.
+
+## How it works
+The page loads the built game in a frame of its own address and drives it through what the game already puts on `window`
+(`?debug`, `photo`, `__warp`, `__time`, `__rain`, `stats`). `suite/probe.js` hangs on to the game's last call of a frame,
+`grade.render(renderer, now)`, so each frame time is start to start on the same clock the game's own F9 uses. Chip time is asked for in a
+short window of its own afterwards, so that asking does not disturb the frame times.
+
+| Part | What it does |
+|---|---|
+| Scenes | `tokyo-day`, `tokyo-sunset`, `tokyo-night`, `tokyo-rain`, `crossing-crowd`, `interior-shop`: names, hours and places of audit/9-runtime. Also `heaviest-view` (found by counting, 13-03) and `drive-chunks` (a rail along the game's own cinema route, 119 km/h, slower round corners) |
+| Quick | about 4 minutes: 8 scenes, 6 s each (the drive 12 s), twice, second time backwards |
+| Full | about 30: 8 scenes x 20 s from three fresh starts, one pass as a player has it (the game may shrink the picture), four drawn sizes, ten minutes of the same minute |
+| One hour | the same minute 60 times |
+| A/B | any two sets of address flags on 4 scenes, in the order A, B, B, A |
+| Per scene | average, 1% low, p95, p99, worst, frames over 16.7 and 33.4 ms, missed refreshes, script time, chip time, queue time, long tasks, draws, triangles, textures, memory, every frame time |
+| Per run | load time and bytes, backend, chip, browser, refresh rate before and after, pixel ratio, drawn size, clock steps, charger, build |
+| Warm-up | thrown away: until the streets are built and two half seconds agree within 10%, 12 s at most; a scene that never settled is marked |
+| Heat | last pass against first, minute by minute in the soak, and a fixed sum that shows whether the processor itself slowed down |
+| Low Power Mode | not told by any browser; a screen at 30 refreshes a second gives it away, and the page asks to switch it off |
+| A crash | each scene is stored as it ends. After a crash or reload the page goes on by itself; a scene that kills it twice is skipped and named |
+| Result | a readable page; copy, save, send; and saved on the Mac by itself |
+| `tools/compare.mjs` | exit 0 fine, 1 slower than the noise allows (or a scene that no longer runs), 2 not comparable (other machine, browser, backend, size, preset, or software) |
+
+Two choices a reader should know. The picture is **held at the size the game starts with**, or a slower build would hide behind fewer
+pixels; Full has one pass with the ladder free. And for `crossing-crowd` the page puts the game's own pedestrians
+on fixed spots before the lens: left alone, 80 people over 150 m left the crossing nearly empty.
+
+## What was run here, and what it proves
+All in this container, on software rendering. It proves that the page runs and collects, nothing about speed.
+Test windows of 1 to 3 seconds, 320 x 180 window, preset Low.
+
+| Run | Outcome |
+|---|---|
+| Chromium, WebGL: Quick with 2 scenes | complete, report, saved by the server |
+| Chromium, WebGL: page killed in scene 2 (`chrome://crash`) | went on at scene 2, finished 3 of 3, the crash is in the report |
+| Chromium, WebGPU (headless has no screen for it, so the test hands the game an ordinary texture): 3 scenes; one with a reload in the middle | complete; chip time by timestamps and queue time collected |
+| Chromium, WebGL: A/B, one A and one B | complete, differences listed |
+| @FULL@ |
+| WebKit 26.6 for Linux, WebGL (this build has no WebGPU): 2 scenes | complete; no long tasks, no heap, no battery, as the page says |
+| WebKit as iPhone 15 | page, upright warning, turning and window size checked; not a whole run |
+| `tools/suite.test.mjs` | 11 of 11: arithmetic, plan, rail, flags, compare and its exit codes, the server's folder guard |
+
+`pictures/scenes.jpg`: six of the scenes as the probe frames them (software renderer, Low).
+
+## What Safari does not give
+Long tasks, script memory and battery. A clock in whole milliseconds, by what is known of it: the page measures the step and says so.
+Chip time only if its WebGPU offers timestamps, which the report states; if not, "queue" (hand-over until done) is an upper limit, and with WebGL not even that.
+Temperature: no browser. What memory the graphics chip really holds: no browser; the figures are three.js's own sums.
+
+## The five things that matter most
+1. **Run it.** Mac Chrome, Mac Safari, iPhone, Quick each: about a quarter of an hour. Then Full once on the Mac.
+2. **Do not use docs/FPS-MATRIX.md.** Its flags draw 3,840 pixels across whatever the screen, and `res=0.5` changes nothing (13-01, ran).
+3. **One corner is over budget:** 4.25 M triangles at (2359, 1295), Medium, counted (13-03). Whether it costs frames is what `heaviest-view` will show.
+4. **Texture memory is far above what F3 shows:** 558 MB by three.js's sum where the overlay's guess gives 112 MB (13-04). A suspect if the iPhone closes the page.
+5. **Keep the first results as the baseline** (13-P06), so that later work is judged against numbers.
+
+## Where the notes are wrong
+`docs/BUDGETS.md`, column "Current" (13-05); `docs/FPS-MATRIX.md` (13-01); the heaviest view CLAUDE.md names at Medium (3.95 M triangles, under the viaduct) is not the heaviest there is (13-03).
+
+## What could not be checked, and why
+- Any real speed, heat, Low Power Mode, the look on a phone: no graphics chip, no device.
+- A whole run in real Safari or on an iPhone, and Safari's WebGPU: only WebKit for Linux was available.
+- `start.command` on a Mac: its syntax was checked, it was not double-clicked. The certificate warning on iOS is described from knowledge, not seen.
+- The minutes given are the sum of the windows plus an allowance for loading; the first run will tell.
+- Traffic is not the same from visit to visit (the game has no seed for it from outside: 13-P02). The report shows how far apart two visits lay.
+- `docs/audit/check.mjs` needs a file slice; this task has none, so there is no files.csv. findings.json was checked for the same rules separately.

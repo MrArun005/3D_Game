@@ -7,7 +7,7 @@ export const MODES = {
   ab: { title: 'Compare two settings', minutes: 8, say: '4 scenes with A, B, B, A' },
 };
 const soak = (boot, minutes) => Array.from({ length: minutes }, (_, m) => ['tokyo-night', 'drive-chunks'].map((scene) => ({ boot, part: 'soak', scene, pass: m, secs: 26, gpu: scene === 'drive-chunks' ? 0 : 1, quiet: true }))).flat();
-export function plan(mode, { only = null, secs = null, minutes = null, passes = null } = {}) {
+export function plan(mode, { only = null, secs = null, minutes = null, passes = null, mps = [0.95, 1.5, 2.6, 4.6] } = {}) {
   const names = (l) => (only ? l.filter((n) => only.includes(n)) : l), steps = [];
   const round = (boot, list, pass, s, o = {}) => { for (const scene of orderOf(names(list), pass)) steps.push({ boot, part: 'scenes', scene, pass, secs: Math.max(s, SCENES[scene].min ?? 0), gpu: 1.5, ...o }); };
   if (mode === 'quick') for (let p = 0; p < (passes ?? 2); p++) round(0, QUICK, p, 6);
@@ -15,7 +15,7 @@ export function plan(mode, { only = null, secs = null, minutes = null, passes = 
   if (mode === 'full') {
     for (let p = 0; p < (passes ?? 3); p++) round(p, QUICK, p, 20, { gpu: 2.5 });
     for (const scene of names(['tokyo-night', 'drive-chunks'])) steps.push({ boot: 3, part: 'played', scene, pass: 0, secs: 20, gpu: 0, free: true });
-    for (const mp of [0.95, 1.5, 2.6, 4.6]) steps.push({ boot: 4, part: 'pixels', scene: 'tokyo-night', pass: 0, secs: 6, gpu: 1.5, mp });
+    for (const mp of mps) steps.push({ boot: 4, part: 'pixels', scene: 'tokyo-night', pass: 0, secs: 6, gpu: 1.5, mp });
     steps.push(...soak(5, minutes ?? 10));
   }
   if (mode === 'soak60') steps.push(...soak(0, minutes ?? 60));

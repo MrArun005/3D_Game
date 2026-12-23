@@ -105,8 +105,6 @@ export class Probe {
   }
   calm() { const w = this.win; w.__wanted?.(0); w.traffic.wanted = 0; try { w.damageModel.repair(); } catch { /* nothing to mend */ } }
 
-  /** One frame that may take as long as it likes builds the whole neighbourhood: world.primed is what the loading screen uses. */
-  buildAll() { const w = this.win._world; w._lastScanIx = undefined; w.primed = false; }
   ready() {
     const w = this.win, c = w._catalogue;
     return !w._world.queue.length && !w._world.building && w._world.primed && !(c?.pendingLoads > 0) && !c?.texturesLoading;
@@ -132,13 +130,14 @@ export class Probe {
           pool.__each = true; const get = pool.allocateQueriesForContext.bind(pool); pool.allocateQueriesForContext = (uid) => get(`${n++}~${uid}`);
           pool.timestamps.clear(); continue;
         }
-        busy = r.resolveTimestampsAsync('render'); if (await Promise.race([busy.then(() => 'told'), sleep(2000)]) !== 'told') { busy.then(() => { busy = null; }, () => { busy = null; }); continue; } busy = null;
-        const by = new Map();
-        for (const [uid, d] of pool.timestamps) { const f = /:f(\d+)$/.exec(uid)?.[1]; if (f && d >= 0 && d < 5000) by.set(f, (by.get(f) || 0) + d); }
-        pool.timestamps.clear();
-        for (const v of by.values()) if (v > 0) out.pass.push(v);
+        busy = r.resolveTimestampsAsync('render').then(() => {      // on a busy chip the answer comes frames later
+          const by = new Map();
+          for (const [uid, d] of pool.timestamps) { const f = /:f(\d+)$/.exec(uid)?.[1]; if (f && d >= 0 && d < 5000) by.set(f, (by.get(f) || 0) + d); }
+          pool.timestamps.clear();
+          for (const v of by.values()) if (v > 0) out.pass.push(v);
+        }).catch(() => {}).then(() => { busy = null; });
       }
-    } catch (e) { out.how += ` (stopped: ${e.message})`; } finally { if (busy) await Promise.race([busy.catch(() => {}), sleep(3000)]); b.trackTimestamp = was; this.onDrawn = null; }
+    } catch (e) { out.how += ` (stopped: ${e.message})`; } finally { if (busy) await Promise.race([busy, sleep(3000)]); b.trackTimestamp = was; this.onDrawn = null; }
     return out;
   }
 
