@@ -20,8 +20,8 @@ export class Eyes {
     const c = Math.cos(me.yaw), s = Math.sin(me.yaw); let f = 0.02, u = me.crouch ? UP.crouch : me.sit ? UP.sit : UP.stand, side = 0;
     if (joints) {
       const dx = joints[HEAD * 3] - me.x, dz = joints[HEAD * 3 + 2] - me.z, dy = joints[HEAD * 3 + 1] - me.y;
-      if (Math.hypot(dx, dz) < 1.1 && dy > 0.2 && dy < 2.4) { f = dx * c - dz * s; side = dx * s + dz * c; u = dy; }
-      this.low = dy < 0.95 && !me.crouch && !me.sit;                           // on the floor: seen from outside until you are up
+      if (Math.hypot(dx, dz) < 1.1 && dy > (me.swimming ? -0.4 : 0.2) && dy < 2.4) { f = dx * c - dz * s; side = dx * s + dz * c; u = dy; }
+      this.low = dy < 0.95 && !me.crouch && !me.sit && !me.swimming;                           // on the floor: seen from outside until you are up
       // else the body is not up to date yet
     }
     const k = this.fresh ? 1 : 1 - Math.exp(-dt * 11); this.fresh = false;

@@ -12,7 +12,8 @@ import { LIMITS } from '../game/settings.js';
 export const CONTROLS = {
   CAR: [['W / S', 'Go / brake, reverse'], ['A / D', 'Steer'], ['SPACE', 'Handbrake'], ['SHIFT', 'Hold gear, nitrous'], ['MOUSE', 'Look round: it stays where you put it'], ['V', 'First / third person'], ['MIDDLE BUTTON', 'Look ahead again'], [', / .', 'Glance left / right'], ['Q', 'Look back'], ['C', 'Camera'], ['F', 'Get out'], ['R', 'Respawn'], ['H / I', 'Lights / horn'], ['L', 'Radio'], ['Y', 'Focus: slow motion'], ['E', 'Fire'], ['TAB', 'Map'], ['M', 'Phone: jobs, heists'], ['G', 'Take or drop a job'], ['B / N', 'Browse bodies / buy'], ['P', 'Photo mode'], ['T / U', 'Time of day / mute'], ['ENTER', 'Chat']],
   'ON FOOT': [['W A S D', 'Walk'], ['SHIFT', 'Run'], ['SPACE', 'Jump, vault'], ['MOUSE', 'Look, and turn'], ['V', 'First / third person'], ['MIDDLE BUTTON', 'Camera behind you'], [', / .', 'Glance left / right as you walk'], ['LEFT / RIGHT BUTTON', 'Fire / aim'], ['C', 'Crouch'], ['F', 'Get in, doors, trains'], ['1-6, 0', 'Weapons, fists'], ['X', 'Reload'], ['K', 'Clothes'], ['Z', 'Scanner'], ['M', 'Phone']],
-  BICYCLE: [['W / S', 'Pedal / brake, walk it back'], ['A / D', 'Lean into the turn'], ['SHIFT', 'Sprint, while your legs last'], ['SPACE', 'Hop a kerb'], ['F', 'Get on beside one; get off'], ['I', 'Bell'], ['H', 'Lamps'], ['C / Q', 'Camera / look back']],
+  BICYCLE: [['W / S', 'Pedal / brake, walk it back'], ['A / D', 'Lean into the turn'], ['SHIFT', 'Sprint, while your legs last'], ['SPACE', 'Hop; hold it to jump higher'], ['S IN THE AIR', 'Backflip: let go to land'], ['W IN THE AIR', 'Frontflip'], ['A / D IN THE AIR', 'Spin'], ['E', 'Wheelie; hands off in the air'], ['V', 'First / third person'], ['F', 'Get on beside one; get off'], ['I', 'Bell'], ['H', 'Lamps'], ['C / Q', 'Camera / look back']],
+  SWIMMING: [['WALK IN', 'Any deep water: the river, the bay'], ['W A S D', 'Swim'], ['SHIFT', 'Swim faster'], ['MOUSE', 'Turn'], ['V', 'First / third person'], ['THE BANK', 'Swim up to it: you climb out by yourself']],
   HELICOPTER: FLIGHT_KEYS,
   GAMEPAD: [['R2 / L2', 'Go / brake · fire / aim'], ['L STICK', 'Steer · walk'], ['R STICK', 'Look'], ['✕', 'Handbrake · run'], ['□', 'Lights · jump'], ['△', 'Get out / in'], ['○', 'Camera · reload'], ['L1 / R1', 'Hold gear, nitrous / fire'], ['L3 / R3', 'Horn · crouch / look back'], ['D-PAD', 'Phone, Focus, radio · weapon'], ['TOUCHPAD', 'Map'], ['OPTIONS', 'Tap: job. Hold: this menu']],
   TOUCH: [['LEFT THUMB', 'Steer: up is gas, down is brake. On foot: walk, push past the ring to run'], ['RIGHT SIDE', 'Drag to look round'], ['GAS, BRAKE, DRIFT', 'Slide from one to the other'], ['FIRE, AIM', 'Keep the finger down and drag to turn'], ['WEAPON, AMMO', 'Tap: the next one, reload'], ['SMALL MAP', 'Tap: the big map, tap that for GPS'], ['☰', 'Radio, lights, cars, clothes, back to the road, skip a job'], ...FLIGHT_TOUCH.map(([k, t]) => [k, `Helicopter: ${t.toLowerCase()}`])],
@@ -48,6 +49,7 @@ const CSS = `
 #menu .row .sq{min-width:40px;padding:0;font-size:18px}
 #menu input[type=range]{width:clamp(70px,10vw,130px);accent-color:#ffb27a;height:30px;margin:0}
 #menu .wide{min-width:104px}
+#menu .try{padding:12px 0;border-bottom:1px solid rgba(150,170,200,.13)}#menu .try b{font-size:12px;letter-spacing:.2em;color:#ffb27a}#menu .try small{display:block;font-size:11px;color:#8fa0b8;margin:2px 0 8px}#menu .try div{display:flex;flex-wrap:wrap;gap:8px}#menu .try button{border-color:#ffb27a;color:#fff}
 #menu .on{border-color:#ffb27a;color:#ffb27a}
 #menu .note{font-size:12px;color:#ffb27a;margin-top:10px;line-height:1.5}
 #menu .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -79,6 +81,8 @@ export function createMenu(settings, o) {
     el.innerHTML = `<div class="in"><div>
       <div class="eyebrow">HALSTEAD BAY</div><h2 data-title>Paused</h2>
       <button type="button" class="go" data-do="resume" data-pad-default>Resume</button>
+      <div class="row"><span>View<small>V while you play</small></span><button type="button" class="wide" data-do="view"></button></div>
+      ${o.tries ? `<div class="try"><b>TRY IT NOW</b><small>Takes you there and tells you the keys</small><div>${o.tries.map(([id, words]) => `<button type="button" data-try="${id}">${words}</button>`).join('')}</div></div>` : ''}
       <div class="row"><span>Invert vertical look</span><button type="button" class="wide" data-do="invert"></button></div>
       <div class="row"><span>Camera follows you</span><button type="button" class="wide" data-do="follow"></button></div>
       ${slider('sens', 'Look sensitivity')}${slider('volume', 'Master volume')}
@@ -92,6 +96,8 @@ export function createMenu(settings, o) {
       const b = e.target.closest?.('button'); if (!b) return;
       const d = b.dataset;
       if (d.do === 'resume') return api.close();
+      if (d.try) { api.close(); return o.onTry(d.try); }
+      if (d.do === 'view') o.view?.();
       if (d.do === 'invert') change('invert', !settings.invert);
       if (d.do === 'follow') change('follow', !settings.follow);
       if (d.do === 'story') change('story', !settings.story);
@@ -111,6 +117,7 @@ export function createMenu(settings, o) {
     $('[data-title]').textContent = live ? 'Menu' : 'Paused';
     $('[data-note]').hidden = !live;
     const inv = $('[data-do=invert]'); inv.textContent = settings.invert ? 'ON' : 'OFF'; inv.classList.toggle('on', settings.invert); inv.setAttribute('aria-pressed', settings.invert);
+    $('[data-do=view]').textContent = settings.first ? 'FIRST PERSON' : 'THIRD PERSON';
     const st = $('[data-do=story]'); st.textContent = settings.story ? 'ON' : 'OFF'; st.classList.toggle('on', settings.story); st.setAttribute('aria-pressed', settings.story);
     const fo = $('[data-do=follow]'); fo.textContent = settings.follow ? 'ON' : 'OFF'; fo.classList.toggle('on', settings.follow); fo.setAttribute('aria-pressed', settings.follow);
     for (const n of ['sens', 'volume']) $(`[data-range=${n}]`).value = settings[n];

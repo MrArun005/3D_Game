@@ -107,6 +107,16 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   probe maximised it for a day and put every kanban on the back wall.)
 
 ## Current state
+- **Things you could not find are found (2026-12-24, Arun: "still ffp ttp idk stunts inst idk swimming idk")**:
+  - `game/tryIt.js`: TRY IT NOW on the pause menu (Bicycle backflip, Swim in the river, Back to my car) puts you
+    there (main.js `goTry`; refused with police after you, in a scene, in the air) and says ONE key at a time until
+    it is done, in the bottom line (`hud.setPrompt`, `list.big`), as a flash on a touch screen. Also View on that menu.
+  - `game/coach.js` mentions V and ESC until used; four hints at most.
+  - Flips (`bicycle.js #stunts`): as fast as the jump needs (`TURN`..`FAST`), begun only if there is time to finish;
+    the key held comes round once and levels. Before, S more than 0.1 s after the lip was a fall. S on a kicker does
+    not brake. `BikeRamps.aim` lines you up when you are nearly on it and not steering (a hand's drift missed 1.5 m).
+  - First person works in the water too (`eyes.js` took a swimmer for somebody lying on the floor and kept the outside view).
+  - Followed by a script reading only the prompts in the built game; no person has tried it, nor a thumb.
 
 - **Swimming (2026-12-23; Arun: "Swimming bruh?").** Tests: test/swim.test.js. Look:
   `tools/humans/preview.mjs <out> '^swim'`.

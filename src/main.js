@@ -151,6 +151,7 @@ import { CommandEngine, LANDMARKS } from './game/commands.js';
 import { ChatterEngine, spoken } from './game/chatter.js';
 import { Stats } from './ui/stats.js';
 import { createMenu, escapeTo } from './ui/menu.js';
+import { TryIt, SAY, THUMB as SAY_THUMB, TRIES, RIVER, besideRunUp } from './game/tryIt.js';
 import { FPP_NEAR } from './game/eyes.js';
 import { Settings } from './game/settings.js';
 import { stopClock } from './core/stopClock.js';
@@ -2973,7 +2974,29 @@ function coachLine(dt, c) {
   }
   f.quiet = !started || titleOn || photo.on || !!film || !!phone?.open || hud.mapOpen || menu.open || closet.open || dying > 0 || wastedAnim !== 0 || bustFlash > 0;
   f.foot = foot && !onFoot.bike; f.wet = foot && !!onFoot.motion.swim; f.verb = verb; f.speed = onFoot.speed || 0; f.moving = !hands.busy && !!(c.throttle || c.brake || c.steer); f.run = !!c.hold; f.armed = held === 'gun'; f.busy = traffic.wanted > 0 || aiming || hands.busy || !!robbery?.inside;
-  hud.setPrompt(coach.update(dt, f));
+  const b = onFoot.bike, B = b?.bike, step = tryIt.kind && !f.quiet ? tryIt.update(dt, { foot, riding: b?.phase === 'ride', ramp: b?.phase === 'ride' && B.rf > 0.02, air: !!B?.air && b.phase === 'ride', flip: B?.flip ?? 0, crashed: b?.phase === 'crash', wet: f.wet, speed: f.speed, fast: f.run, gone: Math.hypot(onFoot.x - tryAt.x, onFoot.z - tryAt.z) }) : null;
+  if (TOUCH) { if (step && step !== trySaid) hud.flash(SAY_THUMB[step]); trySaid = step; return; }
+  const keys = coach.update(dt, f); hud.setPrompt(step && !f.quiet ? SAY[step] : keys);
+}
+/* "Try it now" on the pause menu (game/tryIt.js): there on your own feet, wherever and in whatever you were. */
+const tryIt = new TryIt(), tryAt = { x: 0, z: 0 }; let trySaid = null;
+function goTry(kind) {
+  if (traffic.wanted > 0) { hud.flash('LOSE THE POLICE FIRST'); return; }
+  if (rail?.at || dying > 0 || wastedAnim !== 0 || hands.busy || storyCast?.on || RACE_MODE || !districtRef) { hud.flash('NOT RIGHT NOW'); return; }
+  if (activeVehicle && activeVehicle !== carVehicle) { hud.flash('LAND AND GET OUT FIRST'); return; }
+  if (kind === 'stunts' && !bikes) { hud.flash('NO BICYCLES IN THIS GAME'); return; }
+  tryIt.stop();
+  if (kind === 'car' && !onFoot.active) return;
+  car.vx = car.vz = 0; car.throttle = 0; car.brake = 1; car.hand = 1;
+  if (onFoot.active) onFoot.enter();
+  if (!exitCarOnFoot()) { onFoot.resetMotion(); onFoot.active = true; onFoot.character.show(true); }          // no room beside it: you are about to be somewhere else
+  hero.visible = true; crouch = onFoot.crouch = false;
+  if (kind === 'car') return;
+  if (kind === 'swim') onFoot.place(RIVER.x, RIVER.y, RIVER.z, RIVER.yaw, true);
+  else {
+    const p = besideRunUp(bikes.ramps.list[0]); onFoot.place(p.x, groundHeightAt(p.x, p.z), p.z, p.yaw); bikes.bring('trail');
+  }
+  tryAt.x = onFoot.x; tryAt.z = onFoot.z; tryIt.start(kind);
 }
 /* Aim help for a thumb (phone/aim.js): who is under the sights, and the view leaning to them. */
 let aimAt = null, aimSince = -1e9, aimTurned = -1e9;
@@ -3016,6 +3039,7 @@ const menu = createMenu(settings, {
   },
   changed: (name) => { if (name === 'volume') audio.volume(settings.volume); if (name === 'follow') cameraFollows(); },
   live: () => !!net,
+  tries: TRIES, onTry: goTry, view: () => setView(!settings.first),
   phone: kit,
   quality: { label: () => qualityLabel(qualityChosen) + (qualityChosen === 'auto' ? ` (${quality.name})` : ''), next: nextQuality,
     pending: () => (qualityChosen === 'auto' ? quality.source === 'saved' || quality.source === 'url' : qualityChosen !== quality.name), apply: reloadQuality },
@@ -3042,6 +3066,7 @@ const screenNow = () => ({ menu: menu.open, started: started && !titleOn && !boo
 function openMenu() {
   const s = screenNow();
   if (!s.started || s.menu || s.dialog || s.film || s.bench || s.scripted) return;
+  coach.action('menu');
   menu.show(flying ? 'HELICOPTER' : TOUCH ? 'TOUCH' : padSeen ? 'GAMEPAD' : onFoot.active ? 'ON FOOT' : 'CAR');
 }
 if (kit) {
@@ -3584,7 +3609,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     if (nextUp?.update(dt, w, settings.story)) startNext();
     storyRing?.show(nextUp?.shown ? nextUp.spot : null, dt); hud.storyAt = nextUp?.shown ? nextUp.spot : null;
   }
-  if (!TOUCH) coachLine(dt, c ?? {});
+  if (!TOUCH || tryIt.kind) coachLine(dt, c ?? {});
   if (crowd && !onFoot.active && onPavementAtSpeed(car)) crowd.panic(car.x, car.z, 14);
   if (net) net.update(car, dt);
   if (weapon.reloading && !wasReloading) audio.reload?.(weapon.spec.reload);   // catches the automatic reload on an empty magazine

@@ -28,7 +28,7 @@ export class Bikes {
     /* The kickers: ground to a wheel, a wall to your feet, and nothing in your way while you ride. */
     this.ramps = new BikeRamps(g.scene, groundHeightAt); const stood = this.park.solids.bind(this.park); this.park.solids = (x, z, out, skip) => { stood(x, z, out, skip); return this.ride?.riding ? out : this.ramps.solids(x, z, out); };
     this.ride = new Cycling({ onFoot: g.onFoot, park: this.park, fleet: this.fleet, sound: this.sound, hud: new BikeHud(), hooks: {
-      hurt: g.hurt, dead: g.dead, wet: g.wet, stunt: g.stunt, ramp: this.ramps.at, flash: (t) => g.flash((g.touch && THUMB[t]) || t), soft: (x, z) => (g.district.tarmacDepth(x, z) > 9 ? 0.6 : 0),
+      hurt: g.hurt, dead: g.dead, wet: g.wet, stunt: g.stunt, ramp: this.ramps.at, aim: (x, z, a) => this.ramps.aim(x, z, a), flash: (t) => g.flash((g.touch && THUMB[t]) || t), soft: (x, z) => (g.district.tarmacDepth(x, z) > 9 ? 0.6 : 0),
       people: (x, z, r) => (this.crowd?.people ?? []).filter((p) => p.live && !p.down && Math.abs(p.x - x) < r && Math.abs(p.z - z) < r),
       knock: (p, vx, vz, v) => { g.crime(v); if (p.scene && p.scene.kind !== 'ride' && p.scene.kind !== 'beach' && g.rage(p)) return; p.vx = vx; p.vz = vz; p.dead = false; p.down = 0.001; },
     } });

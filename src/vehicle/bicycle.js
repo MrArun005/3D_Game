@@ -31,7 +31,7 @@ export const THROW = 4.2;                                    // m/s straight int
 const AIR = 1.2, OMEGA = 5.4, ZETA = 0.95, AGAINST = 0.2, TIGHT = 1 / 1.75, HOP = 2.45, BRAKE = { city: 4.4, road: 6.2, trail: 6.4 };
 export const SPRINT_S = 14, REST_S = 21;                     // seconds of sprint in full legs, seconds to get them back
 export const HOP_MOST = 4.6;                                 // m/s up from a hop held to the full: 1.08 m, 0.94 s
-const TURN = 8.6, SPIN = 8.2, BALANCE = 0.62, NOSE = 0.85, OVER = 1.22, CROOKED = 0.65, CLEAN = 0.24, HOLD = { nohander: 1, superman: 1 };
+const FAST = 15, TURN = 8.6, SPIN = 8.2, BALANCE = 0.62, NOSE = 0.85, OVER = 1.22, CROOKED = 0.65, CLEAN = 0.24, HOLD = { nohander: 1, superman: 1 };
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), s01 = (x) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
 
 /** The turn a bike may make at this speed, 1/m. */
@@ -69,7 +69,8 @@ export class Bicycle {
     const start = 1.5 * Math.max(0, 1 - Math.max(0, this.v) / (this.easy ??= cruiseOf(b, b.cruise)));                  // anybody pushes harder until the bike rolls
     const watts = pedal * (b.cruise * (1 + start) + (b.sprint - b.cruise) * this.effort), most = pedal * (b.force[0] + (b.force[1] - b.force[0]) * this.effort);
     /* ---- along ---- */
-    const v = this.v, a = Math.abs(v), brake = (I.brake || 0) > 0 && v > 0.05 ? I.brake : 0; this.braking = brake;
+    const v = this.v, a = Math.abs(v), brake = (I.brake || 0) > 0 && v > 0.05 && !((this.rf > 0.02 || this.rr > 0.02) && Math.max(this.rise, this.riseR) > 0.3 && v > 3.5) && !this.air ? I.brake : 0;       // S going up a kicker is the flip to come, not the brake
+    this.braking = brake;
     let f = 0;
     if (pedal > 0 && v > -0.2) f += Math.min(watts / Math.max(a, 0.6), most) * (brake ? 0 : 1);
     this.power = f * v;
@@ -154,7 +155,14 @@ export class Bicycle {
       if (Math.min(this.yf - this.gf, this.yr - this.gr) > 0.7) j.big = true;
       if (trick) { pose = A ? 'tabletop' : W ? 'superman' : 'nohander'; if (this.poseK > 0.55 && this.pose === pose) j.poses[pose] = (j.poses[pose] || 0) + dt; if (A) j.side = Math.sign(A); }
       const turn = (k, v, dir, rate, step) => { if (dir && j.big) this[v] += clamp(dir * rate - this[v], -46 * dt, 46 * dt); else { const to = Math.round((this[k] + this[v] * 0.12) / step) * step; this[v] += clamp(90 * (to - this[k]) - 19 * this[v], -130, 130) * dt; } this[k] += this[v] * dt; };
-      turn('flip', 'flipV', trick ? 0 : S ? 1 : W ? -1 : 0, TURN, 2 * Math.PI); turn('twist', 'twistV', trick ? 0 : A, SPIN, Math.PI);
+      /* A flip is as quick as this jump needs, and only begun if there is time to finish it: hold the key and it comes round
+         and levels out. */
+      const d = trick ? 0 : S ? 1 : W ? -1 : 0, all = 2 * Math.PI, p = d * this.flip; let rate = 0; if (d !== j.dir) { j.dir = d; j.goal = 0; }
+      if (d) {
+        const h = Math.max(0, Math.min(this.yf - this.gf, this.yr - this.gr)), v = (this.vf + this.vr) / 2, T = (v + Math.sqrt(Math.max(0, v * v + 2 * G * h))) / G, next = (Math.floor((p + 0.35) / all) + 1) * all;
+        const need = (next - p) / Math.max(0.01, T - 0.06 - (FAST - Math.min(FAST, Math.abs(this.flipV))) / 92); if (need <= FAST) j.goal = next; if (p < (j.goal || 0) - 0.35) rate = clamp(need, TURN, FAST);
+      }
+      turn('flip', 'flipV', rate ? d : 0, rate, all); turn('twist', 'twistV', trick ? 0 : A, SPIN, Math.PI);
       near('tilt', 0, 3);
     } else {
       near('flip', 0, 5);

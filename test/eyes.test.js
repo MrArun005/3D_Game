@@ -41,4 +41,5 @@ test('the eye reads the head of the body the player really wears (human.pool.fle
 test('knocked down, you see yourself from outside until you are up again', () => {
   const e = new Eyes(), j = new Float32Array(72); j[16] = 0.3; e.at({ x: 0, y: 0, z: 0, yaw: 0 }, j, 1 / 60); assert.equal(e.low, true); j[16] = 1.5; e.at({ x: 0, y: 0, z: 0, yaw: 0 }, j, 1 / 60); assert.equal(e.low, false);
   j[16] = 0.8; e.at({ x: 0, y: 0, z: 0, yaw: 0, crouch: true }, j, 1 / 60); assert.equal(e.low, false);
+  j[16] = 0.1; e.at({ x: 0, y: 0, z: 0, yaw: 0, swimming: true }, j, 1 / 60); assert.equal(e.low, false, 'swimming is not lying on the floor');
 });

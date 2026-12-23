@@ -30,6 +30,15 @@ export class BikeRamps {
     for (const r of this.list) { const dx = x - r.x, dz = z - r.z; if (dx * dx + dz * dz > 12) continue; const u = dx * r.c - dz * r.s, v = dx * r.s + dz * r.c; if (u > 0 && u < KICKER.L && Math.abs(v) < KICKER.W / 2) return rise(u); }
     return 0;
   };
+  /** Riding at one, near enough: the touch of the bars (-1..1) that takes you up its middle. 0 when you are going somewhere else. */
+  aim(x, z, yaw) {
+    for (const r of this.list) {
+      const dx = x - r.x, dz = z - r.z; if (dx * dx + dz * dz > 1000) continue; const u = dx * r.c - dz * r.s, v = dx * r.s + dz * r.c, off = Math.atan2(Math.sin(yaw - r.yaw), Math.cos(yaw - r.yaw));
+      if (u > -0.6 || Math.abs(off) > 0.22 || Math.abs(v) > 2.2) continue;
+      const want = Math.max(-0.12, Math.min(0.12, v / Math.max(5, -u * 0.7))); return Math.max(-0.4, Math.min(0.4, (want - off) * 1.3));
+    }
+    return 0;
+  }
   /** The high end of it, for somebody walking. */
   solids(x, z, out) { for (const r of this.list) if (Math.abs(r.x - x) < 6 && Math.abs(r.z - z) < 6) out.push(r.body); return out; }
   see(x, z) { if (this.mesh) this.mesh.visible = this.list.some((r) => Math.hypot(r.x - x, r.z - z) < 170); }

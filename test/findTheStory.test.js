@@ -135,18 +135,18 @@ test('a brave clerk lets you have a few handfuls before drawing', () => {
 const mem = () => { const m = {}; return { m, getItem: (k) => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }; };
 const go = (c, s, f) => { let l; for (let t = 0; t < s; t += 0.1) l = c.update(0.1, f); return l; };
 const keys = (l) => l.map((o) => o[0]);
-test('the bottom line: what F does, then what you have not used yet, three at most', () => {
+test('the bottom line: what F does, then what you have not used yet, four at most', () => {
   const c = new Coach(mem()), foot = { foot: true, verb: null, speed: 3, moving: true, run: false, armed: true };
-  assert.deepEqual(keys(go(c, 1, { foot: false, verb: null, speed: 0 })), ['TAB', 'M']);
-  assert.deepEqual(keys(go(c, 1, foot)), ['SHIFT', '0', 'TAB']); assert.equal(go(c, 1, foot), go(c, 0.1, foot), 'the same list, so the DOM is left alone');
+  assert.deepEqual(keys(go(c, 1, { foot: false, verb: null, speed: 0 })), ['V', 'ESC', 'TAB', 'M']);
+  assert.deepEqual(keys(go(c, 1, foot)), ['SHIFT', 'V', 'ESC', '0']); assert.equal(go(c, 1, foot), go(c, 0.1, foot), 'the same list, so the DOM is left alone');
   assert.deepEqual(go(c, 0.1, { ...foot, verb: 'OPEN THE TILL', busy: true, moving: false }), [['F', 'OPEN THE TILL']]);
-  assert.deepEqual(keys(go(c, 0.1, { ...foot, moving: false, armed: false })), ['1', 'TAB', 'M']);
-  assert.deepEqual(go(c, 0.1, { ...foot, verb: 'GET IN', quiet: true }), []); assert.ok(MOST === 3);
+  assert.deepEqual(keys(go(c, 0.1, { ...foot, moving: false, armed: false })), ['V', 'ESC', '1', 'TAB']);
+  assert.deepEqual(go(c, 0.1, { ...foot, verb: 'GET IN', quiet: true }), []); assert.ok(MOST === 4);
 });
 test('each goes away once you have used it, or after long enough, and stays away', () => {
   const s = mem(), c = new Coach(s), foot = { foot: true, verb: 'GET IN', speed: 6, moving: true, run: true, armed: true };
   for (let i = 0; i < ENOUGH.run; i++) { go(c, 2, foot); go(c, 0.2, { ...foot, run: false, speed: 3 }); }
-  for (let i = 0; i < 4; i++) for (const a of ['map', 'phone', 'weapon0', 'use']) c.action(a);
+  for (let i = 0; i < 4; i++) for (const a of ['map', 'phone', 'weapon0', 'use', 'view', 'menu']) c.action(a);
   for (const q of [c, new Coach(s)]) { assert.deepEqual(go(q, 2, { ...foot, run: false }), []); assert.deepEqual(keys(go(q, 0.1, { ...foot, verb: 'TAKE THE BAG' })), ['F']); }
   const lazy = new Coach(mem()); go(lazy, PATIENCE_S + 5, { foot: false, verb: null }); assert.deepEqual(go(lazy, 1, { foot: false, verb: null }), []);
 });

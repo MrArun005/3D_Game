@@ -159,6 +159,8 @@ export class OnFoot {
 
   /** Through your own eyes, or from behind you. */
   setFirst(on) { this.first = !!on; this.eyes.reset(); this.camSnap = true; if (!on) this.camPitch = Math.max(-0.6, Math.min(0.9, this.camPitch)); }
+  /** Put down somewhere else, looking that way. */
+  place(x, y, z, yaw, falls = false) { Object.assign(this, { x, y, z, yaw, camYaw: yaw, camPitch: 0.12, vx: 0, vz: 0, vy: 0, camSnap: true, isGrounded: !falls }); if (!falls) this.groundY = y; this.eyes.reset(); }
   /** Behind you, now (the middle mouse button). */
   recentre() { this.camYaw = this.yaw; this.camPitch = 0.1; this.lookT = 0; }
   /** Recoil, a hit, a blast: the view jumps UP by `rad`. */
@@ -460,6 +462,7 @@ export class OnFoot {
       { const h = this.character?.human; if (h?.pool?.fleet) h.pool.fleet.self = h.id; }
       if (this.first) {
         const e = this.eyes.at(this, jointsOf(this.character), dt), lean = 0.45 * this.lean;
+        if (this.swimming) e[1] = Math.max(e[1], WATER_Y + 0.16);                          // eyes stay above the water
         if (!this.eyes.low) { camera.position.set(e[0] + Math.sin(view) * lean, e[1], e[2] + Math.cos(view) * lean); lookAlong(camera, view, this.camPitch); }
       }
       /* Your hands at work are in front of you, so the lens goes round to see them (main.js sets `watch`: { from, at }). */

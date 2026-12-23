@@ -793,7 +793,7 @@ export class Hud {
     if (list === this._prompt || !this.promptBar) return;
     this._prompt = list;
     this.promptBar.replaceChildren(...list.map(([key, words]) => {
-      const s = document.createElement('span'), k = document.createElement('kbd'), main = key === 'F';
+      const s = document.createElement('span'), k = document.createElement('kbd'), main = key === 'F' || !!list.big;
       k.textContent = key; s.append(k, ` ${words}`);
       s.style.cssText = main ? 'font-size:15px;font-weight:700;color:#fff' : 'color:#b8c6da'; if (main) k.style.cssText = 'font-size:15px;font-weight:800;color:#14080c;background:#ffc23c;border-color:#ffc23c';
       return s;

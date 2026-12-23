@@ -54,9 +54,20 @@ test('the trick key in the air: hands off, superman, tabletop; still off at the 
   assert.deepEqual(landed(ride('trail', 7, hop((t) => ({ trick: trick(t) })))).poses, ['nohander']); assert.deepEqual(landed(ride('trail', 7, hop((t) => ({ trick: trick(t), pedal: during(t, 0.3, 0.9) })))).poses, ['superman']);
   assert.deepEqual(landed(ride('trail', 7, hop((t) => ({ trick: trick(t), steer: during(t, 0.3, 0.9) })))).poses, ['tabletop']); assert.equal(ride('trail', 7, hop((t) => ({ trick: t > 0.25 }))).b.crashed?.why, 'late');
 });
+test('riding roughly at a ramp without steering, you go up its middle; elsewhere nothing touches the bars', () => {
+  for (const yaw of [0, -0.0364, 2.1]) for (const off of [-1.4, -0.8, 0, 0.8, 1.4]) for (const turn of [-0.03, 0, 0.03]) {
+    const R = new BikeRamps(null, () => 0, [{ x: 0, z: 0, yaw }]), r = R.list[0], b = new Bicycle('trail'); b.reset(-r.c * 25 + r.s * off, r.s * 25 + r.c * off, yaw + turn, 0); b.foot = 0; b.v = 3; let up = null;
+    for (let t = 0; t < 9 && up === null; t += D) { b.update(D, { pedal: 1, sprint: 1, brake: 0, steer: R.aim(b.x, b.z, b.yaw) }, { ...FLAT, ramp: R.at }); if (b.air) up = b.x * r.s + b.z * r.c; }
+    assert.ok(up !== null && Math.abs(up) < 0.6, `${yaw} ${off} ${turn}: ${up}`);
+  }
+  const R = new BikeRamps(null, () => 0, [{ x: 0, z: 0, yaw: 0 }]); assert.equal(R.aim(-20, 9, 0), 0); assert.equal(R.aim(-20, 0, 1), 0); assert.equal(R.aim(6, 0, 0), 0); assert.equal(R.aim(-60, 0, 0), 0);
+});
 test('crooked beyond the tolerance throws you, clean gives a push', () => {
   const R = new BikeRamps(null, () => 0, [{ x: 8, z: 0, yaw: 0 }]), W = { ...FLAT, ramp: R.at };
-  assert.equal(ride('trail', 9, (t, b) => ({ brake: b.air ? 1 : 0 }), 4, W).b.crashed?.why, 'flip'); assert.equal(ride('trail', 10, (t, b) => ({ steer: b.air && b.airT > 0.9 ? 1 : 0 }), 4, W).b.crashed?.why, 'crooked');
+  const held = ride('trail', 9, (t, b) => ({ brake: b.air ? 1 : 0 }), 4, W); assert.equal(held.b.crashed, null, 'S held all the way: round once, and level'); assert.equal(landed(held).flips, 1);
+  for (let a = 0; a < 0.6; a += 0.05) { const r = ride('trail', 9, (t, b) => ({ brake: b.air && b.airT > a && b.airT < a + 0.3 ? 1 : 0 }), 4, W); assert.equal(r.b.crashed, null, `begun ${a} s after the lip`); }
+  const early = ride('trail', 9, (t, b) => ({ brake: b.rf > 0.02 || b.air ? 1 : 0 }), 4, W); assert.equal(landed(early).flips, 1, 'S on the way up the ramp: ready, not braking');
+  const late = ride('trail', 9, (t, b) => ({ brake: b.air && b.airT > 0.75 ? 1 : 0 }), 4, W); assert.equal(late.b.crashed, null, 'too late to begin: nothing happens'); assert.equal(ride('trail', 10, (t, b) => ({ steer: b.air && b.airT > 0.9 ? 1 : 0 }), 4, W).b.crashed?.why, 'crooked');
   const plain = ride('trail', 7, (t) => ({ hop: at(t, 0.2) && 1 }), 1.3), clean = ride('trail', 7, (t) => ({ hop: at(t, 0.2) && 1, trick: !!during(t, 0.25, 0.75) }), 1.3); assert.ok(landed(clean).clean); assert.ok(clean.b.v > plain.b.v + 0.8, `${clean.b.v} ${plain.b.v}`);
 });
 test('one wheel: kept up it lasts, W alone loops out, hands off comes down, S on the front goes over the bars', () => {

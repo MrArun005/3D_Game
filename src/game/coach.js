@@ -1,16 +1,16 @@
 /**
  * The line of keys at the bottom of the screen (2026-12-22; Arun: "i cant do
  * anything but walking, i am not even running"). What F does right now, and
- * four things worth knowing until you have used each of them: run, the guns,
- * the map, the phone. Pure: main.js says what is going on, hud.js draws it.
+ * six things worth knowing until you have used each of them, four at a time:
+ * run, the two views, the menu's things to try, the guns, the map, the phone. Pure: main.js says what is going on, hud.js draws it.
  * Keyboard only: a thumb has buttons with words on them.
  */
 const KEY = 'hb.coach';
 /** How often you do a thing before it is no longer mentioned, and how long it is mentioned to somebody who never does. */
-export const ENOUGH = { ride: 4, run: 3, guns: 3, map: 2, phone: 2 };
-export const PATIENCE_S = 150, MOST = 3, RUN_S = 1.2;
+export const ENOUGH = { ride: 4, run: 3, guns: 3, map: 2, phone: 2, view: 2, menu: 2 };
+export const PATIENCE_S = 150, MOST = 4, RUN_S = 1.2;
 const RIDES = new Set(['RIDE', 'GET OFF', 'GET IN', 'GET OUT', 'TAKE CAR', 'BREAK IN']);
-const ACTIONS = { map: 'map', phone: 'phone', weapon0: 'guns', weapon1: 'guns' };
+const ACTIONS = { view: 'view', menu: 'menu', map: 'map', phone: 'phone', weapon0: 'guns', weapon1: 'guns' };
 
 export class Coach {
   constructor(store = globalThis.localStorage) {
@@ -43,6 +43,7 @@ export class Coach {
       if (f.verb) add(RIDES.has(f.verb) ? 'ride' : null, 'F', f.verb);
       if (this.walked > 0.6) add('run', 'SHIFT', f.wet ? 'SWIM FASTER' : 'RUN');
       if (!f.busy) {
+        add('view', 'V', 'FIRST / THIRD PERSON'); add('menu', 'ESC', 'THINGS TO TRY');
         if (f.foot && !f.wet) add('guns', ...(f.armed ? ['0', 'FISTS'] : ['1', 'PISTOL']));
         add('map', 'TAB', 'MAP'); add('phone', 'M', 'PHONE');
       }

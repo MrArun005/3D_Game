@@ -109,7 +109,7 @@ export class Cycling {
     /* A step no wheel takes is a wall to it. */
     W.ground = ground; W.solve = solid && ((x, z, r, y) => { const q = solid(x, z, r, null, y); if (ground && ground(q[0], q[1], y) + (W.ramp?.(q[0], q[1]) ?? 0) - y > 0.55) { const a = B.v < 0 ? -1 : 1; return [q[0] - Math.cos(B.yaw) * 0.1 * a, q[1] + Math.sin(B.yaw) * 0.1 * a]; } return q; });
     W.ramp = this.hooks.ramp ?? null; W.wet = this.hooks.wet?.() ?? 0; W.soft = this.hooks.soft?.(B.x, B.z) ?? 0;
-    let I = this.I ??= {}; I.pedal = clamp(c.throttle || 0, 0, 1); I.brake = clamp(c.brake || 0, 0, 1); I.steer = clamp(c.steer || 0, -1, 1); I.sprint = !!(c.hold || c.nos); I.trick = !!(c.trick || c.fire); I.hop = this.#hop(!!c.handbrake, dt);
+    let I = this.I ??= {}; I.pedal = clamp(c.throttle || 0, 0, 1); I.brake = clamp(c.brake || 0, 0, 1); I.steer = clamp(c.steer || (B.v > 1.5 && !B.air ? this.hooks.aim?.(B.x, B.z, B.yaw) : 0) || 0, -1, 1); I.sprint = !!(c.hold || c.nos); I.trick = !!(c.trick || c.fire); I.hop = this.#hop(!!c.handbrake, dt);
     if (this.leaving) { if (I.pedal < 0.1) this.leaving = 2; else if (this.leaving === 2) this.leaving = 0; if (this.leaving) { I.pedal = 0; I.brake = B.v > 0.5 ? 1 : 0; I.sprint = I.trick = I.hop = false; } }
     const off = B.update(Math.min(dt, 0.1), I, W); this.legs = B.legs;
     if (B.landed) { this.sound?.thump(B.landed / 5); B.landed = 0; } if (B.jolt > (this.jolted ?? 0) + 0.15) this.sound?.thump(B.jolt); this.jolted = B.jolt;
