@@ -1,0 +1,4 @@
+import '../../../../tools/sim/city.mjs';
+const THREE=await import(new URL('../../../../node_modules/three/build/three.webgpu.js',import.meta.url).href);
+const {Damage}=await import(new URL('../../../../src/game/damage.js',import.meta.url).href);
+for(const y of [0,0.3,0.6,1.2,7.6]){ const d=new Damage(new THREE.Scene()); const hull=new THREE.Mesh(new THREE.BoxGeometry(4.6,1.2,1.9,24,8,10)); hull.position.set(0,y+0.75,0); hull.updateMatrixWorld(true); d.parts={hull}; d.dentCount=0; const a=hull.geometry.attributes.position.array.slice(); try{ d.t=10; d.hit(12,{x:2.3,z:0}); }catch(e){console.log(e.message)} const b=hull.geometry.attributes.position.array; let m=0; for(let i=0;i<b.length;i++) if(Math.abs(a[i]-b[i])>1e-5) m++; console.log('road at y',y,'-> hull coordinates moved by a 12 m/s hit:',m); }

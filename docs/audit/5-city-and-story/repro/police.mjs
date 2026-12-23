@@ -1,0 +1,10 @@
+import { Chase, street } from '../../../../tools/sim/police.mjs';
+const mode=process.argv[2]??'wanted';
+const { performance:P } = await import('node:perf_hooks'); const now=()=>Number(process.hrtime.bigint())/1e6;
+if(mode==='cost'){ const c=new Chase(street(),{x:2355,z:1408,cars:18}); let t0=now(); 
+ for(let m=0;m<20;m++){ t0=now(); c.run(60,null,1/30); const live=c.traffic.cars.filter(v=>v.live); const len=live.map(v=>v.path?.length??0); const stuck=live.filter(v=>Math.abs(v.speed)<0.2).length; if(m%2===1||m===0) console.log(`min ${m+1}: ${((now()-t0)/1800).toFixed(3)} ms/update, live ${live.length}, path max ${Math.max(...len)} mean ${(len.reduce((a,b)=>a+b,0)/len.length).toFixed(0)}, still ${stuck}`);} }
+if(mode==='jam'){ const c=new Chase(street(),{x:2355,z:1408,cars:18}); const still=new Map(); let worst=0; const moved=new Map();
+ c.run(900,(q,dt)=>{for(const v of q.traffic.cars){if(!v.live){still.set(v,0);continue} if(Math.abs(v.speed)<0.2){const s=(still.get(v)||0)+dt;still.set(v,s);if(s>worst)worst=s}else still.set(v,0)}});
+ console.log('15 min, player still: longest a car stood',worst.toFixed(0),'s; standing now >60s:',[...still].filter(([v,s])=>s>60).length); }
+if(mode==='wanted'){ for(const diff of [false,true]) for(const w of [1,3,5]) { let arr=0,first=[],esc=[]; for(let k=0;k<4;k++){const c=new Chase(street(),{x:2355+k*9,z:1408,cars:8,settle:5,hard:diff,wanted:w}); c.run(120,(q)=>q.arrests>0); if(c.first.arrest)first.push(c.first.arrest.toFixed(0)); else esc.push(c.traffic.wanted.toFixed(1));} console.log(`${diff?'hard':'easy'} ${w}* standing still: arrested after ${first.join('/')||'-'} s; not arrested, wanted left ${esc.join('/')||'-'}`);} 
+ for(const w of [1,3,5]){const out=[];for(let k=0;k<3;k++){const c=new Chase(street(),{x:2355,z:1408,cars:8,settle:5,wanted:w}); let gone=null; c.run(180,(q,dt)=>{q.me.x+=6*dt*Math.cos(k*2);q.me.z+=6*dt*Math.sin(k*2); if(q.traffic.wanted<=0){gone=q.t;return true} return q.arrests>0}); out.push(gone?`clear ${gone.toFixed(0)}s`:c.arrests?'arrested':'still '+c.traffic.wanted.toFixed(1));}console.log(`easy ${w}* running 6 m/s straight: ${out.join(', ')}`);} }

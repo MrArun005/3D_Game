@@ -1,0 +1,14 @@
+# Repeat the runs of slice 5
+From the repository root, after `npm ci`. They read the game's code and change nothing. Each takes a minute or less.
+
+| Script | Shows | Finding |
+|---|---|---|
+| `traffic-jam.mjs PLACE CARS [cure]` | cars standing over 45 s, minute by minute, for 15 minutes. PLACE: spawn, pave, west, regent, north. `cure` tries a 30 s respawn | 5-01 |
+| `race-standings.mjs` | place and prize at five steady speeds | 5-02 |
+| `race-state-and-guns.mjs` | the race state ten minutes later; body shots to down an officer | 5-03, 5-10 |
+| `till-marker-places.mjs` | the empty till of THE CREW I; a job hiding a story's marker; safehouses and steps outside the city; where a street drop lands | 5-04, 5-09, 5-17, 5-19 |
+| `story-order.mjs` | every job played in the order offered, and what it pays; reload, arrest, replay; a checkpoint run after a fare | 5-05, 5-06, 5-13, 5-15, 5-16 |
+| `dents.mjs` | dents by road height, on a stand-in box | 5-18 |
+| `police.mjs wanted` or `cost` | arrest and escape times; time per update | report only |
+
+`hook.mjs` is their shared start. The rest of the findings come from reading; each names its lines.

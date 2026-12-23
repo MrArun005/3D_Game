@@ -1,0 +1,233 @@
+[
+ {
+  "id": "5-P01",
+  "title": "Traffic that untangles itself",
+  "answers": [
+   "5-01"
+  ],
+  "current": "Each car brakes for the nearest thing in front of it. A car that cannot move sounds its horn and waits.",
+  "limitation": "Two cars facing each other wait for ever. Counted in node: 12 to 16 of 18 cars stood after 15 simulated minutes at five places, 24 of 24 in the busier run.",
+  "solution": "First a safety net: a car that has not moved for 30 s, is over 60 m from the player and out of the picture respawns. Then the cause: ignore a car that points the other way unless it is on this car's path, and one car yields at a junction by a fixed rule.",
+  "quality": "Streets keep moving for as long as you stay in them.",
+  "cost": "One number per car and one comparison a frame (estimate, from the code). Trying the safety net alone in the node run left no car standing over 30 s in five runs (counted; that run did not ask whether the player could see the car).",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "After 15 minutes at each of the five places, with 18 and with 24 cars, none has stood for over 45 s unless it is held by a light or by the player; no car vanishes in view.",
+  "verify": "node docs/audit/5-city-and-story/repro/traffic-jam.mjs pave 18; add \"cure\" as a third word for the safety net. Places: spawn, pave, west, regent, north."
+ },
+ {
+  "id": "5-P02",
+  "title": "A raceway race that can be won, and that ends",
+  "answers": [
+   "5-02",
+   "5-03"
+  ],
+  "current": "Player and rivals are scored by different counts, and the race state never returns to idle.",
+  "limitation": "Run in node: 6th place at 30 to 80 m/s; still \"finished\" ten minutes after the flag, still \"racing\" after leaving the track.",
+  "solution": "Score everybody by distance along the track. Call endRace() ten seconds after the flag, on leaving the raceway, and on arrest or death. Reuse the five rival cars.",
+  "quality": "Places mean something, the $12,000 can be earned, and the story comes back after the race.",
+  "cost": "Frame, memory and download: next to nothing (estimate, from the size of the change; it adds no draws and no files).",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "A player at 45 m/s finishes 1st against today's rivals and one at 25 m/s does not; the state is idle within 15 s of the flag and of leaving.",
+  "verify": "node docs/audit/5-city-and-story/repro/race-standings.mjs and node docs/audit/5-city-and-story/repro/race-state-and-guns.mjs"
+ },
+ {
+  "id": "5-P03",
+  "title": "Shops that are ready when a job needs them",
+  "answers": [
+   "5-04"
+  ],
+  "current": "A shop is refilled at the rob step, unless you stand in it. In THE CREW I you always do.",
+  "limitation": "Run in node with the real shop: $0 in the till for as long as you stay inside; filled after more than 300 s outside.",
+  "solution": "Refill when the job starts and when its \"enter\" step begins. If a till is empty, the prompt says so and when it reopens.",
+  "quality": "The first crew job works straight after the first train job.",
+  "cost": "Frame, memory and download: next to nothing (estimate, from the size of the change; it adds no draws and no files).",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "Till at $200 or more on walking in, with the shop robbed one second before the job began.",
+  "verify": "node docs/audit/5-city-and-story/repro/till-marker-places.mjs"
+ },
+ {
+  "id": "5-P04",
+  "title": "One save, with checkpoints and \"try again from here\"",
+  "answers": [
+   "5-05",
+   "5-28"
+  ],
+  "current": "About 20 separate browser keys with no version. Only the first job keeps its step.",
+  "limitation": "Run in node: a job at step 3 is gone after a new start from the save, and after an arrest.",
+  "solution": "One save module with a version and a migration from today's keys. Store job id and step; mark checkpoint steps in the job data; on arrest or death offer to go on from the last one. Copy the first job's retry().",
+  "quality": "A lost chase costs a few minutes, not the mission; closing the tab costs nothing.",
+  "cost": "Under 10 kB of browser storage (estimate, from the lists that are saved). No frame cost: it writes at step changes.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "For every job, a reload or an arrest at any step resumes at a checkpoint of that job; an old save loads with cash, cars and finished jobs intact.",
+  "verify": "A node test that starts each job, stops at each step, builds a new StoryManager from the save and reads the step; plus a stored copy of an old save."
+ },
+ {
+  "id": "5-P05",
+  "title": "A story choice the player makes",
+  "answers": [
+   "5-06",
+   "5-07"
+  ],
+  "current": "The ring offers the first open job in the list. The fork is explained only on the phone.",
+  "limitation": "Run in node: following the offers always gives camp_9a, and camp_9b closes for good.",
+  "solution": "At a fork show both names with one line each, and start only on a key press. Add a line type to the dialogue queue with two or three answers, stored by name so later lines and steps can use them.",
+  "quality": "You decide who to side with, and people remember it.",
+  "cost": "One small text panel, no draws in the scene (estimate).",
+  "complexity": "M",
+  "dependsOn": [
+   "5-P04"
+  ],
+  "accept": "Standing still in the ring at the fork starts nothing; both sides can be reached from the street; one answer changes at least one later step.",
+  "verify": "node docs/audit/5-city-and-story/repro/story-order.mjs shows the order offered; then play the fork in a browser."
+ },
+ {
+  "id": "5-P06",
+  "title": "One job done properly: two ways in, people who remember",
+  "answers": [
+   "5-07",
+   "5-27"
+  ],
+  "current": "Jobs are fixed chains: go, rob, hold, shoot, lose the police. Six older ones have no lines at all.",
+  "limitation": "Read: every step has one condition for passing it, and nothing records how you did it.",
+  "solution": "Take one campaign job and build a loud and a quiet way through it, with a small table of who thinks what of you. Use it as the pattern, then rewrite or remove heist 1-3, bounty_1, standoff_1 and race_1.",
+  "quality": "The first mission that two players would describe differently.",
+  "cost": "Text and rules only; the people come from the crowd already drawn (estimate).",
+  "complexity": "L",
+  "dependsOn": [
+   "5-P04",
+   "5-P05"
+  ],
+  "accept": "The job can be finished without a shot and with one, each way within a minute of the other in length, and two later lines differ.",
+  "verify": "A node test that plays both ways; then two people play it without being told."
+ },
+ {
+  "id": "5-P07",
+  "title": "Real engine recordings, spaces that echo, better voices",
+  "answers": [
+   "5-08",
+   "5-24",
+   "5-25"
+  ],
+  "current": "All sound is computed; one engine for every car; all speech is the browser's.",
+  "limitation": "Read: no audio file in public/, no ConvolverNode in src/. 26 made sounds have no caller (counted by search).",
+  "solution": "In order: wire the driving sounds that exist; add a sniper voice; three impulse responses made in code (street, tunnel, hall) on one shared reverb; CC0 or self-made engine loops for three engine kinds; a recorded cast only for the story, with browser speech as the fallback and its limits written down.",
+  "quality": "Cars that sound different, a tunnel that sounds like one, and characters with a voice.",
+  "cost": "Download: about 2 to 4 MB for engine loops and 5 to 10 MB for about 300 spoken lines at 48 kbit/s, fetched after start (estimate, from length times bit rate). One reverb is light on desktop but must be measured on a phone.",
+  "complexity": "L",
+  "dependsOn": [],
+  "accept": "Three car kinds are told apart by ear in a blind test; the tunnel sound starts and stops at its ends; every file has its licence recorded.",
+  "verify": "tools/audio-audit.mjs for levels and clicks; a person with headphones for the rest. Nobody has listened yet."
+ },
+ {
+  "id": "5-P08",
+  "title": "One owner for the marker",
+  "answers": [
+   "5-09",
+   "5-13",
+   "5-14"
+  ],
+  "current": "Story, G jobs, the Halstead Mile and the checkpoint run all write to the same Mission object.",
+  "limitation": "Run in node: a job that runs out hides the story's marker; a run after a fare ignores rings passed at speed.",
+  "solution": "Whoever starts a route holds it; starting another activity ends the first with a message; stop() from anyone else does nothing; start() resets every flag. Pay what the banner says.",
+  "quality": "The marker on the road is always the one for what you are doing.",
+  "cost": "Frame, memory and download: next to nothing (estimate, from the size of the change; it adds no draws and no files).",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "For every pair of activities, starting the second leaves exactly one active and its marker shown.",
+  "verify": "node docs/audit/5-city-and-story/repro/till-marker-places.mjs and node docs/audit/5-city-and-story/repro/story-order.mjs show the faults; add a test over all pairs."
+ },
+ {
+  "id": "5-P09",
+  "title": "Shots that land where the gun says",
+  "answers": [
+   "5-10",
+   "5-20",
+   "5-21",
+   "5-22"
+  ],
+  "current": "A gun returns one hit, whatever it rolled. Walls are tested on the aim before some targets are added.",
+  "limitation": "Counted from the tables: 7 shotgun hits for one officer with 6 in the magazine. Read: shop staff, roadblock officers and marksmen are not tested against walls; pad aim help is computed and not used; grenades know only the ground.",
+  "solution": "fire() returns every pellet with its end point and target. Test each against walls after all targets are in. Damage falls with distance. The pad uses the bent aim. Grenades bounce off walls with the same test.",
+  "quality": "The shotgun is frightening up close, cover works, and marks appear where rounds went.",
+  "cost": "Up to 8 wall tests for a shotgun shot in place of 1, only when firing (counted from the pellet table).",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "Shotgun at 5 m downs an officer in at most 2 hits; nobody behind a wall is hit in 1,000 random shots; a pad shot 3 degrees off lands on the target.",
+  "verify": "node docs/audit/5-city-and-story/repro/race-state-and-guns.mjs prints shots per gun; add tests for walls and pad."
+ },
+ {
+  "id": "5-P10",
+  "title": "Rooms that check what they are sent",
+  "answers": [
+   "5-11",
+   "5-12"
+  ],
+  "current": "Messages from other players are used as they come.",
+  "limitation": "Read, not run: position fields are unchecked, any peer can start or stop your run, and there is no cap on peers or messages.",
+  "solution": "Check type, finite numbers and map bounds; put on the arrival time last; accept race messages only from the peer whose race you joined; cap at 8 peers and 30 messages a second each; free a peer's car and name plate on leaving.",
+  "quality": "A bad client cannot spoil a room.",
+  "cost": "A few comparisons per message (estimate).",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "NaN, 1e12, a false t, 1,000 messages a second and 50 fake peers leave the game running and the player's race untouched.",
+  "verify": "A node test that feeds the message handlers directly, with the relay library replaced by a stub; then two browsers in one room."
+ },
+ {
+  "id": "5-P11",
+  "title": "Something to earn",
+  "answers": [
+   "5-15",
+   "5-16",
+   "5-17"
+  ],
+  "current": "Rewards add up to $384,500; the dearest car sold is $4,200; reputation and safehouses exist only with ?rpg.",
+  "limitation": "Counted by playing the offers in node and from the price table.",
+  "solution": "The owner decides whether reputation goes in. If so: move the two unreachable safehouses inside, price the six built cars, unlock guns and tuning by story progress, and pay a tenth on replays. If not, delete that code.",
+  "quality": "A reason to do the next job.",
+  "cost": "No frame cost for prices. Safehouse beacons add three objects to the scene (estimate, from the constructor).",
+  "complexity": "M",
+  "dependsOn": [
+   "5-P04"
+  ],
+  "accept": "A player who does each job once can afford about two thirds of what is for sale; every place sold can be reached.",
+  "verify": "node docs/audit/5-city-and-story/repro/story-order.mjs for income, node docs/audit/5-city-and-story/repro/till-marker-places.mjs for places."
+ },
+ {
+  "id": "5-P12",
+  "title": "Tests that play",
+  "answers": [
+   "5-30"
+  ],
+  "current": "1,173 tests pass while the race, traffic and the till are broken.",
+  "limitation": "Run: the full suite is green. The crew test uses a stub shop, and the raceway test teleports the player through a race in 6.6 s.",
+  "solution": "Turn the repro scripts of this audit into tests: race standings and ending, 15 minutes of traffic, each job failed, reloaded and finished with the real shop.",
+  "quality": "Fewer days on which something that worked stops working.",
+  "cost": "About a minute more test time if run side by side (estimate, from the script times in this container).",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "Each new test fails on a23e3a4 and passes once its repair is in.",
+  "verify": "Run them on both commits."
+ },
+ {
+  "id": "5-P13",
+  "title": "Music that follows the chase",
+  "answers": [
+   "5-29"
+  ],
+  "current": "Six generated stations and one mountain score; nothing reacts to play.",
+  "limitation": "Read: no music code looks at the wanted level, a job or a fight.",
+  "solution": "One generated score with three layers (searching, chase, close), driven by the wanted level and the distance of the nearest officer, only when the radio is off.",
+  "quality": "A chase you can feel coming.",
+  "cost": "A handful of audio nodes, like one radio station (estimate, from radio.js). No download.",
+  "complexity": "M",
+  "dependsOn": [
+   "5-P07"
+  ],
+  "accept": "Layers change within one bar of the star level, never click, and stop within 5 s of losing them.",
+  "verify": "Offline render with tools/audio-audit.mjs, then a person listening."
+ }
+]

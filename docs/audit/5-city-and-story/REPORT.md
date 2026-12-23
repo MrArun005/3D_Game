@@ -2,6 +2,12 @@
 
 All 40 files were read whole. The full test run passes (1,173 of 1,173). The claims below marked "run" come from
 driving the game's own code in node, on the compact city. Findings are in `findings.json`: 12 P1, 18 P2, no P0.
+Repairs are in `proposals.json` (13), and `repro/` holds the scripts, so anybody can repeat the runs.
+Everything is about commit a23e3a4; `src/` on this branch is the same.
+
+**Labels.** Cars, seconds of game time, places, money and hits are `counted` from the game's own rules and carry over
+to a player's machine. The 0.05 ms below is this container's processor, not a player's. Nothing here is from a
+`real GPU` or a `software renderer`. Costs in the proposals are `estimate` unless they say counted.
 
 ## How it works, and what hangs on it
 - **`main.js` is the hub.** It makes every system here, hands them to each other and calls them once a frame. Shots,
