@@ -1,0 +1,52 @@
+path,lines,read,what it does (one line),state,worst finding id
+src/world/airspace.js,175,read,Two searchlights and an advertising blimp round the world origin,partial,3-18
+src/world/assets.js,246,read,Shared materials and geometry of the city plus day and wet looks of the tarmac,sound,3-09
+src/world/beach.js,754,read,Halstead Sands: sand and promenade and pier and hotels and bathers,sound,
+src/world/breakables.js,500,read,Street furniture that breaks: debris and sparks and water jets,partial,3-17
+src/world/catalogue.js,864,read,Loads the authored assets and KTX2 textures and merges placements per chunk,sound,3-09
+src/world/city.js,666,read,Legacy grid streamer and facade material with rooms behind the glass,partial,
+src/world/cityPack.js,89,read,Fetches prebuilt Regent Street cells off the network,partial,3-22
+src/world/decals.js,399,read,Road cracks and patches and stains as one instanced mesh a chunk,sound,
+src/world/district.js,1599,read,District file to road graph and plots and water and heights,sound,
+src/world/districtWorld.js,2967,read,The 256 m chunk streamer: builds and culls and releases the city,partial,3-02
+src/world/farTraffic.js,187,read,Distant headlights on the far road graph in one draw,sound,
+src/world/foliage.js,139,read,Leaf and spray geometry for the trees,sound,
+src/world/footThings.js,79,read,What stops a walker or a cyclist from the drawn placements,sound,
+src/world/forest.js,149,read,All trees as instanced batches with distance levels and shadow-only copies,sound,
+src/world/forestMaterials.js,57,read,Bark and leaf materials,sound,3-09
+src/world/frontage.js,97,read,Which plots cover a point so nothing is placed inside a building,sound,
+src/world/geometryQueue.js,56,read,Hands geometry merges to a worker,partial,3-23
+src/world/geometryWorker.js,33,read,The worker that merges street kit geometry,sound,3-23
+src/world/glare.js,135,read,Lamp glare sprites near and far,partial,3-16
+src/world/headBeam.js,60,read,The pool of light your headlamps lay on the road,sound,
+src/world/highPass.js,259,read,The mountain road and its hillside,sound,
+src/world/khumbu.js,74,read,The far Himalaya range from real relief data,sound,
+src/world/landmarks.js,922,read,Skyline pieces and lift bridge and shops and street set,partial,3-01
+src/world/liftBridge.js,350,read,Geometry and solids of the lift bridge,sound,3-01
+src/world/lightning.js,38,read,Pure timing of storm flashes,sound,3-11
+src/world/metrics.js,75,read,Am I on tarmac: road depth and ground type,sound,
+src/world/militaryBase.js,713,read,Fort Halstead built in small steps near you,sound,3-09
+src/world/passSurface.js,76,read,Tarmac material of the mountain road,sound,3-09
+src/world/playArea.js,522,read,The compact city outline and wall and which cells are kept,sound,
+src/world/port.js,283,read,Container port at Harbour Point,sound,
+src/world/puddles.js,185,read,Puddles on roads and spray from them,partial,3-05
+src/world/puffs.js,73,read,Smoke puffs in one draw,sound,3-12
+src/world/roadLook.js,78,read,Road wear and paint in the shader,sound,
+src/world/roadNoise.js,49,read,Baked noise tables for the road,sound,
+src/world/searchlight.js,63,read,The police helicopter's light pool and shaft,sound,
+src/world/signals.js,59,read,Lamp head positions and phases of the traffic lights,sound,3-21
+src/world/skidmarks.js,123,read,Tyre marks in a ring buffer,sound,
+src/world/skyline.js,529,read,Tower plots and shapes for the skyline,sound,
+src/world/spans.js,781,read,Bridges: soffit and columns and parapet,partial,3-01
+src/world/storyRing.js,41,read,The gold ring where a story starts,sound,
+src/world/streaks.js,128,read,Headlight streaks of oncoming cars in one draw,sound,
+src/world/streamPlan.js,56,read,Which chunks to load next and how retired ones are freed,sound,3-02
+src/world/surrounds.js,204,read,Hills round the district,sound,
+src/world/swimWater.js,74,read,Rings and foam and drops round a swimmer,sound,3-12
+src/world/textures.js,400,read,Procedural canvas textures,sound,
+src/world/trail.js,122,read,Plants and rocks beside the mountain road,partial,3-20
+src/world/treeModels.js,99,read,Tree crowns and trunks as geometry,sound,
+src/world/ultraTextures.js,134,read,The 2048 and 4096 texture sets of the ULTRA preset,partial,3-08
+src/world/water.js,585,read,River and sea and shore foam and ground plate,sound,3-05
+src/world/waterEdge.js,121,read,Parapet along the water beside roads,sound,
+src/world/weather.js,198,read,Rain and spray and storm flashes,partial,3-11

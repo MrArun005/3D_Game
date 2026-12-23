@@ -1,0 +1,410 @@
+[
+ {
+  "id": "3-01",
+  "title": "The live game has no lift bridge: a bare road over the river with no walls",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/main.js:1835",
+   "src/world/spans.js:745",
+   "src/world/landmarks.js:283"
+  ],
+  "evidence": "Landmarks is null when HOSTED (main.js:1835), and only Landmarks builds world/liftBridge.js and its solids. spans.js builtElsewhere() still answers \"somebody else builds this one\", so nobody does. Built the full map in node with --hosted: 0 bridge objects, and 136 of 150 edge samples have no wall (109 of them with water beyond). With Landmarks on: 5 objects, 11 of 150 without a wall.",
+  "how": "ran",
+  "effect": "On the public site HALSTEAD LIFT BRIDGE has no towers, deck underside or parapet, and a car can leave it sideways into the river. The rest of the self-built skyline and the Tokyo arch are missing there too.",
+  "fix": "Split Landmarks: always build the self-made parts (lift bridge, skyline, arch) and skip only the vendor props when HOSTED. Add a test that walks the bridge edges in the hosted edition.",
+  "effort": "M",
+  "phase": "1 stabilise"
+ },
+ {
+  "id": "3-02",
+  "title": "Street furniture, lamps and parked cars missing beside you on long roads",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/world/districtWorld.js:288",
+   "src/world/districtWorld.js:303",
+   "src/world/streamPlan.js:12"
+  ],
+  "evidence": "A road segment is built whole by the chunk of its midpoint, and segments reach 2.3 km. On the full map (what the live site plays) 2,538 of 11,824 road points, 21%, have that chunk outside the 3x3 ring that Balanced, Medium, Low and Mobile load; 3% outside the 5x5 of High. Compact map: 194 of 1,739, 11%. Built both ways within 60 m: 19 props against 29, 37 against 51; parked cars 9 against 14, 11 against 21, 16 against 27.",
+  "how": "measured",
+  "effect": "On those stretches the near tarmac, some lamps, trees, benches and parked cars are absent although you stand beside them, and they can appear when you cross a chunk line. Only the plain far road is drawn.",
+  "fix": "Bucket segments by stretch as playArea.js segmentSplit already does at the edge of the compact city: every chunk builds its own metres. spanByChunk already works this way.",
+  "effort": "M",
+  "phase": "2 world"
+ },
+ {
+  "id": "3-03",
+  "title": "Chunk building overruns its 2 ms budget, often several times over",
+  "severity": "P1",
+  "kind": "performance",
+  "where": [
+   "src/world/districtWorld.js:719",
+   "src/world/districtWorld.js:2472",
+   "src/world/districtWorld.js:2417",
+   "src/world/districtWorld.js:2569"
+  ],
+  "evidence": "Drove a loop in node with the real generator (canvas and prop meshes stubbed, so a lower bound for props): of 693 frames that built something 265 took over 4 ms and 70 over 8 ms, worst 58 ms. One chunk costs 100 ms on average and 376 ms at most. Steps with no pause inside: dressFacades up to 67 ms, massing/art/tokyo 24, dressChunk 19, quay 16, regent 15 (without the baked cells). This is a container CPU, not a player machine; the shape matters, not the digits.",
+  "how": "measured",
+  "effect": "Any step over about 10 ms is a dropped frame at 60 FPS just as you cross into a new block at speed.",
+  "fix": "Yield inside the named steps (per storey or per part, and weld in slices as militaryBase.js weld() does), and move mergeGeometries of Tokyo and art parts to the worker that already exists. Then a test that fails on a step over 4 ms of counted work.",
+  "effort": "L",
+  "phase": "2 world"
+ },
+ {
+  "id": "3-04",
+  "title": "Little Tokyo casts its full detail into the shadow map from all nine chunks",
+  "severity": "P1",
+  "kind": "performance",
+  "where": [
+   "src/world/districtWorld.js:804",
+   "src/world/districtWorld.js:862",
+   "src/world/districtWorld.js:2580"
+  ],
+  "evidence": "The gate that keeps detailed shadows to the chunk you stand in loops over g.children of the group \"dressing\", but the Tokyo mesh, its shadow boxes and the building shells are added to the chunk group itself. In a built 3x3 ring at the spawn the mesh \"tokyo\" has castShadow = true in every chunk: 79,246 triangles in yours and 317,230 in the seven round it. The boxes meant to replace them (6,624 triangles) keep the far layer only.",
+  "how": "ran",
+  "effect": "Up to 317k triangles more in the near shadow pass than the comment at 2575 says are paid (less what lies outside the 160 m shadow box, as chunks are culled whole).",
+  "fix": "Walk the chunk group, not the dressing group, and set needsUpdate on the bundle group. Test: only one chunk may have a casting \"tokyo\".",
+  "effort": "S",
+  "phase": "2 world"
+ },
+ {
+  "id": "3-05",
+  "title": "No scene reflections anywhere: puddles, SSR and ambient occlusion are all off in every preset",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/main.js:2026",
+   "src/main.js:400",
+   "src/main.js:401",
+   "src/core/grade.js:396"
+  ],
+  "evidence": "PuddleSystem is built only with ?puddles, SSR only with ?ssr, GTAO only with ?ao. No preset in core/quality.js names them. The wet look that ships is a change of roughness and environment strength on the tarmac after dark in Little Tokyo (main.js:3885).",
+  "how": "read",
+  "effect": "Wet streets mirror a blurred sky, never the signs, cars or lamps above them. The directive asks for all three.",
+  "fix": "Measure ?ssr and ?ao on a real GPU, then switch SSR on for High and Ultra (half resolution exists) with the environment map as fallback, and GTAO at half resolution on Medium and up.",
+  "effort": "M",
+  "phase": "3 rendering"
+ },
+ {
+  "id": "3-06",
+  "title": "No temporal anti-aliasing; three of six presets have no anti-aliasing at all",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/core/quality.js:34",
+   "src/core/quality.js:78",
+   "src/core/quality.js:95",
+   "src/core/grade.js:425"
+  ],
+  "evidence": "aa (SMAA) is on for High and Ultra, 4x MSAA for Medium, High and Ultra. Mobile, Low and Balanced have msaa false and aa false, and Balanced is what Auto picks on an integrated GPU. No TRAA or velocity target exists in src.",
+  "how": "read",
+  "effect": "Wires, rails, window grids and lamp posts crawl and shimmer while driving on the most common laptop preset.",
+  "fix": "Now: SMAA or FXAA on Balanced (3 passes or 1). Later: three r185 TRAANode with a velocity target; every vertex-animated material (people, tracks, bikes, trees) then needs a previous-position node, which is the real cost.",
+  "effort": "L",
+  "phase": "3 rendering"
+ },
+ {
+  "id": "3-07",
+  "title": "No reflection or irradiance probes and no baked indirect light",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/core/sky.js:142",
+   "src/core/sky.js:176",
+   "src/main.js:3813"
+  ],
+  "evidence": "One environment map lights the whole world. It has two states, noon and night, swapped at one threshold of the night factor; sunset still reflects the noon sky. The rest of the fill is one hemisphere light. No light map or probe grid exists.",
+  "how": "read",
+  "effect": "Streets, tunnels, underpasses and open water all get the same ambient light, so shade looks flat and interiors do not feel enclosed.",
+  "fix": "Cheapest useful step: bake sky visibility per block into the vertex colour the city meshes already carry, at chunk build. Then one local cube probe for Little Tokyo and one for Regent Street, refreshed per hour band.",
+  "effort": "L",
+  "phase": "3 rendering"
+ },
+ {
+  "id": "3-08",
+  "title": "ULTRA keeps second copies of ten texture sets: about 736 MiB against a 512 MB target",
+  "severity": "P1",
+  "kind": "performance",
+  "where": [
+   "src/world/ultraTextures.js:88",
+   "src/world/catalogue.js:256",
+   "src/world/assets.js:81",
+   "src/world/artBuildings.js:152"
+  ],
+  "evidence": "Every ultraTexture() call makes a new Texture, so the file is shared but the GPU copy is not. Ten sets (asphalt, pavement_slab, kerb_stone, metal_galv, brick_red, concrete_precast, plaster_worn, metal_painted, timber_bare, bark) are asked for by the catalogue and again by assets, artBuildings or forestMaterials. Added up from ULTRA_SETS at 8 bits a texel with mips: 436 MiB for one copy of each set plus 300 MiB of second copies. Not read from a GPU.",
+  "how": "measured",
+  "effect": "Ultra is over the texture budget before people, cars and render targets, which risks stutter or a lost device on 4 GB cards.",
+  "fix": "One texture per file and colour space, cached by url, with the repeat moved to the material as a UV scale in TSL. Then the sets fit the budget.",
+  "effort": "M",
+  "phase": "2 world"
+ },
+ {
+  "id": "3-09",
+  "title": "Computers download and hold the same surfaces twice, once uncompressed",
+  "severity": "P2",
+  "kind": "performance",
+  "where": [
+   "src/core/pbrTexture.js:27",
+   "src/world/catalogue.js:263",
+   "src/main.js:413",
+   "src/world/militaryBase.js:615"
+  ],
+  "evidence": "The KTX2 twin is shared only on handhelds (main.js:413). On a computer assets.js, artBuildings.js, forestMaterials.js, highPass.js and passSurface.js load PNGs of sets the catalogue already has as KTX2: 32 files, 8.6 MB, 43 MiB in RGBA8 where 11 would do. militaryBase.js uses its own TextureLoader as well.",
+  "how": "measured",
+  "effect": "About 8 MB more to download against a 25 MB target and 40 MiB of GPU memory for nothing.",
+  "fix": "Call shareCompressed for every device once the look has been compared side by side, and send militaryBase through loadTexture.",
+  "effort": "S",
+  "phase": "2 world"
+ },
+ {
+  "id": "3-10",
+  "title": "Two lift bridges stand in each other outside the public edition",
+  "severity": "P2",
+  "kind": "duplicate",
+  "where": [
+   "src/world/landmarks.js:229",
+   "src/world/landmarks.js:658",
+   "src/world/landmarks.js:275"
+  ],
+  "evidence": "#buildSkyline builds world/liftBridge.js on the real deck (3.2 m at most, 44 m wide) and #buildHalsteadLiftBridge then builds the older one at a hard-coded deck of 7.6 m, 26 m wide, in the same place: 8 meshes, 5,332 triangles. Over 1,000 of its vertices lie above the carriageway between 0.3 and 5 m over the road surface, with no collision.",
+  "how": "ran",
+  "effect": "In local and owner builds steel and lamps hang across the lanes and cars drive through them. The live site has neither (3-01).",
+  "fix": "Delete #buildHalsteadLiftBridge.",
+  "effort": "S",
+  "phase": "1 stabilise"
+ },
+ {
+  "id": "3-11",
+  "title": "There is no weather in the game: rain, wet grip and storms need ?rain",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/main.js:174",
+   "src/main.js:3866",
+   "src/world/weather.js:63"
+  ],
+  "evidence": "weather.setEnabled gets RAIN_ON, which is true only with ?rain in the address. The comment there says the owner asked for it on 2026-09-25. Cloud cover never changes either. CLAUDE.md and the comment at main.js:2273 still say that rain comes in night spells.",
+  "how": "read",
+  "effect": "Every session is dry. Code for rain, spray, lightning, umbrellas and wet tyres exists and nobody sees it, while the directive asks for natural weather.",
+  "fix": "Owner decision first. If yes: draw rain as stretched streaks near the lens instead of round dots, bring cloud and wetness up over minutes, and only then turn it on.",
+  "effort": "M",
+  "phase": "3 rendering"
+ },
+ {
+  "id": "3-12",
+  "title": "All particles are moved on the processor",
+  "severity": "P2",
+  "kind": "missing",
+  "where": [
+   "src/world/weather.js:149",
+   "src/core/spriteCloud.js:44",
+   "src/world/puffs.js:66"
+  ],
+  "evidence": "No compute shader or storage buffer exists in src. Each system writes a Float32Array and re-uploads all of it every frame it is alive; rain is 5,200 drops.",
+  "how": "read",
+  "effect": "Fine at today's counts; it caps how dense rain, smoke and spray can become.",
+  "fix": "If rain returns, make it a function of time and index in the vertex stage: no state, no upload, and it works on the WebGL backend. Compute (WebGPU only) needs a fallback.",
+  "effort": "M",
+  "phase": "3 rendering"
+ },
+ {
+  "id": "3-13",
+  "title": "Exposure is one fixed number",
+  "severity": "P2",
+  "kind": "missing",
+  "where": [
+   "src/core/renderer.js:106",
+   "src/main.js:436"
+  ],
+  "evidence": "toneMappingExposure is 1.05, or 1.15 when booted with ?night, and nothing else in src writes it. Day and night differ only by the lights. Nothing measures the picture, so a tunnel, a shop or the metro has the same exposure as the street above.",
+  "how": "read",
+  "effect": "No eye adaptation when you drive out of a tunnel or into a station.",
+  "fix": "Average luminance of the smallest bloom mip, eased over about a second and clamped to half a stop round 1.05. The bloom chain already exists, so it is close to free, except on Low where bloom is off.",
+  "effort": "M",
+  "phase": "3 rendering"
+ },
+ {
+  "id": "3-14",
+  "title": "No atmospheric depth by default: the haze exists but only with ?haze",
+  "severity": "P2",
+  "kind": "missing",
+  "where": [
+   "src/main.js:384",
+   "src/core/haze.js:30"
+  ],
+  "evidence": "createHaze is a height fog with sun colour in the material stage and is built only with ?haze. The code records the owner's instruction of 2026-09-13: no fog anywhere. The sky is a painted gradient, not scattering.",
+  "how": "read",
+  "effect": "Distant blocks are as crisp and dark as near ones, so the city reads smaller and the edge of the detailed ring is plain to see.",
+  "fix": "Owner decision. See the fog section of REPORT.md.",
+  "effort": "S",
+  "phase": "3 rendering"
+ },
+ {
+  "id": "3-15",
+  "title": "Distant buildings vanish before their detailed version is built",
+  "severity": "P2",
+  "kind": "visual",
+  "where": [
+   "src/world/districtWorld.js:616",
+   "src/world/districtWorld.js:627",
+   "src/world/playArea.js:331"
+  ],
+  "evidence": "The stand-ins are hidden by distance from you, without asking whether the chunk is there. Straight line through the full map in node at radius 1: at 30 m/s 882 of 1,400 frames had more hidden stand-ins over an unbuilt chunk than at rest, 160 at most; at 15 m/s 11 of 2,800. The nearest was 263 m away. A faster processor closes the gap sooner.",
+  "how": "measured",
+  "effect": "Holes in the street ahead at 260 m and more while driving fast. The comment at 647 says this cannot happen.",
+  "fix": "Hide a stand-in when its owner chunk enters the scene, and show it again when that is released.",
+  "effort": "S",
+  "phase": "2 world"
+ },
+ {
+  "id": "3-16",
+  "title": "Two materials are left behind by every chunk that is built",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/world/districtWorld.js:1596",
+   "src/world/districtWorld.js:885",
+   "src/world/glare.js:63"
+  ],
+  "evidence": "The signal lenses make a new MeshBasicMaterial per chunk and the lamp glare a new SpriteNodeMaterial; #releaseChunk frees geometry and instance buffers only. Built 12 more chunks in node with a dispose listener on each material: no dispose ever fired. An identical shared material, A.mat.signalLamp, exists.",
+  "how": "ran",
+  "effect": "Slow growth of materials and their node state while you drive about: a progressive leak the 60-minute test would catch.",
+  "fix": "Use A.mat.signalLamp; dispose the glare material with its sprite.",
+  "effort": "S",
+  "phase": "1 stabilise"
+ },
+ {
+  "id": "3-17",
+  "title": "Breaking street furniture throws away the shader it was meant to keep",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/world/breakables.js:390",
+   "src/world/breakables.js:490",
+   "src/world/breakables.js:494",
+   "src/core/spriteCloud.js:53"
+  ],
+  "evidence": "#particles caches one PointsMaterial per kind so that a break does not compile a shader, but the end of every effect disposes that cached material, and spriteCloud makes a new SpriteNodeMaterial for each burst that is never disposed. The fade is written on the shared material, so two bursts fade each other.",
+  "how": "read",
+  "effect": "A possible hitch at each crash with a lamp or hydrant, a small leak, and sparks that dim early when two things break together.",
+  "fix": "Pool a few clouds per kind and never dispose them in play; fade per cloud.",
+  "effort": "S",
+  "phase": "1 stabilise"
+ },
+ {
+  "id": "3-18",
+  "title": "The blimp and searchlights circle an empty corner of the map and cost every frame",
+  "severity": "P2",
+  "kind": "performance",
+  "where": [
+   "src/world/airspace.js:26",
+   "src/world/airspace.js:142",
+   "src/world/airspace.js:155",
+   "src/main.js:2030"
+  ],
+  "evidence": "Positions are round (0, 0), left from the old grid; the city is about 2.7 km away. update() still clears and redraws a 1024 x 128 canvas with a blurred shadow and uploads it each frame, and a PointLight is lit.",
+  "how": "read",
+  "effect": "Nobody sees it; every player, phones included, pays for a canvas draw and a texture upload a frame.",
+  "fix": "Move it over the city centre, scroll the text by texture offset, and update only within sight; or remove it.",
+  "effort": "S",
+  "phase": "1 stabilise"
+ },
+ {
+  "id": "3-19",
+  "title": "High and Ultra hide a road in front of you when its chunk is behind you",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/world/districtWorld.js:795",
+   "src/world/districtWorld.js:764",
+   "src/core/renderer.js:132"
+  ],
+  "evidence": "update() culls chunks of the outer ring by their 256 m square although the chunk holds roads much longer than that; the right box, chunkBounds, is computed at build and used by cullCityBundles later, but g.visible is already false. Full map at radius 2: in 479 of 6,050 views straight along a road (7.9%) the chunk that owns that road is hidden. Checked with a real chunk: 0,1 not visible while its own bounds contain the camera.",
+  "how": "ran",
+  "effect": "On the best presets lamps, trees, benches and parked cars of the street you are in vanish as you turn the camera.",
+  "fix": "Use g.userData.chunkBounds in that test, or drop the test since cullCityBundles does it. Fixing 3-02 removes most of the cause.",
+  "effort": "S",
+  "phase": "2 world"
+ },
+ {
+  "id": "3-20",
+  "title": "Plants beside the mountain road are not lit",
+  "severity": "P2",
+  "kind": "visual",
+  "where": [
+   "src/world/trail.js:35"
+  ],
+  "evidence": "Grass and bushes use MeshBasicMaterial with a pale texture; rocks beside them use a lit material. Nothing dims the plants after dark. Not seen on screen.",
+  "how": "read",
+  "effect": "Bright plants on a dark hillside at night, and no difference between sun and shade by day.",
+  "fix": "A Lambert material with normals turned up, as forestMaterials.js does for leaves.",
+  "effort": "S",
+  "phase": "3 rendering"
+ },
+ {
+  "id": "3-21",
+  "title": "Every traffic light in every loaded chunk is repainted and uploaded each frame",
+  "severity": "P2",
+  "kind": "performance",
+  "where": [
+   "src/world/districtWorld.js:1657"
+  ],
+  "evidence": "updateSignals writes three colours a head and sets instanceColor.needsUpdate for each chunk each frame, although a phase lasts seconds.",
+  "how": "read",
+  "effect": "Up to 9 or 25 small buffer uploads a frame that change nothing.",
+  "fix": "Write only when signalState of the node changes, or work the phase out in the shader from one time uniform.",
+  "effort": "S",
+  "phase": "2 world"
+ },
+ {
+  "id": "3-22",
+  "title": "A prebuilt Regent Street cell is used once; coming back builds it on the main thread",
+  "severity": "P2",
+  "kind": "performance",
+  "where": [
+   "src/world/cityPack.js:80",
+   "src/world/cityPack.js:67"
+  ],
+  "evidence": "take() empties the job but leaves its key, and prepare() skips keys that are there, so a chunk dropped and rebuilt while the cell stays within radius + 1 gets null and falls back to regentChunk. A failed download is marked failed and never tried again.",
+  "how": "read",
+  "effect": "A slow chunk where the pack was made to avoid one, after a U-turn near Regent Street or a moment offline.",
+  "fix": "Delete the job when it is taken or has failed.",
+  "effort": "S",
+  "phase": "2 world"
+ },
+ {
+  "id": "3-23",
+  "title": "One error in the geometry worker switches it off for the session",
+  "severity": "P2",
+  "kind": "architecture",
+  "where": [
+   "src/world/geometryQueue.js:6",
+   "src/world/geometryQueue.js:20"
+  ],
+  "evidence": "disable() is called for any error on any job and sets disabled for good; from then on all merges run on the main thread. Only a console line says so.",
+  "how": "read",
+  "effect": "One bad asset or a memory spike makes every later chunk slower, with nothing on screen to show it.",
+  "fix": "Fail only that job, restart the worker once, and count failures in the F3 overlay.",
+  "effort": "S",
+  "phase": "1 stabilise"
+ },
+ {
+  "id": "3-24",
+  "title": "The notes describe rain, puddles and fallbacks that the game does not run",
+  "severity": "P2",
+  "kind": "docs",
+  "where": [
+   "CLAUDE.md:1",
+   "src/main.js:2273",
+   "src/world/districtWorld.js:49",
+   "src/core/budgets.js:15"
+  ],
+  "evidence": "CLAUDE.md says puddles come and dry over 3 min and rain slows traffic, main.js:2273 that rain comes in night spells; both need an address flag (3-05, 3-11). budgets.js says its BUILD_MS is the one number, but districtWorld.js keeps its own copy.",
+  "how": "read",
+  "effect": "Sessions plan work on effects that players do not have.",
+  "fix": "Correct the notes; import BUILD_MS from core/budgets.js.",
+  "effort": "S",
+  "phase": "1 stabilise"
+ }
+]
