@@ -23,6 +23,10 @@ Checked by the lead at a23e3a4 by reading the code, apart from the cross-check f
 | 8-02, 8-01 the files' own records say CC-BY-4.0, authors restore50 and Desant_Art | confirmed, P0 (release gate) | the lead read `asset.extras` in `cowboy.glb`, `navy_jacket.glb` and `train_ride.glb` at the pin; `THIRD_PARTY.md:16` calls the characters folder CC0 and `:21` the train unrecorded. The source pages themselves have not been checked |
 | 1-02 the game cannot start when site storage is blocked | confirmed, **P0** (a boot that fails) | `src/main.js:410` reads `localStorage` at the top level without a guard |
 | slice 3: 8 confirmed, 3 partly, none wrong | session 1, `cross-3-world.json` | 3-08 down to P2 (Ultra has its own 1.5 GB limit, `docs/BUDGETS.md:75`); 3-11 down to P2, a question for the owner; 3-16 materials left behind by every chunk up to P1, size not measured |
+| slice 1: 7 confirmed, 3 partly, none wrong | session 3, `cross-1-engine.json` | 1-05: the separate writes of a purchase run in one turn, so a closed tab does not normally split them; the missing version and two tabs stand. 1-09: WebGL does listen for a lost context, the game is not told. 1-06 and 1-10 down to P2. 1-02: Settings, ScreenPixels and Coach throw too |
+| 1-03 at the river, 660 m from the car, within 120 m | counted (session 3) | round the car: 0 walls, 0 props, 15 stand-in buildings you can walk through; round the player: 119 walls, about 200 props, 52 parked cars |
+| 6-03, 6-09, 6-28 | session 6 agrees and rewrote them | order for 6-09: profiles first, then the traction cut for each car; the aids do hold back a car once it is set up to slide |
+| 11-14 every car has the same wheelbase | partly (session 6) | true for the nine garage cars; the eight street cars set their own (`dynamics.js:127`). Wheel size stands |
 
 **Ruling on severity:** restarting the one job in hand after an arrest, a death or a reload (5-05) is P1 for every slice: money and finished jobs stay. P0 is for losing something already saved, or not being able to go on.
 
