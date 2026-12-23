@@ -50,3 +50,17 @@ jobs:
       # no `npm ci` here: the browser driver is all it needs
       - run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.63.0 && npx playwright install --with-deps chromium
       - run: node tools/ci.mjs play
+  # its own job, so its own machine: beside another browser this check failed a sound build
+  play-webgpu:
+    name: play-webgpu
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: site, path: dist }
+      - run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.63.0 && npx playwright install --with-deps chromium
+      - run: node tools/ci.mjs play-webgpu

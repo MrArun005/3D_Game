@@ -54,6 +54,7 @@ test('the workflows: one door, by hand, after the check and the approval', () =>
 });
 test('the play gate fails when any of its checks failed or never ran', () => {
   const ok = { booted: true, frames: true, drawn: true, picture: true, drives: true, traffic: true, noErrors: true };
+  assert.deepEqual(failed({ ...ok, drives: false, backend: true }, 'webgpu'), []); assert.deepEqual(failed(ok, 'webgpu'), ['backend']); assert.deepEqual(failed({ ...ok, backend: true, picture: false }, 'webgpu'), ['picture']);
   assert.deepEqual(failed(ok), []); assert.equal(failed(undefined).length, 7);
   for (const k of Object.keys(ok)) { assert.deepEqual(failed({ ...ok, [k]: false }), [k]); const { [k]: _, ...less } = ok; assert.deepEqual(failed(less), [k]); }
 });
