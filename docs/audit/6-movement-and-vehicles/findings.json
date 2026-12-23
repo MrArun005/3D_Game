@@ -29,23 +29,24 @@
   "evidence": "The car group is put at district.elevationAt, which leaves the kerb out. The physics stands on groundHeightAt, which has it (KERB_H 0.15), and heave is counted from that. Compared at 4,791 pavement points of the real district: 0.15 m apart at every one. The wheels are placed from the physics, so only the shell sinks. car-table.mjs gives the low cars 0.13 m of clearance, so their floor goes under the slab.",
   "how": "measured",
   "effect": "Mount a kerb and the body drops onto the tyres and into the paving instead of rising. Not seen in a browser.",
-  "fix": "Use groundHeightAt(renderX, renderZ, car.y - 0.6) for the group, the same call the physics makes.",
+  "fix": "Use groundHeightAt(renderX, renderZ, car.y - 0.6) for the group, the same call the physics makes. The same line also has 6-28; one change cures both.",
   "effort": "S",
   "phase": "4"
  },
  {
   "id": "6-03",
-  "title": "Eight raceway floodlights are switched on in every game, wherever you are",
-  "severity": "P1",
+  "title": "Eight raceway floodlights burn in every game, day and night, and are only partly kept out of the shader",
+  "severity": "P2",
   "kind": "performance",
   "where": [
    "src/world/raceTrack.js:550",
+   "src/core/localLights.js:20",
    "src/main.js:2048"
   ],
-  "evidence": "buildRaceTrack runs in every district game, not only in race mode. It adds eight real SpotLights at intensity 40 which nothing hides, dims by day or removes. three counts every visible light in every lit material, whatever its reach. The code round LightPool (main.js:2200) knows this rule and pays to keep its own count fixed.",
-  "how": "read",
-  "effect": "Every lit pixel in Little Tokyo pays for eight lamps over a kilometre away. The cost in milliseconds was not measured: there is no GPU here.",
-  "fix": "Light the circuit with baked pools and glowing heads as the streets do, or build the lamps only in race mode. Measure before and after on a real GPU.",
+  "evidence": "buildRaceTrack runs in every district game and adds eight SpotLights of intensity 40, reach 180 m, that nothing hides or dims by day. They do NOT all cost every lit pixel, as this finding first said: localLights.js packs plain lamps in one table and leaves out those whose reach is outside the picture (slice 4 found this). Counted with the real packLights at the spawn, 1,568 m from the nearest: none kept in 48 of 72 directions, 1 to 8 in the other 24, all 8 in 16.",
+  "how": "ran",
+  "effect": "Looking towards the raceway each lit pixel makes up to eight distance tests and skips the lighting. At the circuit 2 to 6 are really worked out. Milliseconds unknown: no GPU here. The circuit is floodlit at noon.",
+  "fix": "Set intensity 0 by day and when the player is more than about 400 m from the circuit: packLights already skips a lamp at 0, so nothing is compiled again.",
   "effort": "S",
   "phase": "6"
  },
@@ -136,19 +137,20 @@
  },
  {
   "id": "6-09",
-  "title": "The driving aids flatten the cars: only one of 17 slides on power or lift-off",
+  "title": "Every car slides the same: 3 to 5 degrees on power in all 17, and no profile but one can break loose",
   "severity": "P1",
   "kind": "missing",
   "where": [
-   "src/vehicle/config.js:460",
-   "src/vehicle/config.js:462",
-   "src/vehicle/dynamics.js:623",
-   "src/vehicle/config.js:360"
+   "src/vehicle/config.js:360",
+   "src/vehicle/config.js:378",
+   "src/vehicle/config.js:388",
+   "src/vehicle/dynamics.js:348",
+   "src/vehicle/dynamics.js:394"
   ],
-  "evidence": "Table in REPORT.md. Speed, braking and grip differ well. Full lock and full power at 30 km/h gives 3 to 5 degrees of slide in all 17 cars, lift-off at 100 gives 1 to 4, except MORROW V8 with 12. The handbrake gives 37 to 61 in all of them. RIVA, LUMEN, RS SIX and S8 sit within 0.5 s, 1.7 m of braking and 0.07 g at 80. S8 V8 is built on the tail-happy muscle profile and slides 4 degrees.",
+  "evidence": "Table in REPORT.md: full lock and full power from 30 km/h gives 3 to 5 degrees of slide in all 17 cars, lift-off at 100 gives 1 to 4, except MORROW V8 with 12. The aids are not the cause, as this finding first said. repro/aids.mjs, no aid at all: 3 to 5 again (BRACKEN 10), lift-off 0 to 2 in every car, and the handbrake slide all but gone. Slip control off: nothing changes. Traction cut off as well: MORROW 22, KESTREL 11, the other 15 stay at 3 to 5. The cause is the profile: only MORROW V8 (rearGrip .8) and DRAYMAN (.82, but heavy and with less grip all round) have clearly softer rear tyres. RIVA SIX with rearGrip .8 slides 10 on lift-off with the aid as shipped. On power the traction cut does hold it: rearGrip .8 and torque x1.5 gives 4 with the cut and 31 without cut and slip control. Wheelbase 2.3 to 3.2 m moves the power slide only from 3 to 6.",
   "how": "measured",
-  "effect": "You feel faster and slower, hardly rear or front drive, light or heavy tail. Four of the nine garage cars are one car.",
-  "fix": "Keep the model. Set betaMax and esc by car, as MORROW V8 already does with betaMax, and pull the four apart in weight, tail grip and gearing.",
+  "effect": "You feel faster and slower, hardly rear or front drive, light or heavy tail. Four of the nine garage cars (RIVA, LUMEN, RS SIX, S8) are nearly one car.",
+  "fix": "Keep the model and the aids. First make the profiles differ (rearGrip, weight split a and b, torque, springs). Then let each profile set its own traction cut (driveCap, tcFloor) and betaMax, or the cut hides the change on power.",
   "effort": "M",
   "phase": "4"
  },
@@ -447,5 +449,23 @@
   "fix": "Delete the module, the switch and the model file.",
   "effort": "S",
   "phase": "0"
+ },
+ {
+  "id": "6-28",
+  "title": "Full bay: under the expressway the car body is drawn 7 m up on the deck",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/main.js:3462",
+   "src/world/district.js:914",
+   "src/vehicle/dynamics.js:688",
+   ".github/workflows/pages.yml:34"
+  ],
+  "evidence": "Found by slice 4. main.js:3462 asks elevationAt without the car's height and gets the top deck; the physics asks with it and stays on the street. repro/underpass.mjs drives the real physics through the full bay at 43 km/h: 18 roads where the body is 7.0 m too high, for 0.03 to 0.15 s at 17 of them and 1.47 s on the ramp at (3086, 760). Off the road, a car standing under a deck is drawn up there as long as it stands. In the compact city: 0 places on 65 km of road walked both ways, 0 off it.",
+  "how": "measured",
+  "effect": "The body jumps up and back for 2 to 9 frames at each underpass, or stays above you if you stop beside the road; the wheels are placed from the physics and should stay below. The public Pages build opens the full bay (VITE_HOSTED, main.js:186). Not seen in a browser.",
+  "fix": "groundHeightAt(renderX, renderZ, car.y - 0.6), together with 6-02.",
+  "effort": "S",
+  "phase": "4"
  }
 ]

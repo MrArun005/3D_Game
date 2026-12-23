@@ -48,7 +48,7 @@ src/world/bikeModel.js,346,read,instanced bicycle model,sound,
 src/world/bikePark.js,147,read,where about 450 bicycles stand,sound,
 src/world/bikeRamps.js,66,read,five ramps for bicycles,partial,6-12
 src/world/metro.js,261,read,old overhead metro behind ?metro,dead,6-27
-src/world/raceTrack.js,668,read,the raceway island and its road segments,broken,6-03
+src/world/raceTrack.js,668,read,the raceway island and its road segments,broken,6-04
 src/world/railCars.js,256,read,train and metro cars,sound,
 src/world/railLand.js,182,read,country beside the line,sound,
 src/world/railLook.js,188,read,materials and sheet of the cars,sound,

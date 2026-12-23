@@ -20,33 +20,34 @@
   "id": "6-P02",
   "title": "Draw the car where the physics has it",
   "answers": [
-   "6-02"
+   "6-02",
+   "6-28"
   ],
-  "current": "main.js:3462 places the group at elevationAt, without the kerb.",
-  "limitation": "Counted: 0.15 m lower than the physics at 4,791 of 4,791 pavement points. Not seen on a screen.",
+  "current": "main.js:3462 places the group at elevationAt, without the kerb and without the car's own height.",
+  "limitation": "Counted: 0.15 m lower than the physics at 4,791 of 4,791 pavement points; 7.0 m higher at 18 roads under decks in the full bay. Not seen on a screen.",
   "solution": "groundHeightAt(renderX, renderZ, car.y - 0.6), in one small function that a test can call.",
-  "quality": "The car climbs a kerb instead of sinking into the paving.",
+  "quality": "The car climbs a kerb instead of sinking into the paving, and no longer jumps onto the expressway when it drives under it.",
   "cost": "None (estimate: one more road lookup a frame).",
   "complexity": "S",
   "dependsOn": [],
-  "accept": "Drawn ground and physics ground agree within 1 cm at every one of those points and on the compact decks.",
-  "verify": "node docs/audit/6-movement-and-vehicles/repro/city.mjs (first line), and a screenshot of a car parked on a pavement."
+  "accept": "Drawn ground and physics ground agree within 1 cm at every pavement point, on the compact decks, and at the 18 places of the full bay.",
+  "verify": "A test calls the new function with the points of repro/city.mjs (first line) and repro/underpass.mjs; a screenshot of a car parked on a pavement, and one under the expressway at (3173, 1252) with ?fullmap."
  },
  {
   "id": "6-P03",
-  "title": "Raceway light without eight lamps",
+  "title": "Raceway lamps off when nobody can see them",
   "answers": [
    "6-03"
   ],
-  "current": "Eight SpotLights of intensity 40 in every game with a district.",
-  "limitation": "Read: nothing hides or removes them, and three compiles every visible light into every lit material. The cost in ms is unknown: nobody here has a real GPU.",
-  "solution": "Glowing heads that exist already, plus soft pools on the track as the street lamps have. Real lamps only in race mode, there from boot so that nothing is compiled again.",
-  "quality": "The same city picture, with room for effects that are seen. The circuit keeps its lit look.",
-  "cost": "Expected to save frame time (estimate, from eight fewer lamps a lit pixel; the size is not known). Pools: 1 draw. Download: none.",
+  "current": "Eight SpotLights of intensity 40 in every game with a district, day and night.",
+  "limitation": "Counted: at the spawn 1 to 8 of them reach the shader in 24 of 72 directions, none in 48. There a pixel pays a distance test, not the lighting. The cost in ms is unknown.",
+  "solution": "Intensity 0 by day and beyond about 400 m; packLights skips such a lamp. Lamps and materials stay as they are.",
+  "quality": "None in the city; the circuit is no longer floodlit at noon.",
+  "cost": "A small saving at most (estimate). Draws, memory and download unchanged.",
   "complexity": "S",
   "dependsOn": [],
-  "accept": "Visible SpotLights at the spawn fall by exactly eight; frame time on a real GPU is no worse at the spawn and on the circuit.",
-  "verify": "Count visible lights in the scene at the spawn; F3 before and after on a real machine with the same view."
+  "accept": "At the spawn 0 of 8 lamps are kept in all 72 directions; at the circuit by night the picture is unchanged.",
+  "verify": "node docs/audit/6-movement-and-vehicles/repro/lamps.mjs with the new intensities; two screenshots of the circuit at night."
  },
  {
   "id": "6-P04",
@@ -125,17 +126,17 @@
    "6-10",
    "6-26"
   ],
-  "current": "One model with good numbers, and one set of aids and one hull over all.",
-  "limitation": "Counted for 17 cars: power slide 3 to 5 degrees in all, lift-off 1 to 4 in 16. Four garage cars lie within 0.5 s and 0.07 g of each other.",
-  "solution": "Keep the model. Per car: betaMax, esc, rear grip, gearing, track, hull points. Targets on paper first: planted, playful, heavy, nervous. A test holds the table.",
+  "current": "One model with good numbers. Garage profiles that differ mostly in torque, grip and brakes; one rear-tyre setting in 12 of 17 cars; one set of aids and one hull over all.",
+  "limitation": "Counted for 17 cars: power slide 3 to 5 degrees in all, lift-off 1 to 4 in 16. It stays so in 16 with no aid at all, so the aids are not what flattens them. Four garage cars lie within 0.5 s and 0.07 g of each other.",
+  "solution": "In this order. 1: profiles: rearGrip, weight split (a, b), torque, springs, gearing; wheelbase a and b exist as keys already and the eight street cars use them. 2: per car driveCap, tcFloor and betaMax, only where a car is meant to slide on power. 3: wheel radius, track and hull points per car (6-10; also slice 11, 11-14). Leave the handbrake help alone: without the aid the handbrake slide is all but gone. Targets on paper first: planted, playful, heavy, nervous. A test holds the table.",
   "quality": "You could tell the cars apart with the picture off.",
   "cost": "None (estimate: numbers in a table).",
   "complexity": "M",
   "dependsOn": [
    "6-P01"
   ],
-  "accept": "Between any two garage cars at least two of these differ by 15 per cent: 0-100, grip at 80, power slide, lift-off slide, weight. At least two cars hold a 15 degree power slide and still straighten in 1.5 s. Nose gap at a wall is 0.05 to 0.2 m for every car.",
-  "verify": "node docs/audit/6-movement-and-vehicles/repro/cars.mjs before and after; blind test by the owner with three cars."
+  "accept": "Between any two garage cars at least two of these differ by 15 per cent: 0-100, grip at 80, power slide, lift-off slide, weight. At least two cars hold a 15 degree power slide and still straighten in 1.5 s. The handbrake slide of every car stays within 5 degrees of today's. Nose gap at a wall is 0.05 to 0.2 m for every car.",
+  "verify": "node docs/audit/6-movement-and-vehicles/repro/cars.mjs and aids.mjs before and after; blind test by the owner with three cars. That it can be reached: RIVA SIX with rearGrip .8 and torque x1.5 slides 18 degrees with only the traction cut off."
  },
  {
   "id": "6-P09",

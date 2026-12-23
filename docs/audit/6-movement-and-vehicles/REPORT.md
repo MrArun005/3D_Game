@@ -1,7 +1,7 @@
 # Movement and vehicles
 
 Code: `main` at a23e3a499d14946fe640531d6e19a2651a273ee8. 61 files, all read whole.
-27 findings: 0 P0, 8 P1, 19 P2. Numbers come from the game's own code run in node.
+28 findings: 0 P0, 8 P1, 20 P2. Numbers come from the game's own code run in node.
 In the protocol's labels they are `counted`: the same on every machine. There is no `real GPU` and no `software renderer` number here.
 Repeat them with the scripts in `repro/`. What to do about it: `proposals.json`, 11 entries, whose costs are `estimate`.
 Nothing here was seen on a screen or felt in the hand.
@@ -42,8 +42,8 @@ Default aid, flat dry road. Slide = degrees of body slip. "Back" = seconds to st
 | l-cab | 14.53 | 142 | 44.4 | 0.68 / 0.83 / 1.02 | 2.6 | 38, 0.41 | 3 | 2 |
 
 **Do they feel different?** By speed, brakes and grip, yes: the van needs 47 m to stop, the race car 26. By
-character, no: the yaw brake catches every slide, so power and lift-off do nothing in 16 of 17. RIVA, LUMEN,
-RS SIX and S8 are one car in four bodies. No front wheel locks under full braking in any of them.
+character, no: power and lift-off do next to nothing in 16 of 17, with the aids or without (`repro/aids.mjs`). The
+profiles are too alike, above all at the rear tyres. RIVA, LUMEN, RS SIX and S8 are nearly one car in four bodies. No front wheel locks under full braking in any of them.
 
 **Surfaces** (RIVA SIX; 0-60 km/h, 60-0, g at 50): road 2.3 s, 12 m, 1.36. Wet road 3.5, 16, 0.91. Pavement
 4.6, 18, 0.73. Lot 4.7, 18, 0.73. Yard 5.0, 19, 0.69. Park 6.5, 21, 0.57. Rough ground 9.7, 23, 0.49. This
@@ -90,15 +90,16 @@ swims) had no confirmed trap. The full 20 minute run was not repeated.
 1. **6-01** Nitrous takes a van to 394 km/h. A small fix that gives every other number its meaning back.
 2. **6-06** Cars you hit do not move. The biggest missing piece of crash feel.
 3. **6-05** Damage does not touch the driving.
-4. **6-02** The body sinks 15 cm on every pavement. One line.
-5. **6-03** Eight raceway lamps in the price of every lit pixel, everywhere. Measure on a GPU first.
+4. **6-02, 6-28** The body sinks 15 cm on every pavement, and in the full bay jumps 7 m up under the expressway. One line.
+5. **6-04** Nothing on the raceway is solid.
 
-Next: 6-04 (nothing solid on the raceway) and 6-07 (the tank).
+Next: 6-07 (the tank) and 6-09 (cars with a character).
 
 ## Keep the model
 
 Nothing measured speaks against the tyre, spring, drivetrain or engine model. It is steady, does not depend on
-the frame rate and does not tunnel. What flattens the cars is the aid on top and its shared settings.
+the frame rate and does not tunnel. What makes the cars alike is their profiles. The aid comes second:
+once a car is given a loose tail, the shared traction cut would hide it on power.
 
 ## Where the notes are right or wrong
 
@@ -107,14 +108,14 @@ the frame rate and does not tunnel. What flattens the cars is the aid on top and
 - "Default body is muscle" (config.js, handling.mjs) is wrong: it is `riva-6`, and that profile name cannot
   be asked for any more (6-26).
 - The triangle counts in the header of bikeModel.js differ from those in CLAUDE.md.
-- I suspected the car was drawn on the wrong level under the expressway. It is not: 130,134 points along the
-  compact road graph, no difference. I also expected vaulting to be nearly dead: 430 of 1,128 parked cars work.
+- The car drawn on the wrong level under the expressway: never in the compact city, at 18 roads in the full bay (6-28).
+  I had looked only at the compact one and said it was fine. I also expected vaulting to be nearly dead: 430 of 1,128 parked cars work.
 
 ## Not checked, and why
 
 - How any of it looks, sounds or feels: no GPU, no speakers, no pad, no phone. No frame rate is given.
-- The cost of the eight lamps, and the sinking body on a screen.
-- The whole bay: measurements used the compact map, except the start of the Halstead Mile.
+- The cost of the raceway lamps (6-03), and the misplaced body on a screen.
+- The whole bay, except 6-28 and the start of the Halstead Mile: measurements used the compact map.
 - `npm test` passes (1,173 of 1,173). None of the P1 findings has a failing test, so none is pinned.
 
 ## Second round: slice 5, city and story
@@ -123,3 +124,9 @@ All 12 P1 findings checked, in `cross-5-city-and-story.json`: 8 confirmed, 4 par
 - No contradiction with this slice. They meet at the raceway (6-04, no solids there), the engine sound (5-08) and money (5-16 with 6-21).
 - What slice 5 missed: G pressed in the middle of a story job takes its marker for good; and the traffic jam at 26 and 36 cars
   has more causes than cars face to face, so ignoring oncoming cars alone does not cure it.
+
+## Third round: slice 4's check of this slice
+Their two corrections and their addition hold. 6-03 is P2 now: the lamps are mostly left out of the shader. 6-09 has a new cause.
+6-28 is new. Two details differ from theirs: without any aid BRACKEN slides 10 degrees, not 3 to 5; and the traction cut does
+flatten a car once its tail is loose, so both have to change. On 11-14: the wheel size is shared, the wheelbase is not (the
+eight street cars have their own), and it hardly moves the slide.
