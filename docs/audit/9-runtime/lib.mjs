@@ -43,9 +43,13 @@ const clock = () => {
 /** Counters on the API: draws, triangles, live textures / buffers / programs and their bytes. With `mute` on the draws are
     counted and dropped, so a run that wants numbers and no picture does not wait for the software rasteriser. */
 const counters = () => {
-  const G = window.__gpu = { draws: 0, parts: 0, tris: 0, last: { draws: 0, tris: 0 }, tex: new Map(), buf: new Map(), rb: new Map(), prog: 0, made: 0, frame() { G.last = { draws: G.draws, parts: G.parts, tris: G.tris, up: G.up }; G.draws = G.parts = G.tris = G.up = 0; }, up: 0 };
+  /* Weak: the browser frees a GL object nobody holds any more, delete call or not, so the counter must not be the one that holds it. */
+  class Live { constructor() { this.m = new Map(); this.id = new WeakMap(); this.n = 0; this.reg = new FinalizationRegistry((i) => this.m.delete(i)); }
+    set(o, v) { if (!o) return; let i = this.id.get(o); if (i === undefined) { i = ++this.n; this.id.set(o, i); this.reg.register(o, i); } this.m.set(i, v); } get(o) { return this.m.get(this.id.get(o)); } has(o) { return this.m.has(this.id.get(o)); } delete(o) { this.m.delete(this.id.get(o)); } values() { return this.m.values(); } get size() { return this.m.size; } }
+  const G = window.__gpu = { draws: 0, parts: 0, tris: 0, last: { draws: 0, tris: 0 }, tex: new Live(), buf: new Live(), rb: new Live(), live: new Live(), texts: new Set(), plain: new Set(), made: 0, get prog() { return G.live.size; }, frame() { G.last = { draws: G.draws, parts: G.parts, tris: G.tris, up: G.up }; G.draws = G.parts = G.tris = G.up = 0; }, up: 0 };
   const sum = (m) => { let b = 0; for (const v of m.values()) b += v; return b; };
-  G.read = () => ({ textures: G.tex.size, textureMB: +(sum(G.tex) / 1048576).toFixed(1), targetsMB: +(([...G.tex].filter(([t]) => G.rt?.has(t)).reduce((a, [, b]) => a + b, 0) + sum(G.rb)) / 1048576).toFixed(1), buffers: G.buf.size, bufferMB: +(sum(G.buf) / 1048576).toFixed(1), programs: G.prog, programsMade: G.made });
+  G.read = () => ({ textures: G.tex.size, textureMB: +(sum(G.tex) / 1048576).toFixed(1), targetsMB: +((sum(G.rt ?? new Map()) + sum(G.rb)) / 1048576).toFixed(1), buffers: G.buf.size, bufferMB: +(sum(G.buf) / 1048576).toFixed(1), programs: G.prog, programsMade: G.made, shaderTexts: G.texts.size, shaderTextsWithoutIds: G.plain.size });
+  const hash = (s) => { let h = 5381, k = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h = (h * 33) ^ c; k = (k * 33) ^ c; } return (h >>> 0) + ':' + (k >>> 0) + ':' + s.length; };
   const add = (n, k = 1, part) => { if (!part) G.draws++; G.parts++; G.tris += n * k; };       // a multi-draw is one call of many parts
   const P = window.WebGL2RenderingContext?.prototype;
   if (P) {
@@ -61,16 +65,18 @@ const counters = () => {
     let unit = 0; const at = new Map(), cur = (t) => at.get(unit + ':' + (t >= 0x8515 && t <= 0x851A ? 0x8513 : t));
     wrap('activeTexture', ([u]) => { unit = u; }); wrap('bindTexture', ([t, x]) => at.set(unit + ':' + t, x));
     const chain = (l, w, h, d, f, vol) => { let s = 0; for (let i = 0; i < l; i++) s += Math.max(1, w >> i) * Math.max(1, h >> i) * (vol ? Math.max(1, d >> i) : d) * bpp(f); return s; };
-    G.info = new Map();
+    G.info = new Live();
     wrap('texStorage2D', ([t, l, f, w, h]) => { const x = cur(t); G.tex.set(x, chain(l, w, h, t === 0x8513 ? 6 : 1, f)); G.info.set(x, [w, h, l, f]); });
     wrap('texStorage3D', ([t, l, f, w, h, d]) => { const x = cur(t); G.tex.set(x, chain(l, w, h, d, f, t === 0x806F)); G.info.set(x, [w, h, l, f, d]); });
     wrap('texImage2D', (a) => { const x = cur(a[0]); if (a.length > 6 && a[1] === 0) G.tex.set(x, Math.max(G.tex.get(x) ?? 0, a[3] * a[4] * bpp(a[2]))); });
-    wrap('deleteTexture', ([x]) => { G.tex.delete(x); G.info.delete(x); });
-    G.rt = new WeakSet(); wrap('framebufferTexture2D', ([, , , x]) => { if (x) G.rt.add(x); }); wrap('framebufferTextureLayer', ([, , x]) => { if (x) G.rt.add(x); });
+    wrap('deleteTexture', ([x]) => { G.tex.delete(x); G.rt.delete(x); G.info.delete(x); });
+    G.rt = new Live(); const mark = (x) => { if (x) G.rt.set(x, G.tex.get(x) ?? 0); }; wrap('framebufferTexture2D', ([, , , x]) => mark(x)); wrap('framebufferTextureLayer', ([, , x]) => mark(x));
     let rb = null; wrap('bindRenderbuffer', ([, r]) => { rb = r; }); wrap('renderbufferStorage', ([, f, w, h]) => G.rb.set(rb, w * h * bpp(f))); wrap('renderbufferStorageMultisample', ([, s, f, w, h]) => G.rb.set(rb, Math.max(1, s) * w * h * bpp(f))); wrap('deleteRenderbuffer', ([r]) => G.rb.delete(r));
     const bb = new Map(); wrap('bindBuffer', ([t, b]) => bb.set(t, b)); wrap('bindVertexArray', () => bb.delete(0x8893));
     wrap('bufferData', ([t, d]) => { const n = typeof d === 'number' ? d : d?.byteLength ?? 0; G.up += n; if (bb.get(t)) G.buf.set(bb.get(t), n); }); wrap('bufferSubData', ([, , d, , n]) => { G.up += n ? n * (d.BYTES_PER_ELEMENT ?? 1) : d.byteLength; }); wrap('deleteBuffer', ([b]) => G.buf.delete(b));
-    wrap('linkProgram', () => { G.prog++; G.made++; }); wrap('deleteProgram', () => { G.prog--; });
+    wrap('linkProgram', ([p]) => { G.live.set(p, 1); G.made++; }); wrap('deleteProgram', ([p]) => G.live.delete(p));
+    /* how many shaders differ only by three's own object numbers (buffer1234, NodeBuffer_1234, nodeVarying7 stay as they are) */
+    wrap('shaderSource', ([, s]) => { G.texts.add(hash(s)); G.plain.add(hash(s.replace(/([Bb]uffer_?)\d+/g, '$1N'))); });
   }
   if (window.GPUDevice) {
     const D = GPUDevice.prototype, E = new WeakMap();
@@ -79,10 +85,11 @@ const counters = () => {
     const fin = GPURenderBundleEncoder.prototype.finish; GPURenderBundleEncoder.prototype.finish = function (...a) { const b = fin.apply(this, a); E.set(b, E.get(this) ?? { d: 0, t: 0 }); return b; };
     const ex = GPURenderPassEncoder.prototype.executeBundles; GPURenderPassEncoder.prototype.executeBundles = function (l) { for (const b of l) { const e = E.get(b); if (e) { G.draws += e.d; G.parts += e.d; G.tris += e.t; } } if (G.mute) return; return ex.call(this, l); };
     const F = (f) => (/^(bc1|bc4|etc2-rgb8|eac-r11)/.test(f) ? .5 : /^(bc|etc2|eac|astc)/.test(f) ? 1 : /rgba16|rg32/.test(f) ? 8 : /rgba32/.test(f) ? 16 : /^r8/.test(f) ? 1 : /^(rg8|r16)/.test(f) ? 2 : 4);
-    const ct = D.createTexture; D.createTexture = function (d) { const x = ct.call(this, d), s = d.size, [w, h = 1, n = 1] = Array.isArray(s) ? s : [s.width, s.height, s.depthOrArrayLayers]; let b = 0; for (let i = 0; i < (d.mipLevelCount ?? 1); i++) b += Math.max(1, w >> i) * Math.max(1, h >> i) * n * F(d.format) * (d.sampleCount ?? 1); G.tex.set(x, b); if (d.usage & 16 && !(d.mipLevelCount > 1)) (G.rt ??= new WeakSet()).add(x); return x; };
-    const td = GPUTexture.prototype.destroy; GPUTexture.prototype.destroy = function () { G.tex.delete(this); return td.call(this); };
+    const ct = D.createTexture; D.createTexture = function (d) { const x = ct.call(this, d), s = d.size, [w, h = 1, n = 1] = Array.isArray(s) ? s : [s.width, s.height, s.depthOrArrayLayers]; let b = 0; for (let i = 0; i < (d.mipLevelCount ?? 1); i++) b += Math.max(1, w >> i) * Math.max(1, h >> i) * n * F(d.format) * (d.sampleCount ?? 1); G.tex.set(x, b); if (d.usage & 16 && !(d.mipLevelCount > 1)) (G.rt ??= new Live()).set(x, b); return x; };
+    const td = GPUTexture.prototype.destroy; GPUTexture.prototype.destroy = function () { G.tex.delete(this); G.rt?.delete(this); return td.call(this); };
+    const sm = D.createShaderModule; D.createShaderModule = function (d) { G.texts.add(hash(d.code)); G.plain.add(hash(d.code.replace(/([Bb]uffer_?)\d+/g, '$1N'))); return sm.call(this, d); };
     const cb = D.createBuffer; D.createBuffer = function (d) { const x = cb.call(this, d); G.buf.set(x, d.size); return x; }; const bd = GPUBuffer.prototype.destroy; GPUBuffer.prototype.destroy = function () { G.buf.delete(this); return bd.call(this); };
-    for (const f of ['createRenderPipeline', 'createRenderPipelineAsync']) { const o = D[f]; D[f] = function (...a) { G.prog++; G.made++; return o.apply(this, a); }; }
+    for (const f of ['createRenderPipeline', 'createRenderPipelineAsync']) { const o = D[f]; D[f] = function (...a) { G.made++; const p = o.apply(this, a); if (p.then) p.then((x) => G.live.set(x, 1), () => {}); else G.live.set(p, 1); return p; }; }
     const rd = GPUAdapter.prototype.requestDevice; GPUAdapter.prototype.requestDevice = async function (...a) { const d = window.__dev = await rd.apply(this, a); d.addEventListener('uncapturederror', (e) => console.error('GPUERR ' + e.error.message)); d.lost.then((i) => console.error('GPULOST ' + i.reason + ' ' + i.message)); return d; };
     // headless has no swap chain: hand the game an ordinary texture (tools/webgpu-check.mjs)
     const X = GPUCanvasContext.prototype; X.configure = function (c) { this.__c = c; }; X.getConfiguration = function () { return this.__c; };

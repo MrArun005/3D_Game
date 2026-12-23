@@ -12,7 +12,7 @@ const only = new RegExp(opt.only || '.'), pics = opt.pictures, W = pics ? 1280 :
 if (pics) fs.mkdirSync(pics, { recursive: true });
 const s = await serve(fs.realpathSync(dist)), b = await launch({ gpu: opt.gpu || 'webgl' }), all = {}; let bad = 0;
 for (const q of presets.split(',')) {
-  const { page, problems, times } = await open(b, `${s.url}?debug&nofirst&noscenes${opt.gpu === 'webgpu' ? '' : '&webgl'}&quality=${q}${opt.q ?? ''}`, { w: W, h: W * 9 / 16, mute: !pics, say: (r) => say(q, JSON.stringify(r)) });
+  const { page, problems, times } = await open(b, `${s.url}?debug&nofirst&noscenes${opt.gpu === 'webgpu' ? '' : '&webgl'}&quality=${q}${opt.q ?? ''}`, { w: W, h: W * 9 / 16, mute: !pics, limit: pics ? 1500 : 420, say: (r) => say(q, JSON.stringify(r)) });
   const rows = all[q] = {}; say(q, 'booted', JSON.stringify(times)); if (times.failed) { rows.failed = times.failed; rows.problems = [...problems]; bad = 1; continue; }
   await page.evaluate(() => { window.__gpu.mute0 = window.__gpu.mute; window.start(); const st = document.createElement('style'); st.textContent = 'body>*:not(#gl):not(canvas){visibility:hidden!important}'; if (!window.__hudShown) document.head.append(st); });
   await page.waitForTimeout(1500);
