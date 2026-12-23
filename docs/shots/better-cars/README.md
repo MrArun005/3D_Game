@@ -14,3 +14,8 @@ Built public edition, Low, WebGL in software, 26 cars, the same spot and hour. `
 Triangles of one car, before -> after (near / mid):
 
 saloon 10492/2708 -> 10266/2704, hatch 10092/2274 -> 9654/2270, estate 10862/2570 -> 10380/2566, suv 10702/3110 -> 10510/3106, van 11634/3078 -> 11328/3014, taxi 10516/2732 -> 10290/2728, police 10540/2760 -> 10314/2756. RIVA SIX 37214 -> 36414.
+
+The three dusk and night pictures of your own car and `traffic-rear-night` were taken again after the headlamps were
+turned down, on a build that also has the new shops (main 50616c4), so their right half shows both. That build counts
+705 / 618 / 767 / 642 draws and 2.81M / 2.38M / 2.94M / 2.45M triangles in the same order (own front dusk, own rear
+dusk, own beam night, traffic rear night). The table above is the cars and trees alone; the lamps add no draw or triangle.
