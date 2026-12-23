@@ -64,7 +64,7 @@ glass, screens and night glow are done in the material; boards and windows fade 
 - **Sound:** plan and lanes, lane houses, art buildings, shop rooms, sign atlas, stores, railway, riverside, boulevard, umbrellas.
   Geometry of Tokyo, Regent, art, lane, wire and board meshes is released with its chunk. Faces in the same plane are rare (2-18).
 - **Partial:** the building picker, Regent Street, dressing, showroom, the facade material.
-- **Broken:** `billboards.js` (2-04, 2-10) and `places.js` (2-05, 2-06).
+- **Broken:** `billboards.js` (2-04, 2-32) and `places.js` (2-05, 2-06).
 - **Dead in the default game:** `tokyoTowers.js` (its eight models are downloaded and never placed, 2-13) and four building types.
 
 ## The five things that matter most
@@ -74,8 +74,7 @@ glass, screens and night glow are done in the material; boards and windows fade 
 3. **Big, visible misplacements.** Rooftop names hang in the air, ten place signs stand in the road, vending machines block doors
    (2-04, 2-05, 2-06, 2-07). All are small fixes.
 4. **Materials are flat.** One small wall texture, constant roughness, no metal, no cracks (2-08, 2-09).
-5. **No cheaper version of a building.** Any added detail is paid for in the whole ring; build that first (2-11). The street screens
-   also repaint every frame from anywhere on the map (2-10).
+5. **No cheaper version of a building.** Any added detail is paid for in the whole ring; build that first (2-11).
 
 ## Where the directive or the notes are wrong
 
@@ -96,11 +95,12 @@ glass, screens and night glow are done in the material; boards and windows fade 
   2-14 and 2-17, and corrected one claim: no rooftop name is buried in a wall. The black sky is the test page's, not the game's.
 - **Draw calls:** not counted. The figures in CLAUDE.md for this area were not repeated.
 - **Glow sprites (2-22) and missing Japanese fonts (2-26)** are suspicions; each says so.
-- **Billboard repaint cost** in milliseconds, and the network size of the unused kits, were not measured in a browser.
+- **Measured by session 8, not here:** the repaint of the screens (0.05 ms, software renderer) and the size of the unused kits (4.8 MB).
 
 ## Checks run
 
-Repeat them with the scripts in `measure/` (each says how in its first line). What to do about it: `proposals.json`, 12 entries.
+Repeat them with the scripts in `measure/` (each says how in its first line). What to do about it: `proposals.json`, 13 entries.
+Session 8 checked the P1 findings: all hold; 2-02 and 2-10 were corrected (2-10 is now P2) and 2-32 added. See `answer-8.json`.
 
 144 existing tests of this slice (all pass), a census of the compact and the full map, an overlap scan of up to 12 buildings a type,
 door against vending machine for all 83 walk-ups, posts against roads, lamp glows against lamps, and mesh against box angle for the kit.

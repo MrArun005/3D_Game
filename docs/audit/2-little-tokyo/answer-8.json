@@ -1,0 +1,72 @@
+[
+ {
+  "id": "2-01",
+  "answer": "agreed",
+  "note": "Undercount accepted and added."
+ },
+ {
+  "id": "2-02",
+  "answer": "agreed, corrected",
+  "note": "Counted again with measure/pick.mjs: 0 of 398 rolled plots pass either size test; widest front 18.2 m. Cause and fix rewritten."
+ },
+ {
+  "id": "2-03",
+  "answer": "agreed",
+  "note": "36 to 41% depending on the rule; the finding keeps 36% with its own rule."
+ },
+ {
+  "id": "2-04",
+  "answer": "agreed",
+  "note": "Rotation fault added. On height: the 49.2 m building includes its roof board, so the roof itself is close to the planned height (pictures/rooftop-name.jpg); width stays the fault."
+ },
+ {
+  "id": "2-05",
+  "answer": "agreed",
+  "note": ""
+ },
+ {
+  "id": "2-06",
+  "answer": "agreed",
+  "note": "Now also seen in a picture: pictures/place-sign.jpg."
+ },
+ {
+  "id": "2-07",
+  "answer": "agreed, stays P1",
+  "note": "Note added that nobody is shut out. P1 kept: 39 of 83 at eye level on main streets, and most players would see it."
+ },
+ {
+  "id": "2-08",
+  "answer": "agreed",
+  "note": "Whole-district shares added."
+ },
+ {
+  "id": "2-09",
+  "answer": "agreed",
+  "note": "decals.js named as a start."
+ },
+ {
+  "id": "2-10",
+  "answer": "agreed, now P2",
+  "note": "The upload claim was wrong for screens out of view; checked in Bindings.js and corrected."
+ },
+ {
+  "id": "2-11",
+  "answer": "agreed",
+  "note": ""
+ },
+ {
+  "id": "2-12",
+  "answer": "agreed",
+  "note": ""
+ },
+ {
+  "id": "2-16",
+  "answer": "agreed",
+  "note": "Browser number added. Stays P2; belongs in the first batch of download work."
+ },
+ {
+  "id": "missed by slice 2",
+  "answer": "agreed, added as 2-32",
+  "note": "Measured again with measure/screens.mjs: the building in front stands 1 m away, not 3 m, by the solids."
+ }
+]
