@@ -322,5 +322,35 @@
   "fix": "Break the pattern up with noise and fade it with distance.",
   "effort": "M",
   "phase": "world"
+ },
+ {
+  "id": "10-24",
+  "title": "Large wall boards show a made-up print repeated every metre",
+  "severity": "P2",
+  "kind": "visual",
+  "where": [
+   "src/world/dressing.js:810"
+  ],
+  "evidence": "wall-ashmoor-close.jpg: a house front of red stripes with yellow and blue blocks. It is public/textures/plastic_signage_albedo.png, whose letters are black bars, tiled as if it were a wall surface.",
+  "how": "ran",
+  "effect": "Looks like a wrong texture on a building, at eye level beside the road.",
+  "fix": "Put real adverts from the sign atlas on these boards; keep the plain white patch for small parts.",
+  "effort": "S",
+  "phase": "world"
+ },
+ {
+  "id": "10-25",
+  "title": "Ground floors in Vellery Row and Ashmoor are blank",
+  "severity": "P2",
+  "kind": "visual",
+  "where": [
+   "src/world/dressing.js:701"
+  ],
+  "evidence": "wall-vellery-close.jpg at 22:00 and wall-ashmoor-close.jpg: a dark or grey flat band where doors, shops and lights belong.",
+  "how": "ran",
+  "effect": "The part of a building the player walks past is the emptiest.",
+  "fix": "Use the painted shop rooms of Little Tokyo here too, with local signs and lit doors.",
+  "effort": "M",
+  "phase": "world"
  }
 ]

@@ -3,15 +3,15 @@
 Taken on 2026-12-23 and 24 (IST) from the public build of a23e3a4.
 
 ## What there is
-- `index.html`: 66 stills and 17 films with captions, marks and findings. Open it from disk.
+- `index.html`: 72 stills and 25 films with captions, marks and findings. Open it from disk.
 - Stills are 1920x1080. Films play at 30 frames a second at normal speed, every frame drawn.
 - `shots.json` holds places, hours and cameras; `remake.mjs` makes them again; `compare.mjs` compares two sets. They are the "before" pictures for repairs.
-- 21 findings, 7 proposals.
+- 23 findings, 7 proposals.
 
 ## How it was made
 The three model folders the Pages workflow removes were removed too. Headless Chromium, software renderer, WebGL, balanced preset. The game clock moves 1/30 s a frame, however long a frame takes to draw. **Nothing here says anything about speed.**
 
-Draws and triangles are counted on the graphics API, not taken from the game: its own figure counts streets twice on WebGL (13-06). All 66 stills are under 4.0 million triangles and 1,400 draws; the highest triangle count is wall-ashmoor.jpg, 3.55 million (counted, balanced, WebGL).
+Draws and triangles are counted on the graphics API, not taken from the game: its own figure counts streets twice on WebGL (13-06). All 72 stills are under 4.0 million triangles and 1,400 draws; the highest triangle count is wall-ashmoor.jpg, 3.55 million (counted, balanced, WebGL).
 
 ## Most important
 1. The public site has no landmarks: `src/main.js:1835` turns them off, the lift bridge with them (10-01, the same as 3-01).
@@ -36,8 +36,11 @@ Draws and triangles are counted on the graphics API, not taken from the game: it
 - 10-07 (no rain on the public site): it is off on the owner's instruction, so no fault.
 - 10-14 (views over the triangle ceiling): it rested on the game's own figure, which counts twice. Counted properly, none is over.
 
+## Do the pictures repeat?
+Six stills were made again in a fresh browser and compared with `compare.mjs` (share of the picture that changed, software renderer): beach 0.1%, street by day 0.3%, Regent wall 0.5%, shop 2.0%, street at night 6.9%, row of people 8.4%. Compare walls and streets by number, people and neon by eye. Films were not compared.
+
 ## Not done
-- Not shown: crowd-walk, drive-day, corner-side, base-gate, base-yard, bicycle-ramp, rain, traffic, sea, talk-mika, wall-oldquarter-close, wall-ashmoor-close, wall-vellery-close, liftbridge-deck.
+- Every planned shot was made.
 - WebGPU was not tried, and no player's hardware was used.
 - Sound is not recorded.
 - `docs/audit/check.mjs` needs a file list this slice does not have; the same rules on fields and line numbers were checked by a small script instead.

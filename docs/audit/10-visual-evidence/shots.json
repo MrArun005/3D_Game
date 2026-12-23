@@ -1,5 +1,5 @@
 {
- "about": "x",
+ "about": "Audit slice 10. The public build of a23e3a4 (hosted, whole bay), photographed on 2026-12-23 in headless Chromium with a software renderer on WebGL, balanced preset. The pictures show composition, models, materials, light and movement on that path only. Films: the game clock was moved 1/30 s for each frame and every frame was drawn, so they play at normal speed whatever the machine; they are not a speed test. WebGPU was not tried. Draws and triangles are counted on the graphics API.",
  "defaults": {
   "query": "?debug&webgl&nodrs&res=1&quality=balanced&nofirst&novoice&nowarm",
   "settle": 90,

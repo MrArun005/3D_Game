@@ -10,11 +10,11 @@
   },
   "Buildings close up": {
    "lighting": 5,
-   "materials": 5,
+   "materials": 4,
    "modelling": 5,
    "animation": "not judged",
    "density": 3,
-   "why": "9 full stills. Regent Street and the Tokyo fronts hold up; Old Quarter, Vellery Row and Ashmoor were seen only from the road, no close-up was made."
+   "why": "12 full stills. Regent Street and the Tokyo fronts hold up; Old Quarter brick is decent; Ashmoor and Vellery Row have blank ground floors and a wall of nonsense print."
   },
   "City and country": {
    "lighting": 4,
@@ -30,7 +30,7 @@
    "modelling": 2,
    "animation": "not judged",
    "density": 1,
-   "why": "4 full stills. No harbour, no bridge towers."
+   "why": "5 full stills and a film of the sea. No harbour, no bridge towers."
   },
   "Mountains": {
    "lighting": 5,
@@ -263,16 +263,16 @@
    "wrong": "The player keeps punching the air once the other is down."
   },
   "train": {
-   "good": "Arrives, changes its boards, opens its doors (draft).",
-   "wrong": "People walk through the lens."
+   "good": "Doors, boards, people getting off: the most complete scene in the game.",
+   "wrong": ""
   },
   "swim": {
    "good": "A crawl stroke that reads.",
    "wrong": "Straight white rays fan out over the water; swims fully dressed without a wet look."
   },
   "helicopter": {
-   "good": "Take-off works (draft).",
-   "wrong": "The first half is hidden by a building: a fault of the shot."
+   "good": "Rotor, lift-off and the view over the centre.",
+   "wrong": "From above the centre is an island in bare brown plain; white roofs without detail."
   },
   "walk-run-turn-stop": {
    "good": "Clean start, turn and stop; natural arms.",
@@ -318,21 +318,93 @@
    "good": "Hands up, till, bag: the clerk really does it.",
    "wrong": "Shelves of the same few packets."
   },
+  "drive-day": {
+   "good": "Steady camera, clear dials, a street with depth.",
+   "wrong": "Four lanes with one van; the road is one flat grey sheet."
+  },
+  "corner-side": {
+   "good": "The tail comes round and is caught.",
+   "wrong": "Smoke is a string of white discs; no tyre marks to be seen from here."
+  },
+  "traffic": {
+   "good": "",
+   "wrong": "One car crosses the biggest junction in eight seconds; two cyclists; wires break into dashes."
+  },
+  "rain": {
+   "good": "Umbrella comes out.",
+   "wrong": "A few pale blobs fall past; no splashes, the road mirrors nothing."
+  },
+  "bicycle-ramp": {
+   "good": "Run-up, take-off and nose-down flight read well.",
+   "wrong": "A bare grey field around it."
+  },
+  "talk-mika": {
+   "good": "The best acting: cuts, lips, tilt of the head, evening light.",
+   "wrong": "Smooth plastic jacket; the gold ring at the start is a wall of light over the road."
+  },
+  "sea": {
+   "good": "Calm evening colour, a boat on the horizon.",
+   "wrong": "Foam slides over dry sand as a see-through sheet away from the water; the pier is a plain dark slab."
+  },
+  "base-hangar": {
+   "good": "Structure and light.",
+   "wrong": "Nearly empty."
+  },
+  "base-gate": {
+   "good": "A readable, solid entrance.",
+   "wrong": "The barrier stands open and nobody guards it."
+  },
+  "base-yard": {
+   "good": "",
+   "wrong": "A bare concrete field without a soldier."
+  },
+  "metro-hall": {
+   "good": "Tiles, columns and train: very convincing.",
+   "wrong": ""
+  },
+  "el-platform": {
+   "good": "Rich in detail, readable signs.",
+   "wrong": ""
+  },
+  "train-inside": {
+   "good": "Seats, rings, adverts.",
+   "wrong": "Adverts are readable, faces are blank."
+  },
+  "sands-station": {
+   "good": "The roof is the best architecture in the game.",
+   "wrong": "A cap fills the lower edge: somebody stood in front of the lens."
+  },
+  "wall-oldquarter-close": {
+   "good": "Brick, lintels and steps.",
+   "wrong": "Fire escapes hang on nothing; windows are flat dark cards."
+  },
+  "wall-ashmoor-close": {
+   "good": "",
+   "wrong": "A house front covered with a repeated red print with blocks for letters; BAGELS squeezed onto it a second time; empty grey ground floor."
+  },
+  "wall-vellery-close": {
+   "good": "Lit windows have rooms behind them.",
+   "wrong": "The nightlife street has a dark, blank ground floor along its whole front."
+  },
+  "liftbridge-deck": {
+   "good": "",
+   "wrong": "Twelve and more lanes of empty tarmac with arrows running into each other; no bridge."
+  },
   "bicycle": {
    "good": "Legs, pedals and balance agree.",
    "wrong": ""
   }
  },
  "summary": [
-  "The harbour: empty paved fields; the port is written but never built, and the public site switches every landmark off, the lift bridge included.",
-  "Streets and blocks far too empty and wide; about half of all road length is 26 m wide or more.",
-  "The big crossing has almost no crowd, and no zebra stripes.",
-  "Blank glowing panel and yellow drum beside the opening street.",
-  "Rain, when switched on, is soft blobs under a clear sky.",
-  "Shop signs behind glass mirror-written, shoppers flat cut-outs.",
-  "Jagged edges and wires broken into dashes on the balanced preset.",
-  "Outer districts (Vellery Row, Ashmoor, Old Quarter) are roads with little beside them.",
-  "Palms, water, clouds and distant rock look unfinished.",
-  "Helmet hair on people and tyres without any detail on cars."
+  "The harbour is empty paving: the port is written but never built, and the public site switches every landmark off, the lift bridge included.",
+  "The city outside the centre is empty and its roads far too wide.",
+  "The big crossing has almost no people, almost no cars and no zebra stripes.",
+  "A car you take turns into a different one in front of you: rims, grille, lamps, height.",
+  "Crash damage breaks the bonnet into loose triangles with black gaps.",
+  "Muzzle flash is a hard white ball, smoke a row of white discs.",
+  "Drivers are faceless dummies, and somebody else gets out.",
+  "A blank glowing panel and a blank drum stand beside the opening street.",
+  "Vellery Row and Ashmoor: blank ground floors, and a house front of repeated nonsense print.",
+  "Rain, when switched on, is soft blobs with a clear sky by day; the sea has ruler-straight white rays."
  ]
 }
