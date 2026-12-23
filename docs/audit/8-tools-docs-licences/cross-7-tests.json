@@ -1,0 +1,130 @@
+[
+ {
+  "id": "7-01",
+  "verdict": "partly",
+  "how": "measured",
+  "evidence": "Run list, protection and rulesets as they say: 26 successful and 1 cancelled run, all from push; main not protected; 0 rulesets. But Pages is one of THREE sites a push to main publishes. For a23e3a4 GitHub also shows a Vercel deployment \"Production\" by vercel[bot] and a green check \"Workers Builds: 3d-game\" from Cloudflare.",
+  "severity": "P0",
+  "note": "The proposed fix, a required reviewer on github-pages, leaves the other two open: they would publish before anyone approves, and without the tests. Their builds must be cut off in the Vercel and Cloudflare projects as well (my 8-10, 8-33)."
+ },
+ {
+  "id": "7-02",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "My own copy, all faults at once: main.js throws while loading, frameBody throws, no picture drawn, traffic, jobs and story never update. The whole suite: 1,173 pass, 0 fail. With main.js replaced by one comment line, 1,161 still pass and 12 fail, all of them tests that read its text.",
+  "severity": "P0",
+  "note": "Stronger than they say: they ran 26 files, I ran every test."
+ },
+ {
+  "id": "7-03",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "pages.yml has npm ci, npm test, build, upload. On my copy of the hosted build smoke-boot passed in 47 s (9 chunks, spawn 2354,1408) and webgpu-check gave 0 WebGPU errors and exit 0 after about 60 frames. Software renderer.",
+  "severity": "P0",
+  "note": "webgpu-check resizes the page and draws at Low only, so it does not cover the pipelines of the higher presets."
+ },
+ {
+  "id": "7-04",
+  "verdict": "confirmed",
+  "how": "measured",
+  "evidence": "No test or workflow counts a running scene (searched test, tools, package.json, pages.yml); viewBudget.test.js counts parts. Two separate browser runs of kingsway-corner, Low, WebGL, without crowd: 660 / 660, then 664 / 665, then 671 / 671 draws; 3.19M, 3.22M, 3.22M triangles both times. Software renderer, counts only.",
+  "severity": "P0",
+  "note": "The counts drift by about 2% within one run as things load and move, so the gate needs a fixed step or a small margin. For the download use bytes on the wire: 50.06 MB on my count (8-07), not \"looks over it\"."
+ },
+ {
+  "id": "7-05",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "framediff.mjs compares two files given by hand; no test takes a picture, and no reference picture is named in test or in the workflow.",
+  "severity": "P0",
+  "note": "I did not repeat the 0.17% picture comparison."
+ },
+ {
+  "id": "7-06",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "The only heap reading in test is a small one in humanMotion.test.js:321, for one function. No tool samples memory over a session.",
+  "severity": "P0",
+  "note": "I did not repeat their trial, and it proves nothing either way, as they say. Slice 2 names two candidates to watch: 2-21 and 2-22."
+ },
+ {
+  "id": "7-07",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "I renamed the read keys of hb.arsenal (main.js:1106), hb.jobs (jobs.js:34), halstead_safehouses (reputation.js:115) and hb.tune_stage (garage.js:106) together and ran the whole suite: 1,173 pass. No test names hb.look, hb.has_nos, hb.clock, hb.best or hb.street.v1.",
+  "severity": "P0",
+  "note": "None."
+ },
+ {
+  "id": "7-08",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "With story.update taken out of main.js nothing fails (run of 7-02).",
+  "severity": "P1",
+  "note": "None."
+ },
+ {
+  "id": "7-09",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "One blank line in onInputAction: 1 test fails (photo mode, controls.test.js). With main.js emptied, 12 tests in 9 or 10 files fail.",
+  "severity": "P1",
+  "note": "My count of 12 against their 13 is a matter of method: a test that looks for the absence of something passes on an empty file."
+ },
+ {
+  "id": "7-10",
+  "verdict": "partly",
+  "how": "read",
+  "evidence": "The triggers and the order of lines 30, 33 and 34 are right; publicShop.test.js is the one test that mentions the hosted edition. But branches are built: Vercel and Cloudflare build each pushed branch, and Cloudflare gives it a public address (8-33).",
+  "severity": "P1",
+  "note": "So a branch is published without a test, not only untested. noEntryLoop in vite.config.js does fail a build for one known fault."
+ },
+ {
+  "id": "7-11",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "I had run it before for 8-12: \"396 asset(s) failed validation\", exit 1, 40 TEXCOORD lines.",
+  "severity": "P1",
+  "note": "Same as my 8-12, which I graded P2. P1 is fair where it is meant as a gate. Fix it together with 8-09: the plain ingest rewrites the manifest without 42 models."
+ },
+ {
+  "id": "7-12",
+  "verdict": "partly",
+  "how": "read",
+  "evidence": "No test reads THIRD_PARTY.md. But the rm line is not the only guard: vite.config.js:13 prunes models/avatar in every build and character-ship.test.js checks that list. metro and lib depend on the rm line alone.",
+  "severity": "P0",
+  "note": "The gap has already done harm: train_ride.glb is public on two sites and two CC-BY models on all three (8-01, 8-02). As a release gate that cannot be met I would grade it P0. assets.csv in my folder can be the first ledger file."
+ },
+ {
+  "id": "7-13",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "No list of supported browsers in README or docs; the only line I found is the directive's own. FPS-MATRIX.md is an empty table for phones and computers and could hold the hand results.",
+  "severity": "P1",
+  "note": "None."
+ },
+ {
+  "id": "7-14",
+  "verdict": "confirmed",
+  "how": "measured",
+  "evidence": "I logged each source file node loads during the whole suite: 246 of 280 distinct files.",
+  "severity": "P1",
+  "note": "I did not repeat the percentages."
+ },
+ {
+  "id": "contradictions with slice 8",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "One: 7-01 speaks of a single publishing path, 8-10 and 8-33 of three plus one for each branch. Duplicates: 7-23 = 8-32, 7-11 = 8-12, 7-12 overlaps 8-04 and 8-06.",
+  "severity": "P0",
+  "note": "7-23 adds a correction to 8-32: raceTrack.test.js does read the copy at the top, so point that test at public/ before deleting it."
+ },
+ {
+  "id": "missed by slice 7",
+  "verdict": "confirmed",
+  "how": "measured",
+  "evidence": "handling-gta.test.js:191 tests steering through a copy of an old key ramp in tools/sim/handling.mjs:292; the game uses driveSteer (8-34). inspect.mjs, robot.mjs and sense/play.mjs exit 0 whatever they find (8-30), so putting them in a workflow as they are would guard nothing.",
+  "severity": "P2",
+  "note": "No P2 of slice 7 looked graded too low."
+ }
+]

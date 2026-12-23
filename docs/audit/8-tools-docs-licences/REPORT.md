@@ -8,7 +8,7 @@ With it: `findings.json`, `proposals.json`, `files.csv`, `assets.csv` (1,848 fil
 - **Making assets.** `genkit` writes the street kit from code into `assets/source`, `ingest` packs that into `public/models` and `manifest.json`. `materials.mjs` and three Python scripts draw textures; `ktx2-textures` and `ultra-ktx2` pack them. People come from MakeHuman and CMU motion data (`tools/humans*`), garage cars from `showroom-cars`, and some buildings and trees from Blender.
 - **The build** depends on three tools only: `bake-city`, `offline-list` and Vite's own config. Everything else is run by hand and its output is committed.
 - **Checking.** `npm test` (1,173 pass), and by hand: `inspect`, `robot`, `sense/*`, `sim/*`, `smoke-boot`, `webgpu-check`.
-- **Publishing.** Every push to `main` builds GitHub Pages. Vercel and Cloudflare Workers also serve the game.
+- **Publishing.** Every push to `main` rebuilds all three sites by itself: GitHub Pages (after the tests), Vercel and Cloudflare Workers (without them). **Every other branch that is pushed gets a public Workers address too** (8-33).
 
 ## The five things that matter most
 
@@ -45,7 +45,7 @@ With it: `findings.json`, `proposals.json`, `files.csv`, `assets.csv` (1,848 fil
 
 **What nobody can account for from the repository:** who made 21 models (17 buildings, four props; 8-13), and which terms cover the AI pictures (8-05).
 
-**The project's own licence** is unsettled (8-22): MIT in two places, UNLICENSED in a third, and a second person wrote 438 of 831 commits with no terms written down. The audit lead's note has the origin of LICENSE wrong: it came in b330d09 under the owner's git name, not from a Claude session in 784561a. The choices are in `LICENCE-OPTIONS.md`.
+**The project's own licence** is unsettled (8-22): MIT in two places, UNLICENSED in a third, and a second person wrote 438 of 831 commits with no terms written down. LICENSE came in b330d09 under the owner's git name. The choices are in `LICENCE-OPTIONS.md`.
 
 **History:** 257 deleted binary paths are still there, including the removed Sketchfab cars and shop models (8-20).
 
@@ -72,8 +72,8 @@ For session 14. Bytes are **counted**, on the Pages build with an empty cache in
 |---|---|
 | Run and pass | build, `bake-*`, `genkit`, `genchar`, `showroom-cars`, `optimise-glb`, `avatar/scan`, `car-table`, `inspect`, `robot`, `sim/*`, `sense/*` |
 | Fail | `ingest` (8-09), `ingest:check` (8-12), `gentex` (8-11), `avatar/build` (8-15) |
-| Run but mislead | `inspect` always exits 0 (8-30); `inspect_riviera_frontage` prints fixed PASS lines (8-31); `genkit` undoes two Blender facades (8-17) |
-| One computer only | seven Blender scripts (8-14); `record-tour` (Mac) |
+| Run but mislead | `inspect`, `robot` and `sense/play` always exit 0 (8-30); `sim/handling` steers with an old key ramp (8-34); `inspect_riviera_frontage` prints fixed PASS lines (8-31); `genkit` undoes two Blender facades (8-17) |
+| One computer only | seven Blender scripts (8-14), two of which write the same trees (8-35); `record-tour` (Mac) |
 | Dead | hero scripts, `check_signal`, `check_gantry*`, prototypes |
 
 **Can the assets be rebuilt?** The coded kit, crowd sheet, forest and garage: yes. The older texture library: not safely. 21 models: no.
@@ -101,6 +101,21 @@ For session 14. Bytes are **counted**, on the Pages build with an empty cache in
 - CLAUDE.md says KTX2 is not made, 536 tests, and that `inspect` crashes on `SHOPPERS`. All three are out of date.
 - THIRD_PARTY.md says everything from Sketchfab was removed. Three files remain.
 
+## For the owner: remove or credit
+
+| Finding | Remove | Credit | What the sites need |
+|---|---|---|---|
+| 8-01 train | Advised: coded trains have replaced it | Possible once the source page is checked | Pages: nothing. Vercel, Workers: a new build, then delete old deployments |
+| 8-02 two characters | Advised: two wardrobe entries, two statues | Possible once the pages are checked | All three serve them; one push to `main` repairs all, old deployments stay |
+| 8-03 avatars | Advised | **Not enough: there is no licence.** Only with written permission | None. The public place is the GitHub repository |
+
+Details are in proposals 8-P01 to 8-P03. No site was touched. First step, before any of these: switch off branch builds in Cloudflare (8-33). On 2026-12-23 Vercel refused new builds for a day ("rate limited"), so a push to `main` then would probably not have changed that site.
+
+## Cross-checks
+
+- **Slice 2** (`cross-2-little-tokyo.json`): 12 P1 checked with my own runs; 10 confirmed, 2 partly (2-02: no plot is wide or tall enough for the missing types; 2-10: I would grade it P2).
+- **Slice 7** (`cross-7-tests.json`): 14 P0/P1 checked; 11 confirmed, 3 partly. With `main.js` crashing on load all 1,173 tests still pass. **An approval step on Pages alone does not stop Vercel and Cloudflare from publishing** (7-01).
+
 ## Secrets
 
 A pattern search of the tree found no keys, tokens or passwords, and no `.env` or key files in the tree or among names in the history. The contents of old commits were not searched. Seven Blender scripts show a private folder path (8-14).
@@ -109,7 +124,7 @@ A pattern search of the tree found no keys, tokens or passwords, and no `.env` o
 
 - **Licence pages:** the Sketchfab, CMU and MakeHuman pages were not opened. The records inside the files are the only evidence.
 - **KTX2 packing and Blender scripts:** `toktx` and Blender are not on this machine.
-- **What triggers the Vercel and Workers sites:** not visible from the repository.
+- **Settings of the Vercel and Cloudflare projects:** I see their builds in GitHub's checks, not their settings.
 - **WebGPU:** all loads were measured on WebGL.
 - **Whether the five changed garage cars look different** (8-18): pictures not compared.
-- **Reading:** 26 files were skimmed, most of them Blender and measuring scripts and the two prototypes. The minified decoder was not read.
+- **Reading:** 276 of 277 files were read whole. The exception is the minified `basis_transcoder.js`: Basis Universal by Binomial, Apache-2.0, byte for byte the copy in three 0.185.1.

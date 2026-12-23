@@ -177,7 +177,7 @@
    "docs/FPS-MATRIX.md:13",
    ".github/workflows/pages.yml:34"
   ],
-  "evidence": "GitHub Pages, Vercel and Cloudflare Workers all serve the game. Pages is built with VITE_HOSTED=1 after npm test; the other two serve another bundle (index-EkMVp2PA.js, the same on both, against index-CA7eHPq1.js), which fits a plain npm run build: other default map, no hosted guards, no test step in either config. The release rule, the README and the ledger speak of one site. What triggers the other two was not visible to me.",
+  "evidence": "GitHub Pages, Vercel and Cloudflare Workers all serve the game. Pages is built with VITE_HOSTED=1 after npm test; the other two serve another bundle (index-EkMVp2PA.js, the same on both, against index-CA7eHPq1.js), which fits a plain npm run build: other default map, no hosted guards, no test step in either config. The release rule, the README and the ledger speak of one site. A push to main rebuilds all three by itself: commit a23e3a4 on main has a Vercel deployment named Production made by vercel[bot] (15:45:40Z), a green check \"Workers Builds: 3d-game\" and the Pages workflow. Only the Pages workflow runs the tests first.",
   "how": "measured",
   "effect": "A release check on one site says nothing about the other two, and 8-01 is the result.",
   "fix": "Owner picks one public address. Close the others or build all from one script.",
@@ -251,7 +251,7 @@
    "tools/blender/build_10_masterpiece_trees.py:652",
    "tools/blender/build_tokyo_neon_building.py:272"
   ],
-  "evidence": "22 lines in seven scripts name an absolute folder on the owner's desktop, user name included. improvise_hero.py and rig_hero.py make characters/hero, which was removed from the game.",
+  "evidence": "22 lines in seven scripts name an absolute folder on the owner's desktop, user name included. improvise_hero.py and rig_hero.py make characters/hero, which was removed from the game. build_hero_supercar.py:676 writes assets/models/player_car.glb, the file tools/export-game-models.mjs:194 also makes.",
   "how": "read",
   "effect": "Nobody else can rebuild those models, and a public repository shows a private folder path.",
   "fix": "Paths relative to the script; delete the two hero scripts.",
@@ -390,7 +390,7 @@
    "README.md:102",
    "CONTRIBUTING.md:11"
   ],
-  "evidence": "LICENSE came in b330d09 on 2026-10-28, author name Arun Mallikarjuna, message \"chore: MIT license\", no Claude line. package.json got UNLICENSED in 0fdc089 on 2026-09-09, by a Claude session. The README sentence and badge came in 967387f on 2026-12-23, by a Claude session. The unreleased branch fix/find-the-features (94ec940) already changes package.json to MIT. Another person, Varun M, has 438 of the 831 commits (2026-08-31 to 2026-09-23, before there was a LICENSE) and first added 70 of the 282 files in src; no terms for their work are written down, and CONTRIBUTING.md names none.",
+  "evidence": "LICENSE came in b330d09 on 2026-10-28, author name Arun Mallikarjuna, message \"chore: MIT license\", no Claude line. package.json got UNLICENSED in 0fdc089 on 2026-09-09, by a Claude session. The README sentence and badge came in 967387f on 2026-12-23, by a Claude session. The unreleased branch fix/find-the-features changed package.json to MIT (94ec940) and put it back (864974c). Another person, Varun M, has 438 of the 831 commits (2026-08-31 to 2026-09-23, before there was a LICENSE) and first added 70 of the 282 files in src; no terms for their work are written down, and CONTRIBUTING.md names none.",
   "how": "ran",
   "effect": "Nobody can say with certainty what others may do with the code, or what the owner may change.",
   "fix": "The owner chooses (LICENCE-OPTIONS.md), records it, and one commit makes all places agree.",
@@ -544,9 +544,11 @@
   "severity": "P2",
   "kind": "test",
   "where": [
-   "tools/inspect.mjs:349"
+   "tools/inspect.mjs:349",
+   "tools/robot.mjs:480",
+   "tools/sense/play.mjs:266"
   ],
-  "evidence": "A full compact run took 23 s and listed 40 or so failures (kerb furniture 10, building 9, signal 6, bench 6, tree 3, parked car 2, lamp, sign) and ended with exit code 0. The line is process.exit(0) whatever was found.",
+  "evidence": "A full compact run took 23 s and listed 40 or so failures (kerb furniture 10, building 9, signal 6, bench 6, tree 3, parked car 2, lamp, sign) and ended with exit code 0. The line is process.exit(0) whatever was found; robot.mjs and sense/play.mjs end the same way.",
   "how": "ran",
   "effect": "It cannot guard anything in an automatic check.",
   "fix": "Exit 1 when a count rises above a recorded baseline.",
@@ -560,9 +562,12 @@
   "kind": "test",
   "where": [
    "tools/inspect_riviera_frontage.py:127",
-   "tools/inspect_riviera_frontage.py:123"
+   "tools/inspect_riviera_frontage.py:123",
+   "tools/inspect_riviera_frontage.py:111",
+   "tools/inspect_riviera_frontage.py:40",
+   "tools/blender_riviera_frontage.py:740"
   ],
-  "evidence": "For the canopy and the palm the script sets feature_pass = True and prints fixed text with measured-looking numbers (5.5 cm sag, 36 degrees). Both models were removed from the game as well.",
+  "evidence": "For the canopy and the palm the script sets feature_pass = True and prints fixed text with measured-looking numbers (5.5 cm sag, 36 degrees). The arcade depth is also a constant: -5.5 minus -8.0. Its triangle count counts polygons. Both models were removed from the repository, so the run should stop at the canopy (Blender is not here to try), and blender_riviera_frontage.py would write them back.",
   "how": "read",
   "effect": "A printed PASS that proves nothing.",
   "fix": "Delete the script, or measure.",
@@ -577,11 +582,83 @@
   "where": [
    "src/world/district.js:1595"
   ],
-  "evidence": "halstead-bay.district.json at the top of the repository has the same bytes as public/halstead-bay.district.json (cmp). The game, tests and tools read the one in public.",
+  "evidence": "halstead-bay.district.json at the top of the repository has the same bytes as public/halstead-bay.district.json (cmp). The game and tools read the one in public; raceTrack.test.js reads the one at the top (found by session 7).",
   "how": "ran",
   "effect": "Someone may edit the copy nobody reads.",
-  "fix": "Delete the one at the top.",
+  "fix": "Point that test at public/, then delete the one at the top.",
   "effort": "S",
   "phase": "docs"
+ },
+ {
+  "id": "8-33",
+  "title": "Every branch that is pushed gets its own public copy of the game",
+  "severity": "P1",
+  "kind": "architecture",
+  "where": [
+   "wrangler.jsonc:9",
+   "docs/FPS-MATRIX.md:13",
+   "THIRD_PARTY.md:21"
+  ],
+  "evidence": "The Cloudflare build runs on any branch and gives it a fixed address, <branch>-3d-game.arunmarun005.workers.dev. On 2026-12-23 I asked those addresses for models/metro/train_ride.glb without a login: 23 branches answered 200 with the model, nine audit branches among them (mine too). Vercel also builds each branch, but its previews ask for a login; at the time it refused new builds (\"Deployment rate limited, retry in 24 hours\").",
+  "how": "measured",
+  "effect": "Work the owner has not seen is public within minutes, with the files marked do-not-ship. \"Never publish without my yes\" cannot be kept by anyone who pushes a branch.",
+  "fix": "Owner: in the Cloudflare project turn off builds for branches other than main (or disconnect the repository), delete the old preview versions, and decide on the main address (8-10).",
+  "effort": "S",
+  "phase": "0 / release gate"
+ },
+ {
+  "id": "8-34",
+  "title": "The steering checks test a key ramp the game no longer has",
+  "severity": "P2",
+  "kind": "test",
+  "where": [
+   "tools/sim/handling.mjs:292",
+   "test/handling-gta.test.js:191",
+   "src/main.js:3418",
+   "src/game/input.js:97"
+  ],
+  "evidence": "handling.mjs has its own rampSteer, described as main.js's ramp. main.js uses driveSteer from input.js. I ran keyStep both ways in a copy: 0.1 s into a key press the car turns 9.4 against 7.5 deg/s at 80 km/h and 5.5 against 3.8 at 120; after 1 s they agree within 4%. The slide and power turn differ by under 1%.",
+  "how": "measured",
+  "effect": "Today the results are close, but a change to the real steering would not move these tests.",
+  "fix": "Import driveSteer in handling.mjs as sense/play.mjs does; set the limits again.",
+  "effort": "S",
+  "phase": "tests"
+ },
+ {
+  "id": "8-35",
+  "title": "Two Blender scripts write the same trees, and one is not repeatable",
+  "severity": "P2",
+  "kind": "duplicate",
+  "where": [
+   "tools/blender/build_trees.py:205",
+   "tools/blender/build_10_masterpiece_trees.py:656",
+   "tools/blender/build_10_masterpiece_trees.py:661",
+   "tools/blender/build_10_masterpiece_trees.py:593",
+   "tools/blender/build_10_masterpiece_trees.py:626"
+  ],
+  "evidence": "build_trees.py writes tree_sakura, tree_ginkgo and tree_plane over those of the later script, with material names that are not in the library (bark_sakura, leaf_sakura). The later script also overwrites props/tree_broadleaf.glb, uses unseeded random for the magnolia, makes a white blossom material it never assigns, and promises levels of detail it does not export.",
+  "how": "read",
+  "effect": "Running the older one by mistake puts worse trees back; the magnolia comes out different each time.",
+  "fix": "Delete build_trees.py; seed the magnolia; correct the text.",
+  "effort": "S",
+  "phase": "tools"
+ },
+ {
+  "id": "8-36",
+  "title": "A real company name is on a sign, and one script says it copies a real chain",
+  "severity": "P2",
+  "kind": "licence",
+  "where": [
+   "src/world/signs.js:65",
+   "src/world/signs.js:52",
+   "src/world/places.js:94",
+   "tools/blender/build_tokyo_neon_building.py:3"
+  ],
+  "evidence": "signs.js paints a tile that reads SEGA in Japanese (セガ) and one that reads like the karaoke chain Karaoke Kan. The place signs show the complete sheet (2-06), so both are in the game. The script behind the four tokyo_neon models says it \"directly replicates\" reference pictures with a \"7-Eleven style\" shop front in green, white and orange stripes; those models are downloaded but not placed in the default map (2-13). tokyoSigns.js, the newer sheet, is free of real names by its own rule.",
+  "how": "read",
+  "effect": "The directive asks for original assets. Whether these names or colours are a legal problem is for the owner; removing them is easy.",
+  "fix": "Change the two tiles to invented names; drop the unused towers or recolour the canopy.",
+  "effort": "S",
+  "phase": "release gate"
  }
 ]

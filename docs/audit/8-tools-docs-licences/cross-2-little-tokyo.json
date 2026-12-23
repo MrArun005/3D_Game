@@ -1,0 +1,114 @@
+[
+ {
+  "id": "2-01",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "My own build of the compact city in node: 822 generated buildings, one closed box each (districtWorld.js:2147 pushes one box per building). STORES (stores.js:34-40) has five entries in three kinds; the garage and stations are the other ways in.",
+  "severity": "P1",
+  "note": "The title undercounts: Regent Street and the Old Quarter brick rows (235) cannot be entered either."
+ },
+ {
+  "id": "2-02",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "Counts agree exactly, compact and full map: street 215, lane 419, pencil 98, walkup 83, tower 2, five corners, none of the four types. near was null for 0 of the 822.",
+  "severity": "P1",
+  "note": "The cause is stronger than \"no plot drew one\": of the 398 rolled plots, 0 meet the size test for mansion (front 11 m or more and 40-70 m planned height) and 0 the one for depato (22 x 16 m). Weights cannot bring them back; only wider plots in tokyoPlan.js or a changed test can. If leaving old types out was the owner's wish, only mansion and depato are a loss."
+ },
+ {
+  "id": "2-03",
+  "verdict": "confirmed",
+  "how": "measured",
+  "evidence": "215 of 403. I looked for the exact heights in the built geometry: 97 have the louvre edge at 13.37, the screen foot and the windows at 25.2/25.8 m. 30 of them within 200 m of (2354,1408), 26 with another within 16 m facing the same way.",
+  "severity": "P1",
+  "note": "Neighbours of the same type: 162 of 398 with my rule (same facing, side walls within 2.5 m) against their 140 of 393; the share is 36-41% depending on the rule. Wall colour, canopy, shop and screen film do vary, the composition does not."
+ },
+ {
+  "id": "2-04",
+  "verdict": "confirmed",
+  "how": "measured",
+  "evidence": "Roofs 0-2 are 9.9, 11.1 and 7.9 m wide under 24 m signs. Roof 2: planned 38.4 m, so the sign is centred at 41.9 m; the building there is 49.2 m. Screens 6 and 7: planned 36.6 and 35.9, built 41.2 and 42.5 m.",
+  "severity": "P1",
+  "note": "billboards.js:192 and 240 turn the sign by +angle while buildings turn by -angle; the blocks here stand at 1.7 degrees, so screens are 3.4 degrees off their wall. Small, but the same mistake as 2-15."
+ },
+ {
+  "id": "2-05",
+  "verdict": "confirmed",
+  "how": "measured",
+  "evidence": "20 places inside the play area; 10 have negative tarmacDepth at the post, from -2.5 to -12.3 m, the same names. The capsule hotel post is inside a solid. places.js adds no solid and is called without a flag (main.js:1918), except in race mode.",
+  "severity": "P1",
+  "note": "The plots register (inBuilding) also claims Hachi 24 and Harbour Chop Shop, though no solid stands there."
+ },
+ {
+  "id": "2-06",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "places.js:93-96: a unit box with its own 0-1 UVs, map texSignAtlas(), which paints a new 2048 x 2048 canvas each call (signs.js:107). p.name is never read in the file.",
+  "severity": "P1",
+  "note": "Also: emissive is plain white with no emissiveMap, so a game started at night (1.9) should show a blank glowing panel. And the sheet holds a tile that says SEGA in Japanese (my 8-36). Not seen in a picture by me either."
+ },
+ {
+  "id": "2-07",
+  "verdict": "confirmed",
+  "how": "measured",
+  "evidence": "I recorded the door position in buildTokyoBuilding for all 83 walk-ups and compared the spans: 39 overlaps with the door over 0.1 m, 15 more with the cabinet. The machine front stands 0.1 m or so before the glass.",
+  "severity": "P1",
+  "note": "Doors on generated buildings are pictures (2-01), so nobody is shut out; it is a visible fault, not a blocked way. P2 would also be fair."
+ },
+ {
+  "id": "2-08",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "tokyo.js:1266 (N = 512), 1501-1504: roughness constant per kind, metalness 0.22 x legacy only; metal() (tokyo.js:130) is plain paint. Over all 822 buildings by area: wall 44% plus drawn back wall 35%, paint 17%, glass 2.5%.",
+  "severity": "P1",
+  "note": "Their 72 and 20% come from a sample of 200; the whole district is 80 and 17%. Same conclusion."
+ },
+ {
+  "id": "2-09",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "Searched tokyo, tokyoTypes, tokyoLane, regent, shopRooms, artBuildings and brickRow for crack, rust, leak, graffiti, sticker, decal: nothing but comments.",
+  "severity": "P1",
+  "note": "decals.js exists and has a crack tile, but buildDecals takes road segments only. It could be reused, which lowers the effort."
+ },
+ {
+  "id": "2-10",
+  "verdict": "partly",
+  "how": "measured",
+  "evidence": "update() is called every frame without a test (main.js:3323) and paints 4 canvases. The upload is different: three uploads a texture when an object that uses it is drawn (Bindings.js:376), and the screens are culled one by one, so out of view costs the painting and not the upload. At the spawn view 3 of 6 screens are inside the picture. Painting took 0.05 ms for all four in headless Chromium (software renderer, only the script side, so not evidence for a player).",
+  "severity": "P2",
+  "note": "Up to 2 MB of pixels a frame when all four films are in view (4 x 512 x 256 x 4). Waste worth removing, but nobody has shown that a player would notice."
+ },
+ {
+  "id": "2-11",
+  "verdict": "confirmed",
+  "how": "measured",
+  "evidence": "Merged meshes: Tokyo 460,002, Regent 577,456 triangles; chunk 10,5 = 70,611 + 41,462; ring round 9,5 = 761,942. All equal to theirs. One mesh per chunk, no second level.",
+  "severity": "P1",
+  "note": "The full map has 579,717 for Regent. The kerb pieces are 66k of the Tokyo figure; the buildings alone are 394,294."
+ },
+ {
+  "id": "2-12",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "regent.js:47 says lettering is not built; 1018-1019 make the fascia a plain painted box; LONDON (613) picks books, clothes and cafe. Japanese text is painted into all three rooms: books (shopRooms.js:134, 212), clothes (156) and cafe (180).",
+  "severity": "P1",
+  "note": "The rooms are the only source of Japanese on Regent Street that I found; the fascias are blank."
+ },
+ {
+  "id": "contradictions with slice 8",
+  "verdict": "cannot tell",
+  "how": "ran",
+  "evidence": "None. Two agree: their 2-13 and 2-16 say kits and towers are downloaded and never placed; my measured first load (downloads.csv) has 43 Kenney requests, 4,849,930 bytes, which gives 2-16 the browser number it lacks.",
+  "severity": "P2",
+  "note": "2-16 is about a tenth of the 50 MB first load (8-07, P1), so it belongs in the first batch of download work although it is P2 alone. No other P2 looked graded too low."
+ },
+ {
+  "id": "missed by slice 2",
+  "verdict": "confirmed",
+  "how": "measured",
+  "evidence": "Screens 3 and 4 (at 2480,1160 and 2615,1381) hang on the block's +z side whichever way the street lies: 4 m in front of them the nearest road edge is still 12.7 and 8.2 m away and a building stands 3 m in front, lower than the screen. billboards.js:180-185 takes that side without asking for the road.",
+  "severity": "P2",
+  "note": "Fix with 2-04: take the face from frontRotation as the buildings do."
+ }
+]

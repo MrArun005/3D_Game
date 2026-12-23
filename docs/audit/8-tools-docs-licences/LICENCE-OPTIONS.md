@@ -9,9 +9,9 @@ This sets out facts and choices. It is not legal advice and recommends nothing. 
 | `LICENSE` | MIT, "Copyright (c) 2026 Arun Mallikarjuna" | b330d09, 2026-10-28 | Arun Mallikarjuna, no Claude line |
 | `package.json` | UNLICENSED | 0fdc089, 2026-09-09 | a Claude session |
 | `README.md` | "The code is under the MIT licence"; other people's files keep theirs | 967387f, 2026-12-23 | a Claude session |
-| Branch `fix/find-the-features` | changes `package.json` to MIT | 94ec940, 2026-12-23, not released | a Claude session |
+| Branch `fix/find-the-features` | changed `package.json` to MIT and put it back | 94ec940, then 864974c, 2026-12-23, not released | a Claude session |
 
-- The audit lead's note says LICENSE came from a Claude session in 784561a. The full history shows b330d09 instead; 784561a only carried it. A git name can be set by anybody, so **only the owner can say whether they chose MIT**.
+- The full history shows LICENSE in b330d09, not in 784561a, which only carried it; the audit lead has corrected the first note. A git name can be set by anybody, so **only the owner can say whether they chose MIT**.
 - The repository is public today, with 0 forks and 0 stars on GitHub (looked up 2026-12-23). When it became public, and who has copied it, cannot be seen from here.
 
 ## The options

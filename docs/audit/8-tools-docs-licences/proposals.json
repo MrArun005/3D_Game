@@ -4,11 +4,12 @@
   "title": "One build for every public address, without the files marked do-not-ship",
   "answers": [
    "8-01",
-   "8-10"
+   "8-10",
+   "8-33"
   ],
   "current": "Three sites. Only pages.yml deletes models/metro, lib and avatar and sets VITE_HOSTED=1.",
-  "limitation": "Verified by requests on 2026-12-23: train_ride.glb answers 200 on Vercel and Workers, 404 on Pages.",
-  "solution": "Put the list of folders that never ship and the hosted flag in one script behind \"npm run build\"; all three configurations call it. Or close two of the sites. Taking the live files down needs the owner's yes for a release.",
+  "limitation": "Verified by requests on 2026-12-23: train_ride.glb answers 200 on Vercel, Workers and 23 branch addresses, 404 on Pages. Triggers read from the deployments and checks GitHub shows for a23e3a4; the settings pages of Vercel and Cloudflare were not visible.",
+  "solution": "CHOICE A, REMOVE (recommended; the coded trains have replaced it): delete public/models/metro and the code that asks for it. CHOICE B, CREDIT: open the Sketchfab page, confirm CC-BY-4.0, correct the ledger, name author, title, source, licence and changes in the game (8-P04); then it may ship everywhere. EACH SITE. Pages: nothing for A, the workflow already deletes it; for B take metro out of the rm line in pages.yml. Vercel: settings already build \"npm run build\", so A in the repository or in vite.config.js DIST_PRUNE is enough; old deployments keep the file until they are deleted in the Vercel project. Workers: the same build; old versions and 23 branch addresses keep it until deleted in Cloudflare, and branch builds should be switched off there (8-33). A PUSH TO MAIN rebuilds all three by itself, tests or not on Vercel and Workers, so one merged change repairs all three and equally one mistake reaches all three. While Vercel says \"rate limited\" its site stays on the old build. For the long run: one script with the do-not-ship list and the hosted flag, called by all three, or close two sites.",
   "quality": "None in the picture. Every player gets the same tested game.",
   "cost": "Frame and memory: nothing. Download on two sites: SAVE OFFLINE goes from 80.95 to 74.83 MB (counted, from the live offline.json files).",
   "complexity": "S",
@@ -24,7 +25,7 @@
   ],
   "current": "cowboy and navy_jacket ship as CC0; the train carries the same kind of record.",
   "limitation": "Verified: asset.extras in the three GLBs names author, licence and page. The pages themselves were not opened.",
-  "solution": "Either remove the two characters (wardrobe entries 4 and 5 and the ?statues pair) or keep them with a ledger row and a credit players can see (8-P04). Same choice for the train, which the coded trains have replaced on the public edition.",
+  "solution": "CHOICE A, REMOVE (recommended: they are two wardrobe entries and the ?statues pair): delete both GLBs, entries 4 and 5 in character.js and the two lines in landmarks.js; also assets/source/characters/hero/hero.glb, which was made from navy_jacket. CHOICE B, CREDIT: open both source pages, confirm the licence, add ledger rows, correct LICENSE-Quaternius.txt, show the credit to players (8-P04). EACH SITE. All three serve both files today (requests answered 200), Pages included, because no build step leaves them out. A or B in the repository reaches all three with the next push to main; nothing else is needed on Pages. On Vercel and Workers old deployments and branch addresses still hold the uncredited files until they are deleted in those projects.",
   "quality": "Removing: two wardrobe choices fewer. Keeping: none.",
   "cost": "Frame and memory: nothing. Offline copy 9.4 MB smaller if removed (counted); the first load does not change, they are not in it.",
   "complexity": "S",
@@ -40,7 +41,7 @@
   ],
   "current": "Four GLBs, 42.1 MB, in a public repository; code paths for them in character.js and avatar.js.",
   "limitation": "Verified: NOTICE.md says no licence grant; raw.githubusercontent.com serves the file without a login.",
-  "solution": "Delete the four GLBs, tools/avatar and the wardrobe entries that need them. Old commits still hold them: accepting that, a fresh repository, or a history rewrite is the owner's choice.",
+  "solution": "CREDIT IS NOT ENOUGH here: NOTICE.md says there is no licence at all. CHOICE A, REMOVE (recommended): delete the four GLBs, tools/avatar and the wardrobe entries that need them. CHOICE B, KEEP: only with written permission from the rights holder, or with the repository made private. EACH SITE. None serves them (vite.config.js prunes models/avatar; Pages and Vercel answer 404, Workers answers with the start page), so no site needs a change. The public place is GitHub itself. Old commits still hold them after A: accepting that, a fresh repository, or a history rewrite is the owner's choice, and forks and clones are out of reach either way.",
   "quality": "None: the public edition has never had them.",
   "cost": "Frame and memory: nothing. Clone 42.1 MB smaller at the tip (counted); history stays as large.",
   "complexity": "S",
@@ -124,7 +125,7 @@
   "answers": [
    "8-22"
   ],
-  "current": "LICENSE and README say MIT, package.json says UNLICENSED, and a branch is about to change the last one.",
+  "current": "LICENSE and README say MIT, package.json says UNLICENSED, and package.json was the only one of the three set by a Claude session.",
   "limitation": "Verified in the history: see finding 8-22 and LICENCE-OPTIONS.md. Whether the owner chose MIT cannot be read from git.",
   "solution": "The owner answers the four questions in LICENCE-OPTIONS.md; one commit then sets LICENSE, package.json, README, CONTRIBUTING and THIRD_PARTY to the same answer. Until then no branch should change any of them.",
   "quality": "None in the game.",
