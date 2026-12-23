@@ -61,6 +61,8 @@ import { railRoute, trenchHole, sandsPoly } from './world/railRoute.js';
 import { storeBodies } from './world/storePeople.js';
 import { Hero } from './game/hero.js';
 import { sedans } from './vehicle/sedans.js';
+import { createCarStreet } from './vehicle/carLook.js';
+import { BEAM, LAMP, beamPixels, lampsOf } from './world/headBeam.js';
 import { BillboardSystem } from './world/billboards.js';
 import { StreetLife } from './world/streetLife.js';
 import { Airspace } from './world/airspace.js';
@@ -386,6 +388,8 @@ window.scene = scene;
 const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.5, 14000);
 const { sun, hemi } = createLights(scene, DAY, { lite: isLite && !ULTRA, shadows: Q.shadows, shadowMap: Q.shadowMap, webgl: !!renderer.backend?.isWebGLBackend });   // boot-time: castShadow never changes after the first frame (WebGPU pipeline trap)
 const { dome, stars, sunSprite, sunRaySprite, setEnvNight } = createSky(scene, renderer, DAY);
+const carStreet = createCarStreet(renderer);   // what the paint and glass of every car reflect (vehicle/carLook.js)
+carStreet.at(DAY ? 15.5 : 21);
 
 setBootProgress(60, 'Initializing TSL post-processing pipeline…');
 const grade = createGrade(renderer, scene, camera, {
@@ -2188,40 +2192,10 @@ window._activeVehicle = activeVehicle;
 // --- Modern High-Performance Headlight System ---
 const NOSE_X = CG_X;
 
-// 1. Dual-projector road decal texture (photorealistic road beam footprint)
+// 1. What the dipped lamps leave on the road (world/headBeam.js)
 const headlightDecalTex = (() => {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512; canvas.height = 512;
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, 512, 512);
-
-  const drawLobe = (cx, cy, rx, ry) => {
-    ctx.save(); ctx.translate(cx, cy); ctx.scale(rx / ry, 1);     // the fade is squeezed WITH the lobe: it ran on past the sides and was cut there
-    const grad = ctx.createRadialGradient(0, 0, 15, 0, 0, ry);
-    grad.addColorStop(0, 'rgba(245, 252, 255, 0.92)');
-    grad.addColorStop(0.28, 'rgba(220, 240, 255, 0.45)');
-    grad.addColorStop(0.62, 'rgba(190, 220, 255, 0.09)');
-    grad.addColorStop(1, 'rgba(140, 190, 255, 0)');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(0, 0, ry, 0, Math.PI * 2);
-    ctx.fill(); ctx.restore();
-  };
-
-  // Left and right beam footprints thrown forward
-  drawLobe(215, 256, 75, 190);
-  drawLobe(297, 256, 75, 190);
-
-  // Central intense hotspot merge
-  const centerGrad = ctx.createRadialGradient(256, 270, 10, 256, 270, 85);
-  centerGrad.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
-  centerGrad.addColorStop(0.45, 'rgba(225, 245, 255, 0.40)');
-  centerGrad.addColorStop(1, 'rgba(180, 220, 255, 0)');
-  ctx.fillStyle = centerGrad;
-  ctx.beginPath();
-  ctx.arc(256, 270, 85, 0, Math.PI * 2);
-  ctx.fill();
-
+  const canvas = document.createElement('canvas'), W = canvas.width = 128, H = canvas.height = 256, ctx = canvas.getContext('2d');
+  const img = ctx.createImageData(W, H); img.data.set(beamPixels(W, H)); ctx.putImageData(img, 0, 0);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -2259,12 +2233,12 @@ const lensSprites = [];
 
 for (const s of [-1, 1]) {
   // Physical SpotLight illuminating the 3D world (walls, cars, props)
-  /* Candela, since three's lights went physical: 120 cd is a bicycle lamp
-     and threw nothing readable on the tarmac. A projector headlamp is a few
-     thousand; 1800 with decay 1.2 reads at 40 m without whiting the crossing. */
-  const spot = new THREE.SpotLight(0xf2f8ff, 1800, 110, 0.50, 0.65, 1.2);
-  spot.position.set(NOSE_X - 0.25, 0.76, s * 0.55);
-  spot.target.position.set(NOSE_X + 45, -0.30, s * 1.5);
+  /* world/headBeam.js LAMP: as bright at 20 m as the 1800 cd it was, a seventh
+     of it at 3 m. With the steep fall-off the tarmac under the nose went white, and
+     the two cones' edges were the hard cloud in front of a parked car. */
+  const spot = new THREE.SpotLight(0xf2f8ff, LAMP.dipped, 110, LAMP.cone, 1, LAMP.decay);
+  spot.position.set(NOSE_X - 0.25, 0.76, s * 0.22);   // closer than the lenses: as far apart as they are, the near edge of the light has a notch in it
+  spot.target.position.set(NOSE_X + 45, -0.30, s * 0.7);   // nearly together: spread apart, the two rings showed as two
   headlightRig.add(spot, spot.target);
   headlightBeams.push(spot);
 
@@ -2301,11 +2275,10 @@ const beamPool = new THREE.Mesh(
 beamPool.material.opacity = 0.72;
 /* A child of the hero group, so it rides the car's yaw and ground height for
    free. Euler XYZ applies Z first: spin the texture's long axis onto local +X
-   (the car's nose), then lay the quad flat. Centred 17 m ahead, 44 m long, so
-   the footprint starts under the bumper and fades out past the crossing. */
+   (the car's nose), then lay the quad flat. Its foot is at the lamps. */
 beamPool.rotation.set(-Math.PI / 2, 0, -Math.PI / 2);
-beamPool.scale.set(14, 44, 1);
-beamPool.position.set(NOSE_X + 17, 0.05, 0);
+beamPool.scale.set(BEAM.width, BEAM.length, 1);
+beamPool.position.set(NOSE_X - 0.4 + BEAM.length / 2, 0.05, 0);
 beamPool.renderOrder = 2;
 hero.add(beamPool);
 
@@ -3546,21 +3519,24 @@ function frameBody() {
     headMat.emissive.setHex(car.headlights ? (isHighBeam ? 0xffffff : 0xeef6ff) : 0x000000);
   }
   for (const b of headlightBeams) {
-    b.intensity = car.headlights && hero.visible ? (isHighBeam ? 3600 : 1800) * (onFoot.active ? 0.12 : 1) : 0;      // left standing, it is turned down: at full it bleached you white in front of your own car
-    b.target.position.y = isHighBeam ? -0.30 : -9;   // dipped: 11 degrees down, so a bridge or a sign overhead keeps its own colour
+    b.intensity = car.headlights && hero.visible ? (isHighBeam ? LAMP.high : LAMP.dipped) * (onFoot.active ? 0.12 : 1) : 0;      // left standing, it is turned down: at full it bleached you white in front of your own car
+    b.target.position.y = isHighBeam ? -0.30 : LAMP.dip;   // dipped: 15 degrees down, the near edge under the bumper, so a bridge or a sign overhead keeps its own colour
     b.distance = isHighBeam ? 150 : 95;
   }
-  for (const sp of lensSprites) {
+  const at = lampsOf(hero);
+  for (const [i, sp] of lensSprites.entries()) {
+    sp.position.set(at.x, at.y, (i ? 1 : -1) * at.z);
     sp.visible = car.headlights;
-    const scl = isHighBeam ? 1.35 : 0.95;
+    const scl = (isHighBeam ? 1.0 : 0.62) * (onFoot.active ? 0.7 : 1);   // a lamp's own dazzle: at 0.95 m two white balls hung in front of the car
     sp.scale.set(scl, scl, 1);
   }
 
   beamPool.visible = car.headlights;
   if (car.headlights) {
-    // a pool, not a floodlit stadium: 0.72 over 15 x 46 m read as one white blob in the recording, day or night
-    beamPool.scale.set(isHighBeam ? 12 : 9, isHighBeam ? 42 : 28, 1);
-    beamPool.material.opacity = isHighBeam ? 0.34 : 0.22;
+    // main beam throws the same fan further; a car left standing lights its own patch, no more
+    const far = isHighBeam ? 1.5 : 1;
+    beamPool.scale.set(BEAM.width, BEAM.length * far, 1); beamPool.position.x = NOSE_X - 0.4 + BEAM.length * far / 2;
+    beamPool.material.opacity = (isHighBeam ? 0.42 : 0.3) * (onFoot.active ? 0.3 : 1);
   }
 
   worldTime += dt;
@@ -3842,6 +3818,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
      choked the intensity to 0.05 only because the map was the noon sky. */
   {
     const k = clock.nightK ?? 0;
+    carStreet.at(clock.hour);
     const on = setEnvNight?.(k > 0.6 ? true : k < 0.4 ? false : frame.envNight ?? false);
     frame.envNight = on;
     if (on && k > 0.6) scene.environmentIntensity = 0.32;

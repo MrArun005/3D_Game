@@ -347,6 +347,12 @@ export class Traffic {
     }
   }
 
+  /** The lit headlamp of a street car: bowl, projectors and blade glow each as bright as the sheet draws them. */
+  #drawnLamp(sheet) {
+    if (!this.lampDrawn) { this.lampDrawn = this.lampMat.clone(); this.lampDrawn.color.setHex(0xffffff); this.lampDrawn.map = this.lampDrawn.emissiveMap = sheet; }
+    return this.lampDrawn;
+  }
+
   makeCar(force) {
     return this.#makeCar(force);
   }
@@ -370,7 +376,7 @@ export class Traffic {
     const kit = this.assets.geo.stunt[style];
     // taxi/police borrow the sedan's; a London kit brings its own (BODY_TYPES has no bus)
     const spec = (kit?.street ? { ...(BODY_TYPES[style] ?? BODY_TYPES.sedan), ...kit.spec } : BODY_TYPES[style] ?? kit?.spec) ?? BODY_TYPES.sedan;
-    const mat = this.assets.mat.parked.clone();
+    const mat = (kit?.paintMat ?? this.assets.mat.parked).clone();
     const paints = kit?.paints ?? kit?.palette ?? PAINT_COLOURS;             // buses are red and cabs black: their own short list, one roll as before
     mat.color.setHex(paints[Math.floor(rand() * paints.length)]);
     if (kit?.finish) { mat.metalness = kit.finish.metalness; mat.roughness = kit.finish.roughness; mat.envMapIntensity = kit.finish.env ?? mat.envMapIntensity; }
@@ -430,6 +436,7 @@ export class Traffic {
     mesh.visible = false;
 
     const brakeMat = this.assets.mat.tailDim.clone();
+    if (kit?.sheet) { brakeMat.color.setHex(0xffffff); brakeMat.map = brakeMat.emissiveMap = kit.sheet; }   // cells behind a cover, not a red plank (vehicle/streetArt.js)
     /* A London kit's brake lamps are its own lens shapes (shared geometry, in
        car space); everyone else gets the generic bar. Same brakeMat either way. */
     const tail = new THREE.Mesh(kit?.lamps?.tail ?? new THREE.BoxGeometry(0.06, 0.12, spec.wMax * 1.3), brakeMat);
@@ -445,7 +452,7 @@ export class Traffic {
        the night factor is zero so the day pays no draw for them. A London
        kit's pair is shared geometry on its own lenses (the cab's are round). */
     if (kit?.lamps) {
-      const lamp = new THREE.Mesh(kit.lamps.head, this.lampMat);
+      const lamp = new THREE.Mesh(kit.lamps.head, kit.sheet ? this.#drawnLamp(kit.sheet) : this.lampMat);
       lamp.visible = this.night > 0.02;
       mesh.add(lamp);
       this.lamps.push(lamp);
@@ -684,7 +691,7 @@ export class Traffic {
     setLondonNight(k);   // bus blinds, saloon lights, TAXI signs: one uniform in the London material
     if (Math.abs(k - this.night) < 0.005 && (k > 0.02) === this.lamps[0]?.visible) return;
     this.night = k; for (const h in _poolMat) _poolMat[h].opacity = 0.05 + 0.27 * k;      // the sun drowns a lamp's pool
-    this.lampMat.emissiveIntensity = 2.6 * k;
+    this.lampMat.emissiveIntensity = 2.6 * k; if (this.lampDrawn) this.lampDrawn.emissiveIntensity = 3.4 * k;
     const on = k > 0.02;
     for (const l of this.lamps) l.visible = on;
   }

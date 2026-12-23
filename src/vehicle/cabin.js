@@ -1,3 +1,4 @@
+import { reflectStreet } from './carLook.js';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -79,7 +80,7 @@ export function eyeOf(f) {
 }
 
 const C = (hex) => new T.Color(hex);
-const DARK = C(0x17191d), SOFT = C(0x22252b), ROOF = C(0x4a4c50), PANEL = C(0x0b0c0f), METAL = C(0xa9b1ba), CARPET = C(0x101113);
+const DARK = C(0x25282e), SOFT = C(0x353a42), ROOF = C(0x4a4c50), PANEL = C(0x0b0c0f), METAL = C(0xa9b1ba), CARPET = C(0x1b1c1f);
 
 /** The instruments, drawn once: two dials without needles, warning lamps, a small map on the centre screen. */
 function drawGauges() {
@@ -201,7 +202,7 @@ export function buildCabin(f, trim = 0x3a3d44) {
   box(TRIM, back + 0.24, (B + floor) / 2 - 0.05, 0, 0.12, B - floor, H * 1.8, 0.04, 0.12);
   bar(SOFT, [back + 0.3, top - 0.015, -Ht], [back + 0.3, top - 0.015, Ht], 0.06, 0.05);
 
-  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.06, envMapIntensity: 0.7 });
+  const mat = reflectStreet(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.04 }), 1.5);   // the street's light comes in through the glass: under the sky alone it was a black hole after dusk
   const shell = new T.Mesh(mergeGeometries(parts.map((g) => { const o = new T.BufferGeometry(); for (const k of ['position', 'normal', 'uv', 'color']) o.setAttribute(k, g.attributes[k]); return o; })), mat);
   shell.receiveShadow = true; group.add(shell);
 

@@ -87,9 +87,12 @@ function glareMaterial(posAttr, colAttr, phAttr, far = false, scAttr = null, kep
   const rot = (ang) => vec2(c.x.mul(cos(ang)).sub(c.y.mul(sin(ang))), c.x.mul(sin(ang)).add(c.y.mul(cos(ang)))).add(0.5);
   const a = time.mul(0.45).add(ph);
   const streaks = texture(TEX, rot(a)).r.add(texture(TEX, rot(a.negate().mul(1.3))).r).mul(0.5);
-  const disc = smoothstep(float(0.5), float(0.05), length(c));          // soft halo, 1 at the centre
-  const core = smoothstep(float(0.14), float(0.0), length(c));          // hot centre, blooms
-  const sh = disc.mul(disc).mul(0.9).add(streaks.mul(0.22)).add(core.mul(1.35));
+  /* A halo falls away steeply and has no rim. The old one was a disc, nearly even
+     to half its width, and a street of them was a street of floating balls. */
+  const near = float(1).sub(length(c).mul(2)).clamp();
+  const halo = near.mul(near).mul(near).mul(near);
+  const core = smoothstep(float(0.09), float(0.0), length(c));          // hot centre, blooms
+  const sh = halo.mul(0.5).add(streaks.mul(0.2)).add(core.mul(1.35));
   const col = colour.mul(sh).mul(glareNight);
   m.colorNode = vec4(col, 1);   // additive: colour is the whole contribution
   /* NOT additive()'s zero-normal guard: on a quad a zero normal reads as full
@@ -113,10 +116,10 @@ export function buildGlare(heads, seed = 1, far = false) {
   heads.forEach((h, i) => {
     pos[i * 3] = h.x; pos[i * 3 + 1] = h.y; pos[i * 3 + 2] = h.z;
     c.setHex(h.colour ?? 0xffb060);
-    const boost = h.neon ? 1.55 : 1;
+    const boost = h.neon ? 0.7 : 1;   // a sign shines by itself: this is only the air in front of it
     col[i * 3] = c.r * boost; col[i * 3 + 1] = c.g * boost; col[i * 3 + 2] = c.b * boost;
     ph[i] = ((seed * 7919 + i * 104729) % 628) / 100;
-    sc[i] = h.glare ?? (h.neon ? 2.5 : 1.7);
+    sc[i] = h.glare ?? (h.neon ? 2.0 : 1.7);
   });
   const posAttr = new THREE.InstancedBufferAttribute(pos, 3), colAttr = new THREE.InstancedBufferAttribute(col, 3), phAttr = new THREE.InstancedBufferAttribute(ph, 1);
   const scAttr = far ? null : new THREE.InstancedBufferAttribute(sc, 1);

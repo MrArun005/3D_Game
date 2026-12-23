@@ -172,6 +172,28 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   - **Not done:** Regent's shops share these rooms (books, clothes, cafe), so a few signs inside
     are Japanese; Regent's blank flank walls.
   - Test: test/shopRooms.test.js. Pictures: docs/shots/better-shops/. fps on a real GPU: not measured.
+- **Cars worth looking at, lamps that light the road (2026-12-23; Arun: "Make really
+  nice cars ... not a bunch of things sticking together").** Test: test/carLook.test.js.
+  Pictures and counts: docs/shots/better-cars/.
+  - **RIVA SIX is one skin** like the BRACKEN (`bodySpecs.js 'riva-6'`, `riva()` in
+    `bodyShapes.js`); its handling digits have not moved. 36.4k triangles / 40 draws (was 37.2k / 42).
+  - **`vehicle/carLook.js`**: paint, glass and cabin reflect their own small "lit street"
+    (`reflectStreet`), not the sky; filtered again only when the hour band changes. No
+    extra pass and nothing per pixel. A new car material goes through it, or it is black at dusk.
+  - **`vehicle/streetArt.js`**: one sheet drawn in code holds the traffic's plates (16),
+    lamps, grilles, interiors of parked cars, wheels, tyres and badges; a second one the shut lines,
+    handles and sill dirt, laid on from the side. No draw added, no level has more
+    triangles than before: the test holds the old counts. `onSheet` writes the UVs.
+  - **`world/headBeam.js`**: the pool on the road is worked out from two dipped lamps;
+    `LAMP` is the real spots: decay 0.25, because the steep fall-off bleached the
+    tarmac under the nose into a hard cloud. `lampsOf(hero)` puts the glare on the
+    lenses of whatever car you wear.
+  - `glare.js`: a halo without a rim (they were discs, "floating balls").
+    `forestMaterials.js`: lit boughs and dark hollows, per vertex; `treeModels.js roundCrown` turns the leaves out from the crown, so it is lit as one mass.
+  - **Look at cars in seconds**: `node tools/car-studio.mjs <out> 14,21 h-saloon:near front,rear`
+    (`:mid`, `:far`; no suffix = yours). In the game, with counts: `tools/car-shots.mjs` (minutes).
+  - **Not done**: lane vending machines (they are modelled inside tokyoLane.js), bus
+    shelters (none is placed anywhere in the district). fps and WebGPU colours: not seen.
 - **A computer draws what its screen shows, and less when frames are late (2026-12-23;
   Arun: "its even slow now").** `core/screenPixels.js`: every preset drew 3,840 px on the
   long edge whatever the panel, 8.3 MP, 40.6 ms on the M2 Air. Now: the panel's own pixels

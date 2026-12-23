@@ -56,10 +56,12 @@ const flares = (spec, amp, wid, top) => (x, y) => {
 const lean = (k) => line(k, 0.03);
 /** Slots across a panel: `n` of them from y0 to y1, `f` of each pitch open. */
 const slots = (view, z0, z1, y0, y1, n, f, ...range) => Array.from({ length: n }, (_, i) => { const p = (y1 - y0) / n, a = y0 + p * (i + (1 - f) / 2); return cell(view, rect(z0, a, z1, a + p * f), ...range); });
-const plateOf = (view, y, ...range) => ({ cells: [cell(view, rect(-0.27, y - 0.07, 0.27, y + 0.07), ...range)], to: 'black', sink: 0.008, wall: 'black', dir: view === 'front' ? FACE : BACK, lv: 1, plate: [view, y] });
+const plateOf = (view, y, ...range) => ({ cells: [cell(view, rect(-0.27, y - 0.07, 0.27, y + 0.07), ...range)], to: 'plate', sink: 0.008, wall: 'black', dir: view === 'front' ? FACE : BACK, lv: 1, plate: [view, y] });
+/** The maker's strip over a rear plate: there the boot is opened, and there the name stands. */
+const nameOf = (y, ...range) => ({ cells: [cell('rear', rect(-0.27, y - 0.025, 0.27, y + 0.025), ...range)], to: 'name', sink: 0.003, wall: 'black', dir: BACK, lv: 1, name: y });
 /** A door handle: a dished cut with a bar left at the surface. */
-const handle = (x, y, bar = 'chrome', w = 0.2) => [{ cells: [cell('side', round(rect(x, y, x + w, y + 0.026), 0.012, 2), 0.4)], to: bar, sink: -0.012, wall: bar, dir: IN, lv: 1 }, { cells: [cell('side', round(rect(x - 0.012, y - 0.028, x + w * 0.62, y + 0.034), 0.02, 3), 0.4)], to: 'gap', sink: 0.014, wall: 'paint', dir: IN, lv: 0 }];
-const filler = (x, y) => ({ cells: groove('side', round(rect(x, y, x + 0.17, y + 0.16), 0.03), 0.005, 0.4, 9, true), to: 'gap', lv: 0 });
+const handle = (x, y, bar = 'chrome', w = 0.2) => [{ cells: [cell('side', round(rect(x, y, x + w, y + 0.026), 0.012, 2), 0.4)], to: bar, sink: -0.012, wall: bar, dir: IN, lv: 1, mark: ['handle', x, y, w] }, { cells: [cell('side', round(rect(x - 0.012, y - 0.028, x + w * 0.62, y + 0.034), 0.02, 3), 0.4)], to: 'gap', sink: 0.014, wall: 'paint', dir: IN, lv: 0 }];
+const filler = (x, y) => ({ cells: groove('side', round(rect(x, y, x + 0.17, y + 0.16), 0.03), 0.005, 0.4, 9, true), to: 'gap', lv: 0, mark: ['flap', x, y] });
 
 /* ------------------------------------------------- the saloon and the estate */
 function hale(spec, seg, estate) {
@@ -94,7 +96,7 @@ function hale(spec, seg, estate) {
     { cells: [cell('front', round([[0.68, 0.33], [0.82, 0.35], [0.82, 0.375], [0.68, 0.37]], 0.01, 2), -1, 0.4)], to: 'head', sink: 0.012, wall: 'black', dir: FACE, lv: 0 }, { cells: [cell('front', round([[0.66, 0.29], [0.85, 0.32], [0.85, 0.46], [0.7, 0.43]], 0.03), -1, 0.4)], to: 'black', sink: 0.02, wall: 'paint', dir: FACE, lv: 1 },
     // tail: a red light line in a smoked cover
     { cells: [cell('rear', [[0.42, 0.815], [0.96, 0.81], [0.96, 0.835], [0.43, 0.84]], ...R)], to: 'tail', sink: 0.006, wall: 'gap', dir: BACK, lv: 2 }, { cells: [cell('rear', [[0.42, 0.768], [0.55, 0.764], [0.55, 0.79], [0.425, 0.794]], ...R)], to: 'white', sink: 0.006, wall: 'gap', dir: BACK, lv: 1 },
-    { cells: [cell('rear', round(T, 0.02), ...R)], to: 'smoke', sink: 0.002, wall: 'gap', dir: BACK, lv: 2 }, plateOf('rear', 0.6, ...R),
+    { cells: [cell('rear', round(T, 0.02), ...R)], to: 'smoke', sink: 0.002, wall: 'gap', dir: BACK, lv: 2 }, plateOf('rear', 0.6, ...R), nameOf(0.706, ...R),
     { cells: [cell('rear', round(rect(-0.6, 0.29, 0.6, 0.4), 0.03), ...R)], to: 'black', sink: 0.012, wall: 'paint', dir: BACK, lv: 1 },
     ...handle(2.24, 0.83, 'paint', 0.17), ...handle(3.32, 0.85, 'paint', 0.15), filler(3.86, 0.72),
   ];
@@ -123,7 +125,7 @@ function pip(spec, seg) {
     { cells: [cell('front', round(rect(-0.4, 0.69, 0.4, 0.712), 0.01, 2), ...N)], to: 'chrome', sink: -0.004, wall: 'chrome', dir: FACE, lv: 1 },
     plateOf('front', 0.55, ...N), { cells: slots('front', -0.48, 0.48, 0.29, 0.45, 6, 0.62, ...N), to: 'gap', sink: 0.035, wall: 'black', dir: FACE, lv: 0 }, { cells: [cell('front', round([[-0.64, 0.27], [0.64, 0.27], [0.55, 0.465], [-0.55, 0.465]], 0.05), ...N)], to: 'black', sink: 0.008, wall: 'paint', dir: FACE, lv: 2 },
     ...[0.93, 0.8].map((y) => ({ cells: [cell('rear', circle(0.71, y, 0.052, seg), L - 0.2, 9)], to: 'tail', sink: 0.012, wall: 'chrome', dir: BACK, lv: 2 })), { cells: [cell('rear', circle(0.71, 0.69, 0.036, seg), L - 0.2, 9)], to: 'white', sink: 0.012, wall: 'chrome', dir: BACK, lv: 1 }, { cells: [cell('rear', round(rect(0.64, 0.635, 0.79, 1.0), 0.07), L - 0.2, 9)], to: 'black', sink: 0.004, wall: 'gap', dir: BACK, lv: 1 },
-    plateOf('rear', 0.66, ...R), { cells: [cell('rear', round(rect(-0.56, 0.3, 0.56, 0.42), 0.03), ...R)], to: 'black', sink: 0.012, wall: 'paint', dir: BACK, lv: 1 },
+    plateOf('rear', 0.66, ...R), nameOf(0.76, ...R), { cells: [cell('rear', round(rect(-0.56, 0.3, 0.56, 0.42), 0.03), ...R)], to: 'black', sink: 0.012, wall: 'paint', dir: BACK, lv: 1 },
     ...handle(2.16, 0.86, 'paint', 0.17), filler(3.3, 0.78),
   ];
   return { sweep: { L, half: w, section: sections(lines), sharp: [0.45, 0.35, 0.5, 0.14, 0.26, 0.28, 0.5], bulge: flares(spec, 0.022, 0.075, 0.84), xs: [1.0, 1.7, 2.15, 3.2],
@@ -152,7 +154,7 @@ function tarn(spec, seg) {
     plateOf('front', 0.585, ...N), { cells: slots('front', -0.5, 0.5, 0.4, 0.49, 3, 0.62, ...N), to: 'gap', lift: 0.008, sink: 0.03, wall: 'black', dir: FACE, lv: 0 },
     { cells: [cell('front', rect(-2, 0, 2, 0.505), -1, 0.34)], to: 'black', sink: -0.008, wall: 'black', only: ['paint', 'under'], lv: 2 }, { cells: [cell('rear', rect(-2, 0, 2, 0.56), L - 0.34, 9)], to: 'black', sink: -0.008, wall: 'black', only: ['paint', 'under'], lv: 2 }, { cells: [cell('side', rect(1.3, 0, 3.35, 0.44), 0.4)], to: 'black', sink: -0.01, wall: 'black', only: ['paint'], lv: 2 },
     { cells: [cell('rear', round(rect(0.77, 0.9, 0.86, 1.3), 0.02), L - 0.2, 9)], to: 'tail', sink: 0.01, wall: 'gap', dir: BACK, lv: 2 }, { cells: [cell('rear', round(rect(0.72, 0.9, 0.762, 1.02), 0.01, 2), L - 0.2, 9)], to: 'white', sink: 0.01, wall: 'gap', dir: BACK, lv: 1 }, { cells: [cell('rear', round(rect(0.71, 0.86, 1.0, 1.34), 0.03), L - 0.2, 9)], to: 'smoke', sink: 0.003, wall: 'gap', dir: BACK, lv: 1 },
-    plateOf('rear', 0.8, ...R), ...handle(2.22, 1.02, 'paint', 0.18), ...handle(3.32, 1.035, 'paint', 0.18), filler(3.98, 0.92),
+    plateOf('rear', 0.8, ...R), nameOf(0.9, ...R), ...handle(2.22, 1.02, 'paint', 0.18), ...handle(3.32, 1.035, 'paint', 0.18), filler(3.98, 0.92),
   ];
   return { sweep: { L, half: w, section: sections(lines), sharp: [0.4, 0.3, 0.5, 0.1, 0.2, 0.22, 0.5], bulge: flares(spec, 0.018, 0.08, 0.98), xs: [1.2, 1.9, 2.3, 3.8],
     nose: { r: 0.075, bow: 0.2, pow: 3, reach: 1.0, lean: lean([[0.3, 0.06], [0.55, 0], [0.8, 0.015], [0.95, 0.06], [1.1, 0.12]]) }, tail: { r: 0.07, bow: 0.12, pow: 3, reach: 0.9, lean: lean([[0.3, 0.06], [0.6, 0], [1.15, 0.03], [1.7, 0.24]]) } }, b, cuts };
@@ -180,7 +182,7 @@ function porter(spec, seg) {
     { ...plateOf('front', 0.56, ...N), lift: 0.01 }, { cells: slots('front', -0.6, 0.6, 0.36, 0.47, 3, 0.62, ...N), to: 'gap', lift: 0.01, sink: 0.03, wall: 'black', dir: FACE, lv: 0 },
     { cells: [cell('front', rect(-2, 0, 2, 0.64), -1, 0.4)], to: 'black', sink: -0.01, wall: 'black', only: ['paint', 'under'], lv: 2 }, { cells: [cell('rear', rect(-2, 0, 2, 0.48), L - 0.36, 9)], to: 'black', sink: -0.01, wall: 'black', only: ['paint', 'under'], lv: 2 }, { cells: [cell('side', rect(1.24, 0.5, spec.rear - 0.36, 0.62), 0.4)], to: 'black', sink: -0.01, wall: 'black', only: ['paint'], lv: 1 },
     { cells: [cell('rear', round(rect(0.835, 0.98, 1.0, 1.32), 0.015, 2), L - 0.2, 9)], to: 'tail', sink: 0.008, wall: 'gap', dir: BACK, lv: 2 }, { cells: [cell('rear', round(rect(0.835, 0.87, 1.0, 0.965), 0.015, 2), L - 0.2, 9)], to: 'white', sink: 0.008, wall: 'gap', dir: BACK, lv: 1 }, { cells: [cell('rear', rect(0.825, 0.86, 1.0, 1.335), L - 0.21, 9)], to: 'black', lv: 1 },
-    plateOf('rear', 0.66, ...R), ...handle(2.14, 1.06, 'black', 0.18), ...handle(2.7, 1.06, 'black', 0.18), filler(2.44, 0.7),
+    plateOf('rear', 0.66, ...R), nameOf(0.76, ...R), ...handle(2.14, 1.06, 'black', 0.18), ...handle(2.7, 1.06, 'black', 0.18), filler(2.44, 0.7),
   ];
   return { sweep: { L, half: w, section: sections(lines), sharp: [0.4, 0.3, 0.5, 0.14, 0.3, 0.2, 0.5], bulge: flares(spec, 0.012, 0.07, 1.0), xs: [0.8, 1.5, 2.0, 2.6],
     nose: { r: 0.09, bow: 0.22, pow: 2.8, reach: 0.95, lean: lean([[0.25, 0.05], [0.5, 0], [0.8, 0.03], [1.0, 0.12], [1.2, 0.18]]) }, tail: { r: 0.05, bow: 0.03, pow: 4, reach: 0.7, lean: lean([[0.25, 0.03], [0.6, 0], [1.2, 0.01], [2.05, 0.07]]) } }, b, cuts };
@@ -288,12 +290,67 @@ function morrow(spec, seg) {
     nose: { r: 0.045, bow: 0.12, pow: 2.6, reach: 0.9, lean: lean([[0.2, 0.13], [0.45, 0.05], [0.6, 0.03], [0.8, 0.0], [1, 0.0]]) }, tail: { r: 0.05, bow: 0.09, pow: 2.8, reach: 0.8, lean: lean([[0.2, 0.12], [0.5, 0.05], [0.7, 0.03], [0.93, 0.0], [1.05, 0.0]]) } }, b, cuts };
 }
 
-const DRAW = { 'h-saloon': (s, n) => hale(s, n, false), 'h-estate': (s, n) => hale(s, n, true), 'h-hatch': pip, 'h-suv': tarn, 'h-van': porter, 'drayman': drayman, 'bracken': bracken, 'morrow-v8': morrow };
+/* ------------------------------------------------- the car you start with */
+function riva(spec, seg) {
+  const few = Math.min(seg, 12);
+  const L = spec.length, w = spec.half, N = [-1, 0.75], R = [L - 0.5, 9];
+  const lines = {
+    floor: [[0, 0.17], [0.5, 0.15], [L - 0.7, 0.16], [L, 0.26]], w: [[0, w - 0.075], [0.45, w - 0.03], [0.96, w], [1.7, w - 0.024], [2.4, w - 0.034], [3.1, w - 0.014], [3.68, w], [4.2, w - 0.02], [L, w - 0.075]],
+    lowIn: [[0, 0.03], [1.4, 0.03], [2.4, 0.012], [3.3, 0.03], [L, 0.06]], lowY: [[0, 0.3], [1.4, 0.25], [3.2, 0.27], [L, 0.4]], midY: [[0, 0.47], [1.6, 0.5], [2.6, 0.53], [L, 0.62]],
+    shIn: [[0, 0.03], [0.96, 0.012], [2.2, 0.03], [3.68, 0.01], [L, 0.03]], shY: [[0, 0.635], [0.45, 0.72], [0.96, 0.77], [1.7, 0.775], [2.5, 0.79], [3.1, 0.83], [3.68, 0.885], [4.2, 0.885], [L, 0.865]],   // one line over both wheels, low through the door
+    beltIn: [[0, 0.15], [0.96, 0.115], [1.7, 0.105], [2.4, 0.12], [3.1, 0.135], [3.68, 0.13], [L, 0.14]], beltY: [[0, 0.695], [0.45, 0.795], [0.96, 0.855], [1.7, 0.885], [2.5, 0.905], [3.1, 0.925], [3.68, 0.965], [4.2, 0.95], [L, 0.925]],
+    railZ: [[0, 0.58], [0.96, 0.63], [1.6, 0.66], [2.3, 0.565], [2.9, 0.525], [3.6, 0.53], [4.05, 0.61], [L, 0.62]], railY: [[0, 0.71], [0.45, 0.808], [0.96, 0.868], [1.6, 0.915], [2.22, 1.165], [2.6, 1.212], [2.95, 1.195], [3.6, 1.05], [4.05, 0.965], [4.35, 0.948], [L, 0.955]],
+    topY: [[0, 0.715], [0.45, 0.82], [0.96, 0.89], [1.5, 0.94], [2.16, 1.205], [2.56, 1.268], [2.92, 1.256], [3.6, 1.09], [4.08, 0.98], [4.35, 0.962], [L, 0.985]],   // the tail turns up into a lip
+  };
+  const dlo = [[1.9, 0.938], [3.42, 0.982], [3.2, 1.092], [2.84, 1.158], [2.56, 1.17], [2.3, 1.128]];
+  const b = { archGap: 0.04, dloR: 0.03, frame: 0.014, door: [[1.72, 0.27], [2.98, 0.28], [3.06, 0.6], [3.02, 0.94], [2.94, 1.158], [2.56, 1.19], [2.27, 1.146], [1.72, 0.9]], dlo,
+    screen: { y: [0.972, 1.188], z: [0.6, 0.49], x: [1.2, 2.6] }, back: { y: [1.03, 1.19], z: [0.485, 0.45], x: [2.8, 4.1] },
+    shut: [['top', [[0.34, 0], [0.36, 0.42], [0.5, 0.66], [1.0, 0.745], [1.62, 0.74]], 0.007, 0.7, 1.05], ['top', [[3.98, 0], [3.98, 0.5], [4.06, 0.655], [L - 0.09, 0.64]], 0.007, 0.88, 1.1],
+      ['side', [[0.42, 0.655], [0.6, 0.67], [0.7, 0.67]], 0.006, 0.4, 9], ['side', [[3.98, 0.62], [4.3, 0.6], [L, 0.6]], 0.006, 0.4, 9]] };
+  // a lamp drawn like an eye: thin at the grille, open at the corner
+  const H = [[0.43, 0.575], [0.7, 0.572], [0.93, 0.625], [0.93, 0.718], [0.72, 0.682], [0.46, 0.612]];
+  const G = [[-0.58, 0.405], [-0.5, 0.262], [0.5, 0.262], [0.58, 0.405], [0.42, 0.5], [-0.42, 0.5]], inG = (y, top) => (y < 0.405 ? 0.5 + (y - 0.262) * 0.56 : 0.58 - (y - 0.405) * 1.68) - 0.02 - (top ? 0 : 0);
+  const mesh = Array.from({ length: 6 }, (_, i) => { const y = 0.274 + i * 0.037, z = Math.min(inG(y), inG(y + 0.023)); return cell('front', rect(-z, y, z, y + 0.023), ...N); });
+  const ring = (z, y, r, to, sink, lv = 0) => ({ cells: [cell('rear', circle(z, y, r, r > 0.05 ? seg : few), ...R)], to, sink, wall: 'gap', dir: BACK, lv });
+  const cuts = [
+    { cells: [cell('front', [[0.45, 0.586], [0.7, 0.583], [0.93, 0.634], [0.93, 0.647], [0.7, 0.596], [0.455, 0.597]], ...N)], to: 'head', sink: 0.006, wall: 'chrome', dir: FACE, keep: 'lens', lv: 0 },
+    ...[[0.665, 0.622, 0.019], [0.745, 0.64, 0.022], [0.832, 0.662, 0.024]].map(([z, y, r]) => ({ cells: [cell('front', circle(z, y, r, r > 0.05 ? seg : few), ...N)], to: 'head', sink: 0.035, wall: 'chrome', dir: FACE, keep: 'lens', lv: 0 })),
+    ...[[0.665, 0.622, 0.025], [0.745, 0.64, 0.028], [0.832, 0.662, 0.03]].map(([z, y, r]) => ({ cells: [cell('front', circle(z, y, r, r > 0.05 ? seg : few), ...N)], to: 'chrome', sink: 0.03, wall: 'chrome', dir: FACE, keep: 'lens', lv: 0 })),
+    { cells: [cell('front', round(H, 0.018), ...N)], to: 'bowl', sink: 0.05, wall: 'black', dir: FACE, keep: 'lens', lv: 0 }, { cells: [cell('front', H, ...N)], to: 'head', lv: 2 },
+    // the mouth: a mesh in a dark frame, the plate across it, and an intake under each lamp
+    plateOf('front', 0.44, ...N), { cells: mesh, to: 'gap', sink: 0.05, wall: 'black', dir: FACE, lv: 0 }, { cells: [cell('front', round(G, 0.03), ...N)], to: 'black', sink: 0.02, wall: 'paint', dir: FACE, lv: 2 },
+    { cells: [0, 1, 2].map((i) => cell('front', [[0.7, 0.3 + i * 0.045], [0.87, 0.32 + i * 0.045], [0.87, 0.348 + i * 0.045], [0.7, 0.328 + i * 0.045]], -1, 0.5)), to: 'gap', sink: 0.05, wall: 'black', dir: FACE, lv: 0 }, { cells: [cell('front', round([[0.66, 0.27], [0.9, 0.295], [0.9, 0.475], [0.76, 0.455]], 0.03), -1, 0.5)], to: 'black', sink: 0.028, wall: 'paint', dir: FACE, lv: 1 },
+    { cells: [cell('front', circle(0, 0.6, 0.026, few), ...N)], to: 'gap', sink: 0.002, wall: 'chrome', dir: FACE, lv: 0 }, { cells: [cell('front', circle(0, 0.6, 0.036, few), ...N)], to: 'chrome', sink: -0.003, wall: 'chrome', dir: FACE, lv: 0 },   // the maker's ring
+    { cells: [cell('front', rect(-2, 0, 2, 0.222), -1, 0.5)], to: 'black', sink: -0.012, wall: 'black', only: ['paint', 'under'], lv: 1 },
+    // tail: four rings in a dark band from corner to corner
+    ...[0.52, 0.735].flatMap((z) => [ring(z, 0.765, 0.026, 'tail', 0.012), ring(z, 0.765, 0.042, 'gap', 0.02), ring(z, 0.765, 0.066, 'tail', 0.012, 2), ring(z, 0.765, 0.076, 'chrome', 0.002, 1)]),
+    { cells: [cell('rear', round(rect(0.3, 0.735, 0.4, 0.795), 0.01, 2), ...R)], to: 'white', sink: 0.012, wall: 'gap', dir: BACK, lv: 1 },
+    { cells: [cell('rear', circle(0, 0.765, 0.026, few), ...R)], to: 'gap', sink: 0.01, wall: 'chrome', dir: BACK, lv: 0 }, { cells: [cell('rear', circle(0, 0.765, 0.036, few), ...R)], to: 'chrome', sink: 0.004, wall: 'chrome', dir: BACK, lv: 0 },
+    { cells: [cell('rear', round([[-0.86, 0.682], [0.86, 0.682], [0.84, 0.85], [-0.84, 0.85]], 0.03), L - 0.4, 9)], to: 'black', sink: 0.014, wall: 'paint', dir: BACK, lv: 1 },
+    plateOf('rear', 0.555, ...R), { cells: [cell('rear', round(rect(-0.33, 0.47, 0.33, 0.64), 0.025), ...R)], to: 'paint', sink: 0.014, wall: 'paint', dir: BACK, lv: 0 },
+    { cells: [cell('rear', rect(0.66, 0.44, 0.84, 0.462), ...R)], to: 'tail', sink: 0.006, wall: 'black', dir: BACK, lv: 1 },
+    // under it a diffuser: deep bays between upright fins, a pair of pipes a side
+    ...[0.53, 0.655].flatMap((z) => [{ cells: [cell('rear', circle(z, 0.335, 0.042, few), ...R)], to: 'gap', sink: 0.1, wall: 'chrome', dir: BACK, lv: 0 }, { cells: [cell('rear', circle(z, 0.335, 0.05, few), ...R)], to: 'chrome', sink: -0.02, wall: 'chrome', dir: BACK, lv: 0 }]),
+    { cells: [-0.42, -0.252, -0.084, 0.084, 0.252].map((z) => cell('rear', rect(z + 0.014, 0, z + 0.154, 0.365), L - 0.45, 9)), to: 'gap', sink: 0.07, wall: 'black', dir: BACK, only: ['paint', 'under'], lv: 0 },
+    { cells: [cell('rear', round([[-0.8, 0], [0.8, 0], [0.74, 0.4], [-0.74, 0.4]], 0.03), L - 0.45, 9)], to: 'black', sink: 0.004, wall: 'paint', dir: BACK, only: ['paint', 'under'], lv: 1 },
+    // a dark sill under the door and a gill behind the front wheel
+    { cells: [cell('side', [[1.3, 0], [3.35, 0], [3.3, 0.235], [1.36, 0.22]], 0.5)], to: 'black', sink: -0.01, wall: 'black', only: ['paint'], lv: 1 },
+    { cells: [cell('side', round([[1.42, 0.52], [1.6, 0.55], [1.63, 0.6], [1.41, 0.6]], 0.012, 2), 0.5)], to: 'gap', sink: 0.03, wall: 'black', dir: IN, lv: 0 },
+    ...handle(2.74, 0.8, 'paint', 0.17), filler(3.9, 0.7),
+  ];
+  const f = flares(spec, 0.026, 0.1, 0.84), S = sections(lines), on = (x, a, c, e, g) => { const t = Math.max(0, Math.min(1, (x - a) / (c - a))), u = Math.max(0, Math.min(1, (g - x) / (g - e))), k = Math.min(t, u); return k * k * (3 - 2 * k); };
+  // the bonnet: a raised middle with an edge you can see from the seat
+  return { sweep: { L, half: w, section: (x) => { const s = S(x), k = on(x, 0.3, 0.9, 1.3, 1.62); s[7] = [s[7][0] + (0.4 - s[7][0]) * k, s[7][1] + 0.02 * k]; s[8] = [0, s[7][1] + 0.004 * k]; return s; },
+    sharp: [0.35, 0.35, 0.5, 0.1, 0.34, 0.26, 0.34], bulge: f, xs: [0.6, 1.35, 1.62, 2.2, 2.56, 2.95, 3.6, 4.08, 4.35],
+    nose: { r: 0.06, bow: 0.34, pow: 2.3, reach: 1.15, lean: lean([[0.14, 0.02], [0.24, 0.0], [0.42, 0.045], [0.56, 0.04], [0.66, 0.1], [0.76, 0.22], [1, 0.3]]) }, tail: { r: 0.03, bow: 0.2, pow: 2.5, reach: 0.95, lean: lean([[0.15, 0.17], [0.4, 0.07], [0.62, 0.025], [0.7, 0.035], [0.86, 0.045], [0.97, 0.0], [1.05, 0.0]]) } }, b, cuts };
+}
+
+const DRAW = { 'riva-6': riva, 'h-saloon': (s, n) => hale(s, n, false), 'h-estate': (s, n) => hale(s, n, true), 'h-hatch': pip, 'h-suv': tarn, 'h-van': porter, 'drayman': drayman, 'bracken': bracken, 'morrow-v8': morrow };
 /** @returns { sweep, cuts, b, bed?, spare? } for skin.js */
 export function shapeOf(id, spec, level) {
   corner = [4, 2, 1, 0][level];
   const s = DRAW[spec.shape ?? id](spec, [22, 10, 6, 5][level]);
-  s.sweep.loose = spec.dress === 'police' || (level === 1 && id !== 'h-suv') ? 1.2 : id === 'h-suv' ? 1.6 : 1;   // a body with more cut into it takes fewer rings, for the same bill
+  s.sweep.loose = id === 'riva-6' ? 1.7 : id === 'h-suv' ? (level === 1 ? 2 : 1.8) : spec.dress === 'police' || level === 1 ? 1.35 : level === 2 && id === 'h-van' ? 1.03 : 1;   // a body with more cut into it takes fewer rings, for the same bill
   // slots, lamps and handles first; then the arches, doors and glass that claim what is left round them
   const base = basics(spec, s.b, [28, 14, 8, 5][level]);
   const arches = base.filter((c) => c.to === null), door = base.filter((c) => c.tag), rest = base.filter((c) => c.to !== null && !c.tag);
@@ -302,3 +359,5 @@ export function shapeOf(id, spec, level) {
   s.cuts = [...arches, ...door, ...s.cuts, ...rest];
   return s;
 }
+/** What of a body is a line on its flank, for the picture the kerb and the traffic wear (streetArt.js). */
+export function flankOf(id, spec) { const s = shapeOf(id, spec, 0); return { spec, b: s.b, floor: s.sweep.section(spec.length / 2)[1][1], marks: s.cuts.filter((c) => c.mark).map((c) => c.mark) }; }
