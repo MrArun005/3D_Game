@@ -1,5 +1,6 @@
 import { groundHeightAt } from '../world/metrics.js';
 import { CREW_LINES } from './campaign.js';
+import { CAST, wear } from '../world/looks.js';
 
 /**
  * The cast in person (2026-12-23; Arun: "story should improvise"). Until now Mika
@@ -14,13 +15,7 @@ import { CREW_LINES } from './campaign.js';
  */
 
 /** Which body, and what they wear. `like`: one of world/humans.js's people, always the same one. */
-export const LOOKS = {
-  mika: { like: 'yuki', over: { top: '#d8682a', bottom: '#23262c', hair: '#15110f', shoe: '#e8e6e0' } },
-  teddy: { like: 'walter', over: { top: '#2c4a7c', bottom: '#2c3f63', hair: '#c9ae78', accent: '#f1ece0' } },
-  oda: { like: 'ruth', over: { top: '#efe9dc', bottom: '#3a4048', hair: '#c4c0b8' } },
-  pip: { like: 'leo', over: { top: '#3f8a4c', bottom: '#3f5f86', hair: '#5a3a22' } },
-  vale: { like: 'emma', over: { top: '#5b6340', bottom: '#4d5538', hair: '#3a261b', shoe: '#30343c' } },
-};
+export const LOOKS = Object.fromEntries(['mika', 'teddy', 'oda', 'pip', 'vale', 'strake'].map((n) => [n, { like: CAST[n].body, over: wear(n) }]));      // world/looks.js, docs/LOOKS.md
 
 /** Who waits at a step: job -> step number -> name. The numbers are the job's own, before `if` takes any out, so they are kept on the step (`meet`). */
 export const MEET = {
