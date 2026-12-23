@@ -1,0 +1,263 @@
+[
+ {
+  "id": "10-01",
+  "title": "The public site builds no landmarks, so the signature lift bridge is missing",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/main.js:1835",
+   "src/world/landmarks.js:257"
+  ],
+  "evidence": "`landmarks = RACE_MODE || HOSTED ? null : new Landmarks(...)`; harbour-view.jpg looks towards the bridge and shows no towers.",
+  "how": "read",
+  "effect": "Public players never see the skyline pieces that the map and phone name.",
+  "fix": "Build the twelve authored landmarks everywhere; keep only the outside models off the public site.",
+  "effort": "S",
+  "phase": "world"
+ },
+ {
+  "id": "10-02",
+  "title": "Harbour Point has no harbour",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/world/port.js:93"
+  ],
+  "evidence": "buildPort has no caller (searched src/). harbour-view.jpg and harbour-quay.jpg show roads and bare paving.",
+  "how": "read",
+  "effect": "One of the named places of the city is an empty field.",
+  "fix": "Call the port builder within budget, or design the quay again.",
+  "effort": "M",
+  "phase": "world"
+ },
+ {
+  "id": "10-03",
+  "title": "A third of the blocks have no building",
+  "severity": "P1",
+  "kind": "visual",
+  "where": [
+   "src/world/district.js:1264"
+  ],
+  "evidence": "counted: of 506 blocks, 64 vacant (58.7 ha), 56 lots (51.3 ha), 44 parks (33.1 ha) and 5 yards (10.4 ha) have no building. mountain-from-city.jpg gave the same picture with 90 and 900 settling steps.",
+  "how": "measured",
+  "effect": "Outside the centre the city looks unfinished.",
+  "fix": "Give each vacant and lot block a purpose: car park, yard, market, low buildings, planting.",
+  "effort": "L",
+  "phase": "world"
+ },
+ {
+  "id": "10-04",
+  "title": "Roads are far too wide outside Little Tokyo",
+  "severity": "P1",
+  "kind": "visual",
+  "where": [
+   "src/world/district.js:1264"
+  ],
+  "evidence": "counted from the plan file, before the code narrows some: 48% of road length is 26 m or wider. Seen in wall-kingsway.jpg, wall-ashmoor.jpg, wall-oldquarter.jpg.",
+  "how": "measured",
+  "effect": "Tarmac fills half the picture and buildings look small and far away.",
+  "fix": "Narrow the streets or put medians, parking, trees and cycle lanes on them.",
+  "effort": "L",
+  "phase": "world"
+ },
+ {
+  "id": "10-05",
+  "title": "Crowded streets are not crowded",
+  "severity": "P1",
+  "kind": "visual",
+  "where": [
+   "src/core/quality.js:104"
+  ],
+  "evidence": "crowd-crossing.jpg and crowd-day.jpg, after 900 and 600 settling steps: one or two people near the lens, a few far off. Lanes in tokyo-lane-day.jpg have none.",
+  "how": "ran",
+  "effect": "The city does not feel alive in its busiest place.",
+  "fix": "Gather people at crossings and lanes instead of spreading them evenly.",
+  "effort": "M",
+  "phase": "people"
+ },
+ {
+  "id": "10-06",
+  "title": "A blank glowing panel and a blank yellow drum stand at the opening crossing",
+  "severity": "P1",
+  "kind": "visual",
+  "where": [
+   "src/world/tokyoTypes.js:1635",
+   "src/world/tokyoTypes.js:1621"
+  ],
+  "evidence": "wall-blank-sign.jpg, tokyo-crossing-night.jpg. The panel matches the screen housing, seen from its bare side; source found by reading, not by switching it off.",
+  "how": "read",
+  "effect": "The brightest object in the first street looks like a missing texture.",
+  "fix": "Give the back a dull casing and the drum a real advertisement.",
+  "effort": "S",
+  "phase": "world"
+ },
+ {
+  "id": "10-07",
+  "title": "Rain never falls on the public site",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/main.js:174",
+   "src/main.js:3866"
+  ],
+  "evidence": "Rain needs `?rain` in the address (RAIN_ON) unless a debug switch forces it.",
+  "how": "read",
+  "effect": "A whole weather state cannot be met in play.",
+  "fix": "Let the weather spells run by default once the rain looks right.",
+  "effort": "S",
+  "phase": "weather"
+ },
+ {
+  "id": "10-08",
+  "title": "Rain looks like soft blobs and the night road carries no reflections",
+  "severity": "P1",
+  "kind": "visual",
+  "where": [
+   "src/world/weather.js:110"
+  ],
+  "evidence": "tokyo-street-rain.jpg, tokyo-street-rainday.jpg (blue sky while raining).",
+  "how": "ran",
+  "effect": "Rain weakens the picture instead of making it.",
+  "fix": "Thin long streaks, overcast sky, sign reflections on wet tarmac.",
+  "effort": "M",
+  "phase": "weather"
+ },
+ {
+  "id": "10-09",
+  "title": "The big crossing has no zebra stripes",
+  "severity": "P2",
+  "kind": "visual",
+  "where": [
+   "src/world/districtWorld.js:1447"
+  ],
+  "evidence": "tokyo-crossing-day.jpg: stop line only. docs/REF-SHIBUYA.md asks for four crossings and two diagonals.",
+  "how": "ran",
+  "effect": "The place loses its best known feature.",
+  "fix": "Paint them. Ask the owner first: a code comment speaks of unpainted crossings, so this may be a choice.",
+  "effort": "S",
+  "phase": "world"
+ },
+ {
+  "id": "10-10",
+  "title": "Pedestrian signal lamps float beside the mast",
+  "severity": "P2",
+  "kind": "visual",
+  "where": [
+   "src/world/districtWorld.js:1552"
+  ],
+  "evidence": "tokyo-crossing-day.jpg: a red and a green disc with no housing.",
+  "how": "ran",
+  "effect": "Looks broken at every Little Tokyo junction seen.",
+  "fix": "Add a housing and a bracket.",
+  "effort": "S",
+  "phase": "world"
+ },
+ {
+  "id": "10-11",
+  "title": "Lettering inside shop rooms is mirror-written on some panes",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/world/tokyo.js:1342",
+   "src/world/shopRooms.js:156"
+  ],
+  "evidence": "wall-tokyo-ground.jpg (pharmacy side wall) and tokyo-street-day.jpg (clothes shop back wall).",
+  "how": "ran",
+  "effect": "Anybody who reads Japanese sees it at once.",
+  "fix": "Flip the picture coordinate by the side the pane faces.",
+  "effort": "S",
+  "phase": "world"
+ },
+ {
+  "id": "10-12",
+  "title": "Shoppers behind glass are flat cut-outs",
+  "severity": "P2",
+  "kind": "visual",
+  "where": [
+   "src/world/shopRooms.js:151"
+  ],
+  "evidence": "painted-shop.jpg, wall-tokyo-ground.jpg.",
+  "how": "ran",
+  "effect": "The illusion fails at walking distance.",
+  "fix": "Remove the figures near the glass or paint them properly.",
+  "effort": "S",
+  "phase": "world"
+ },
+ {
+  "id": "10-13",
+  "title": "No edge smoothing on the balanced preset",
+  "severity": "P2",
+  "kind": "visual",
+  "where": [
+   "src/core/quality.js:78"
+  ],
+  "evidence": "Wires break into dashes and edges are stepped in tokyo-crossing-day.jpg. Taken at one drawn pixel per picture pixel; a real screen may draw more pixels.",
+  "how": "ran",
+  "effect": "Fine detail shimmers and looks cheap.",
+  "fix": "Try a cheap smoothing pass and measure it on a real GPU.",
+  "effort": "M",
+  "phase": "rendering"
+ },
+ {
+  "id": "10-14",
+  "title": "Several views are over the triangle ceiling",
+  "severity": "P1",
+  "kind": "performance",
+  "where": [
+   "docs/BUDGETS.md:12"
+  ],
+  "evidence": "counted by the game, WebGL, balanced: wall-ashmoor 4.84M, wall-kingsway 4.16M, wall-tokyo-up 4.09M, hud-drive 4.05M, wall-tokyo-ground 4.01M; the ceiling is 4.0M.",
+  "how": "measured",
+  "effect": "No room for the missing buildings and people. Frame rate was not measured.",
+  "fix": "Find what Ashmoor spends its triangles on and cut that first.",
+  "effort": "M",
+  "phase": "performance"
+ },
+ {
+  "id": "10-15",
+  "title": "Palms, water, clouds and distant rock look unfinished",
+  "severity": "P2",
+  "kind": "visual",
+  "where": [
+   "src/world/props.js:242",
+   "src/world/water.js:176",
+   "src/world/textures.js:209"
+  ],
+  "evidence": "beach.jpg, liftbridge.jpg, mountain-from-city.jpg.",
+  "how": "ran",
+  "effect": "Every view out of the city ends in something blurred or crude.",
+  "fix": "New palm fronds, finer water normals, sharper clouds and rock.",
+  "effort": "M",
+  "phase": "world"
+ },
+ {
+  "id": "10-16",
+  "title": "Tyres are flat black discs",
+  "severity": "P2",
+  "kind": "visual",
+  "where": [
+   "src/vehicle/bodies.js:33"
+  ],
+  "evidence": "car-wheel.jpg.",
+  "how": "ran",
+  "effect": "The car loses its realism up close.",
+  "fix": "Sidewall and tread relief.",
+  "effort": "S",
+  "phase": "vehicles"
+ },
+ {
+  "id": "10-17",
+  "title": "Hair reads as a carved helmet",
+  "severity": "P2",
+  "kind": "visual",
+  "where": [
+   "src/world/humanLook.js:27"
+  ],
+  "evidence": "face-marcus.jpg, face-player.jpg. The place named is the look file, not a proven cause.",
+  "how": "ran",
+  "effect": "Faces are good, hair spoils them, the player most of all.",
+  "fix": "Broken hairline, strands at the edge, softer shine.",
+  "effort": "M",
+  "phase": "people"
+ }
+]

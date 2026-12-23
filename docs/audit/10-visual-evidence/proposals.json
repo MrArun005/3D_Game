@@ -1,0 +1,106 @@
+[
+ {
+  "id": "10-P01",
+  "title": "Landmarks and harbour on the public site",
+  "answers": [
+   "10-01",
+   "10-02"
+  ],
+  "current": "Both are switched off or uncalled.",
+  "limitation": "The skyline and the port are absent.",
+  "solution": "Split authored landmarks from outside models; build the port.",
+  "quality": "A harbour and a bridge worth driving to.",
+  "cost": "Not measured; count draws and triangles first.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "Bridge towers and cranes are in the harbour stills; no outside model ships.",
+  "verify": "Remake harbour-view, harbour-quay, liftbridge with remake.mjs and look; count draws and triangles."
+ },
+ {
+  "id": "10-P02",
+  "title": "Fill the empty blocks and tame the roads",
+  "answers": [
+   "10-03",
+   "10-04"
+  ],
+  "current": "Bare paving and very wide roads.",
+  "limitation": "Emptiness everywhere outside the centre.",
+  "solution": "A small set of block fillers, and medians, parking and trees on wide roads.",
+  "quality": "The districts gain a street feeling.",
+  "cost": "Needs triangles that P5 must free.",
+  "complexity": "XL",
+  "dependsOn": [
+   "10-P05"
+  ],
+  "accept": "Tarmac takes less than half of each district still.",
+  "verify": "Remake wall-oldquarter, wall-vellery, wall-ashmoor, mountain-from-city with remake.mjs and look; count draws and triangles."
+ },
+ {
+  "id": "10-P03",
+  "title": "People where people gather",
+  "answers": [
+   "10-05"
+  ],
+  "current": "People are spread thinly.",
+  "limitation": "Crossings and lanes look deserted.",
+  "solution": "Weight the placing towards crossings, shops and lanes, with the same total.",
+  "quality": "A lively centre.",
+  "cost": "Same number of people; near-level cost to be counted.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "At least 25 people in crowd-crossing.",
+  "verify": "Remake crowd-day, crowd-crossing, tokyo-lane-day with remake.mjs and look; count draws and triangles."
+ },
+ {
+  "id": "10-P04",
+  "title": "Rain that can be met and looks wet",
+  "answers": [
+   "10-07",
+   "10-08"
+  ],
+  "current": "Off by default, blobs, clear sky.",
+  "limitation": "No usable rain scene.",
+  "solution": "Streaks, overcast sky, reflections; then switch the spells on.",
+  "quality": "One of the best looks for a neon street.",
+  "cost": "Reflections must be measured on a real GPU.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "Signs show in the road in tokyo-street-rain; it rains without an address switch.",
+  "verify": "Remake the rain stills with remake.mjs and look; count draws and triangles."
+ },
+ {
+  "id": "10-P05",
+  "title": "Bring heavy views under the ceiling",
+  "answers": [
+   "10-14"
+  ],
+  "current": "Five counted views above 4.0M.",
+  "limitation": "No budget for new content.",
+  "solution": "Break the count down by kind in Ashmoor and Kingsway and thin the largest.",
+  "quality": "Unchanged picture.",
+  "cost": "Saves triangles.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "All stills at or under 4.0M.",
+  "verify": "Read counts/ after remaking all stills."
+ },
+ {
+  "id": "10-P06",
+  "title": "Finish the opening crossing",
+  "answers": [
+   "10-06",
+   "10-09",
+   "10-10",
+   "10-11"
+  ],
+  "current": "Blank panels, no stripes, floating lamps, mirrored text.",
+  "limitation": "The first street shows its faults at once.",
+  "solution": "Four small fixes.",
+  "quality": "A clean first impression.",
+  "cost": "A few triangles.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "None of the four faults is in tokyo-crossing and tokyo-street stills.",
+  "verify": "Remake tokyo-crossing, tokyo-street, wall-blank-sign with remake.mjs and look; count draws and triangles."
+ }
+]

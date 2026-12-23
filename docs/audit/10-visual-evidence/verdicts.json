@@ -1,0 +1,290 @@
+{
+ "groups": {
+  "Little Tokyo": {
+   "lighting": 5,
+   "materials": 5,
+   "modelling": 6,
+   "animation": "not judged",
+   "density": 4,
+   "why": "13 full stills in four lights. Signs and shopfronts are strong; streets and lanes are nearly empty, midday lies in flat blue shade, wires and edges are jagged."
+  },
+  "Buildings close up": {
+   "lighting": 5,
+   "materials": 5,
+   "modelling": 5,
+   "animation": "not judged",
+   "density": 3,
+   "why": "9 full stills. Regent Street and the Tokyo fronts hold up; Old Quarter, Vellery Row and Ashmoor were seen only from the road, no close-up was made."
+  },
+  "City and country": {
+   "lighting": 4,
+   "materials": 3,
+   "modelling": 4,
+   "animation": "not judged",
+   "density": 2,
+   "why": "One aerial still."
+  },
+  "Harbour": {
+   "lighting": 4,
+   "materials": 3,
+   "modelling": 2,
+   "animation": "not judged",
+   "density": 1,
+   "why": "4 full stills. No harbour, no bridge towers."
+  },
+  "Mountains": {
+   "lighting": 5,
+   "materials": 4,
+   "modelling": 5,
+   "animation": "not judged",
+   "density": 5,
+   "why": "3 full stills. The pass road is good, the range from the city is blurred."
+  },
+  "Faces": {
+   "lighting": 6,
+   "materials": 6,
+   "modelling": 6,
+   "animation": 5,
+   "density": "not judged",
+   "why": "9 full stills and one draft film."
+  },
+  "Movement": {
+   "lighting": "not judged",
+   "materials": "not judged",
+   "modelling": "not judged",
+   "animation": 6,
+   "density": "not judged",
+   "why": "Three draft films, one frame in ten: poses only. Foot sliding cannot be judged from them."
+  },
+  "Crowd": {
+   "lighting": 5,
+   "materials": "not judged",
+   "modelling": "not judged",
+   "animation": "not judged",
+   "density": 3,
+   "why": "2 full stills after the streets had 20 to 30 seconds of game time to fill. No film."
+  },
+  "Fights": {
+   "lighting": "not judged",
+   "materials": "not judged",
+   "modelling": "not judged",
+   "animation": 5,
+   "density": "not judged",
+   "why": "Two draft films. The shooting draft shows aim and bullet marks only, no target."
+  },
+  "Cars": {
+   "lighting": 6,
+   "materials": 5,
+   "modelling": 6,
+   "animation": 5,
+   "density": "not judged",
+   "why": "8 full stills, one draft film."
+  },
+  "Driving": {
+   "lighting": "not judged",
+   "materials": "not judged",
+   "modelling": "not judged",
+   "animation": 4,
+   "density": "not judged",
+   "why": "One draft film of a collision, seen from too far to judge the damage."
+  },
+  "Interiors": {
+   "lighting": 6,
+   "materials": 6,
+   "modelling": 7,
+   "animation": 6,
+   "density": 7,
+   "why": "6 full stills, 5 draft stills at 640x360, one draft film."
+  },
+  "Transport": {
+   "lighting": 5,
+   "materials": 5,
+   "modelling": 6,
+   "animation": 6,
+   "density": "not judged",
+   "why": "Four draft films; the swim film ends on the sand because the swimmer was set facing the beach."
+  },
+  "The screen": {
+   "lighting": "not judged",
+   "materials": "not judged",
+   "modelling": "not judged",
+   "animation": "not judged",
+   "density": "not judged",
+   "why": "3 full stills of dials, map and phone; layout only."
+  }
+ },
+ "shots": {
+  "tokyo-street-day": {
+   "good": "Dense signs, readable shops.",
+   "wrong": "Street in flat blue shade, almost nobody on it; wires break into dashes."
+  },
+  "tokyo-street-sunset": {
+   "good": "Strong colour, warm road.",
+   "wrong": "The lit patch of road ends in a hard edge; blank pink panel on the right; mirrored shop lettering on the left."
+  },
+  "tokyo-street-rain": {
+   "good": "Neon and umbrellas.",
+   "wrong": "Rain is soft blobs, not streaks; the road carries no reflection of the signs; the headlamp pool is a white sheet."
+  },
+  "tokyo-street-rainday": {
+   "good": "The road does take a sheen.",
+   "wrong": "Rain falls from a clear blue sky and reads as snow."
+  },
+  "tokyo-crossing-day": {
+   "good": "Bridge, screens and depth compose well.",
+   "wrong": "No zebra stripes at the big crossing; pedestrian lamps float with no housing; blank red panel."
+  },
+  "tokyo-crossing-night": {
+   "good": "Signs carry the picture.",
+   "wrong": "Blank pink panel is the brightest thing in it; very little traffic, no crowd."
+  },
+  "tokyo-lane-day": {
+   "good": "Best street proportions in the city.",
+   "wrong": "Not one person; awnings are plain boxes."
+  },
+  "tokyo-lane-night": {
+   "good": "Believable lane.",
+   "wrong": "Empty; walls look evenly lit without a source."
+  },
+  "wall-tokyo-ground": {
+   "good": "Rooms behind the glass have real depth.",
+   "wrong": "Shoppers are flat cut-outs; the pharmacy sign on the side wall is mirror-written."
+  },
+  "wall-blank-sign": {
+   "good": "",
+   "wrong": "Two blank glowing shapes: the back of a screen housing and an undecorated yellow drum."
+  },
+  "wall-regent-close": {
+   "good": "Mouldings and window depth.",
+   "wrong": "Concrete with formwork holes on a Regency front; empty dark ground-floor windows."
+  },
+  "wall-kingsway": {
+   "good": "Clear corner building.",
+   "wrong": "The lower half is bare tarmac."
+  },
+  "wall-oldquarter": {
+   "good": "",
+   "wrong": "Mostly tarmac and an empty paved plot; the brick row is small and plain."
+  },
+  "wall-vellery": {
+   "good": "",
+   "wrong": "A nightlife district with a dark empty road, trees and one building."
+  },
+  "wall-ashmoor": {
+   "good": "",
+   "wrong": "Houses are lost behind the road; 4.84M triangles, the heaviest view counted."
+  },
+  "kingsway-aerial": {
+   "good": "The centre reads as a city.",
+   "wrong": "It is an island in a bare brown plain; far blocks are identical grey stacks."
+  },
+  "harbour-view": {
+   "good": "",
+   "wrong": "Two bare paved fields where a harbour should be, and no lift bridge."
+  },
+  "harbour-quay": {
+   "good": "Sky colour.",
+   "wrong": "A six-lane road; no quay or water in sight."
+  },
+  "beach": {
+   "good": "Balustrade and planters.",
+   "wrong": "Palms are a stack of tubes with nine spikes; firs on bare soil beside them."
+  },
+  "liftbridge": {
+   "good": "",
+   "wrong": "No bridge to be seen; the water is a stretched, blurred texture."
+  },
+  "mountain-view": {
+   "good": "The best landscape in the game.",
+   "wrong": "Boulders are faceted lumps."
+  },
+  "mountain-from-city": {
+   "good": "A strong skyline.",
+   "wrong": "Blurred rock; below it, whole blocks of empty paving."
+  },
+  "face-walter": {
+   "good": "Most convincing face: age, eyes.",
+   "wrong": "Torn-looking shirt collar."
+  },
+  "face-marcus": {
+   "good": "Skin and eyes.",
+   "wrong": "Hair is a carved helmet."
+  },
+  "face-player": {
+   "good": "",
+   "wrong": "Plastic skin and cap-like hair on the person you look at most."
+  },
+  "people-row": {
+   "good": "Varied builds and clothes.",
+   "wrong": "Similar stances."
+  },
+  "talk-stranger": {
+   "good": "Lips, head and gaze move (draft).",
+   "wrong": "Expression stays blank."
+  },
+  "crowd-day": {
+   "good": "Varied people.",
+   "wrong": "Two people on a wide pavement at one in the afternoon."
+  },
+  "crowd-crossing": {
+   "good": "",
+   "wrong": "The busiest place in the city is nearly empty at five in the afternoon."
+  },
+  "car-front": {
+   "good": "Good stance and proportions.",
+   "wrong": "Thick black shut lines."
+  },
+  "car-rear-night": {
+   "good": "Best car picture: paint and lamps.",
+   "wrong": "White sheet of headlamp light ahead."
+  },
+  "car-wheel": {
+   "good": "Rim.",
+   "wrong": "The tyre is a flat black disc without tread or sidewall."
+  },
+  "car-cockpit": {
+   "good": "Readable dials and map screen.",
+   "wrong": "Plain surfaces; the mirror is blank grey."
+  },
+  "shop-market": {
+   "good": "Stock, lights and signs make a real shop.",
+   "wrong": "The baskets seem to float off their shadow."
+  },
+  "shooting": {
+   "good": "",
+   "wrong": "Draft: they shoot at a wall, no officer is in the picture, so it does not show a shoot-out."
+  },
+  "collision": {
+   "good": "",
+   "wrong": "Draft: tyre smoke is a white ball; damage too far off to judge."
+  },
+  "fist-fight": {
+   "good": "Punch, guard and fall follow each other (draft).",
+   "wrong": ""
+  },
+  "train": {
+   "good": "Arrives, changes its boards, opens its doors (draft).",
+   "wrong": "People walk through the lens."
+  },
+  "swim": {
+   "good": "A crawl stroke that reads (draft).",
+   "wrong": "Foam is large white blotches; set-up fault: swims onto the beach."
+  },
+  "helicopter": {
+   "good": "Take-off works (draft).",
+   "wrong": "The first half is hidden by a building: a fault of the shot."
+  }
+ },
+ "summary": [
+  "The harbour: empty paved fields; the port is written but never built, and the public site switches every landmark off, the lift bridge included.",
+  "Streets and blocks far too empty and wide; about half of all road length is 26 m wide or more.",
+  "The big crossing has almost no crowd, and no zebra stripes.",
+  "Blank glowing panel and yellow drum beside the opening street.",
+  "Rain never falls on the public site; when forced it is soft blobs under a clear sky.",
+  "Shop signs behind glass mirror-written, shoppers flat cut-outs.",
+  "Jagged edges and wires broken into dashes on the balanced preset.",
+  "Outer districts (Vellery Row, Ashmoor, Old Quarter) are roads with little beside them.",
+  "Palms, water, clouds and distant rock look unfinished.",
+  "Helmet hair on people and tyres without any detail on cars."
+ ]
+}

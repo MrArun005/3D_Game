@@ -1,5 +1,5 @@
 {
- "about": "x",
+ "about": "Audit slice 10. The public build of a23e3a4 (hosted, whole bay), photographed on 2026-12-23 in headless Chromium with a software renderer on WebGL, balanced preset. The pictures show composition, models, materials and light on that path only: they say nothing about speed, and WebGPU was not tried. Work was stopped early: all films, and five interiors, are small drafts (films 480x270 with only every tenth frame drawn, so they are jerky by construction), and some planned shots were never made.",
  "defaults": {
   "query": "?debug&webgl&nodrs&res=1&quality=balanced&nofirst&novoice&nowarm",
   "settle": 90,
