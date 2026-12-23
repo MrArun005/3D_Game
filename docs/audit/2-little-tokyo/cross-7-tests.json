@@ -1,0 +1,122 @@
+[
+ {
+  "id": "7-01",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "Confirmed from GitHub: main \"Branch not protected\", rulesets empty, 27 workflow runs, 26 published; the approvals list of the last run is empty and its deploy job started 20 s after the build, so nobody was asked. Wrong is \"the only workflow\", as a picture of what publishes: GitHub also lists deployments by vercel[bot]. a23e3a4 was a Vercel \"Production\" deployment at 21:15 IST, before the Pages job finished its tests (21:17), and the check \"Workers Builds: 3d-game\" (Cloudflare) passed for the same commit. vercel.json builds with \"npm run build\": no tests.",
+  "severity": "P0",
+  "note": "The fix is not enough. After splitting pages.yml, a push to main would still be live on Vercel and Cloudflare, untested. Both must be disconnected from main, or removed, by the owner in their settings. Vercel also builds a preview of every pushed branch, this one included (its address answers 302, so probably behind a login). Slice 8 reports the three sites too."
+ },
+ {
+  "id": "7-02",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Own faults, all different from theirs and all at once: crowd never updated, chase camera never updated, HUD never updated, walking never updated. The WHOLE suite, not only the files that name main.js: 1,173 of 1,173 pass.",
+  "severity": "P0",
+  "note": "The start of the fix does not catch it either: see 7-03."
+ },
+ {
+  "id": "7-03",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "That CI never opens the build is confirmed (pages.yml has no such step). But the two tools it proposes do not see a dead game. I built the hosted edition with frameBody returning at once: smoke-boot.mjs passed in 16 s (software renderer), webgpu-check.mjs passed with \"WebGPU errors: 0\". smoke-boot only asks for a district, four chunks and the spawn; webgpu-check only counts validation errors.",
+  "severity": "P0",
+  "note": "Added as proposed, the jobs would be green for a game that never draws. They must also ask: frames counted, draw calls above zero, picture not one colour, the car moves when W is held. Effort M, not S. Prove the job by planting this fault."
+ },
+ {
+  "id": "7-04",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "No test or workflow step counts a running scene: viewBudget.test.js checks parts in node. Own count of the hosted build at Low, WebGL, until the loading card went away: 258 requests, 38.8 MB (counted, local server without compression). Theirs was at least 46 MB \"before the game was ready\", with other settings.",
+  "severity": "P0",
+  "note": "Over the 25 MB budget either way. State the preset and the moment \"ready\", or two people get two numbers. The draw and triangle counts were not repeated."
+ },
+ {
+  "id": "7-05",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "No reference picture and no comparison in test/, tools/ or the workflow; framediff.mjs compares two files given by hand. The 0.17% was not repeated.",
+  "severity": "P0",
+  "note": "Of use for the design: in my slice the built meshes can be drawn alone, without booting the game (measure/pictures.mjs). That is much faster than 185 s a picture and enough to catch misplaced signs and doors."
+ },
+ {
+  "id": "7-06",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "renderer.info.memory is read only by src/ui/stats.js:143-144; the one memory test (humanMotion.test.js:321) is about one class. The browser trial was not repeated.",
+  "severity": "P0",
+  "note": "The finding rightly does not claim a leak. Slice 3 found one by reading and running (3-P13, materials of a freed chunk), and 2-21 and 2-22 are candidates in mine: the lap test should be proved on those."
+ },
+ {
+  "id": "7-07",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Own fault from the other side: the key each save is WRITTEN to was changed. All nine at once (hb.arsenal, hb.jobs, hb.tune_stage, hb.look, hb.has_nos, hb.best, halstead_safehouses, halstead_reputation, hb.clock): whole suite green, 1,173 of 1,173. One at a time, caught: hb.cash, hb.garage, hb.story, hb.first, hb.memo.",
+  "severity": "P0",
+  "note": "Worse than written: reputation, the worn car look, nitro, best time and clock are unguarded too. hb.cash is caught only by a test about the $50,000 test grant, so removing that grant would remove the guard. hb.garage is caught only by the refund test."
+ },
+ {
+  "id": "7-08",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "The story tests build StoryManager with stub objects (campaign.test.js:45,57; challenges.test.js:40). None imports main.js, and my copy without walking, HUD or camera passed them all.",
+  "severity": "P1",
+  "note": ""
+ },
+ {
+  "id": "7-09",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Ten test files read main.js as text (counted). A harmless edit of my own, headlightRig.add(spot, spot.target) written as two calls, turned get_out_freeze.test.js red.",
+  "severity": "P2",
+  "note": "P2 rather than P1: no player sees it and it does not block the split, it makes it slower. Some of these lines do guard a real past fault (this one: a freeze on getting out), so the replacement must come first, as the fix says."
+ },
+ {
+  "id": "7-10",
+  "verdict": "partly",
+  "how": "read",
+  "evidence": "Confirmed: tests run only on main or by hand, before the models are removed; publicShop.test.js is the only test that sets VITE_HOSTED. But the hosted edition also plays the FULL map (main.js:186) while other builds default to the compact city.",
+  "severity": "P1",
+  "note": "\"Another edition than the one published\" is true of Pages only. Vercel and Cloudflare publish the ordinary build. So two editions with two maps are live, and CI must open both, or the extra sites must go."
+ },
+ {
+  "id": "7-11",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "npm run ingest:check in a scratch copy: exit 1, \"396 asset(s) failed validation\".",
+  "severity": "P1",
+  "note": "The last line, a tram over a 1,000 triangle vendor budget with material \"colormap\", is typical: many of these are unplaced vendor files. Removing unused kits (2-13, 2-16) should come before storing a list of allowed failures."
+ },
+ {
+  "id": "7-12",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "No test and no tool reads THIRD_PARTY.md for a decision (searched). The rm line is in pages.yml only. Asked today: halstead-bay.vercel.app answers 200 for /models/metro/train_ride.glb, a file that line removes.",
+  "severity": "P0",
+  "note": "P0 by the shared scale: \"Asset licences are verified\" is a mandatory gate and cannot be met. The effect is not a risk but a fact: a file marked not to ship is public. Slice 8 reports the same."
+ },
+ {
+  "id": "7-13",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "No list of supported browsers in README, package.json or docs; docs/MOBILE.md:67 says iOS Safari and Android Chrome are not measured. No release record.",
+  "severity": "P0",
+  "note": "P0 by the same scale as 7-04 to 7-06: four mandatory gates have nowhere to be recorded. Cheap to fix."
+ },
+ {
+  "id": "7-14",
+  "verdict": "confirmed",
+  "how": "measured",
+  "evidence": "Own method, a log of every module node loads during the whole suite: 246 of 280 files, the same 34 missing. Largest: main.js 4,310 lines, phone.js 645, water.js 584. The percentages of lines were not repeated.",
+  "severity": "P1",
+  "note": "In the list from my slice: billboards.js and places.js. Both have P1 faults (2-04, 2-05, 2-06), which supports the point. port.js, metro.js, viewer.js, people.js and human.js are little used or unused: delete or leave out before chasing coverage."
+ },
+ {
+  "id": "missed",
+  "verdict": "confirmed",
+  "how": "ran",
+  "severity": "P0",
+  "evidence": "Vercel and Cloudflare publish each push to main beside Pages (GitHub deployments and check runs for a23e3a4), with no test step (vercel.json).",
+  "note": "Not in slice 7. It undoes the fix of 7-01 and of 7-12. Contradictions with slice 2: none. 2-29 (no test of what stands in the district) is one more case of 7-14 and is not in slice 7. No P2 was found graded too low."
+ }
+]
