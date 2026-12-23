@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-game="./game/">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Nightfall Drive benchmark</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light dark;--line:#8884;--go:#1f7a4d}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:24px max(20px,env(safe-area-inset-left))}h1{font-size:28px;margin:0 0 8px}h2{font-size:18px;margin:28px 0 8px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:10px 16px;background:transparent;color:inherit}
+.mode{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px}.mode b{font-size:18px}#first .mode{background:var(--go);color:#fff;padding:18px 28px;border:0;margin:16px 0}#first .mode b{font-size:24px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;width:min(340px,100%);background:transparent;color:inherit}label{display:block;margin:8px 0 2px}
+details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;font-weight:600}.chip{padding:4px 10px;font-size:14px}
+.warn{color:#c0392b;font-weight:600}.big{font-size:19px}.note{opacity:.75;font-size:14px}.worse{color:#c0392b;font-weight:600}.better{color:var(--go);font-weight:600}
+.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child{text-align:left;position:sticky;left:0;background:Canvas}thead th{vertical-align:bottom;white-space:normal;min-width:64px;font-weight:600}
+.strip{width:220px;height:36px;display:block}textarea{width:100%;height:160px}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:5;height:44px;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:0 14px;background:#111;color:#eee;font-size:14px}#bar button{padding:4px 12px}#bar[hidden]{display:none}
+#stage{position:relative}#stage iframe{border:0;display:block;pointer-events:none}body.running{overflow:hidden;background:#111}body.running main{display:none}
+@media (pointer:coarse){#bar{height:28px;left:auto;background:#1118;border-radius:8px 0 0 0;font-size:11px}#bar button{padding:0 8px;font-size:11px}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="bar" hidden><span id="status" role="status"></span><button id="stop">Stop</button></div>
+<main>
+  <div id="home" hidden>
+    <h1>Nightfall Drive benchmark</h1>
+    <p id="hints"></p><p id="warn" class="warn" role="alert"></p>
+    <div id="first"></div>
+    <button id="last" hidden>Show the last result</button>
+    <details><summary>Longer runs</summary><div id="more" class="row"></div><label for="flags">Game settings for these runs (leave empty for what a player gets)</label><input id="flags" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="quality=medium"></details>
+    <details><summary>Compare two settings (A and B)</summary>
+      <label for="a">A</label><input id="a" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="empty = as it comes"><div class="row"><button class="chip" data-into="a" data-put="">as it comes</button><button class="chip" data-into="a" data-put="quality=low">Low</button><button class="chip" data-into="a" data-put="quality=balanced">Balanced</button><button class="chip" data-into="a" data-put="quality=medium">Medium</button><button class="chip" data-into="a" data-put="quality=high">High</button></div>
+      <label for="b">B</label><input id="b" autocapitalize="off" autocorrect="off" spellcheck="false" value="nopost"><div class="row"><button class="chip" data-into="b" data-put="nopost">no picture effects</button><button class="chip" data-into="b" data-put="nobloom">no glow</button><button class="chip" data-into="b" data-put="haze">fog</button><button class="chip" data-into="b" data-put="webgl">WebGL instead of WebGPU</button><button class="chip" data-into="b" data-put="px=1.5">1.5 million pixels</button><button class="chip" data-into="b" data-put="quality=medium">Medium</button><button class="chip" data-into="b" data-put="quality=high">High</button></div>
+      <p class="note">Any of the game's address flags work, joined with &amp;: <code>quality=medium&amp;nobloom</code>.</p><div id="abgo"></div></details>
+  </div>
+  <div id="hand" hidden><div class="row"><button id="save">Save the result</button><button id="share" hidden>Send …</button><button id="copy">Copy (without the single frames)</button><button id="back">Back to the start</button></div><p id="said" role="status"></p><textarea id="text" hidden readonly aria-label="The result as text"></textarea></div>
+  <div id="result" hidden></div>
+</main>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
