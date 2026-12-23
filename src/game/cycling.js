@@ -206,7 +206,7 @@ export class Cycling {
     const clear = this.clear; if (clear) { const vx = px - T.x, vy = py - T.y - hy, vz = pz - T.z, L = Math.hypot(vx, vy, vz), free = Math.min(L, Math.max(0.8, clear(T.x, T.y + hy, T.z, vx / L, vy / L, vz / L, L + 0.3) - 0.3)); this.boom = Math.min(free, (this.boom ?? L) + dt * 6); px = T.x + (vx / L) * this.boom; py = T.y + hy + (vy / L) * this.boom; pz = T.z + (vz / L) * this.boom; }
     py = Math.max(py, T.y + 0.3); const soft = 1 - Math.exp(-dt * 14), P = o.camPos; if (this.blend === undefined || !follow) P.set(px, py, pz); else P.set(P.x + (px - P.x) * soft, P.y + (py - P.y) * soft, P.z + (pz - P.z) * soft); this.blend = 1; o.camSnap = false; camera.position.copy(P);
     camera.lookAt(T.x + lx + Math.cos(yaw) * 5, T.y + 1.12 - Math.sin(o.camPitch) * 2.6, T.z + lz - Math.sin(yaw) * 5); if (B) { this.bank = (this.bank ?? 0) + (B.bal * 0.13 * (back ? -1 : 1) - (this.bank ?? 0)) * Math.min(1, dt * 6); camera.rotateZ(this.bank); }
-    if (o.first) {      // your own eyes: over the bars with the bicycle, right round with a flip
+    if (o.first && this.phase !== 'crash' && this.phase !== 'up') {      // your own eyes: over the bars with the bicycle, right round with a flip
       const h = o.character?.human; if (h?.pool?.fleet) h.pool.fleet.self = h.id;
       const e = o.eyes.at({ x: o.x, y: o.y, z: o.z, yaw: o.yaw }, jointsOf(o.character), dt); camera.position.set(e[0], e[1], e[2]);
       lookAlong(camera, yaw + (B?.twist || 0), o.camPitch); if (B) { camera.rotateX((B.flip || 0) + (B.tilt || 0) * 0.7); camera.rotateZ(-B.bal * 0.35 * (back ? -1 : 1)); } this.blend = undefined;

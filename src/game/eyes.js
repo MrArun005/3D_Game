@@ -10,7 +10,7 @@ const HEAD = 5, AHEAD = 0.07, ABOVE = 0.07, SIGHTS = 0.06, UP = { stand: 1.56, c
 export const FPP_NEAR = 0.07, PITCH = 1.25;
 
 export class Eyes {
-  constructor() { this.f = 0; this.u = UP.stand; this.s = 0; this.fresh = true; }
+  constructor() { this.f = 0; this.u = UP.stand; this.s = 0; this.fresh = true; this.low = false; }
   reset() { this.fresh = true; }
   /**
    * `me`: { x, y, z, yaw, crouch, sit }; `joints`: the fleet's world positions of the
@@ -20,7 +20,9 @@ export class Eyes {
     const c = Math.cos(me.yaw), s = Math.sin(me.yaw); let f = 0.02, u = me.crouch ? UP.crouch : me.sit ? UP.sit : UP.stand, side = 0;
     if (joints) {
       const dx = joints[HEAD * 3] - me.x, dz = joints[HEAD * 3 + 2] - me.z, dy = joints[HEAD * 3 + 1] - me.y;
-      if (Math.hypot(dx, dz) < 1.1 && dy > 0.2 && dy < 2.4) { f = dx * c - dz * s; side = dx * s + dz * c; u = dy; }      // else the body is not up to date yet
+      if (Math.hypot(dx, dz) < 1.1 && dy > 0.2 && dy < 2.4) { f = dx * c - dz * s; side = dx * s + dz * c; u = dy; }
+      this.low = dy < 0.95 && !me.crouch && !me.sit;                           // on the floor: seen from outside until you are up
+      // else the body is not up to date yet
     }
     const k = this.fresh ? 1 : 1 - Math.exp(-dt * 11); this.fresh = false;
     this.f += (f - this.f) * k; this.u += (u - this.u) * k; this.s += (side * 0.5 - this.s) * k;

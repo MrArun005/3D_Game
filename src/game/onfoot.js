@@ -451,8 +451,8 @@ export class OnFoot {
       );
       { const h = this.character?.human; if (h?.pool?.fleet) h.pool.fleet.self = h.id; }
       if (this.first) {
-        const e = this.eyes.at(this, jointsOf(this.character), dt), lean = 0.45 * this.lean; camera.position.set(e[0] + Math.sin(view) * lean, e[1], e[2] + Math.cos(view) * lean);
-        lookAlong(camera, view, this.camPitch);
+        const e = this.eyes.at(this, jointsOf(this.character), dt), lean = 0.45 * this.lean;
+        if (!this.eyes.low) { camera.position.set(e[0] + Math.sin(view) * lean, e[1], e[2] + Math.cos(view) * lean); lookAlong(camera, view, this.camPitch); }
       }
       /* Your hands at work are in front of you, so the lens goes round to see them (main.js sets `watch`: { from, at }). */
       const w = this.watch; this.watching = Math.max(0, Math.min(1, (this.watching ?? 0) + (w ? dt : -dt) * 2.2));
