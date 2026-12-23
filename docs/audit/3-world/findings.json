@@ -79,7 +79,7 @@
    "src/main.js:401",
    "src/core/grade.js:396"
   ],
-  "evidence": "PuddleSystem is built only with ?puddles, SSR only with ?ssr, GTAO only with ?ao. No preset in core/quality.js names them. The wet look that ships is a change of roughness and environment strength on the tarmac after dark in Little Tokyo (main.js:3885).",
+  "evidence": "PuddleSystem is built only with ?puddles, SSR only with ?ssr, GTAO only with ?ao. No preset in core/quality.js names them. The wet look that ships is a change of roughness and environment strength on the tarmac after dark in Little Tokyo (main.js:3885). Corrected after cross-checks: car paint, glass and cabins do reflect a small painted street (vehicle/carLook.js), so \"no reflections\" is about the scene, not the cars. And ?ssr does not reflect even when asked for: see 3-25.",
   "how": "read",
   "effect": "Wet streets mirror a blurred sky, never the signs, cars or lamps above them. The directive asks for all three.",
   "fix": "Measure ?ssr and ?ao on a real GPU, then switch SSR on for High and Ultra (half resolution exists) with the environment map as fallback, and GTAO at half resolution on Medium and up.",
@@ -114,7 +114,7 @@
    "src/core/sky.js:176",
    "src/main.js:3813"
   ],
-  "evidence": "One environment map lights the whole world. It has two states, noon and night, swapped at one threshold of the night factor; sunset still reflects the noon sky. The rest of the fill is one hemisphere light. No light map or probe grid exists.",
+  "evidence": "One environment map lights the whole world. It has two states, noon and night, swapped at one threshold of the night factor; sunset still reflects the noon sky. The rest of the fill is one hemisphere light. No light map or probe grid exists. Corrected after slice 1's cross-check: cars carry their own small environment, and shop and rail interiors glow by height; everything else shares the one map.",
   "how": "read",
   "effect": "Streets, tunnels, underpasses and open water all get the same ambient light, so shade looks flat and interiors do not feel enclosed.",
   "fix": "Cheapest useful step: bake sky visibility per block into the vertex colour the city meshes already carry, at chunk build. Then one local cube probe for Little Tokyo and one for Regent Street, refreshed per hour band.",
@@ -124,7 +124,7 @@
  {
   "id": "3-08",
   "title": "ULTRA keeps second copies of ten texture sets: about 736 MiB against a 512 MB target",
-  "severity": "P1",
+  "severity": "P2",
   "kind": "performance",
   "where": [
    "src/world/ultraTextures.js:88",
@@ -132,7 +132,7 @@
    "src/world/assets.js:81",
    "src/world/artBuildings.js:152"
   ],
-  "evidence": "Every ultraTexture() call makes a new Texture, so the file is shared but the GPU copy is not. Ten sets (asphalt, pavement_slab, kerb_stone, metal_galv, brick_red, concrete_precast, plaster_worn, metal_painted, timber_bare, bark) are asked for by the catalogue and again by assets, artBuildings or forestMaterials. Added up from ULTRA_SETS at 8 bits a texel with mips: 436 MiB for one copy of each set plus 300 MiB of second copies. Not read from a GPU. Repeat: node docs/audit/3-world/repro/texture-copies.mjs. Numbers: counted from texture sizes, not read from a real GPU.",
+  "evidence": "Every ultraTexture() call makes a new Texture, so the file is shared but the GPU copy is not. Ten sets (asphalt, pavement_slab, kerb_stone, metal_galv, brick_red, concrete_precast, plaster_worn, metal_painted, timber_bare, bark) are asked for by the catalogue and again by assets, artBuildings or forestMaterials. Added up from ULTRA_SETS at 8 bits a texel with mips: 436 MiB for one copy of each set plus 300 MiB of second copies. Not read from a GPU. Repeat: node docs/audit/3-world/repro/texture-copies.mjs. Numbers: counted from texture sizes, not read from a real GPU. Cross-check by slice 1 accepted: docs/BUDGETS.md gives Ultra its own 1.5 GB limit and nobody gets Ultra unless they choose it, so 512 MB was the wrong measure. Known waste, P2.",
   "how": "measured",
   "effect": "Ultra is over the texture budget before people, cars and render targets, which risks stutter or a lost device on 4 GB cards.",
   "fix": "One texture per file and colour space, cached by url, with the repeat moved to the material as a UV scale in TSL. Then the sets fit the budget.",
@@ -177,14 +177,14 @@
  {
   "id": "3-11",
   "title": "There is no weather in the game: rain, wet grip and storms need ?rain",
-  "severity": "P1",
+  "severity": "P2",
   "kind": "missing",
   "where": [
    "src/main.js:174",
    "src/main.js:3866",
    "src/world/weather.js:63"
   ],
-  "evidence": "weather.setEnabled gets RAIN_ON, which is true only with ?rain in the address. The comment there says the owner asked for it on 2026-09-25. Cloud cover never changes either. CLAUDE.md and the comment at main.js:2273 still say that rain comes in night spells.",
+  "evidence": "weather.setEnabled gets RAIN_ON, which is true only with ?rain in the address. The comment there says the owner asked for it on 2026-09-25. Cloud cover never changes either. CLAUDE.md and the comment at main.js:2273 still say that rain comes in night spells. Cross-check by slice 1 accepted: this is the owner's own order, so it is a question for the owner, not a defect. P2.",
   "how": "read",
   "effect": "Every session is dry. Code for rain, spray, lightning, umbrellas and wet tyres exists and nobody sees it, while the directive asks for natural weather.",
   "fix": "Owner decision first. If yes: draw rain as stretched streaks near the lens instead of round dots, bring cloud and wetness up over minutes, and only then turn it on.",
@@ -260,14 +260,14 @@
  {
   "id": "3-16",
   "title": "Two materials are left behind by every chunk that is built",
-  "severity": "P2",
+  "severity": "P1",
   "kind": "bug",
   "where": [
    "src/world/districtWorld.js:1596",
    "src/world/districtWorld.js:885",
    "src/world/glare.js:63"
   ],
-  "evidence": "The signal lenses make a new MeshBasicMaterial per chunk and the lamp glare a new SpriteNodeMaterial; #releaseChunk frees geometry and instance buffers only. Built 12 more chunks in node with a dispose listener on each material: no dispose ever fired. An identical shared material, A.mat.signalLamp, exists. Repeat: node docs/audit/3-world/repro/material-leak.mjs (the MeshStandard ones in its output come from the stub assets). Numbers: counted.",
+  "evidence": "The signal lenses make a new MeshBasicMaterial per chunk and the lamp glare a new SpriteNodeMaterial; #releaseChunk frees geometry and instance buffers only. Built 12 more chunks in node with a dispose listener on each material: no dispose ever fired. An identical shared material, A.mat.signalLamp, exists. Repeat: node docs/audit/3-world/repro/material-leak.mjs (the MeshStandard ones in its output come from the stub assets). Numbers: counted. Cross-check by slice 1 accepted: a progressive leak is a named release gate, so P1 until its size is measured (slice 1 measures it; if tiny, back to P2).",
   "how": "ran",
   "effect": "Slow growth of materials and their node state while you drive about: a progressive leak the 60-minute test would catch.",
   "fix": "Use A.mat.signalLamp; dispose the glare material with its sprite.",
@@ -406,5 +406,20 @@
   "fix": "Correct the notes; import BUILD_MS from core/budgets.js.",
   "effort": "S",
   "phase": "1 stabilise"
+ },
+ {
+  "id": "3-25",
+  "title": "The hidden reflection switch draws no reflections, it only darkens the road",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/core/grade.js:396"
+  ],
+  "evidence": "grade.js calls ssr with stochastic: true and no environment. In three r185 that mode needs one (SSRNode.js:974); the shader fails to build and the pass returns black, which is then mixed over wet ground. Ran the game's own createGrade on WebGPU and WebGL2: 4,389 pixels of 9,216 darker, none brighter or redder beside a red glowing box. With an environment supplied, 678 turn redder. Repeat: node docs/audit/3-world/repro/cross-11-game-ssr.mjs. Numbers: counted, software renderer.",
+  "how": "ran",
+  "effect": "Nobody sees it today, as only ?ssr reaches it. Turning reflections on in a preset would make wet roads darker and nothing else.",
+  "fix": "Give the node an equirectangular environment with pixel data (a small one drawn from the sky table), or use stochastic: false on WebGPU. The second does not compile on WebGL in r185. Add a test that a red box turns the floor redder.",
+  "effort": "S",
+  "phase": "3 rendering"
  }
 ]

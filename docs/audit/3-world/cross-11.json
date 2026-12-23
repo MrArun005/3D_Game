@@ -1,0 +1,106 @@
+[
+ {
+  "id": "11-01",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "quality.js balanced, low and mobile: msaa false, aa false; resolveQuality picks balanced when the GPU is taken for integrated; sceneTargets then asks for samples 0.",
+  "severity": "P1",
+  "note": "Same as my 3-06. The crawling itself was not seen by anybody."
+ },
+ {
+  "id": "11-02",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "node docs/audit/3-world/repro/cross-11-temporal.mjs (WebGPU and WebGL2, software renderer, same numbers on both). Static box in a BundleGroup, camera panning: vector -0.0346, equal to the same box outside a bundle, so replayed bundles DO give right vectors. A mesh moved by its matrix: 0.0346, right. The same motion made in positionNode, after three steps: 0.1039, three times too much. With positionPrevious assigned by hand in the same node: 0.0346, right. In a bundle of 200 meshes three refreshed 1 object a frame without a velocity target and 200 with one.",
+  "severity": "P1",
+  "note": "Title and direction hold. Two corrections. (1) The error is the WHOLE offset from the rest pose, not the last step, so even a person standing still in a pose gets a large false vector: worse than smearing. (2) The cure is one assignment in each positionNode plus last frame's pose data; three has the hook. Refresh cost here: of 301 meshes in the nine chunks at the spawn (props stubbed out), 34 have node materials and refresh every frame already, 267 would start to (node docs/audit/3-world/repro/cross-11-bundled-nodes.mjs). 201 of the 301 are instanced, and stock three also keeps and copies a second matrix buffer for each (nodes/accessors/Instance.js, OnObjectUpdate). Camera motion from depth for the city avoids both. The time was not measured."
+ },
+ {
+  "id": "11-03",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "node docs/audit/3-world/repro/cross-11-game-ssr.mjs: with the game's own createGrade, ssr on, road wet, a red glowing box over a dark floor. On both backends 4,389 of 9,216 pixels get darker, none brighter, none redder: no reflection at all. three logs \"Cannot read properties of null (reading sampleEnvironmentBRDF)\". grade.js:396 asks for stochastic: true and gives no environment, which SSRNode r185 needs (SSRNode.js:974). With an environment handed over by the script, 678 pixels turn redder: it reflects.",
+  "severity": "P1",
+  "note": "Worse than they say: the hidden switch does not work either. Also, car paint and glass mirror a small painted street, and tarmac goes shiny at night in Little Tokyo without rain. Entered as 3-25 on my side."
+ },
+ {
+  "id": "11-04",
+  "verdict": "partly",
+  "how": "read",
+  "evidence": "sky.js: one map in two states. No probe, lightmap or cube camera in src. Exception: cars carry their own small painted environment (vehicle/carLook.js), and shop and rail interiors use materials that glow by height.",
+  "severity": "P1",
+  "note": "Same as my 3-07; the title's \"anywhere\" goes a little far. Count the two findings once."
+ },
+ {
+  "id": "11-05",
+  "verdict": "partly",
+  "how": "read",
+  "evidence": "Lights 2, 4, 6 as they say; docs/BUDGETS.md lists 48 clustered. LightPool also lends spots for headlamps, and there are beacon and flash lights, so \"two to six real lamps\" means street lamps only.",
+  "severity": "P1",
+  "note": "The low number on Balanced was cut at the owner's wish: quality.js quotes \"remove them\" (2026-09-24). So more lamps there is a question for the owner as well as a technique."
+ },
+ {
+  "id": "11-12",
+  "verdict": "partly",
+  "how": "read",
+  "evidence": "catalogue.js:240-275 loads the KTX2 twin first on every device; PNG only if it fails or with ?noktx. The PNG path on computers is core/pbrTexture.js, because main.js:413 shares the loader only when the phone kit is there, plus a few TextureLoader calls. My own count in 3-09: 32 PNG files, 8.6 MB, 43 MiB on the card where 11 would do.",
+  "severity": "P2",
+  "note": "So not 23.6 MB and not 138 MB against 35. Agrees with the lead's correction. Merge with 3-09."
+ },
+ {
+  "id": "technique-3",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "node docs/audit/3-world/repro/cross-11-temporal.mjs: ClusteredLighting lights a surface with one point light on WebGPU AND on the WebGL2 backend, with the same value (red 20) and no error of its own.",
+  "severity": "P2",
+  "note": "Possible. Their line that it is WebGPU only looks wrong: the compute step ran through transform feedback. One light only was tried, so test many before trusting it. Read: point lights without shadows only, as they say; it replaces renderer.lighting, while core/localLights.js replaces the light classes, so the two must be tried together."
+ },
+ {
+  "id": "technique-4",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "LightProbeGrid.js says it works with WebGLRenderer only and that a WebGPURenderer version will come later.",
+  "severity": "P2",
+  "note": "Possible as they describe, with our own 3D texture. The missing piece is where to add it: the city uses classic materials that three converts, so a lighting node has to be registered in renderer.library, as core/localLights.js already does for lamps. That avoids touching every material."
+ },
+ {
+  "id": "technique-5",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "node docs/audit/3-world/repro/cross-11-temporal.mjs: traa and taau (half resolution) both build and give a picture on WebGPU and WebGL2.",
+  "severity": "P2",
+  "note": "Possible on both backends. Bundles are not a wall, only a cost. Vertex-moved things need the hand-written previous position; src has 13 files with a positionNode. Two more obstacles: MSAA must go, so High loses it before it gains; and bloom reads a separate emissive target that the temporal pass does not steady, so neon glow may still flicker. Picture quality was not judged."
+ },
+ {
+  "id": "technique-6",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "node docs/audit/3-world/repro/cross-11-temporal.mjs: on the WebGL2 backend the mirror mode (stochastic: false) does not compile: \"max: no matching overloaded function\", most likely from the max(int(1)) at SSRNode.js:1060. On WebGPU it runs. The random mode builds on both, but only with an environment map that has its pixels on the processor; scene.environment is refused.",
+  "severity": "P2",
+  "note": "\"On WebGL: runs\" holds for one mode only, and that mode needs a map the game does not have today. Order of work (after 5) is right."
+ },
+ {
+  "id": "technique-7",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "node docs/audit/3-world/repro/cross-11-temporal.mjs: ssgi and ao build and give a picture on both backends.",
+  "severity": "P2",
+  "note": "Possible. In node docs/audit/3-world/repro/cross-11-game-ssr.mjs, the game's own ?ao changed the picture by at most 3 levels of 255 on WebGPU and 8 on WebGL2 for a box standing on a floor. A small scene at 96 pixels, so only a hint that its settings are weak; look at it before paying for it."
+ },
+ {
+  "id": "technique-8",
+  "verdict": "partly",
+  "how": "read",
+  "evidence": "KTX2Loader is there and already used by the catalogue on every device.",
+  "severity": "P2",
+  "note": "Possible and largely done; what is left is 3-09."
+ },
+ {
+  "id": "missed",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "node docs/audit/3-world/repro/cross-11-game-ssr.mjs: ?ssr is broken, see 11-03.",
+  "severity": "P2",
+  "note": "P2 because only the address switch reaches it. Any plan that says \"switch SSR on\" must fix this first."
+ }
+]

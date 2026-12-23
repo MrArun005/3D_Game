@@ -1,6 +1,6 @@
 # 3-world: district, streaming, water, weather, landmarks
 
-All 51 files were read whole. Code under audit: `main` at a23e3a4. 24 findings: no P0, 10 P1, 14 P2; 12 proposals.
+All 51 files were read whole. Code under audit: `main` at a23e3a4. 25 findings: no P0, 9 P1, 16 P2; 13 proposals. Slice 1 cross-checked the P1 findings; its corrections are in.
 Scripts that repeat the numbers are in `repro/`. Triangles, points and bytes are **counted**; costs marked estimate are estimates; nothing here is real GPU.
 Timings come from a container processor in node with no GPU. Read them as proportions, never as a player's frame rate.
 
@@ -16,14 +16,14 @@ Timings come from a container processor in node with no GPU. Read them as propor
 - Late work never lands in a released chunk: every await in the merge path checks for it. GPU buffers are freed over several frames.
 - Trees have three levels and cast shadows from hidden simpler copies. Distant traffic, lamp glare and streaks are one draw each.
 - Road wear and paint are worked out in the shader. The army base is built in small steps and is the model for the rest.
-- `npm test`: 1,173 passed, none failed. None of the ten P1 findings is covered by a test.
+- `npm test`: 1,173 passed, none failed. None of the nine P1 findings is covered by a test.
 
 ## The five things that matter most
 1. **The live site's lift bridge is missing (3-01).** A bare road crosses the river with no walls for most of its length; a car can leave it sideways.
 2. **Long roads lose their furniture (3-02, 3-19).** A whole road belongs to the chunk at its middle. On the full map 21% of road points have that chunk outside the ring of the common presets, so lamps, trees and parked cars beside you are absent. On High and Ultra they also vanish as you turn the camera.
 3. **Chunk building breaks its own time budget (3-03).** Over a third of building frames took more than 4 ms against a budget of 2, the worst about 60 (container processor).
-4. **What makes a wet city look modern is written but off (3-05, 3-06, 3-07, 3-11).** Puddles, reflections, ambient occlusion and rain are behind address flags on every preset.
-5. **Texture memory (3-08, 3-09).** Ultra comes to about 736 MiB of surfaces against a target of 512, 300 of it second copies.
+4. **What makes a wet city look modern is written but off (3-05, 3-06, 3-07, 3-11).** Puddles, reflections, ambient occlusion and rain are behind address flags on every preset, and the reflection switch does not work even when set (3-25).
+5. **Materials are never freed (3-16).** Every chunk leaves some behind. A leak is a release gate in the directive; its size is still to be measured. (Ultra's double textures, 3-08, are now P2: that preset has its own limit.)
 
 ## The Rendering list of directive section 5
 Costs to add are estimates from the code and from what three.js r185 ships. All are **estimates**; none was timed on a GPU.
@@ -33,13 +33,13 @@ Costs to add are estimates from the code and from what three.js r185 ships. All 
 | Physically based materials | Yes: standard materials with colour, normal and roughness maps. Matt parts and the mountain plants are not | All | Small: light the plants (3-20) |
 | Stable shadows | Yes. Up to 3 cascades on WebGPU; one plain map on WebGL | Near only (160 m) on Balanced and Medium; all on High and Ultra; **none on Low and Mobile** | 3-04 pays some back |
 | Contact shadows | A dark patch painted under your car; no screen-space pass | All | `SSSNode` ships with three: one pass plus depth. Medium |
-| Screen-space reflections, with fallback | Built at half resolution, `?ssr` only. Fallback is the environment map | **None** | One pass plus a normal target; needs a GPU measurement |
+| Screen-space reflections, with fallback | `?ssr` only, and **broken**: it darkens the road and reflects nothing (3-25). Cars mirror a small painted street | **None** | Repair first, then one pass plus a normal target; needs a GPU measurement |
 | Reflection and irradiance probes | One map for the world, noon or night | One map, all | One cube probe a district is moderate; `LightProbeGrid` ships but memory and leaking need a trial. Large |
 | Baked indirect lighting | No | None | Sky visibility per vertex at chunk build: no draw, no texture, more build time. Medium |
 | Ambient occlusion | GTAO at half resolution, `?ao` only. Baked occlusion in the kit's own maps | **None** (kit maps: all) | Two passes plus a normal target. Small to switch on, unmeasured |
 | Atmospheric scattering | No: a painted gradient by hour | Gradient, all | A small lookup table a few times an hour. Medium |
 | Volumetric or approximated fog | Height haze, `?haze` only | **None** | No extra pass. `GodraysNode` ships: one pass |
-| Temporal anti-aliasing | No. MSAA on Medium, High, Ultra; SMAA on High, Ultra | Neither on Mobile, Low, Balanced | `TRAANode` ships; motion vectors for people, trees and tracks are the work. Large |
+| Temporal anti-aliasing | No. MSAA on Medium, High, Ultra; SMAA on High, Ultra | Neither on Mobile, Low, Balanced | `TRAANode` ran on both backends in a test page, and chunks in bundles gave right motion vectors. The work is last frame's position for people, trees and tracks. Large |
 | Adaptive exposure | No: one fixed number | None | Reads the smallest bloom level. Medium |
 | Cinematic grading | Yes: per hour, plus six named looks | All, unless `?nopost` | Done |
 | Wet roads | A smoother, more reflective tarmac after dark in Little Tokyo | All | Needs reflections to pay off |

@@ -70,11 +70,12 @@
   "id": "3-P05",
   "title": "Wet streets that mirror the street",
   "answers": [
-   "3-05"
+   "3-05",
+   "3-25"
   ],
   "current": "SSR and GTAO are written at half resolution behind ?ssr and ?ao; puddles behind ?puddles.",
-  "limitation": "Read: no preset names any of them.",
-  "solution": "SSR on High and Ultra with the environment map as fallback; GTAO on Medium and up; puddles as a mask in the road material (roughness and normal), not separate planes. All set at boot.",
+  "limitation": "Read: no preset names any of them. Ran: ?ssr draws no reflections at all in r185 (3-25).",
+  "solution": "First repair the SSR call (3-25). Then SSR on High and Ultra with the environment map as fallback; GTAO on Medium and up; puddles as a mask in the road material (roughness and normal), not separate planes. All set at boot.",
   "quality": "Neon, lamps and cars reflected in the road; things stand on the ground instead of floating.",
   "cost": "Not measured. Estimate from the pass list: one full-size normal target, one half-size SSR pass, two half-size AO passes. Puddle mask: a few operations a pixel. No download.",
   "complexity": "M",
@@ -201,5 +202,21 @@
   ],
   "accept": "Fewer drawn triangles at five fixed views with the same picture, and lower frame time on a real GPU.",
   "verify": "A/B flag on a real computer"
+ },
+ {
+  "id": "3-P13",
+  "title": "Free the materials a chunk made for itself",
+  "answers": [
+   "3-16"
+  ],
+  "current": "#releaseChunk frees geometry and instance buffers, never a material.",
+  "limitation": "Ran in node: no material disposed after 12 chunk rebuilds. Size per chunk not measured here.",
+  "solution": "Share one lens and one glare material for the whole city, as the other batches do. Where a chunk needs its own, mark it owned and dispose it with the chunk.",
+  "quality": "No slow growth over a long session; nothing to see.",
+  "cost": "None a frame; estimate: slightly less memory and fewer shader set-ups as chunks arrive.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "The number of live materials after 50 chunk crossings equals the number after 5.",
+  "verify": "node docs/audit/3-world/repro/material-leak.mjs, then renderer.info over 60 minutes of driving"
  }
 ]
