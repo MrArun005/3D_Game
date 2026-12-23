@@ -201,12 +201,14 @@
   "kind": "licence",
   "where": [
    "docs/DIRECTIVE.md:283",
-   ".github/workflows/pages.yml:33"
+   ".github/workflows/pages.yml:33",
+   "THIRD_PARTY.md:21",
+   "vercel.json:4"
   ],
-  "evidence": "No test reads THIRD_PARTY.md or checks that a shipped file has a licence. What must not be public is a hand-written rm line in the workflow.",
-  "how": "read",
-  "effect": "A file without rights is published as soon as someone forgets to add it to that line.",
-  "fix": "A table assets/licences.json (path pattern, licence, source, may ship), and a test over dist/ that is red for any model, texture or sound without a row or with 'may ship: no'.",
+  "evidence": "No test reads THIRD_PARTY.md or checks that a shipped file has a licence. What must not be public is a hand-written rm line in the workflow. That line protects GitHub Pages only. Asked on 2026-12-23 at about 18:10 UTC, models/metro/train_ride.glb (THIRD_PARTY.md: 'do not ship') was answered as model/gltf-binary by both 3d-game.arunmarun005.workers.dev and halstead-bay.vercel.app (6,078,784 bytes there). vercel.json builds with plain 'npm run build', without the rm line or VITE_HOSTED. female.wardrobe.glb was not served by either.",
+  "how": "ran",
+  "effect": "A file marked 'do not ship' is public today at two addresses, and any other can follow when someone forgets that line.",
+  "fix": "A table assets/licences.json (path pattern, licence, source, may ship), and a test over dist/ that is red for any model, texture or sound without a row or with 'may ship: no'. Until then switch off or clean the Cloudflare and Vercel sites (GATES.md, step 0); the owner decides.",
   "effort": "M",
   "phase": "0"
  },
