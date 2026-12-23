@@ -1,0 +1,50 @@
+# The only way to the public site. Started by hand on main, for one commit and its green CI run; then it waits for the owner.
+# It publishes the very files that CI built and tested. How, and what the owner has to set once: docs/RELEASE.md
+name: Release
+run-name: Release ${{ inputs.commit }}
+on:
+  workflow_dispatch:
+    inputs:
+      commit: { description: "The full id of the commit to publish (40 letters and digits)", required: true, type: string }
+      ci_run: { description: "The number of its CI run (the last part of the run's address)", required: true, type: string }
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tools/release-check.mjs before
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ inputs.commit }}
+          CI_RUN: ${{ inputs.ci_run }}
+      - uses: actions/download-artifact@v4
+        with: { name: site, path: dist, run-id: "${{ inputs.ci_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+  deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      # if the environment did not ask anybody, this still does not publish
+      - run: node tools/release-check.mjs approved
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - id: deployment
+        uses: actions/deploy-pages@v4
