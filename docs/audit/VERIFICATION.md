@@ -33,6 +33,8 @@ Checked by the lead at a23e3a4 by reading the code, apart from the cross-check f
 | 5-01 at the real car counts | rerun by session 5 | standing after 15 simulated minutes: 6 of 8, 11 of 14, 21 of 26, 36 of 36, 39 of 40 |
 
 **Rulings:** 5-02 stays P1 (the race can be finished, not won) and goes in the first batch. 4-30, no emergency services, goes up to P1: the directive asks for them.
+| slice 11, rendering | session 3, `cross-11.json`, three r185 run in Chromium with a software renderer | 11-01, 11-03 confirmed; 11-02, 11-04, 11-05 partly; temporal AA works on both backends if bundled objects refresh every frame, people write their own last position, and High gives up MSAA |
+| 3-25 (new) `?ssr` darkens wet road and reflects nothing | run by session 3, not yet repeated by another | `src/core/grade.js:396`: stochastic mode without an environment map |
 
 **Rulings on duplicates:** every crowd fall uses one clip (11-08, 4-18) is one finding, P1. Saves without a version (1-05, 5-28, 11-10) is one finding, P1, owned by slice 1.
 
