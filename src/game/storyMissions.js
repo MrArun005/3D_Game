@@ -1,5 +1,6 @@
 import { remapMission } from '../world/playArea.js';
 import { opensAfter, resolve } from './campaign.js';
+import { Improv } from './improv.js';
 
 /* The crew's story (2026-12-22): four jobs in the stores you can really rob
    (world/stores.js, by block number). `after` keeps a job locked until the one
@@ -165,6 +166,7 @@ export class StoryManager {
        the phone. `guide` is main's: this session is the plain game. */
     this.first = null; this.guide = false; this.guideT = 0;
     /* The campaign (game/campaign.js) and its voice (game/dialogue.js), both set by main. */
+    this.improv = new Improv(); this.cast = null;                            // what they say about how you do it (game/improv.js), and them in person (game/storyCast.js, set by main)
     this.chapters = []; this.talk = null; this.idle = 0; this.rung = new Set();
     try { this.place = JSON.parse(localStorage.getItem('hb.first') || 'null') ?? {}; } catch { this.place = {}; }
   }
@@ -211,7 +213,12 @@ export class StoryManager {
     let def = this.all.find((m) => m.id === missionId);
     if (!def || this.lockedBy(def) || !this.playable(def)) return false;
     def = resolve(def, this.done);
-    this.talk?.stop(); this.talk?.say(def.call, { tag: 'call', first: 1, phone: true });
+    this.talk?.stop();
+    if (def.call) {
+      const who = def.call[0][0], face = !!this.cast?.met(who), word = this.improv.recall(who);          // to your face, or down the phone; first a word about the last job
+      this.talk?.say(word ? [word, ...def.call] : def.call, { tag: 'call', first: face ? 0.2 : 1, phone: !face });
+    }
+    this.improv.start();
     this.active = this.area && this.nodes && !def.guided && !def.campaign ? remapMission(def, this.area, this.nodes) : def;   // the guided job's and the campaign's places are inside already, or are islands of their own
     if (!def.guided) this.audio?.missionAccept?.();
     this.stepIdx = 0;
@@ -246,7 +253,7 @@ export class StoryManager {
           window._reputation.adjust(70, 'VIGILANTE BOUNTY SECURED');
         }
       }
-      this.done.add(this.active.id);
+      this.done.add(this.active.id); if (!this.active.guided) this.improv.finish(this.active.id);
       try { localStorage.setItem('hb.story', JSON.stringify([...this.done])); } catch { /* private mode */ }
       this.garage.addCash(reward, 'MISSION PASSED');
       if (this.active.guided) this.#keep({ step: undefined });
@@ -402,6 +409,8 @@ export class StoryManager {
     const speed = Math.hypot(car.vx || 0, car.vz || 0) || Math.abs(car.fwdSpeed ?? car.speed ?? 0);
     const radius = step.radius || 24;
     const inRange = dist < radius;
+    if (this.cast?.on) return;                                              // they are talking to your face: no clock runs, nothing counts
+    if (w && this.talk) { w.dist = dist; const q = this.improv.update(dt, w, this.active, this.talk.matters); if (q) this.talk.aside(q); }
     if (this.#watch(step, inRange, dt, w)) return;
 
     // Visual marker & guidance for zero-heat requirements
