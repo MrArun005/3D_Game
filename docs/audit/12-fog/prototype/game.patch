@@ -1,0 +1,133 @@
+diff --git a/src/core/grade.js b/src/core/grade.js
+index 6e13bbf..5dfa426 100644
+--- a/src/core/grade.js
++++ b/src/core/grade.js
+@@ -10,6 +10,7 @@ import { denoise } from 'three/examples/jsm/tsl/display/DenoiseNode.js';
+ import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
+ import { smaa } from 'three/examples/jsm/tsl/display/SMAANode.js';
+ import { interpolateGradeProfile } from '../game/clock.js';
++import { Air } from '../air/air.js';   // docs/audit/12-fog prototype
+ 
+ /**
+  * Cinematic Grade Presets.
+@@ -303,7 +304,7 @@ export function keepTargets(renderer, pass) {
+ 
+ export function createGrade(renderer, scene, camera, {
+   bloomScale = 0.5, ao: withAO = true, bloom: withBloom = true, aa: withAA = true, post: withPost = true, blur: withBlur = true,
+-  ssr: withSSR = false, msaa = true,
++  ssr: withSSR = false, msaa = true, airLights = null,
+ } = {}) {
+   /* ?nopost: no pipeline, no MRT, no grade — the pre-Tier-1.1 render path.
+      An A/B lever and an escape hatch: the MRT pass does make every scene
+@@ -407,10 +408,14 @@ export function createGrade(renderer, scene, camera, {
+      emissive up to 3.5), which is what makes one setting serve both rigs.
+      The diurnal profile (clock.js) moves strength/radius/threshold from here;
+      the threshold is rescaled by exposure on the way in (bloomThresholdFor). */
+-  let bloomPass = null;
++  /* 12-fog prototype: everything after the lit picture is put together by compose(), so that the air can be changed while running. */
++  const base = lit; let air = null, bloomPass = null;
++  const airDepth = scenePass.getTextureNode('depth');
++  const compose = () => {
++  lit = air ? air.apply(base) : base;
+   let hdr = lit;
+   if (withBloom) {
+-    bloomPass = bloom(emissiveTex, BLOOM_STRENGTH, 0.35, 0.25);
++    bloomPass = bloom(air ? air.emissive(emissiveTex) : emissiveTex, BLOOM_STRENGTH, 0.35, 0.25);
+     bloomPass.setResolutionScale?.(bloomScale);   // the preset's (core/quality.js): 0.25 on Balanced
+     bloomPass.smoothWidth.value = bloomKnee(0.25);   // before the first profile lands
+     hdr = lit.add(bloomPass);
+@@ -546,9 +551,11 @@ export function createGrade(renderer, scene, camera, {
+     return vec4(c, 1.0);
+   })();
+ 
++  return graded;
++  };
+   const post = new THREE.RenderPipeline(renderer);
+   post.outputColorTransform = false;   // the toneMapping + workingToColorSpace above IS the transform (see header)
+-  post.outputNode = graded;
++  post.outputNode = compose();
+ 
+   let activePreset = 'DEFAULT';
+ 
+@@ -589,7 +596,13 @@ export function createGrade(renderer, scene, camera, {
+     lens: { uniforms: { uTime: lTime, uAmt: lAmt } },
+ 
+     gtao: aoPass,
+-    bloomNode: bloomPass,
++    get air() { return air; },
++    setAir(name, more = {}) {
++      air?.dispose(); air = name && name !== 'none' ? new Air({ name, renderer, scene, camera, depthTex: airDepth, ...airLights?.(), ...more }) : null;
++      const old = bloomPass; post.outputNode = compose(); post.needsUpdate = true;
++      if (old && bloomPass) { for (const k of ['strength', 'radius', 'threshold', 'smoothWidth']) bloomPass[k].value = old[k].value; old.dispose(); }
++    },
++    get bloomNode() { return bloomPass; },
+     post,
+     bloom: withBloom,
+ 
+@@ -679,6 +692,7 @@ export function createGrade(renderer, scene, camera, {
+     render(renderer, time) {
+       gTime.value = time;
+       lTime.value = time;
++      if (air) { const s = renderer.getDrawingBufferSize(_size); air.update(airLights(), s.x, s.y); air.draw(); }
+       post.render();
+     },
+ 
+diff --git a/src/main.js b/src/main.js
+index a1aff8b..7c93694 100644
+--- a/src/main.js
++++ b/src/main.js
+@@ -4,6 +4,9 @@ import { installCityInstances } from './core/cityInstances.js';
+ import { CityPack } from './world/cityPack.js';
+ import './core/base.js';   // FIRST: teaches the loaders and fetch() the site's base path before any module asks for a file
+ import { createHaze } from './core/haze.js';
++import { inMaterials } from './air/models.js';   // docs/audit/12-fog prototype
++import { updateEnv } from './air/env.js';
++import { installAir } from './air/hooks.js';
+ import * as THREE from 'three';
+ import { additive } from './core/additive.js';
+ import './style.css';
+@@ -382,6 +385,8 @@ if (TOUCH) setTexScale(0.5);   // world/textures.js: phones upload generated tex
+ const scene = createScene(DAY);
+ /* ?haze: opt-in aerial haze (core/haze.js). Off by default -- the owner ruled fog out on 2026-09-13 (renderer.js createScene). */
+ const haze = new URLSearchParams(location.search).has('haze') ? createHaze(scene) : null;
++const AIR = new URLSearchParams(location.search).get('air') ?? 'none', AIR_IN = new URLSearchParams(location.search).get('airstage') === 'material';   // 12-fog prototype
++if (AIR_IN) inMaterials(scene, AIR);
+ window.scene = scene;
+ /* far 14000, not 8000. The sky dome is a radius-9000 sphere recentred on the
+    car every frame (sky.js:74, main.js dome.position.set), so EVERY vertex of it
+@@ -396,7 +401,9 @@ const carStreet = createCarStreet(renderer);   // what the paint and glass of ev
+ carStreet.at(DAY ? 15.5 : 21);
+ 
+ setBootProgress(60, 'Initializing TSL post-processing pipeline…');
++const airLights = () => ({ sun, hemi, dome, hour: clock.hour, wet: weather?.enabled ? (weather.amount ?? 0) : 0, heads: world?.headsByChunk?.values() ?? [], raster: new URLSearchParams(location.search).has('airraster') });
+ const grade = createGrade(renderer, scene, camera, {
++  airLights,
+   ssr: new URLSearchParams(location.search).has('ssr'),
+   ao: new URLSearchParams(location.search).has('ao'),
+   // bloom (~12 passes) and SMAA (3) are pipeline topology: the preset decides them at boot, the flags still force them off
+@@ -3186,6 +3193,7 @@ addEventListener('pagehide', e => {
+   renderer.dispose();
+ });
+ 
++const airHooks = installAir({ name: AIR, material: AIR_IN, grade, renderer, camera, airLights, updateEnv });
+ function frame() {
+   if (leaving) return;
+   requestAnimationFrame(frame);
+@@ -3195,7 +3203,7 @@ function frame() {
+ // A GPU completion can service a missed tick without waiting another
+ // refresh interval. Only frame() owns the animation-frame subscription.
+ function renderTick() {
+-  if (leaving) return;
++  if (leaving || airHooks.held) return;   // 12-fog prototype: the world stands still while options are compared
+   if (clockwork.held) {                       // paused: the pad still works the menu, and a resized window gets one picture
+     padNav.update(1 / 60);
+     if (pauseDraw && clockwork.held && !gate.blocked(performance.now())) { pauseDraw = false; grade.render(renderer, performance.now() / 1000); gate.submitted(); }
+@@ -3935,7 +3943,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
+   if (above) for (const g of above) g.visible = false;
+   camera.updateMatrixWorld();
+   bikes?.draw(camera); crowd?.bodies?.fleet.draw();                 // who is in the picture, now that everybody has moved and the lens has settled
+-  grade.render(renderer, now / 1000);
++  if (airHooks.before()) grade.render(renderer, now / 1000);
+   if (above) for (const g of above) g.visible = true;
+   gate.submitted();
+   const renderMs = performance.now() - tRender0;

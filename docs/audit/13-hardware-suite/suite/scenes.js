@@ -13,6 +13,9 @@ export const SCENES = {
   'interior-shop': { title: 'Inside a shop (BAY MART)', hour: 14, store: 'BAY MART', walk: 2.5, sway: 0.3 },
   'heaviest-view': { title: 'The heaviest view known', hour: 15.5, eye: [2359, 5, 1295], look: [2428, 6, 1367], walk: 6, sway: 0.1 },
   'drive-chunks': { title: 'Fast driving into new streets', hour: 15.5, drive: true, min: 12 },
+  /* The two far views of docs/audit/12-fog/prototype/shots.mjs, for comparing kinds of haze. `stand`: where the car waits. */
+  harbour: { title: 'Across the harbour', hour: 15, eye: [3300, 7, 2985], look: [2750, 70, 1500], stand: [2371, 2463], walk: 8, sway: 0.12 },
+  mountain: { title: 'Down from the mountain road', hour: 9, eye: [2262, 81, -103], look: [2150, 60, 300], walk: 3, sway: 0.12 },
 };
 export const QUICK = ['tokyo-day', 'tokyo-sunset', 'tokyo-night', 'tokyo-rain', 'crossing-crowd', 'interior-shop', 'heaviest-view', 'drive-chunks'];
 export const AB = ['tokyo-day', 'tokyo-night', 'heaviest-view', 'drive-chunks'];
@@ -65,7 +68,7 @@ export function stage(P, name) {
     };
     return { start, stop: () => { P.rail = null; w.car.vx = w.car.vz = 0; } };
   }
-  let { eye, look } = S, stand;
+  let { eye, look, stand } = S;
   if (S.store) {
     const s = w.hud.stores.find((x) => (x.name ?? x.spec?.name) === S.store); if (!s) throw new Error(`no shop called ${S.store}`);
     const T = (x, z) => [s.x + x * s.ca - z * s.sa, s.z + x * s.sa + z * s.ca], e = T(3.2, 4.2), l = T(-3, -4);

@@ -1,7 +1,7 @@
 // node --test docs/audit/13-hardware-suite/tools/suite.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process'; import { mkdtempSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
-import * as S from '../suite/stats.js'; import { plan, flagsOf } from '../suite/plan.js'; import { rail, orderOf, QUICK, SCENES, SPEED } from '../suite/scenes.js'; import { blob, gameDigest } from './same-game.mjs'; import { fileFor } from './serve.mjs'; import { countOf, replays } from '../suite/probe.js';
+import * as S from '../suite/stats.js'; import { plan, flagsOf, optionsOf, seriesOrder, seriesMinutes, wrongOption } from '../suite/plan.js'; import { byFrame } from '../suite/probe.js'; import { patched, read as readPatch } from './patch.mjs'; import { readFileSync } from 'node:fs'; import { rail, orderOf, QUICK, SCENES, SPEED } from '../suite/scenes.js'; import { blob, gameDigest } from './same-game.mjs'; import { fileFor } from './serve.mjs'; import { countOf, replays } from '../suite/probe.js';
 
 test('frame numbers: known input, known output', () => {
   const ms = [...Array(98).fill(16), 40, 60], f = S.frames(ms, 16.667);
@@ -68,7 +68,7 @@ test('the plan: every scene in every pass, in another order, B between two As', 
   const q = plan('quick'); assert.equal(q.length, 16); assert.notDeepEqual(q.slice(0, 8).map((s) => s.scene), q.slice(8).map((s) => s.scene)); for (let p = 0; p < 6; p++) assert.deepEqual([...orderOf(QUICK, p)].sort(), [...QUICK].sort());
   assert.deepEqual([...new Set(plan('ab').map((s) => s.boot + s.variant))], ['0A', '1B', '2B', '3A']); assert.equal(plan('full').filter((s) => s.part === 'soak').length, 20); assert.equal(plan('soak60').length, 120);
   for (const m of ['quick', 'full', 'ab', 'soak60']) { const b = plan(m).map((s) => s.boot); assert.deepEqual(b, [...b].sort((x, y) => x - y)); }
-  assert.deepEqual(Object.keys(SCENES), QUICK);
+  assert.deepEqual(Object.keys(SCENES), [...QUICK, 'harbour', 'mountain']);
 });
 test('typed settings are cleaned', () => {
   assert.deepEqual(flagsOf('?quality=low&nopost px=1.5'), { flags: 'quality=low&nopost', mp: 1.5 }); assert.deepEqual(flagsOf('debug&time=3&<b>=1&haze'), { flags: 'haze', mp: null }); assert.deepEqual(flagsOf(null), { flags: '', mp: null });
@@ -81,4 +81,33 @@ test('the rail: no jump, never faster than asked, the same every time', () => {
 test('the server gives nothing outside its two folders', () => {
   assert.equal(fileFor('/', '/s', '/g'), '/s/index.html'); assert.equal(fileFor('/app.js', '/s', '/g'), '/s/app.js'); assert.equal(fileFor('/game/a/b.png', '/s', '/g'), '/g/a/b.png');
   for (const u of ['/..%2f..%2fetc/passwd', '/game/..%2f..%2fetc/passwd', '/%2e%2e%2fx', '/game/%2e%2e%2fsecret', '/a%00b', '/%zz']) { const f = fileFor(u, '/s', '/g'); assert.ok(f === null || f.startsWith('/s/') || f.startsWith('/g/'), `${u} -> ${f}`); }
+});
+
+const LIST = JSON.parse(readFileSync(new URL('../../12-fog/prototype/options.json', import.meta.url)));
+test('the list of haze options: every one twice, the base at both ends and in the middle', () => {
+  const o = optionsOf(LIST); assert.equal(o.options.length, 14); assert.equal(o.short.length, 5); assert.equal(o.options[0].id, 'none'); assert.ok(['tokyo-rain', 'drive-chunks', 'harbour', 'mountain'].every((s) => o.scenes.includes(s)));
+  for (const ids of [o.short, o.options.map((x) => x.id)]) {
+    const l = seriesOrder(ids); assert.deepEqual(l, [...l].reverse()); for (const id of ids.slice(1)) assert.equal(l.filter((x) => x === id).length, 2, id); assert.equal(l[0], 'none'); assert.equal(l[(l.length - 1) / 2], 'none');
+    const p = plan('series-x', { ids, scenes: o.scenes }); assert.equal(p.length, l.length * o.scenes.length); for (let i = 0; i < l.length; i++) assert.deepEqual(p.filter((s) => s.boot === i).map((s) => s.scene), o.scenes); assert.deepEqual([...new Set(p.map((s) => s.boot))].length, l.length); assert.ok(seriesMinutes(p) > 10 && seriesMinutes(p) < 75, String(seriesMinutes(p)));
+  }
+  assert.equal(optionsOf(null), null); assert.equal(optionsOf({ kind: 'nightfall-options', options: [{ id: 'a' }] }), null); assert.equal(optionsOf({ ...LIST, options: [...LIST.options, LIST.options[1]] }), null);
+});
+test('an option that is not really on is refused', () => {
+  const on = (air, fog = false) => ({ can: true, air, fog });
+  for (const [f, s] of [['air=none', on(null)], ['haze', on(null, true)], ['air=froxel', on('froxel')], ['quality=low&air=mix', on('mix')], ['air=height&airstage=material', on(null, true)], ['', { can: false, air: null, fog: false }]]) assert.equal(wrongOption(f, s), null, f);
+  for (const [f, s] of [['air=froxel', on(null)], ['air=froxel', on('mix')], ['haze', on(null)], ['air=none', on('fog')], ['air=none', on(null, true)], ['air=height&airstage=material', on('height')], ['air=mix', { can: false, air: null }]]) assert.ok(wrongOption(f, s), f);
+});
+test('options on a machine that gets warm: the heat is not blamed on them', () => {
+  const ids = ['none', 'a', 'b', 'c'], cost = { none: 0, a: 0, b: 4, c: 0 }, warm = (i) => 10 + 6 * (1 - Math.exp(-i / 3));                 // quickly at first, then slower
+  const v = seriesOrder(ids).map((option, boot) => ({ ok: true, option, boot, scene: 's', frames: { mean: 16.7 }, gpu: { pass: { p50: warm(boot) + cost[option] } } })), r = S.series(ids, v), g = (o) => r.rows.find((x) => x.option === o && x.metric === 'gpu');
+  assert.equal(g('b').verdict, 'worse'); assert.ok(Math.abs(g('b').more - 4) < 1, String(g('b').more)); assert.equal(g('a').verdict, 'same'); assert.equal(g('c').verdict, 'same'); assert.ok(r.drift.s.gpu > 0.3); assert.ok(g('b').noiseKnown);
+  assert.equal(S.series(ids, v.slice(0, 2)).rows.find((x) => x.option === 'a').verdict, 'unsure'); assert.deepEqual(S.series(ids, []).rows, []); assert.deepEqual(S.series(ids, v.map((x) => (x.option === 'none' ? { ...x, ok: false } : x))).rows, []);
+});
+test('chip time: compute work counts with the frame it belongs to', () => {
+  const r = byFrame([['render', new Map([['0~r:1:5:f7', 3], ['1~r:2:6:f7', 2], ['2~r:1:5:f8', 4]])], ['compute', new Map([['0~c:1:9:f7', 1.5], ['1~c:2:9:f7', 0.5], ['2~c:1:9:f9', 8]])]]);
+  assert.deepEqual(r.all, [7, 4]); assert.deepEqual(r.compute, [2]); assert.deepEqual(byFrame([['render', new Map([['a:f1', 2]])]]), { all: [2], compute: [] });
+});
+test('the patch goes in exactly, or not at all', () => {
+  const p = '--- a/x\n+++ b/x\n@@ -2,2 +2,3 @@\n b\n-c\n+C\n+D\n', [f] = readPatch(p); assert.equal(f.path, 'x'); assert.equal(patched('a\nb\nc\nd\n', f.hunks), 'a\nb\nC\nD\nd\n');
+  assert.throws(() => patched('a\nb\nx\nd\n', f.hunks), /line 3/); assert.throws(() => readPatch('hello')); assert.throws(() => readPatch('--- a/x\n+++ b/x\n@@ -1,3 +1,3 @@\n a'));
 });

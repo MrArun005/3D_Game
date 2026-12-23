@@ -1,6 +1,6 @@
 import { Probe, sleep } from './probe.js';
 import { SCENES, stage } from './scenes.js';
-import { MODES, plan, PARAMS, flagsOf } from './plan.js';
+import { MODES, plan, PARAMS, flagsOf, optionsOf, seriesMinutes, wrongOption } from './plan.js';
 import * as S from './stats.js';
 import { show } from './report.js';
 
@@ -10,7 +10,8 @@ const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch 
 const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 const drop = (test) => { for (const k of Object.keys(localStorage)) if (test(k)) localStorage.removeItem(k); };
 const phone = matchMedia('(hover: none) and (pointer: coarse)').matches;
-let run = read(K.run), P = null, stopping = false, hiddenAt = 0;
+let run = read(K.run), P = null, stopping = false, hiddenAt = 0, choice = null;
+const idsOf = (mode) => (mode === 'series-short' ? choice.short : choice.options.map((o) => o.id)), planOf = (mode, test = {}) => plan(mode, { ...test, ...(mode.startsWith('series') ? { ids: idsOf(mode), scenes: choice.scenes } : {}) });
 
 /* ---- the machine ------------------------------------------------------ */
 function whoAmI() {
@@ -48,6 +49,7 @@ function putBack() { const o = read(K.saved); if (!o) return; drop((k) => k.star
 async function begin(mode) {
   const test = {}; for (const [k, f] of [['secs', Number], ['minutes', Number], ['passes', Number], ['only', (s) => s.split(',')], ['mps', (s) => s.split(',').map(Number)]]) if (ask.get(k)) test[k] = f(ask.get(k));
   const A = flagsOf($('a').value), B = flagsOf($('b').value), base = flagsOf(ask.get('flags') ?? $('flags').value);
+  const many = mode.startsWith('series'); if (many && !choice) { $('warn').textContent = 'This build of the game has no list of options.'; return; }
   if (mode === 'ab' && A.flags === B.flags && A.mp === B.mp) { $('warn').textContent = 'A and B are the same: change one of them.'; return; }
   $('home').hidden = true; $('bar').hidden = false;
   while (upright()) { status('Turn the phone on its side, and keep it so.'); await sleep(300); }          // before the window is measured: every scene keeps that size
@@ -56,7 +58,7 @@ async function begin(mode) {
     drop((k) => k.startsWith('nf13.') && k !== K.saved); putAside();
     const d = await device(), view = ask.get('view')?.split('x').map(Number) ?? viewNow();
     let build = null; try { build = await (await fetch(GAME + 'bench-build.json', { cache: 'no-store' })).json(); } catch { /* another copy of the game */ }
-    run = { kind: 'nightfall-bench', version: VERSION, startedAt: new Date().toISOString(), mode, status: 'running', software: d.automated || !!ask.get('test'), test: Object.keys(test).length || ask.get('test') ? { ...test } : null, build, device: d, view, flags: mode === 'ab' ? { A, B } : base, steps: plan(mode, test), tries: {}, boots: [], events: [], seenAt: Date.now() };
+    run = { kind: 'nightfall-bench', version: VERSION, startedAt: new Date().toISOString(), mode, status: 'running', software: d.automated || !!ask.get('test'), test: Object.keys(test).length || ask.get('test') ? { ...test } : null, build, device: d, view, flags: mode === 'ab' ? { A, B } : base, options: many ? choice.options.filter((o) => idsOf(mode).includes(o.id)) : undefined, steps: planOf(mode, test), tries: {}, boots: [], events: [], seenAt: Date.now() };
     if (d.refresh && d.refresh.hz <= 31 && !d.automated) { run.lowPower = true; if (!confirm('This screen is only refreshing 30 times a second. That is what Low Power Mode (iPhone) or an energy saver (Mac) does, and it hides what the game can do.\n\nBest: press Cancel, switch Low Power Mode off in Settings > Battery, and start again.\n\nOK = measure anyway (the result will say so).')) { putBack(); run = null; $('home').hidden = false; $('bar').hidden = true; return; } }
     if (!saveRun()) throw new Error('This browser has no room to keep the result.');
     go();
@@ -69,6 +71,17 @@ const again = () => { keep(K.now, { planned: true }); location.reload(); };
 const upright = () => phone && !ask.get('test') && innerHeight > innerWidth;
 let wake = null; const stayAwake = async () => { try { wake = await navigator.wakeLock.request('screen'); } catch { wake = null; } };
 
+/** The settings of one step: A or B, or one line of the list on top of what was typed for the whole run. */
+const flagsFor = (st) => (st.variant ? run.flags[st.variant] : st.option ? { ...run.flags, flags: [run.flags.flags, run.options.find((o) => o.id === st.option).flags].filter(Boolean).join('&') } : run.flags);
+/** One option that will not start must not end the run: its whole start is written off, and the next one goes on. */
+const skipBoot = (boot, why) => run.steps.forEach((s, k) => { if (s.boot === boot && !read(K.seg(k))) saveSeg(k, { ...head(k), ok: false, why }); });
+class Refused extends Error {}
+function check(st) {
+  if (!st.option) return; const bad = wrongOption(flagsFor(st).flags, P.haze()); if (bad) throw new Refused(bad);
+  const first = run.boots.find((b) => b.option === run.options[0].id)?.about, now = run.boots.at(-1).about;
+  for (const k of ['backend', 'quality', 'drawn', 'view']) if (first && String(first[k]) !== String(now[k])) throw new Refused(`${k} was ${now[k]}, but ${first[k]} for the option it is compared with`);
+}
+
 function next() { for (let i = 0; i < run.steps.length; i++) if (!read(K.seg(i))) return i; return -1; }
 async function go() {
   document.body.classList.add('running'); $('bar').hidden = false; addEventListener('pagehide', leaving); addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = performance.now(); else stayAwake(); });
@@ -77,7 +90,7 @@ async function go() {
   while (upright() || document.hidden) { status('Turn the phone on its side, and keep it so.'); await sleep(400); }
   const box = $('stage'), f = document.createElement('iframe'); f.width = run.view[0]; f.height = run.view[1]; f.allow = 'autoplay'; box.replaceChildren(f);
   P = new Probe(f);
-  const boot = run.steps[i].boot, st = run.steps[i], V = st.variant ? run.flags[st.variant] : run.flags;
+  const boot = run.steps[i].boot, st = run.steps[i], V = flagsFor(st);
   try {
     keep(K.now, { step: i, doing: 'loading', at: Date.now() });
     drop((k) => k.startsWith('hb.'));
@@ -85,15 +98,17 @@ async function go() {
     const about = P.about(); if (/swiftshader|llvmpipe|software|basic render/i.test(about.gpu ?? '') || about.softwareGpu) run.software = true;
     const free = st.free, pin = free ? null : P.pin(st.mp ?? V.mp);
     about.drawn = pin ? [pin.w, pin.h] : [P.win.renderer.domElement.width, P.win.renderer.domElement.height]; about.pinned = !free;
-    run.boots.push({ boot, variant: st.variant ?? null, at: new Date().toISOString(), load, about }); saveRun();
+    run.boots.push({ boot, variant: st.variant ?? null, option: st.option, at: new Date().toISOString(), load, about }); saveRun();
     P.win.renderer.backend.device?.lost?.then((x) => { if (!stopping) { P.dead = `the graphics device was lost: ${x.reason ?? ''} ${x.message ?? ''}`; } });
     P.win.renderer.domElement.addEventListener('webglcontextlost', () => { P.dead = 'the graphics context was lost'; });
     P.begin();
     try { let a = 0.8; Object.defineProperty(P.win.weather, 'amount', { get: () => (P.win.weather.enabled ? a : 0), set() {}, configurable: true }); } catch { /* the rain breathes */ }
     await sleep(run.test ? 300 : 1500);
+    for (const from = performance.now(), n0 = P.count || 0; st.option && !P.dead && wrongOption(V.flags, P.haze()) && ((P.count || 0) - n0 < 40 && performance.now() - from < (run.test ? 300000 : 30000));) await sleep(100);      // it comes in at the 8th picture: counted in pictures, a slow machine needs longer for them
+    about.haze = P.haze(); check(st); saveRun();
     for (; i >= 0 && run.steps[i].boot === boot; i = next()) {
       if (stopping) return;
-      const seg = await visit(i); if (stopping) return;
+      const seg = await visit(i); if (stopping) return; check(st);
       if (seg === 'again') { run.tries[i] = tries(i) + 1; saveRun(); if (tries(i) >= 4) saveSeg(i, { ...head(i), ok: false, why: 'disturbed four times' }); while (document.hidden) await sleep(300); return again(); }           // out of sight the game opens its pause menu: start it afresh
       saveSeg(i, seg);
     }
@@ -101,19 +116,20 @@ async function go() {
   } catch (e) {
     if (stopping) return;
     run.tries[i] = tries(i) + 1; event('trouble', { step: i, scene: run.steps[i]?.scene, text: String(e.message ?? e).slice(0, 400), errors: P.errors.slice(-3) });
-    if (tries(i) >= 2) saveSeg(i, { ...head(i), ok: false, why: String(e.message ?? e).slice(0, 300) });
-    if (run.events.filter((x) => x.what !== 'closed').length > 12) return finish('gave up: too much trouble');
+    const why = String(e.message ?? e).slice(0, 300);
+    if (st.option && tries(i) >= 2 && (e instanceof Refused || read(K.now)?.doing === 'loading')) skipBoot(boot, why); else if (tries(i) >= 2) saveSeg(i, { ...head(i), ok: false, why });
+    if (run.events.filter((x) => x.what !== 'closed').length > (run.options ? 40 : 12)) return finish('gave up: too much trouble');
   }
   if (next() < 0) finish('done'); else again();
 }
 async function wholePage() { if (!performance.measureUserAgentSpecificMemory || !window.crossOriginIsolated || run.test) return null; try { return await Promise.race([performance.measureUserAgentSpecificMemory().then((m) => S.round(m.bytes / 1e6, 1)), sleep(6000).then(() => null)]); } catch { return null; } }
-const head = (i) => { const { boot, part, scene, pass, variant, mp, free } = run.steps[i]; return { boot, part, scene, pass, variant, mp, free }; };
+const head = (i) => { const { boot, part, scene, pass, variant, option, mp, free } = run.steps[i]; return { boot, part, scene, pass, variant, option, mp, free }; };
 const progress = (i) => `${i + 1} of ${run.steps.length}`;
 
 async function visit(i) {
-  const st = run.steps[i], V = st.variant ? run.flags[st.variant] : run.flags, test = !!run.test;
+  const st = run.steps[i], V = flagsFor(st), test = !!run.test;
   keep(K.now, { step: i, doing: st.scene, at: Date.now() }); run.seenAt = Date.now(); saveRun();
-  status(`${progress(i)} · ${SCENES[st.scene].title}${st.variant ? ` · setting ${st.variant}` : ''}${st.mp ? ` · ${st.mp} million pixels` : ''}`);
+  status(`${progress(i)} · ${SCENES[st.scene].title}${st.variant ? ` · setting ${st.variant}` : st.option ? ` · ${run.options.find((o) => o.id === st.option).title}` : ''}${st.mp ? ` · ${st.mp} million pixels` : ''}`);
   while (document.hidden || upright()) await sleep(300);
   hiddenAt = 0; const before = P.count || 0, w = P.win, probe = yardstick();
   if (!st.free) P.pin(st.mp ?? V.mp);
@@ -140,7 +156,7 @@ async function visit(i) {
   seg.sizes = [...P.sizes]; seg.long = P.seesLong ? { n: P.long.length, ms: S.round(P.long.reduce((a, b) => a + b, 0), 0), worst: S.round(Math.max(0, ...P.long), 0) } : null;
   if (drive) { seg.metres = Math.round(P.metres); seg.worstBuildMs = S.round(w.stats.worstStepMs); }
   seg.f = f.map((x) => Math.round(x * 10)); seg.c = P.cpu.map((x) => Math.round(x * 10)); seg.probe = probe;
-  if (st.gpu && !drive) { s.start(st.gpu * 1000); const g = await P.gpu(st.gpu * 1000, test ? 45000 : 0); seg.gpu = { how: g.how, pass: S.spreadOf(g.pass), queue: S.spreadOf(g.queue) }; }
+  if (st.gpu && !drive) { s.start(st.gpu * 1000); const g = await P.gpu(st.gpu * 1000, test ? 45000 : 0); seg.gpu = { how: g.how, pass: S.spreadOf(g.pass), compute: S.spreadOf(g.compute), queue: S.spreadOf(g.queue) }; }
   seg.memory = st.quiet && st.pass % 5 ? undefined : P.memory(); s.stop();
   if (hiddenAt || document.hidden) { event('covered', { step: i, scene: st.scene }); return 'again'; }
   if (!document.hasFocus() && !test) seg.focus = false;
@@ -158,6 +174,10 @@ export function gather() {
   if (run.mode === 'ab') {
     out.variants = {}; for (const v of ['A', 'B']) out.variants[v] = { ...run.flags[v], about: run.boots.find((b) => b.variant === v)?.about ?? null, scenes: table(main.filter((s) => s.variant === v)) };
     const side = (v) => ({ kind: run.kind, version: VERSION, software: run.software, device: run.device, about: out.variants[v].about ?? {}, scenes: out.variants[v].scenes }); out.ab = S.compare(side('A'), side('B'), { ab: true });
+  } else if (run.options) {
+    const ids = run.options.map((o) => o.id); out.series = S.series(ids, main);
+    out.options = run.options.map((o) => { const mine = main.filter((s) => s.option === o.id); return { ...o, haze: run.boots.find((b) => b.option === o.id)?.about?.haze ?? null, why: mine.length && !mine.some((s) => s.ok) ? mine[0].why : null, scenes: table(mine) }; });
+    out.scenes = out.options[0].scenes;
   } else out.scenes = table(main);
   const row = (s) => ({ minute: s.pass + 1, mean: s.frames?.mean, p95: s.frames?.p95, fps: s.frames?.fps, low1: s.frames?.low1, cpu: s.cpu?.p50, gpu: s.gpu?.pass?.p50, probe: s.probe });
   const hot = done.filter((s) => s.part === 'soak' && s.ok); if (hot.length) { out.soak = {}; for (const n of new Set(hot.map((s) => s.scene))) { const r = hot.filter((s) => s.scene === n).map(row); out.soak[n] = { rows: r, heat: S.heat(r) }; } }
@@ -184,7 +204,11 @@ async function finish(why) {
 
 /* ---- opening the page ------------------------------------------------- */
 function home() {
-  for (const [k, m] of Object.entries(MODES)) { const b = document.createElement('button'); b.className = 'mode'; b.id = `go-${k}`; b.innerHTML = `<b></b><span></span>`; b.children[0].textContent = m.title; b.children[1].textContent = `about ${m.minutes} minutes: ${m.say}`; b.onclick = () => begin(k); (k === 'quick' ? $('first') : k === 'ab' ? $('abgo') : $('more')).append(b); }
+  if (choice) {                                            // a build with a list of options is there to compare them: that comes first
+    const all = idsOf('series-all').length, say = (mode) => `about ${seriesMinutes(planOf(mode))} minutes: ${idsOf(mode).length} options in ${choice.scenes.length} scenes, each option twice`;
+    for (const [mode, title] of [['series-short', 'Compare the haze options'], ['series-all', `All ${all} options`]]) if (mode === 'series-all' ? choice.short.length !== all : choice.short.length > 1) { const b = document.createElement('button'); b.className = 'mode'; b.id = `go-${mode}`; b.append(Object.assign(document.createElement('b'), { textContent: title }), Object.assign(document.createElement('span'), { textContent: say(mode) })); b.onclick = () => begin(mode); (mode === 'series-short' ? $('first') : $('more')).append(b); }
+  }
+  for (const [k, m] of Object.entries(MODES)) { const b = document.createElement('button'); b.className = 'mode'; b.id = `go-${k}`; b.innerHTML = `<b></b><span></span>`; b.children[0].textContent = m.title; b.children[1].textContent = `about ${m.minutes} minutes: ${m.say}`; b.onclick = () => begin(k); (k === 'quick' && !choice ? $('first') : k === 'ab' ? $('abgo') : $('more')).append(b); }
   for (const c of document.querySelectorAll('[data-put]')) c.onclick = () => { const t = $(c.dataset.into); t.value = c.dataset.put; };
   const hints = []; if (!isSecureContext) hints.push('This address is not secure (http), so the browser hides WebGPU and the game falls back to WebGL. Use the https address from HOW-TO.md.');
   if (phone) hints.push('Low Power Mode off, brightness at half, Auto-Lock on Never, phone on its side.'); else hints.push('Plugged in, this window in front and large, other tabs and programs closed. Do not touch anything while it runs.');
@@ -194,14 +218,15 @@ function home() {
 $('stop').onclick = () => { if (!run) return location.reload(); if (confirm('Stop here and show what has been measured so far?')) { event('stopped by hand'); finish('stopped early'); } };
 $('back').onclick = () => location.assign(location.pathname);
 (async () => {
-  if (run?.status !== 'running') { if (read(K.saved)) putBack(); home(); if (ask.get('auto') && !run) begin(ask.get('auto')); return; }
+  if (run?.status !== 'running') { if (read(K.saved)) putBack(); try { const r = await fetch(GAME + 'options.json', { cache: 'no-store' }); choice = r.ok ? optionsOf(await r.json()) : null; } catch { /* the usual game has none */ } home(); if (ask.get('auto') && !run) begin(ask.get('auto')); return; }
   const n = read(K.now) ?? {};
   if (!n.planned) {                                       // we did not reload ourselves: the page was killed, or somebody closed it
     const what = n.left ? 'closed' : 'crashed', i = n.step ?? next();
     run.tries[i] = tries(i) + 1; event(what, { step: i, scene: run.steps[i]?.scene, doing: n.doing });
     if (what === 'crashed' && tries(i) >= 2) {
-      if (n.doing === 'loading') { return finish('the game could not be loaded: the browser closed the page twice while loading'); }
-      saveSeg(i, { ...head(i), ok: false, why: 'the browser closed the page twice in this scene' });
+      if (n.doing === 'loading' && run.options) skipBoot(run.steps[i].boot, 'the browser closed the page twice while loading');
+      else if (n.doing === 'loading') { return finish('the game could not be loaded: the browser closed the page twice while loading'); }
+      else saveSeg(i, { ...head(i), ok: false, why: 'the browser closed the page twice in this scene' });
     }
     if (Date.now() - run.seenAt > 10 * 60000 && !confirm('A measurement was broken off here. Go on with it?\n\nCancel shows what was measured.')) return finish('stopped early');
     status(what === 'crashed' ? 'The browser closed the page. Going on from the same place …' : 'Going on from the same place …'); $('bar').hidden = false; await sleep(run.test ? 100 : 2500);

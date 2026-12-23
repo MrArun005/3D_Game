@@ -18,6 +18,14 @@ const NEED = ['grade', 'renderer', 'camera', 'car', 'photo', 'stats', 'traffic',
 export const replays = (renderer, chunks) => typeof renderer.backend?.beginBundle === 'function' && [...chunks.values()].some((g) => g.isBundleGroup);
 export const countOf = (s, replayed) => ({ draws: s.draws + (replayed ? s.bundledDraws || 0 : 0), tris: s.tris + (replayed ? s.bundledTris || 0 : 0) });
 
+/** Times of single passes -> per frame: everything the chip did, and the part of it that was compute work. Only frames that drew something. */
+export function byFrame(pools) {
+  const sum = { render: new Map(), compute: new Map() };
+  for (const [k, times] of pools) for (const [uid, d] of times) { const f = /:f(\d+)$/.exec(uid)?.[1]; if (f && d >= 0 && d < 5000) sum[k].set(f, (sum[k].get(f) || 0) + d); }
+  const drawn = [...sum.render].filter(([, v]) => v > 0);
+  return { all: drawn.map(([f, v]) => v + (sum.compute.get(f) || 0)), compute: drawn.filter(([f]) => sum.compute.has(f)).map(([f]) => sum.compute.get(f)) };
+}
+
 export class Probe {
   constructor(frame) { this.frame = frame; this.errors = []; this.reset(); }
   get win() { return this.frame.contentWindow; }
@@ -123,7 +131,7 @@ export class Probe {
 
   /** GPU time, in a window of its own so that asking for it cannot disturb the frame times. */
   async gpu(ms, patient = 0) {
-    const w = this.win, r = w.renderer, b = r.backend, out = { queue: [], pass: [], how: 'none' };
+    const w = this.win, r = w.renderer, b = r.backend, out = { queue: [], pass: [], compute: [], how: 'none' };
     const q = b.device?.queue;
     if (q?.onSubmittedWorkDone) this.onDrawn = (at) => { q.onSubmittedWorkDone().then(() => out.queue.push(w.performance.now() - at), () => {}); };
     const can = b.isWebGPUBackend ? !!b.device?.features?.has('timestamp-query') : !!b.disjoint;
@@ -136,16 +144,16 @@ export class Probe {
     try {
       while (go()) {
         await sleep(60); if (busy) continue;
-        const pool = b.timestampQueryPool.render; if (!pool) continue;
-        if (b.isWebGPUBackend && !pool.__each) {                 // three keys a pass by target and frame: a target drawn twice in a frame would count once
-          pool.__each = true; const get = pool.allocateQueriesForContext.bind(pool); pool.allocateQueriesForContext = (uid) => get(`${n++}~${uid}`);
-          pool.timestamps.clear(); continue;
+        const pools = ['render', 'compute'].map((k) => [k, b.timestampQueryPool[k]]).filter(([, p]) => p); if (!b.timestampQueryPool.render) continue;      // work without a picture (a light volume) is timed apart: both belong to the frame
+        const fresh = b.isWebGPUBackend ? pools.filter(([, p]) => !p.__each) : [];
+        for (const [, p] of fresh) {                             // three keys a pass by target and frame: a target drawn twice in a frame would count once
+          p.__each = true; const get = p.allocateQueriesForContext.bind(p); p.allocateQueriesForContext = (uid) => get(`${n++}~${uid}`);
         }
-        busy = r.resolveTimestampsAsync('render').then(() => {      // on a busy chip the answer comes frames later
-          const by = new Map();
-          for (const [uid, d] of pool.timestamps) { const f = /:f(\d+)$/.exec(uid)?.[1]; if (f && d >= 0 && d < 5000) by.set(f, (by.get(f) || 0) + d); }
-          pool.timestamps.clear();
-          for (const v of by.values()) if (v > 0) out.pass.push(v);
+        if (fresh.length) { for (const [, p] of pools) p.timestamps.clear(); continue; }
+        busy = Promise.all(pools.map(([k]) => r.resolveTimestampsAsync(k))).then(() => {      // on a busy chip the answer comes frames later
+          const { all, compute } = byFrame(pools.map(([k, p]) => [k, p.timestamps]));
+          for (const [, p] of pools) p.timestamps.clear();
+          out.pass.push(...all); out.compute.push(...compute);
         }).catch(() => {}).then(() => { busy = null; });
       }
     } catch (e) { out.how += ` (stopped: ${e.message})`; } finally { if (busy) await Promise.race([busy, sleep(3000)]); b.trackTimestamp = was; this.onDrawn = null; }
@@ -160,12 +168,15 @@ export class Probe {
     };
   }
 
+  /** Which haze option is on, as the game itself says (docs/audit/12-fog). */
+  haze() { const w = this.win; return { can: typeof w.__airNow === 'function', air: w.__airNow?.()?.name ?? null, fog: !!w.scene?.fogNode }; }
+
   about() {
     const w = this.win, b = w.renderer.backend, a = b.device?.adapterInfo;
     return {
       backend: b.isWebGPUBackend ? 'WebGPU' : 'WebGL2', gpu: w.__gpuInfo?.gpuDesc || [a?.vendor, a?.architecture].filter(Boolean).join(' ') || null, softwareGpu: a?.isFallbackAdapter ?? null,
       timestamps: b.isWebGPUBackend ? !!b.device?.features?.has('timestamp-query') : !!b.disjoint, counts: 'replayedDraws' in w.stats.snapshot ? 'whole frame' : replays(w.renderer, w._world.chunks) ? 'chunks added' : 'counter alone', quality: w.__quality?.name, qualitySource: w.__quality?.source, lite: !!w.__isLite,
-      map: w._world.district?.play ? 'compact' : 'full', view: [w.innerWidth, w.innerHeight], dpr: w.devicePixelRatio, isolated: !!w.crossOriginIsolated, revision: w.__THREE__ ?? null,
+      map: w._world.district?.play ? 'compact' : 'full', view: [w.innerWidth, w.innerHeight], dpr: w.devicePixelRatio, isolated: !!w.crossOriginIsolated, haze: this.haze(), revision: w.__THREE__ ?? null,
     };
   }
 }

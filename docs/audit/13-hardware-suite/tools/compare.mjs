@@ -9,7 +9,12 @@ const files = process.argv.slice(2).filter((a) => !a.startsWith('--')), has = (n
 const stop = (s, code = 2) => { console.error(s); process.exit(code); };
 if (files.length < 1 || files.length > 2 || !(scale > 0)) stop('Give two result files: compare.mjs before.json after.json');
 const load = (f) => { let r; try { r = JSON.parse(readFileSync(f, 'utf8')); } catch (e) { stop(`${f}: ${e.message}`); } if (r?.kind !== 'nightfall-bench') stop(`${f} is not a result of this benchmark.`); return r; };
-const runs = files.map(load); let [a, b] = runs, ab = false;
+const runs = files.map(load);
+if (runs.length === 1 && runs[0].series) {                 // a list of options: each against the first one, nothing to pass or fail
+  const { rows, base } = runs[0].series; if (runs[0].software) console.log('SOFTWARE RENDERER: not a result.'); console.log(`Against "${base}"; * = a clear difference, ? = seen only once.`);
+  for (const o of runs[0].options.slice(1)) { console.log(`\n${o.id}: ${o.title}${o.why ? `: NOT MEASURED, ${o.why}` : ''}`); for (const s of new Set(rows.map((r) => r.scene))) { const l = rows.filter((r) => r.option === o.id && r.scene === s && ['mean', 'p95', 'gpu', 'queue', 'cpu'].includes(r.metric)); if (l.length) console.log(`  ${s.padEnd(16)}${l.map((r) => `${r.metric} ${r.next.toFixed(1)} (${r.more > 0 ? '+' : ''}${r.more.toFixed(1)})${{ same: '', unsure: '?' }[r.verdict] ?? '*'}`).join('   ')}`); } }
+  process.exit(rows.length ? 0 : 2);
+} let [a, b] = runs, ab = false;
 if (!b) { if (!a.variants) stop('One file is only enough when it is an A/B result.'); ab = true; const side = (v) => ({ ...a, about: a.variants[v].about ?? {}, scenes: a.variants[v].scenes }); [a, b] = [side('A'), side('B')]; }
 else if (runs.some((r) => r.variants)) stop('An A/B result is compared with itself: give only that one file.');
 

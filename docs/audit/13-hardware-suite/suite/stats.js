@@ -42,7 +42,7 @@ export function combine(visits) {
   const put = (k, f, d = 2) => { const a = each(f); if (a.length) { out[k] = round(half(a), d); out.noise[k] = a.length > 1 && half(a) ? round((Math.max(...a) - Math.min(...a)) / half(a), 4) : null; } };
   out.noise = {};
   for (const k of ['fps', 'low1', 'mean', 'p50', 'p95', 'p99', 'worst']) put(k, (v) => v.frames[k]);
-  put('cpu', (v) => v.cpu?.p50); put('cpu95', (v) => v.cpu?.p95); put('gpu', (v) => v.gpu?.pass?.p50); put('queue', (v) => v.gpu?.queue?.p50);
+  put('cpu', (v) => v.cpu?.p50); put('cpu95', (v) => v.cpu?.p95); put('gpu', (v) => v.gpu?.pass?.p50); put('compute', (v) => v.gpu?.compute?.p50); put('queue', (v) => v.gpu?.queue?.p50);
   put('draws', (v) => v.draws, 0); put('tris', (v) => v.tris, 0);
   for (const k of ['n', 'over16', 'over33', 'late']) out[k] = good.reduce((s, v) => s + (v.frames[k] ?? 0), 0);
   out.long = good.every((v) => v.long) ? good.reduce((s, v) => s + v.long.n, 0) : null;
@@ -61,6 +61,28 @@ export function heat(rows) {
   const worst = Math.max(out.frame ?? 0, out.gpu ?? 0, Math.min(out.cpu ?? 0, out.probe ?? 0));
   out.verdict = rows.length < 5 ? 'too few minutes to say' : worst > 0.15 ? 'slower when warm' : worst > 0.07 ? 'perhaps a little slower when warm' : 'no slowing seen';
   return out;
+}
+
+/* ---- many options in one run -------------------------------------------- */
+const OF = { mean: (v) => v.frames?.mean, p95: (v) => v.frames?.p95, low1: (v) => v.frames?.low1, cpu: (v) => v.cpu?.p50, gpu: (v) => v.gpu?.pass?.p50, queue: (v) => v.gpu?.queue?.p50, draws: (v) => v.draws, tris: (v) => v.tris };
+/** visits: segments with { option, boot, scene }; ids[0] is the base. Every visit is held against the base as it was AT THAT MOMENT (a straight line
+ *  between the starts of the base before and after it), so a machine that slows down as it gets warm hurts no option more than another.
+ *  `allow`: the two visits of an option differ by this much, or the base strays this far from its own line, or it is too small to mean anything. */
+export function series(ids, visits) {
+  const good = visits.filter((v) => v.ok && v.frames), rows = [], drift = {}, base = ids[0], scenes = [...new Set(visits.map((v) => v.scene))];
+  const on = (pts, x) => { const a = pts.filter((p) => p[0] <= x).at(-1), b = pts.find((p) => p[0] >= x); if (!a || !b) return (a ?? b)[1]; return a[0] === b[0] ? a[1] : a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); };
+  for (const scene of scenes) for (const [k, better, share, floor] of [...RULES.filter(([m]) => OF[m]), ['queue', -1, 0.1, 0.8]]) {
+    const pts = good.filter((v) => v.scene === scene && v.option === base && Number.isFinite(OF[k](v))).map((v) => [v.boot, OF[k](v)]).sort((a, b) => a[0] - b[0]); if (!pts.length || pts.some((p) => !(p[1] > 0))) continue;
+    const stray = Math.max(0, ...pts.slice(1, -1).map((p, i) => Math.abs(p[1] / on(pts.filter((_, j) => j !== i + 1), p[0]) - 1)));
+    if (pts.length > 1 && (k === 'mean' || k === 'gpu')) (drift[scene] ??= {})[k] = round(pts.at(-1)[1] / pts[0][1] - 1, 3);
+    for (const option of ids.slice(1)) {
+      const mine = good.filter((v) => v.scene === scene && v.option === option && Number.isFinite(OF[k](v))); if (!mine.length) continue;
+      const was = mean(mine.map((v) => on(pts, v.boot))), now = mean(mine.map(OF[k])), r = mine.map((v) => OF[k](v) / on(pts, v.boot)), apart = Math.max(...r) - Math.min(...r);
+      const allow = Math.max(share * was, floor, apart * was, stray * was), diff = (now - was) * -better, sure = mine.length > 1 && pts.length > 2;      // one visit alone proves nothing
+      rows.push({ option, scene, metric: k, base: round(was), next: round(now), more: round(now - was), change: round(now / was - 1, 4), allow: round(allow / was, 4), verdict: !sure ? 'unsure' : diff > allow ? 'worse' : -diff > allow ? 'better' : 'same', visits: mine.length, noiseKnown: sure });
+    }
+  }
+  return { base, rows, drift };
 }
 
 /* ---- two results -------------------------------------------------------- */

@@ -20,6 +20,7 @@ short window of its own afterwards, so that asking does not disturb the frame ti
 | Full | about 30: 8 scenes x 20 s from three fresh starts, one pass as a player has it (the game may shrink the picture), four drawn sizes, ten minutes of the same minute |
 | One hour | the same minute 60 times |
 | A/B | any two sets of address flags on 4 scenes, in the order A, B, B, A |
+| Haze options | only in the test build of `start.command haze` (audit 12's prototype on the game of a23e3a4, in its own folder): every line of its `options.json`, or a short list of 5, in 7 scenes, two of them far views (`harbour`, `mountain`) |
 | Per scene | average, 1% low, p95, p99, worst, frames over 16.7 and 33.4 ms, missed refreshes, script time, chip time, queue time, long tasks, draws, triangles, textures, memory, every frame time |
 | Per run | load time and bytes, backend, chip, browser, refresh rate before and after, pixel ratio, drawn size, clock steps, charger, build |
 | Warm-up | thrown away: until the streets are built and two half seconds agree within 10%, 12 s at most; a scene that never settled is marked |
@@ -28,6 +29,13 @@ short window of its own afterwards, so that asking does not disturb the frame ti
 | A crash | each scene is stored as it ends. After a crash or reload the page goes on by itself; a scene that kills it twice is skipped and named |
 | Result | a readable page; copy, save, send; and saved on the Mac by itself |
 | `tools/compare.mjs` | exit 0 fine, 1 slower than the noise allows (or a scene that no longer runs), 2 not comparable (other machine, browser, backend, size, preset, or software) |
+
+**The haze run.** Each option is a fresh start: all of them forwards, then backwards, and "as it is today" again at both ends, in the
+middle and after every seventh. An option is held against a straight line between the starts of today's setting before and after it, so
+slow warming is not blamed on an option; how far today's setting strayed from its own line widens the margin. Chip time adds the compute passes of the same
+frame (the light volume works there) and shows them apart. The game is asked which option is on (`__airNow`, and the material fog
+node for `haze` and the in-material kind): if it is not the one asked for, or the picture has another size, preset or backend, that
+start gets no numbers, the reason is printed, and the run goes on.
 
 Two choices a reader should know. The picture is **held at the size the game starts with**, or a slower build would hide behind fewer
 pixels; Full has one pass with the ladder free. And for `crossing-crowd` the page puts the game's own pedestrians
@@ -47,7 +55,11 @@ Test windows of 1 to 3 seconds unless noted, 320 x 180 window, preset Low.
 | Chromium, WebGPU: Quick at its real length, all 8 scenes twice | 16 of 16, no trouble, 6.7 minutes. No scene settled within 12 s at 1 picture a second, and the report marks all 16 as unsettled, as it should |
 | WebKit 26.6 for Linux, WebGL (this build has no WebGPU): 2 scenes | complete; no long tasks, no heap, no battery, as the page says |
 | WebKit as iPhone 15 | page, upright warning, turning and window size checked; not a whole run |
-| `tools/suite.test.mjs` | 14 of 14: arithmetic, same game, counting, plan, rail, flags, compare and its exit codes, the server's folder guard |
+| Haze run, Chromium, WebGPU: today, light volume and an option that does not exist, 2 scenes | ran to the end. The false option was refused both times. The light volume's compute passes are in the chip time (403 of 1,067 ms in the harbour, software renderer). One good start was refused too, because the page waited in seconds for something that comes with the 8th picture; it now counts pictures and tries a refused start once more |
+| Haze run, Chromium, WebGL: today, `?haze`, height fog in the materials, 2 scenes | 14 of 14, each option confirmed on by the game |
+| Haze run again after that repair, WebGPU: today, light volume, recommended mix, harbour | 7 of 7, nothing refused; the light volume's two visits agree within 5% |
+| `start.command haze` in a clean copy without git (Linux) | installs, builds, serves; the page offers 5 options (about 20 minutes) and all 14 (about 57) |
+| `tools/suite.test.mjs` | 19 of 19: arithmetic, order and warming in the haze run, refusals, compute time, the patch, same game, counting, plan, rail, flags, compare and its exit codes, the server's folder guard |
 
 `pictures/scenes.jpg`: six of the scenes as the probe frames them (software renderer, Low).
 

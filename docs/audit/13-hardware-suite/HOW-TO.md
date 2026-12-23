@@ -59,13 +59,35 @@ Say which Mac or iPhone it was: the browser does not tell.
 
 Open "Compare two settings". Leave A empty, choose something for B (`nopost`, `haze`, `quality=medium`, `px=1.5` for
 1.5 million pixels) and press the button. It runs A, B, B, A so that a warming machine does not favour one side.
-`haze` is the fog that is in the game today; the fog options that are still to come work the same way once they have a flag.
+`haze` is the fog that is in the game today. To compare all the kinds of haze, see the next section.
 
 Two results of the same machine, before and after a change, in Terminal:
 `node docs/audit/13-hardware-suite/tools/compare.mjs before.json after.json`
 It says which scenes got slower than the noise allows. It refuses to compare a Mac with a phone, or Chrome with Safari.
 
-## 6. What only you can judge
+## 6. Compare the kinds of haze
+
+This measures a test build with every haze option of audit 12 in it. Your own game is not changed. In Terminal, one line:
+
+`mkdir -p ~/nightfall-bench && curl -fL https://github.com/MrArun005/nightfall-drive/archive/refs/heads/audit/13-hardware-suite.tar.gz | tar xz --strip-components 1 -C ~/nightfall-bench && bash ~/nightfall-bench/docs/audit/13-hardware-suite/start.command haze`
+
+It downloads about 390 MB, builds (a minute or two the first time) and opens the page. If the benchmark is already open in
+another window, press Ctrl+C there first. Prepare the Mac and the phone as in sections 2 and 3.
+
+1. **Mac, Chrome:** press **Compare the haze options** (about 20 minutes: today, `?haze`, height fog, light volume, the
+   recommended mix). Do not touch anything until the report appears.
+2. **iPhone, Safari:** the https address from the black window, phone on its side, the same button. The phone gets warm;
+   that is taken into account, but let it cool before anything else.
+3. **When you have an hour:** Mac, "Longer runs", **All 14 options**.
+
+Each option starts the game afresh and shows the same scenes, a harbour and a mountain view among them, once on the way
+there and once on the way back. "As it is today" is measured again in between, so that a warming machine favours no option.
+The first table is the answer: how many milliseconds more each option takes in each scene. "~" means no clear difference.
+An option that did not really switch on is not given a number: the report says "not measured" and why.
+
+Next time, without the download: `bash ~/nightfall-bench/docs/audit/13-hardware-suite/start.command haze`
+
+## 7. What only you can judge
 
 Play five minutes on each machine, on the same day as the measurement, and answer each line in a few words.
 
