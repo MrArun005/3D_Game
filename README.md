@@ -1,75 +1,104 @@
-# Nightfall Drive: High Pass
+<div align="center">
 
-[Play in the browser](https://nightfall-drive-high-pass-005.finalpelican64.chatgpt.site/) · [Start at Kesar Pass](https://nightfall-drive-high-pass-005.finalpelican64.chatgpt.site/?pass&fullmap) · [Controls](#controls) · [Run locally](#run-locally)
+# Nightfall Drive
 
-Drive from Little Tokyo through Halstead Bay, then take the north exit for Kesar Pass. The 6.38 km climb winds through four loops and eight bends, gaining 269 metres on the way to the hill station.
+**A free open-world crime and driving game that runs in your browser. Nothing to install.**
 
-[![The Riva Six on the forest road at the foot of Kesar Pass](docs/kesar-pass.jpg)](https://nightfall-drive-high-pass-005.finalpelican64.chatgpt.site/?pass&fullmap)
+[![Play now](https://img.shields.io/badge/PLAY_NOW-in_your_browser-ffc233?style=for-the-badge&labelColor=0b0d14)](https://mrarun005.github.io/3D_Game/)
 
-## First drive
+[![Deploy](https://github.com/MrArun005/3D_Game/actions/workflows/pages.yml/badge.svg)](https://github.com/MrArun005/3D_Game/actions/workflows/pages.yml)
+[![three.js r185](https://img.shields.io/badge/three.js-r185-black?logo=threedotjs)](https://threejs.org/)
+[![WebGPU and WebGL 2](https://img.shields.io/badge/WebGPU-%2B_WebGL_2-005a9c)](docs/engineering.md)
+[![Code: MIT](https://img.shields.io/badge/code-MIT-green)](LICENSE)
 
-1. Select **Just drive** for the city or **Kesar Pass** for the mountain. Click or tap to enable sound.
-2. Press **W** to pull away. Brake before a bend, then ease back onto the throttle as the road opens up.
-3. Stop and press **]** to switch cars. On a phone, open **☰ → CAR**. Your choice is saved in this browser.
-4. Press **R** to recover on the road or **[** to travel between the city and the pass.
+[![Driving a red Riva Six through Little Tokyo at dusk](docs/media/drive.jpg)](https://mrarun005.github.io/3D_Game/)
 
-The six free cars are the Riva Six, Kestrel R, Lumen Touring, Aeron RS, Aeron S8 and Vela GT. The hosted game starts new drivers in the Riva Six.
+### Scan to play
 
-## Controls
+<a href="https://mrarun005.github.io/3D_Game/"><img src="docs/media/play-qr.png" width="200" alt="QR code that opens the game at mrarun005.github.io/3D_Game"></a>
 
-| Action | Keyboard |
+Point your phone's camera at the code, open the link and turn the phone sideways.
+
+</div>
+
+## What you can do
+
+- **Drive** nine cars, from a V8 coupe to a pickup, or take a bicycle.
+- **Follow the story.** Mika's crew needs a driver. It starts with one shop and one till, and ends at an army base.
+- **Get out and walk.** Rob a shop, ride the train or the metro to the beach, or pick a fight.
+- **Bump into someone** and they get out, look at the dent and tell you what they think of you.
+- **Lose the police.** They search where they last saw you, come in through shop doors and send a helicopter.
+- **Climb Kesar Pass**, 6.38 km of mountain road: [start on the mountain](https://mrarun005.github.io/3D_Game/?pass&fullmap).
+
+| | |
 | --- | --- |
-| Accelerate / brake, then reverse | W / S or ↑ / ↓ |
-| Steer left / right | A / D or ← / → |
-| Handbrake | Space |
-| Hold gear / boost when available | Shift |
-| Cycle cars while stopped | ] |
-| Browse garage / fit, buy or repair selected car | B / N |
-| Travel between city and pass / recover | [ / R |
-| Cycle cameras / look behind | C / Q |
-| Headlights / horn | H / I |
-| On foot: the next small natural movement | H |
-| Open or close map / phone | Tab / M |
-| Music and radio / mute all audio | L / U |
-| Enter or exit a vehicle | F |
-| Start or abandon a checkpoint run | G |
-| Focus / change time of day | Y / T |
-| Photo mode / driving camera angles | P / V |
+| ![Mika, who runs the crew, giving you the first job](docs/media/story.jpg) | ![Lit shops in Little Tokyo at night](docs/media/night.jpg) |
+| **The story**: Mika has a job for you | **Little Tokyo** after dark |
+| ![Standing beside the car on foot](docs/media/on-foot.jpg) | ![The forest road up to Kesar Pass](docs/media/mountain.jpg) |
+| **On foot** in the city | **Kesar Pass**, up in the mountains |
+| ![Riding a bicycle past a parked car](docs/media/bicycle.jpg) | ![The touch controls on a phone](docs/media/phone.jpg) |
+| **Bicycles** you can ride away | **On a phone**, with touch controls |
 
-**Phone** — Use landscape orientation. Drag the left stick to steer, press **GAS** or **BRAKE** on the right and tap **DRIFT** for the handbrake. **CAM** changes views. Open **☰** for **CAR**, **PASS**, **RADIO**, lights and horn.
+## How to play
 
-**Gamepad** — Use the left stick to steer and the right stick to look. RT/R2 accelerates and LT/L2 brakes or reverses. A/Cross applies the handbrake, B/Circle changes the camera, X/Square toggles headlights and Y/Triangle enters or exits a vehicle.
+1. [Open the game](https://mrarun005.github.io/3D_Game/) and press any key, click or tap.
+2. Hold **W** to drive. **F** gets you in and out of a car.
+3. Follow the gold **S** on the map to start the story, or ignore it and just drive.
 
-**On foot** — Use WASD to move, Shift to sprint, Space to jump or vault and C to crouch. K opens the wardrobe. Shift+K cycles characters.
+### Controls
 
-## Mountain soundtrack
+| In the car | Key | On foot | Key |
+| --- | --- | --- | --- |
+| Accelerate / brake, reverse | W / S | Move | W A S D |
+| Steer | A / D | Run | Shift |
+| Handbrake | Space | Jump or climb over | Space |
+| Get out | F | Get in, use, take | F |
+| Change camera / look behind | C / Q | Punch or fire / aim or block | Left / right mouse |
+| Lights / horn | H / I | Fists / weapons | 0 / 1 to 6 |
+| Radio | L | Crouch | C |
+| Back on the road | R | Reload | X |
+| Change car, stopped | ] | Phone | M |
 
-*Above the Pines* starts automatically when driving on Kesar Pass with the radio off. The engine changes with RPM and throttle. Press **L** once to silence the music while keeping the engine audible. Further presses cycle the six radio stations. **U** mutes or restores all game sound. The game synthesizes the score locally using Web Audio.
+**Everywhere:** Tab map, M phone, Y slow motion, T time of day, P photo mode, U mute.
 
-## Run locally
+**Phone:** hold it sideways. Stick on the left, **GAS** and **REVERSE** on the right.
+**Gamepad:** plug it in. The left stick steers and the triggers accelerate and brake.
 
-Use Node.js 22.12 or newer and a browser with hardware acceleration and WebGPU or WebGL 2.
+## If something goes wrong
+
+- **Black screen, or stuck while loading:** try [the WebGL version](https://mrarun005.github.io/3D_Game/?webgl).
+- **Slow:** pick a lower quality in the pause menu, and check that hardware acceleration is on in your browser.
+- **Still stuck?** [Report it](https://github.com/MrArun005/3D_Game/issues/new/choose) and say which device and browser you use.
+
+## Run it yourself
+
+You need Node.js 22.12 or newer.
 
 ```sh
+git clone https://github.com/MrArun005/3D_Game.git
+cd 3D_Game
 npm ci
 npm run dev
 ```
 
-Open [localhost:5173](http://localhost:5173/?fullmap) or [start on the mountain](http://localhost:5173/?pass&fullmap). Run the production build and tests with the following commands.
+Then open [localhost:5173](http://localhost:5173/). `npm test` runs the tests and `npm run build` makes the production build. Every push to `main` goes live on GitHub Pages.
 
-```sh
-npm test
-npm run build
-npm run preview
-```
+## How it is made
 
-The preview runs on [localhost:4173](http://localhost:4173/). The production build bakes city geometry for streaming. The hosted edition uses `VITE_HOSTED=1` and excludes optional vendor cars and development avatar fixtures.
+It is built with [three.js](https://threejs.org/) on WebGPU, with WebGL 2 as the fallback. The city, the cars, the shops and most of the sound are made in code.
 
-The renderer keeps the long edge at 3,840 pixels, giving 3840 × 2160 at 16:9. Frame rates vary by GPU, especially on phones. Use F9 to run the driving benchmark.
+| Read | About |
+| --- | --- |
+| [Engineering](docs/engineering.md) | the engine and the world |
+| [Story](docs/STORY.md) | the cast, the jobs and how to add one |
+| [People](docs/PEOPLE.md) | how people on the street behave |
+| [Phones](docs/MOBILE.md) | touch controls and speed |
+| [Vision](docs/VISION.md) | where the game is going |
 
-## Project notes
+Want to help? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
-- [Engine and world architecture](docs/engineering.md)
-- [Third-party credits](THIRD_PARTY.md) and [terrain attribution](public/terrain/NOTICE.md)
-- Road sampling and drainage spacing adapt code from [Strada](https://github.com/Leonxlnx/Strada) under its [MIT licence](public/licenses/Strada.txt). The cars and Kesar route are original to this game.
-- [Forest textures](public/models/vegetation/forest/NOTICE.md) and [Barlow Condensed font licence](public/fonts/OFL.txt)
+## Licence and credits
+
+The code is under the [MIT licence](LICENSE). Models, motion data and textures by others keep their own licences, and some files in this repository may not be reused: check [THIRD_PARTY.md](THIRD_PARTY.md) before you copy any. See also the [terrain](public/terrain/NOTICE.md) and [forest texture](public/models/vegetation/forest/NOTICE.md) notices and the [Barlow Condensed font licence](public/fonts/OFL.txt). Road sampling and drainage spacing adapt code from [Strada](https://github.com/Leonxlnx/Strada) ([MIT](public/licenses/Strada.txt)).
+
+If you like the game, a star helps other people find it.

@@ -1,0 +1,10 @@
+name: An idea
+description: Something you would like to do in the game
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should the game let you do?
+    validations:
+      required: true

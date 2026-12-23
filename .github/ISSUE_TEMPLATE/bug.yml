@@ -1,0 +1,23 @@
+name: Something is broken
+description: A crash, a black screen, slowness, or anything that looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What were you doing, and what did you expect? Drop a screenshot here if you have one.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: MacBook Air M2, Chrome 143
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: Text shown on the loading screen, or the numbers from F3 if it is slow.
