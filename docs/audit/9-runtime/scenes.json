@@ -1,0 +1,12 @@
+{
+ "tokyo-day":     { "hour": 13,   "eye": [2363, 1.6, 1410], "look": [2356, 4, 1520] },
+ "tokyo-sunset":  { "hour": 18.9, "eye": [2363, 1.6, 1410], "look": [2356, 4, 1520] },
+ "tokyo-night":   { "hour": 22,   "eye": [2363, 1.6, 1410], "look": [2356, 4, 1520] },
+ "tokyo-rain":    { "hour": 22,   "eye": [2363, 1.6, 1410], "look": [2356, 4, 1520], "rain": true },
+ "interior-shop": { "hour": 14,   "store": "BAY MART" },
+ "crossing-crowd":{ "hour": 17.5, "eye": [2341, 1.7, 1438], "look": [2362, 2.6, 1474] },
+ "river-bank":    { "hour": 16,   "eye": [1770, 5, 1610], "look": [1690, 3, 1500], "car": [1772, 1625] },
+ "kingsway-corner":{ "hour": 15.5, "eye": [2350, 3, 1348], "look": [2430, 1.5, 1348] },
+ "regent-street": { "hour": 11,   "eye": [2300, 1.7, 1772], "look": [2420, 7, 1766], "car": [2290, 1770] },
+ "drive-chase":   { "hour": 15.5, "drive": true }
+}

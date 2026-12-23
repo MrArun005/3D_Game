@@ -1,0 +1,11 @@
+// What a first visit costs: node docs/audit/9-runtime/boot.mjs <dist> [webgl|webgpu] [out.json] [query]
+import { serve, launch, open } from './lib.mjs'; import fs from 'node:fs';
+const [dist, gpu = 'webgl', out, q = gpu === 'webgl' ? '?webgl&debug' : '?debug'] = process.argv.slice(2);
+const s = await serve(fs.realpathSync(dist)), b = await launch({ gpu }), W = gpu === 'webgpu' ? 480 : 640, t0 = Date.now();
+const { page, problems, times } = await open(b, s.url + q, { mute: !!process.env.MUTE, w: W, h: W * 9 / 16, say: (r) => console.log(((Date.now() - t0) / 1000).toFixed(0) + 's', JSON.stringify(r)) });
+const at = Date.now(), tally = (l) => ({ requests: l.length, sentMB: +(l.reduce((a, r) => a + r.sent, 0) / 1e6).toFixed(2), rawMB: +(l.reduce((a, r) => a + r.raw, 0) / 1e6).toFixed(2), notFound: l.filter((r) => r.status === 404).map((r) => r.p) });
+const kinds = (l) => { const k = {}; for (const r of l) { const n = r.p.split('/').slice(1, 3).join('/').replace(/index-.*|three-.*/, (m) => m); (k[n] ??= [0, 0])[0]++; k[n][1] += r.sent; } return Object.fromEntries(Object.entries(k).sort((a, b) => b[1][1] - a[1][1]).slice(0, 25).map(([n, [c, z]]) => [n, `${c} files, ${(z / 1e6).toFixed(2)} MB`])); };
+const before = s.log.slice(); await page.waitForTimeout(+(process.env.AFTER ?? 45) * 1000);
+const state = await Promise.race([page.evaluate(() => ({ quality: window.__quality?.name, tier: window.__isLite ? 'LITE' : 'FULL', gpu: window.__gpuInfo?.gpuDesc, backend: window.renderer?.backend?.isWebGPUBackend ? 'webgpu' : 'webgl', chunks: window._world?.chunks?.size, x: window.car?.x, z: window.car?.z, canvas: [document.getElementById('gl')?.width, document.getElementById('gl')?.height], counters: window.__gpu.read(), draws: window.__gpu.draws })), new Promise((r) => setTimeout(r, 60000, 'busy'))]).catch((e) => String(e));
+const res = { gpu, query: q, times, untilPlayable: tally(before), biggestUntilPlayable: before.slice().sort((a, b) => b.sent - a.sent).slice(0, 15).map((r) => `${(r.sent / 1e6).toFixed(2)} MB ${r.p}`), byFolder: kinds(before), afterwards: tally(s.log.slice(before.length)), state, problems: Object.fromEntries([...problems].sort((a, b) => b[1] - a[1]).slice(0, 40)) };
+if (out) fs.writeFileSync(out, JSON.stringify(res, null, 1)); console.log(JSON.stringify(res, null, 1)); await b.close(); s.close(); process.exit(0);
