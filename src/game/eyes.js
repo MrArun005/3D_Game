@@ -6,7 +6,7 @@
  * is in it (humans.js `self`), so what you see of yourself is your hands, chest and feet.
  * With the sights up the lens comes down to them.
  */
-const HEAD = 5, AHEAD = 0.07, ABOVE = 0.07, SIGHTS = 0.13, UP = { stand: 1.56, crouch: 1.05, sit: 1.15 };
+const HEAD = 5, AHEAD = 0.07, ABOVE = 0.07, SIGHTS = 0.06, UP = { stand: 1.56, crouch: 1.05, sit: 1.15 };
 export const FPP_NEAR = 0.07, PITCH = 1.25;
 
 export class Eyes {
