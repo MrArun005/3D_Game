@@ -45,6 +45,9 @@ Checked by the lead at a23e3a4 by reading the code, apart from the cross-check f
 | clustered lamps on WebGL2 | fail with 8 and 48 lamps, no error (session 11); right on WebGPU | WebGL needs a table filled on the CPU |
 | 5-01, the 30 s respawn alone cures the jam | **wrong**, corrected by session 5 | if it waits until nobody looks, 18 and 33 of 36 cars still stood at two of five places; it is a safety net, the junction rules are the repair |
 | 1-21 (new, P1) memory grows with every chunk built | measured by session 1 (WebGL, software renderer, Low); session 3 is repeating it | 72 chunks: shader programs 411 to 1,127, uniform buffers 1,595 to 4,860, page memory 451 to 706 MB; freeing three's render objects brings it to 536 MB, so about a third has another cause. 3-16 goes back to P2 |
+| slice 7: 11 confirmed, 3 partly (7-01, 7-03, 7-10), none wrong | session 2, `cross-7-tests.json` | main is also released by Vercel and Cloudflare, without tests; the proposed boot and WebGPU checks **pass on a game whose frame does nothing**, so they must also check frames, draws, the picture and that the car moves; nine save keys renamed left all 1,173 tests green |
+
+**Rulings:** 7-12 (licences) and 7-13 (results from people) go up to P0, mandatory gates that cannot be met today. 7-09 stays P1: it has to go before main.js is split.
 
 **Rulings on duplicates:** every crowd fall uses one clip (11-08, 4-18) is one finding, P1. Saves without a version (1-05, 5-28, 11-10) is one finding, P1, owned by slice 1.
 
