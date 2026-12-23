@@ -130,3 +130,11 @@ Their two corrections and their addition hold. 6-03 is P2 now: the lamps are mos
 6-28 is new. Two details differ from theirs: without any aid BRACKEN slides 10 degrees, not 3 to 5; and the traction cut does
 flatten a car once its tail is loose, so both have to change. On 11-14: the wheel size is shared, the wheelbase is not (the
 eight street cars have their own), and it hardly moves the slide.
+
+## Fourth round: slice 8, tools, documents and licences
+All 3 P0 and 7 P1 checked, in `cross-8-tools-docs-licences.json`: 7 confirmed, 3 partly, none wrong, no grade changed. My runs: `repro/cross8-*`.
+- First load, counted again (`software renderer`, text gzipped): 49.4 MB on High, 48.1 Balanced, 48.0 Low, 41.2 on a phone.
+- Partly: the two CC-BY characters are not wardrobe choices (8-02); 24 doubled textures on Balanced, not 30 (8-08);
+  `ingest -- --only <name>` is safe (8-09).
+- What they missed: a push to **any** branch makes Cloudflare, and Vercel until its limit, build and publish a preview, train included.
+  This audit's branches did that too. No contradiction with this slice.

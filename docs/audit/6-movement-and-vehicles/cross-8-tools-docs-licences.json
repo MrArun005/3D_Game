@@ -1,0 +1,90 @@
+[
+ {
+  "id": "8-01",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "I parsed the JSON chunk of all 1,106 tracked GLB/glTF files. train_ride.glb (6,078,784 bytes) carries author Desant_Art, CC-BY-4.0 and its Sketchfab address in asset.extras. vite.config.js:13 prunes models/avatar only; vercel.json:4 runs npm run build and wrangler.jsonc:9 uploads dist, so both take the file along. THIRD_PARTY.md:21 says \"do not ship\". GitHub lists a Vercel Production deployment and a successful Workers build for a23e3a4.",
+  "severity": "P0",
+  "note": "I did not request the two live sites (told not to touch them): that they answer 200 is slice 8's measurement. In the game the file is asked for only with ?metro (main.js:1995), so removing it costs no ordinary player anything. The record is what the file says; nobody has opened the Sketchfab page."
+ },
+ {
+  "id": "8-02",
+  "verdict": "partly",
+  "how": "read",
+  "evidence": "cowboy.glb (4,945,264 bytes) and navy_jacket.glb (4,428,364) both carry author restore50, CC-BY-4.0 and Sketchfab addresses. THIRD_PARTY.md:16 covers the folder as CC0 and LICENSE-Quaternius.txt lists six other files. My build made the way pages.yml makes it still contains both. \"restore50\" appears nowhere else in the tracked tree.",
+  "severity": "P0",
+  "note": "Real, and the grade holds. Wrong detail: they are not \"two wardrobe choices\". The wardrobe swaps only to the street bodies (ui/wardrobe.js:35) and NAMED_CHARACTERS (character.js:40) uses neither. They load only through ?me= (onfoot.js:81) or ?statues, and landmarks are off in the hosted build (main.js:1835). So removal is even cheaper than the finding says, but CHARACTERS is indexed by position: taking two entries out shifts STREET_START and every later index."
+ },
+ {
+  "id": "8-03",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Tracked: Thanh.glb 7,842,800, TranThiNgocTham.glb 11,247,640, male.wardrobe.glb 9,970,996 and female.wardrobe.glb 13,010,096 bytes. All four hold Wolf3D (Ready Player Me) names; the female pair also names newbalance. GitHub's API reports the repository as public. The NOTICE beside them says \"Do not ship\". My hosted build has no models/avatar.",
+  "severity": "P0",
+  "note": "Sum 42.1 MB, as stated. Making the repository private would, depending on the GitHub plan, also take Pages down: the owner should know that before choosing it."
+ },
+ {
+  "id": "8-04",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "No credits or attribution text in index.html or src. In my hosted build only Strada.txt and EZ-TREE-LICENSE.txt carry the MIT text (fonts/OFL.txt is there for the font). None of the 8 JavaScript files contains \"Copyright\" or \"Three.js Authors\": the build strips three.js's own notice.",
+  "severity": "P1",
+  "note": "The MIT text asks that the notice go with copies, so this is more than a courtesy. Cheap part of the fix: keep licence comments or write one licences file at build time."
+ },
+ {
+  "id": "8-05",
+  "verdict": "confirmed",
+  "how": "measured",
+  "evidence": "C2PA records found by my own scan of 412 pictures: 6 of 6 in public/textures/human (Grok), 11 of 11 in assets/art (Google Generative AI), no others. splash.jpg against assets/art/splash_screen.jpg: same size, mean difference 4.6 to 5.3 of 255. icon-512.png against app_icon.jpg scaled down: 0.9 of 255, so the icons do come from it.",
+  "severity": "P1",
+  "note": "The icon link was taken from CLAUDE.md; it is now measured. Only the splash and icons reach every player; the six human pictures need ?person (main.js:590)."
+ },
+ {
+  "id": "8-06",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "THIRD_PARTY.md has no match for Mapzen, terrain, ez-tree, Barlow, Strada, blocky, roads, \"human/\" or Ultra. models/lib holds only its README. The ledger says 91 assets and 32 materials; manifest.json has 136 and library.json 33.",
+  "severity": "P1",
+  "note": "The suggested test is the valuable part: the GLB scan takes seconds (repro/cross8-licence-records.py) and would have caught 8-01 and 8-02."
+ },
+ {
+  "id": "8-07",
+  "verdict": "confirmed",
+  "how": "measured",
+  "evidence": "Counted on the server side by my own script (repro/cross8-first-load.mjs): pages.yml build of a23e3a4, empty cache, software renderer (WebGL), text files gzipped, everything else as stored. When the card goes, MB = million bytes on the wire (raw in brackets): High 270 requests, 49.37 (52.76); Balanced 274, 48.13 (51.52); Low 266, 48.03 (51.42); touch screen on Mobile 243, 41.23 (44.63). One minute after the card on High: 50.39. High by kind: baked city 11.32 in 25 files, library KTX2 9.82 in 87, library PNG 8.03 in 30, people 5.66 in 6, vegetation 4.15, Kenney industrial 2.50 and suburban 2.35, buildings 1.15, code 1.23, characters 0.98, the rest 2.2.",
+  "severity": "P1",
+  "note": "Same answer by another method (50.06 against 49.37; how much lands before the card depends on the machine). What the finding leaves out: its \"computer\" is High, because Auto saw no integrated GPU here; and the preset hardly matters, Low saves 1.3 MB. Its KTX2 figure of 13.4 is the library (9.82) plus the two people files (3.53), which I count under people. Compression helps little: 3.4 MB in all. Even with 8-08 fixed (-8.0) it stays near 41, so 25 needs the baked city and people as well."
+ },
+ {
+  "id": "8-08",
+  "verdict": "partly",
+  "how": "measured",
+  "evidence": "High: 30 library PNGs, 8.03 MB, each with its KTX2 twin in the same load; the 11 names match the finding. Touch: none. main.js:413 shares the compressed loader only when the phone kit is there.",
+  "severity": "P1",
+  "note": "The effect and cause hold, but the number is High's only. On Balanced, which Auto gives an integrated GPU, and on Low it is 24 files and 6.66 MB: plaster_worn and timber_bare are not fetched twice there. The graphics memory claim follows from the code; neither of us measured it."
+ },
+ {
+  "id": "8-09",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "In a throwaway full copy: exit 1, \"396 asset(s) failed validation\", 2.1 s, manifest 136 -> 95. 42 names lost (24 buildings, 10 vegetation, 2 facade, 6 props) and characters/hero added. tree_broadleaf.glb 132,592 -> 36,660 bytes. Cause as stated: ingest.mjs:213 starts an empty manifest and :291 writes it whatever failed.",
+  "severity": "P1",
+  "note": "Everything it says about the bare command is right. It leaves out the safe way: npm run ingest -- --only props/bench keeps all 136 (ran it; ingest.mjs:214 reads the old manifest first). That is the workaround until it is fixed. Nothing reaches a player unless somebody commits the result, so P1 is the ceiling; I keep it because PIPELINE.md:57 and :120 tell people to run the bare command."
+ },
+ {
+  "id": "8-10",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "GitHub's records answer what the finding could not see. The Workers build is a check run by the app cloudflare-workers-and-pages and Vercel deploys as vercel[bot]: both are connected to the repository and run on push. For a23e3a4: Vercel Production 21:15 IST, Workers build done 21:17, Pages 21:17. In the last 100 deployment records: 19 Vercel Production, 63 Vercel Preview, 18 Pages.",
+  "severity": "P1",
+  "note": "The three sites and the missing test step hold. But the scope is wider than main: see the entry MISSED-1. Closing the two sites means disconnecting them in Vercel and Cloudflare; nothing in the repository switches them off today."
+ },
+ {
+  "id": "MISSED-1",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Not a finding of slice 8. Pushes to any branch, not only main, make Cloudflare build and publish the game. The check run for my own audit commit 06a1a21 is a success and names a preview address for this branch; audit/1-engine has one too. Vercel made previews for 6ad3dff (audit/2-little-tokyo) and 94ec940 (fix/find-the-features), then answered \"Deployment rate limited, retry in 24 hours\" on the audit branches pushed since.",
+  "severity": "P1",
+  "note": "Consequences: (1) \"work on a branch, show it, wait\" does not keep a branch unpublished; (2) those builds run plain npm run build, so by vite.config.js they contain the train of 8-01; (3) this audit's own pushes, mine included, set such builds off and probably helped use up Vercel's allowance, so a Vercel release may be refused until it resets. I did not open any preview address, so whether they need a login is not known. Owner decision: switch off branch builds in both dashboards."
+ }
+]
