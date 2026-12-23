@@ -29,6 +29,10 @@ Checked by the lead at a23e3a4 by reading the code, apart from the cross-check f
 | 11-14 every car has the same wheelbase | partly (session 6) | true for the nine garage cars; the eight street cars set their own (`dynamics.js:127`). Wheel size stands |
 | 11-12 | withdrawn by session 11, down to P2 | its own request log: 87 KTX2 files and 23 PNG second copies (6.24 MB) on a desktop boot |
 | slice 11 against the others | `contradictions.json`: 8 contradictions, the other slice right in 7 | 4-18 is the exception: the ragdoll's only importer is `streetCast.js` |
+| slice 4: 8 confirmed, 4 partly (4-02, 4-03, 4-08, 4-09), none wrong | session 5, `cross-4-people.json` | 4-02: about a third of those who ran shake after one real gunshot, not most; 4-05: the cause is `crowd.js:188`, the second of a pair is placed without a wall or road check; 4-09: `humanMotion.js:379` also blocks the turn clip; 4-04 needs cars that brake for people, after 5-01 |
+| 5-01 at the real car counts | rerun by session 5 | standing after 15 simulated minutes: 6 of 8, 11 of 14, 21 of 26, 36 of 36, 39 of 40 |
+
+**Rulings:** 5-02 stays P1 (the race can be finished, not won) and goes in the first batch. 4-30, no emergency services, goes up to P1: the directive asks for them.
 
 **Rulings on duplicates:** every crowd fall uses one clip (11-08, 4-18) is one finding, P1. Saves without a version (1-05, 5-28, 11-10) is one finding, P1, owned by slice 1.
 
