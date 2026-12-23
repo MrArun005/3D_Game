@@ -7,6 +7,7 @@ Kept by the lead session on `audit/base`. Sessions report; only the lead edits t
 - Work happens on `review/<task>` branches cut from `review/batch-1`; the lead integrates them there, one at a time, after an independent check.
 - **Uploading a branch:** it must contain the guard commit (`tools/preview-guard.mjs`) and its newest commit message must contain `[skip ci]`. Check afterwards that Cloudflare says "skipped". Previews only behind a login.
 - Every task: a test that fails before and passes after, evidence before and after, an independent check by another session. Acceptance criteria are never weakened. Numbers carry their label; an estimate is never called measured.
+- Accepted on the edition players get: built with `VITE_HOSTED=1`, which always loads the whole bay (`main.js:186`). A local build starts with the compact city, so a result from there is a second case, not the proof.
 - One owner per file at a time (column Files). `main.js` changes stay small and local.
 
 ## Owner's decisions
@@ -15,7 +16,7 @@ Licence files stay as they are until ownership, contributor agreements and third
 ## Audit: open until every line is done
 | | Requirement | Who | State |
 |---|---|---|---|
-| A1 | All session reports recovered on GitHub | all | 1 to 8 and 11 to 14 to be confirmed by the table below; 9 and 10 waiting (10 needs the owner's yes in its own session) |
+| A1 | All session reports recovered on GitHub | all | 1 to 8 and 12 to 14 on GitHub; 9, 10 and 11 finished work waiting for the owner's yes in their own sessions |
 | A2 | Slices 9 and 10 finished | 9, 10 | open: 9 still owes Ultra on WebGPU, four pictures, the long drive, and waits for the owner's yes in its session |
 | A3 | Phone texture memory | 9 with 14 | **done**: 239 to 254 MB on an emulated iPhone 15. Slice 9's 483 to 490 MB was a desktop page with `?quality=mobile`; the game halves its painted pictures only when it sees touch (`main.js:380`). WebGPU and a real phone: not counted |
 | A4 | Every finding in `DEBT.md` | lead | open |
