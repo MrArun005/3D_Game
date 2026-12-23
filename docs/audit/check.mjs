@@ -13,5 +13,9 @@ for (const f of F) {
   if (ids.has(f.id)) say(`${f.id} twice`); ids.add(f.id); if (!/^P[012]$/.test(f.severity)) say(`${f.id}: severity ${f.severity}`); if (!/^(read|ran|measured|suspected)$/.test(f.how)) say(`${f.id}: how ${f.how}`);
   for (const w of [].concat(f.where ?? [])) { const m = /^(.+?):(\d+)/.exec(w); if (!m || !fs.existsSync(m[1])) say(`${f.id}: ${w} is not a place`); else if (+m[2] > fs.readFileSync(m[1], 'utf8').split('\n').length) say(`${f.id}: ${w} is past the end`); }
 }
+/* Proposals: the owner's nine fields, and every P0 and P1 answered by one. */
+const P = fs.existsSync(`${dir}/proposals.json`) ? JSON.parse(fs.readFileSync(`${dir}/proposals.json`, 'utf8')) : (say('no proposals.json'), []), answered = new Set(P.flatMap((x) => [].concat(x.answers ?? [])));
+for (const x of P) for (const k of ['id', 'title', 'answers', 'current', 'limitation', 'solution', 'quality', 'cost', 'complexity', 'dependsOn', 'accept', 'verify']) if (x[k] === undefined || x[k] === '') say(`${x.id}: no ${k}`);
+for (const f of F) if (f.severity !== 'P2' && !answered.has(f.id)) say(`${f.id} (${f.severity}) has no proposal`);
 if (fs.readFileSync(`${dir}/REPORT.md`, 'utf8').split('\n').length > 151) say('REPORT.md is over 150 lines');
 console.log(`${s}: ${list.length} files, ${JSON.stringify(read)}, ${F.length} findings`); for (const b of bad.slice(0, 40)) console.log('  -', b); process.exit(bad.length ? 1 : 0);
