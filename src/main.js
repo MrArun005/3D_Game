@@ -2233,10 +2233,10 @@ const lensSprites = [];
 
 for (const s of [-1, 1]) {
   // Physical SpotLight illuminating the 3D world (walls, cars, props)
-  /* world/headBeam.js LAMP: as bright at 20 m as the 1800 cd it was, a seventh
-     of it at 3 m. With the steep fall-off the tarmac under the nose went white, and
-     the two cones' edges were the hard cloud in front of a parked car. */
-  const spot = new THREE.SpotLight(0xf2f8ff, LAMP.dipped, 110, LAMP.cone, 1, LAMP.decay);
+  /* world/headBeam.js LAMP: weak, nearly level, and gone at 45 m. With the steep
+     fall-off the tarmac under the nose went white, and the two cones' edges were
+     the hard cloud in front of a parked car. */
+  const spot = new THREE.SpotLight(0xf2f8ff, LAMP.dipped, LAMP.reach, LAMP.cone, 1, LAMP.decay);
   spot.position.set(NOSE_X - 0.25, 0.76, s * 0.22);   // closer than the lenses: as far apart as they are, the near edge of the light has a notch in it
   spot.target.position.set(NOSE_X + 45, -0.30, s * 0.7);   // nearly together: spread apart, the two rings showed as two
   headlightRig.add(spot, spot.target);
@@ -3519,9 +3519,9 @@ function frameBody() {
     headMat.emissive.setHex(car.headlights ? (isHighBeam ? 0xffffff : 0xeef6ff) : 0x000000);
   }
   for (const b of headlightBeams) {
-    b.intensity = car.headlights && hero.visible ? (isHighBeam ? LAMP.high : LAMP.dipped) * (onFoot.active ? 0.12 : 1) : 0;      // left standing, it is turned down: at full it bleached you white in front of your own car
+    b.intensity = car.headlights && hero.visible ? (isHighBeam ? LAMP.high : LAMP.dipped) * (onFoot.active ? LAMP.parked : 1) : 0;      // left standing, it is turned down: at full it bleached you white in front of your own car
     b.target.position.y = isHighBeam ? -0.30 : LAMP.dip;   // dipped: 15 degrees down, the near edge under the bumper, so a bridge or a sign overhead keeps its own colour
-    b.distance = isHighBeam ? 150 : 95;
+    b.distance = isHighBeam ? LAMP.highReach : LAMP.reach;
   }
   const at = lampsOf(hero);
   for (const [i, sp] of lensSprites.entries()) {

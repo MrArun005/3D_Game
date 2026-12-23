@@ -446,7 +446,7 @@ export function beamCone(length = 12) {
   const g = new THREE.CylinderGeometry(0.85, 0.08, length, 20, 8, true);
   g.rotateZ(Math.PI / 2); g.translate(-length / 2, 0, 0);
   const p = g.attributes.position, c = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) c.fill(Math.max(0, 1 + p.getX(i) / length) ** 2, i * 3, i * 3 + 3);
+  for (let i = 0; i < p.count; i++) { const d = -p.getX(i); c.fill(Math.max(0, 1 - d / length) ** 2 * Math.min(1, 0.15 + d / 3), i * 3, i * 3 + 3); }   // it gathers over the first 3 m: full at the lens, it laid a milky disc on the bonnet
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
   return g;
 }
