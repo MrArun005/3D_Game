@@ -936,7 +936,7 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 - **GitHub Pages (2026-12-12; Arun: "deploy it in github.io, easy to load
   anywhere").** `.github/workflows/pages.yml` builds on every push to `main`
   (npm ci, npm test, `vite build --base=./`, offline list) and publishes
-  `dist` to https://mrarun005.github.io/3D_Game/. One-time owner step:
+  `dist` to https://mrarun005.github.io/nightfall-drive/. One-time owner step:
   Settings -> Pages -> Source: "GitHub Actions". The game's paths are
   written from the site root; `core/base.js` (imported FIRST by main.js)
   teaches the base to the three exits: `DefaultLoadingManager.
@@ -946,7 +946,7 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   `url()` is the identity and nothing is wrapped. A NEW path that leaves the
   game by another door (an `<img>`/`<video>`/`<audio>` `.src`, `new
   Worker`) must go through `url()` itself. Checked: the `--base=./` build
-  served under /3D_Game/ by a static server, headless boot, 216 requests,
+  served under /nightfall-drive/ by a static server, headless boot, 216 requests,
   0 missing, none outside the folder. Pages has no single-page fallback
   and caches everything for 10 minutes.
 

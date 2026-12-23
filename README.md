@@ -4,18 +4,18 @@
 
 **A free open-world crime and driving game that runs in your browser. Nothing to install.**
 
-[![Play now](https://img.shields.io/badge/PLAY_NOW-in_your_browser-ffc233?style=for-the-badge&labelColor=0b0d14)](https://mrarun005.github.io/3D_Game/)
+[![Play now](https://img.shields.io/badge/PLAY_NOW-in_your_browser-ffc233?style=for-the-badge&labelColor=0b0d14)](https://mrarun005.github.io/nightfall-drive/)
 
-[![Deploy](https://github.com/MrArun005/3D_Game/actions/workflows/pages.yml/badge.svg)](https://github.com/MrArun005/3D_Game/actions/workflows/pages.yml)
+[![Deploy](https://github.com/MrArun005/nightfall-drive/actions/workflows/pages.yml/badge.svg)](https://github.com/MrArun005/nightfall-drive/actions/workflows/pages.yml)
 [![three.js r185](https://img.shields.io/badge/three.js-r185-black?logo=threedotjs)](https://threejs.org/)
 [![WebGPU and WebGL 2](https://img.shields.io/badge/WebGPU-%2B_WebGL_2-005a9c)](docs/engineering.md)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-green)](LICENSE)
 
-[![Driving a red Riva Six through Little Tokyo at dusk](docs/media/drive.jpg)](https://mrarun005.github.io/3D_Game/)
+[![Driving a red Riva Six through Little Tokyo at dusk](docs/media/drive.jpg)](https://mrarun005.github.io/nightfall-drive/)
 
 ### Scan to play
 
-<a href="https://mrarun005.github.io/3D_Game/"><img src="docs/media/play-qr.png" width="200" alt="QR code that opens the game at mrarun005.github.io/3D_Game"></a>
+<a href="https://mrarun005.github.io/nightfall-drive/"><img src="docs/media/play-qr.png" width="200" alt="QR code that opens the game at mrarun005.github.io/nightfall-drive"></a>
 
 Point your phone's camera at the code, open the link and turn the phone sideways.
 
@@ -28,7 +28,7 @@ Point your phone's camera at the code, open the link and turn the phone sideways
 - **Get out and walk.** Rob a shop, ride the train or the metro to the beach, or pick a fight.
 - **Bump into someone** and they get out, look at the dent and tell you what they think of you.
 - **Lose the police.** They search where they last saw you, come in through shop doors and send a helicopter.
-- **Climb Kesar Pass**, 6.38 km of mountain road: [start on the mountain](https://mrarun005.github.io/3D_Game/?pass&fullmap).
+- **Climb Kesar Pass**, 6.38 km of mountain road: [start on the mountain](https://mrarun005.github.io/nightfall-drive/?pass&fullmap).
 
 | | |
 | --- | --- |
@@ -41,7 +41,7 @@ Point your phone's camera at the code, open the link and turn the phone sideways
 
 ## How to play
 
-1. [Open the game](https://mrarun005.github.io/3D_Game/) and press any key, click or tap.
+1. [Open the game](https://mrarun005.github.io/nightfall-drive/) and press any key, click or tap.
 2. Hold **W** to drive. **F** gets you in and out of a car.
 3. Follow the gold **S** on the map to start the story, or ignore it and just drive.
 
@@ -66,17 +66,17 @@ Point your phone's camera at the code, open the link and turn the phone sideways
 
 ## If something goes wrong
 
-- **Black screen, or stuck while loading:** try [the WebGL version](https://mrarun005.github.io/3D_Game/?webgl).
+- **Black screen, or stuck while loading:** try [the WebGL version](https://mrarun005.github.io/nightfall-drive/?webgl).
 - **Slow:** pick a lower quality in the pause menu, and check that hardware acceleration is on in your browser.
-- **Still stuck?** [Report it](https://github.com/MrArun005/3D_Game/issues/new/choose) and say which device and browser you use.
+- **Still stuck?** [Report it](https://github.com/MrArun005/nightfall-drive/issues/new/choose) and say which device and browser you use.
 
 ## Run it yourself
 
 You need Node.js 22.12 or newer.
 
 ```sh
-git clone https://github.com/MrArun005/3D_Game.git
-cd 3D_Game
+git clone https://github.com/MrArun005/nightfall-drive.git
+cd nightfall-drive
 npm ci
 npm run dev
 ```

@@ -4,7 +4,7 @@ Bug reports are the most useful thing you can send, above all from phones and ol
 
 ## Report a bug
 
-[Open an issue](https://github.com/MrArun005/3D_Game/issues/new/choose). Say what you did, what happened, and which device and browser you use. A screenshot helps. For slowness, press F3 while driving and include the numbers it shows.
+[Open an issue](https://github.com/MrArun005/nightfall-drive/issues/new/choose). Say what you did, what happened, and which device and browser you use. A screenshot helps. For slowness, press F3 while driving and include the numbers it shows.
 
 ## Change the code
 
