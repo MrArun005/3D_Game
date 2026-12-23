@@ -716,9 +716,9 @@ export function buildTokyoBuilding(seed, hw, hd, h) {
   const shopW = Math.max(2.4, front.w - 0.8), sr = Math.abs(Math.sin(seed * 12.9898 + hw * 78.233) * 43758.5453) % 1;   // which shop: its own hash, so nothing rolled after it moves
   let shopR = roomSeed(Math.floor(sr * 8), Math.floor(sr * 64)), konbiniFront = false;   // the awning below needs to know which shop this is
   if (shuttered) {
-    // shuttered: roller doors 3 m wide, one with a letting notice, one somebody has painted
+    // shuttered: roller doors 3 m wide, at most one of them painted on
     const n = Math.max(1, Math.round((front.w - 0.6) / 3)), sw = (front.w - 0.6) / n;
-    for (let i = 0; i < n; i++) picture(Q, front, (seed + i) % 3 ? 'shutterA' : 'shutterB', -(front.w - 0.6) / 2 + sw * (i + 0.5), 0.3, sw - 0.06, 2.7, shopX - hw);
+    for (let i = 0; i < n; i++) picture(Q, front, i === Math.abs(seed) % (n + 2) ? 'shutterB' : 'shutterA', -(front.w - 0.6) / 2 + sw * (i + 0.5), 0.3, sw - 0.06, 2.7, shopX - hw);
   } else {
     // OPEN SHOP: a room you can see into (image 11), not a glowing glass sticker.
     const konbini = rnd() < 0.35;
@@ -894,7 +894,7 @@ export function buildTokyoBuilding(seed, hw, hd, h) {
     let signOf = null;   // which shop stands at `a` along this face, for its fascia
     if (rnd() < 0.18) {
       const n = Math.max(1, Math.round((f.w - 0.7) / 3)), sw = (f.w - 0.7) / n;
-      for (let i = 0; i < n; i++) picture(Q, f, (seed + i) % 3 ? 'shutterB' : 'shutterA', -(f.w - 0.7) / 2 + sw * (i + 0.5), 0.15, sw - 0.06, 2.7, 0.08);
+      for (let i = 0; i < n; i++) picture(Q, f, i === Math.abs(seed) % (n + 1) ? 'shutterB' : 'shutterA', -(f.w - 0.7) / 2 + sw * (i + 0.5), 0.15, sw - 0.06, 2.7, 0.08);
       Q.fbox(f, -(f.w - 0.7) / 2, (f.w - 0.7) / 2, 2.87, 3.12, 0, 0.2, 0x5d6166, S_PAINT, 'FTDLR');   // its shutter box
     } else {
       /* ON the wall, not inside the solid mass -- a quad 40 cm in is buried.
@@ -1397,7 +1397,7 @@ const behindGlass = Fn(([surf, kind, vari, base]) => {
     const tone = mix(vec3(0.62, 0.50, 0.36), vec3(0.50, 0.55, 0.56), h2);
     const block = floor(hx.mul(0.85).add(h1.mul(9))), tall = hash21(block, rv.add(3));
     const wallIn = tone.mul(mix(float(1), float(0.3), step(hy, tall.mul(1.9)).mul(step(0.35, tall)))).mul(mix(float(0.7), float(1.1), hy.div(TOP)));
-    const lamp = step(length(vec2(hx.sub(U.mul(0.5)), t.sub(1.3))), 0.42);
+    const lamp = step(abs(hx.sub(U.mul(0.5))), 0.5).mul(step(abs(t.sub(1.3)), 0.09));   // a strip light
     const roomIn = mix(wallIn, tone.mul(0.85).add(lamp.mul(1.3)), hitUp);
     // curtains (both, one, none) with their folds, or a blind down to somewhere
     const fold = sin(x.mul(38)).mul(0.1).mul(smoothstep(0.02, 0.006, fp)).add(0.9);
@@ -1406,8 +1406,12 @@ const behindGlass = Fn(([surf, kind, vari, base]) => {
     const cur = step(min(x, U.sub(x)).div(U).mul(2), drawnTo);
     const bl = step(0.72, h2).mul(step(h2, 0.9)).mul(step(mix(float(0.15), float(0.75), h3), yy.div(hh)));
     const slats = fract(yy.mul(16)).step(0.45).mul(0.22).mul(smoothstep(0.03, 0.01, fp)).add(0.78);
-    const cover = max(cur, bl), front = mix(cloth, vec3(0.58, 0.57, 0.53).mul(slats), bl);
-    const deep = mix(roomIn.mul(mix(float(0.16), float(1), lit.mul(uShopNight.mul(0.8).add(0.2)))), front, cover).add(base.mul(0.25));
+    const cover = max(cur, bl).mul(step(vari, 0.76)), front = mix(cloth, vec3(0.58, 0.57, 0.53).mul(slats), bl);
+    /* Curtain wall and mirror glass (r >= 0.89: the drum, the ad drum's slab, the
+       atrium) is hundreds of small panes: curtains in each were vertical noise.
+       By day it keeps its own tint, by night the rooms show through it. */
+    const mirror = step(0.76, vari);
+    const deep = mix(roomIn.mul(mix(float(0.16), float(1), lit.mul(uShopNight.mul(0.8).add(0.2)))), front, cover).mul(mix(float(1), mix(float(0.2), float(0.8), uShopNight), mirror)).add(base.mul(mix(float(0.25), float(0.9), mirror)));
     const ends = min(x, U.sub(x)), stile = abs(x.sub(U.mul(0.5)));
     const bars = max(max(line(ends, float(0.035)), line(min(yy, hh.sub(yy)), float(0.045))), line(stile, float(0.022)).mul(step(0.9, U)).mul(step(U, 2.3)));
     out.assign(vec4(mix(deep, vec3(0.30, 0.31, 0.33), bars), mix(lit.mul(mix(float(1), float(0.6), cover)), float(-1), step(0.5, bars))));

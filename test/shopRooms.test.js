@@ -52,3 +52,21 @@ test('real buildings: every pane is stamped, the street has every kind of shop, 
   assert.equal(seen.size, ROOMS.length, [...seen].join());
   assert.ok(pics / 4 > 120, `${pics / 4} pictures`);
 });
+
+test('a side on a street is never a bare wall: shops on a long one, back doors on a short one, cheap, hidden sides alone', async () => {
+  const { dressBare, stripBlind } = await import('../src/world/tokyoLane.js');
+  const { buildTokyoLot } = await import('../src/world/tokyoTypes.js');
+  let dressed = 0, blind = 0;
+  for (let s = 1; s <= 60; s++) {
+    const hw = s % 2 ? 9 : 5, hd = 6, b = buildTokyoLot(s * 97, hw, hd, 28, { block: 'tower' });
+    stripBlind(b, hw, hd, ['-x', '-z']);
+    const before = b.tris, boards = b.boards.length, done = dressBare(b, hw, hd, ['-x', '-z'], s);
+    assert.ok(done.every((q) => q === '+z')); assert.ok(b.tris - before <= 40, `${b.tris - before} triangles`);
+    if (!done.length) { assert.equal(b.boards.length, boards); continue; }
+    dressed++; assert.ok(b.tris > before);
+    const S = b.geo.attributes.surf.array, L = b.geo.attributes.flick.array; if (S.some((v) => Math.floor(v) === SURF.BLIND)) blind++;
+    for (let i = 0; i < S.length; i++) if (Math.floor(S[i]) === SURF.DISPLAY) assert.ok(L[i] < 0);
+    assert.deepEqual(dressBare(b, hw, hd, ['-x', '-z'], s), [], 'once is enough');
+  }
+  assert.ok(dressed > 5 && blind > 5, `${dressed} dressed, ${blind} with drawn windows`);
+});

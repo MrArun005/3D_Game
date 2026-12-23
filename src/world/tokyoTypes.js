@@ -1549,7 +1549,8 @@ function buildTokyoScreensCorner(seed, hw, hd, h, ctx = {}) {
     const street = f === fa || f === fb, W = f.w - 0.6;
     if (street) {
       // the foot: a gold-lit shopfront and a yellow pier by the corner; ribbon windows on floors 3-5
-      shopPane(parts, f, 0, 3.2, W - 3.0, 5.8, [1.0, 0.78, 0.4], 0.75);
+      shopPane(parts, f, 0, 1.95, W - 3.0, 3.3, [1.0, 0.78, 0.4], 0.75);
+      pane(parts, f, 0, 4.95, W - 3.0, 2.3, 0x2a3640, WARM, 0.24, grnd());   // the floor over the shops: one 5.8 m pane was half empty wall
       const cornerS = (f.t[0] * sx + f.t[1] * sz) > 0 ? 1 : -1;
       proud(parts, box(2.5, 6.6, 0.3, 0xe8b820), f, cornerS * (W / 2 - 1.2), 3.3, 0, 0.3);
       for (let st = 2; st < 5; st++) {
@@ -1622,7 +1623,13 @@ export function buildTokyoAdDrum(seed, hw, hd, h, ctx = {}) {
   // the podium, its shop glass, and the screen out front under its frame
   parts.push(at(box(2 * hw, POD, 2 * hd, 0x9a9ca0), 0, POD / 2, 0));
   const F = faces(hw, hd), [fa, fb] = streetFaces(F, sx, sz, ctx);
-  for (const f of [fa, fb]) shopPane(parts, f, 0, 2.2, f.w - 1.2, 3.8, WARM, 0.6);
+  for (const f of F) {
+    const street = f === fa || f === fb;
+    if (street) shopPane(parts, f, 0, 2.05, f.w - 1.2, 3.5, WARM, 0.6); else backOfHouse(parts, f, seed >>> 3);
+    if (f === fa) continue;                                   // the screen hangs over that one
+    if (street) { const w = Math.min(f.w - 1.4, 5.2), [x, z] = on(f, 0, 0.06); boards.push({ x, y: 4.62, z, yaw: f.yaw, w, h: w / 4.6, kind: 'h' }); }
+    for (const y of [6.5, 8.75]) pane(parts, f, 0, y, f.w - 1.4, 1.45, 0x2a3640, grnd() < 0.6 ? WARM : null, 0.22, grnd());   // two floors of offices: it was 6 m of bare concrete
+  }
   {
     const sw = Math.min(11, fa.w + 1.4), crop = 0.8, sh = sw / (2 * crop), [x, z] = on(fa, 0, 1.0 + 0.25);
     parts.push(at(box(sw + 1.0, sh + 1.0, 0.5, 0xc8283c, MAGENTA, 1.2), x, 3 + sh / 2, z, fa.yaw));

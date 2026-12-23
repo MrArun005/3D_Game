@@ -108,6 +108,21 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **Shops you can look into (2026-12-23; Arun: "assets needs mega improvements").** Little
+  Tokyo and Regent Street, all in the one facade material: no draw, pass or outside file.
+  - **`world/shopRooms.js`**: one 2048 x 3072 atlas painted at boot: eight rooms (ramen, books,
+    konbini, clothes, pachinko, pharmacy, cafe, izakaya), each a back wall and a front card,
+    and `WALL_ART` (doors, shutters, vending machines, meters, vents, noren, menus, posters).
+  - **`behindGlass` (tokyo.js)** casts the ray into the room behind a pane. DISPLAY = a shop,
+    GLASS = a flat per 1.5 m bay (curtains, blinds, lamps; more of them lit at night by
+    `uShopNight`), GLASS with r >= 0.89 = mirror glass, no curtains. It needs the pane's size in
+    metres: `stampPanes(geo)` writes it into `flick` as a negative number, read by a FLAT varying
+    (interpolated it is noise). Geometry not through `wallFinish` must call it itself.
+  - New `SURF.PICTURE` (`picture()`: an atlas rectangle, 2 triangles) and `SURF.BLIND` (a wall
+    with small windows and air-con drawn on it). `dressBare` (tokyoLane.js) puts shops or back
+    doors on a side that faces a street and had nothing. The fascia names the shop below it.
+  - Paid for by the boxes it replaced (back walls, counters, shelves): see NUMBERS.
+  - Test: test/shopRooms.test.js. Pictures: docs/shots/better-shops/. fps on a real GPU: not measured.
 - **A computer draws what its screen shows, and less when frames are late (2026-12-23;
   Arun: "its even slow now").** `core/screenPixels.js`: every preset drew 3,840 px on the
   long edge whatever the panel, 8.3 MP, 40.6 ms on the M2 Air. Now: the panel's own pixels
