@@ -2347,6 +2347,7 @@ export class DistrictWorld {
              Halstead Bay was a sedan -- the colours varied, so the street read
              as one model in eleven paint jobs. */
           const bk = BODY_KEYS[Math.floor(hash(s2.ax + t * 2.3, s2.bz) * BODY_KEYS.length)];
+          if (this.takenBays?.has(bayKey(px, pz))) continue;     // you drove this one away: it does not grow back when the street is built again
           (parked[bk] ?? (parked[bk] = [])).push(
             mat4(px, 0, pz, Math.atan2(uz, ux), 1, 1, 1));   // along the street: mat4's angle runs +x towards +z (it was mirrored until 2026-12-22)
           // one shared white material would give us a street of identical
@@ -2807,7 +2808,7 @@ export class DistrictWorld {
     inst(A.geo.tank, A.mat.plant, plant.tank, true);
     inst(A.geo.hut, A.mat.plant, plant.hut, true);
 
-    this.parkedByChunk.set(k, solidParked);
+    this.parkedByChunk.set(k, solidParked); this._parkedCache = null;
     /* world.extraSolids (landmarks.js: the lift bridge's towers and deck-edge
        parapets, the skyline pieces) were documented as "folded into each
        chunk's box list" and never were (2026-09-25): no landmark stopped a car.
@@ -2863,6 +2864,8 @@ export class DistrictWorld {
     }
     const list = this.parkedByChunk.get(solid.chunk);
     if (list) { const i = list.indexOf(solid); if (i >= 0) list.splice(i, 1); }
+    (this.takenBays ??= new Set()).add(bayKey(solid.x, solid.z));
+    this._parkedCache = null;                                      // or the empty bay stays solid, and can be broken into again
     return solid.colour;
   }
 
@@ -2888,7 +2891,7 @@ export class DistrictWorld {
   /** Collision bodies for the parked cars and street furniture nearby. */
   nearbyParked(x, z, target = null) {
     const ix = Math.floor(x / CHUNK), iz = Math.floor(z / CHUNK);
-    if (!target && this._parkedCache && this._lastParkedIx === ix && this._lastParkedIz === iz) {
+    if (!target && this._parkedCache && this._parkedLeft === this.leftSolids && this._lastParkedIx === ix && this._lastParkedIz === iz) {
       return this._parkedCache;
     }
     const out = target || [];
@@ -2901,7 +2904,9 @@ export class DistrictWorld {
         }
       }
     }
+    for (const s of this.leftSolids ?? []) if (Math.abs(s.x - x) < CHUNK && Math.abs(s.z - z) < CHUNK) out.push(s);      // the cars you left standing (game/leftCars.js)
     if (!target) {
+      this._parkedLeft = this.leftSolids;
       this._parkedCache = out;
       this._lastParkedIx = ix;
       this._lastParkedIz = iz;
@@ -2910,6 +2915,7 @@ export class DistrictWorld {
   }
 }
 
+const bayKey = (x, z) => `${x.toFixed(1)},${z.toFixed(1)}`;
 const _colour = new THREE.Color();
 const _frustum = new THREE.Frustum(), _pv = new THREE.Matrix4(), _box = new THREE.Box3();
 /* Render bundles are ON by default (2026-09-02, after the fix in

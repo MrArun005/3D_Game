@@ -171,7 +171,7 @@ export function cell(view, pts, lo = -9, hi = 9, open = null) {
   box[c] = lo; box[c + 3] = hi;
   if (lo > -9) { const n = [0, 0, 0]; n[c] = -1; planes.push([...n, -lo, 1]); }
   if (hi < 9) { const n = [0, 0, 0]; n[c] = 1; planes.push([...n, hi, 1]); }
-  return { planes, box };
+  return { planes, box, pts: p };
 }
 /** A groove `w` wide along a drawn line: a row of cells that meet on their mitres. */
 export function groove(view, pts, w, lo, hi, closed = false) {

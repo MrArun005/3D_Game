@@ -108,6 +108,34 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **The car you take is the car that stood there, and yours stays (2026-12-23; Arun: "car
+  changes as soon as i sit inside, original cars outside ... i want real experience").**
+  Tests: test/streetCars.test.js.
+  - **Why it changed**: the colour was painted on the hidden loft, not on the body you see
+    (`damage.js` now paints `userData.finish`), plate and place were not carried over, and the
+    body was only built after you sat down. Now `garage.takeOver()` swaps in one frame:
+    colour, finish, plate (`PLATE_TEXTS`), heading, and place (`middleOf`: a street car is
+    centred on its length, yours on its axles).
+  - **`vendorCars.js`**: `buildHeroKit` makes a body, `wearKit` puts it on and returns the old
+    one whole, `freeKit` frees it. The black cab is the street's own meshes with the door cut out.
+  - **`game/takeCar.js`**: walk to the driver's door, open, driver out, sit, shut, starter,
+    pedals. A generator stepped by `onFoot.update` (`onFoot.script`); arrest or death ends it.
+    A bus is refused. Parked cars: the pane you broke stays out until a repair.
+  - **`game/leftCars.js`**: the last two cars you left stand where they were, solid
+    (`world.leftSolids`), with paint, plate, dents; F gets back in. Body itself to 30 m, two or
+    three draws to 92 m, one to 330 m. Not saved over a reload; the worn car's colour and plate
+    are (`hb.look`).
+  - A bay you emptied stays empty (`takenBays`); `_parkedCache` no longer keeps a ghost there.
+  - **They drive like what they are** (`everyday` in config.js; optional `a`, `b`, `dragC`,
+    `drive: 'front'`, `voice`): saloon 7.9 s / 191 km/h, hatch 9.5 / 178, estate 8.2 / 190, SUV
+    8.3 / 187, van 12.7 / 155, taxi 10.1 / 173, cruiser 6.3 / 214, cab 14.5 / 142. Cars without
+    the keys: the same digits as before.
+  - **Street lamps are drawn from the outlines yours are cut from** (`lampOf`): the two had
+    different headlights. Door handles, tyres and grilles matched too. No draw or triangle added.
+  - The blue glow under your own car in daylight was its contact shadow: `#080912` drawn as
+    unlit colour was lighter than the tarmac. Black now. A patrol car held at its door stops too.
+  - Not done: collision hull and wheel radius are still shared; nobody has heard the starter;
+    fps and WebGPU not measured.
 - **People talk with their mouths and their hands (2026-12-23; Arun: "fix mika's stiff arms
   and make lips move when talking").** `game/speech.js` (pure): a line's letters -> jaw and
   lips (`mouthAt`), and which hand movement goes with it (`Speaker`). `streetPeople.say(i,

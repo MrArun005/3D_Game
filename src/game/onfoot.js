@@ -158,6 +158,7 @@ export class OnFoot {
   kick(rad) { this.camPitch = Math.max(-0.6, this.camPitch - rad); }
 
   resetMotion() {
+    const s = this.script; this.script = null; s?.return?.();   // arrested, dead or carried off half way into a car: let go of it
     this.bike?.drop();
     this.swimming = this.jumpHeld = false;
     this.vault = this.door = this.climb = this.sit = null;
@@ -189,9 +190,10 @@ export class OnFoot {
     if (!this.active) return;
     if (this.bike) { this.bike.clear = clear; this.bike.step(c, dt, camera, solid, elevationAt, wet); return; }      // on a bicycle (game/cycling.js)
 
+    if (this.script) { c = {}; if (this.script.next(dt).done) this.script = null; if (!this.active) return; }   // getting into a car (game/takeCar.js)
     if (this.door) {
       this.door.time += dt;
-      if (this.door.time >= .66) {
+      if (this.door.time >= (this.door.dur ?? .66) && !this.door.wait) {
         if (this.door.entering) { this.enter(); return; }
         this.door = null;
       }
@@ -376,11 +378,12 @@ export class OnFoot {
     if (this.character.ready) {
       let x=this.x,z=this.z,yaw=this.yaw,seat=0;
       if (this.door) {
-        const d=this.door, t=d.time/.66;
+        const d=this.door, t=Math.min(1,d.time/(d.dur ?? .66));
         seat=d.entering?t:1-t;
         seat=seat*seat*(3-2*seat);
-        x+=(d.x-x)*seat*.76;
-        z+=(d.z-z)*seat*.76;
+        const k=d.seat?seat:seat*.76;              // `seat`: x, z is the seat itself, not the middle of the car
+        x+=(d.x-x)*k;
+        z+=(d.z-z)*k;
         yaw+=Math.atan2(Math.sin(d.yaw-yaw),Math.cos(d.yaw-yaw))*seat;
       }
       const swim = this.swimming && this.y < WATER_Y+.2;

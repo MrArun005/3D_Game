@@ -1,6 +1,7 @@
 import { sedans } from '../vehicle/sedans.js';
 import { street } from '../vehicle/bodySpecs.js';
-import { HOSTED, loadHeroSkin, DEFAULT_BODY, bodyNeedsDownload, tooHeavy, modern, OLD_FLEET } from '../world/vendorCars.js';
+import { HOSTED, loadHeroSkin, buildHeroKit, wearKit, freeKit,  DEFAULT_BODY, bodyNeedsDownload, tooHeavy, modern, OLD_FLEET } from '../world/vendorCars.js';
+import { LeftCars } from './leftCars.js';
 import { getVehicleProfile } from '../vehicle/config.js';
 import { COMPACT_CHOP } from '../world/playArea.js';
 
@@ -61,6 +62,8 @@ const TAGS = {
   'riva-6': 'RIVA SIX · RWD', 'kestrel-r': 'KESTREL R · V8', 'lumen-t': 'LUMEN · GT',
   'alpine-rs': 'AERON RS · SIX', 'alpine-s': 'AERON S8 · V8', 'vela-gt': 'VELA GT · TURBO',
   'bracken': 'BRACKEN · 4X4', 'drayman': 'DRAYMAN · PICKUP', 'morrow-v8': 'MORROW · V8',
+  'h-saloon': 'HALE SALOON · RWD', 'h-hatch': 'PIP HATCH · FWD', 'h-estate': 'HALE ESTATE · RWD', 'h-suv': 'TARN SUV · V6',
+  'h-van': 'PORTER VAN · DIESEL', 'h-taxi': 'HALE TAXI · DIESEL', 'h-police': 'HALE CRUISER · PURSUIT', 'l-cab': 'BLACK CAB · DIESEL',
   'q-sports': 'SPORTS COUPE · RWD', 'q-cop': 'CRUISER · POLICE',
   ...(HOSTED ? {} : {
     's-camaro-350': 'CAMARO 350 · V8', 's-corvette-zr1': 'CORVETTE C8 ZR1 · RWD', 's-monza': 'FERRARI MONZA SP1 · RWD',
@@ -262,6 +265,44 @@ export class Garage {
     await this.#fit(file);
   }
 
+  /** After a reload: the car you took in the street in the colour and with the plate it had. Once, when the body is on. */
+  #dress() {
+    const w = this.hero.userData.worn; if (w?.file !== this.fitted || !this.damage?.parts) return;
+    this.dressed = true;
+    try {
+      const v = JSON.parse(localStorage.getItem('hb.look') || 'null'); if (v?.file !== this.fitted || !w.kit.finish) return;
+      if (Number.isInteger(v.paint)) this.damage.setPaint(v.paint); if (v.plate) w.kit.plate?.set(v.plate);
+    } catch { /* corrupt or private mode */ }
+  }
+
+  /** The cars you left standing in the street (leftCars.js). */
+  get left() { return this._left ??= this.hero?.parent ? new LeftCars({ scene: this.hero.parent, assets: this.assets, hero: this.hero }) : null; }
+
+  /** Start building body `file` before you are in it. Resolves to a kit for takeOver(), or null. */
+  build(file) { return buildHeroKit(this.assets, this.hero, file); }
+  /** A kit that was built and never worn. */
+  scrap(file, kit) { if (kit) freeKit(this.hero, { file, kit }); }
+
+  /**
+   * You take another car: `kit` goes on the hero now, in this very frame, and the
+   * car you had stays where it stands. `paint`, `finish` { r, m } and `plate` are
+   * those of the car in the street; `wear` is damage.pack() of one you had before.
+   */
+  takeOver({ file, kit, paint, finish, plate, wear }) {
+    const h = this.hero, b = h.userData.body, old = this.fitted, pack = this.damage?.pack?.();
+    const at = { x: h.position.x, y: h.position.y, z: h.position.z, yaw: h.rotation.y, heave: b?.position.y, roll: b?.rotation.x, pitch: b?.rotation.z };
+    if (this.owned.has(old)) this.lastOwned = old;
+    for (const d of Object.values(h.userData.doors ?? {})) { d.target = 0; clearTimeout(d.timer); }
+    const worn = wearKit(this.assets, h, file, kit);
+    if (worn) this.left?.add({ worn: { ...worn, file: old }, at, wear: pack });
+    if (kit.finish && finish) { kit.finish.roughness = finish.r; kit.finish.metalness = finish.m; }
+    if (plate) kit.plate?.set(plate);
+    this.fitted = file;
+    if (this.car) this.car.profile = getVehicleProfile(file);
+    this.damage?.attach(h, wear ?? { value: 0, paint: kit.finish ? paint : undefined });
+    this.dressed = true; this.#save(); this.browsing = false;
+  }
+
   async #fit(file, { quiet = false } = {}) {
     /* The old body stays ON while the new one loads. This removed the skin
        before the await, which was harmless while the boot pre-cached every
@@ -279,6 +320,7 @@ export class Garage {
     const ok = await loadHeroSkin(this.assets, this.hero, file);
     if (ok === null) return false;
     if (!ok) { if (!quiet) this.hud.flash('GARAGE CLOSED'); return false; }
+    if (this.owned.has(file)) this.left?.forget(file);   // there is one of it: it is here now
     this.fitted = file;
     if (this.car) {
       this.car.profile = getVehicleProfile(file);
@@ -292,6 +334,8 @@ export class Garage {
   #save() {
     try {
       localStorage.setItem('hb.body', this.fitted);
+      const k = this.hero?.userData?.worn?.kit;                        // a car taken in the street keeps its own colour and plate over a reload
+      if (k?.finish && this.damage?.basePaint) localStorage.setItem('hb.look', JSON.stringify({ file: this.fitted, paint: this.damage.basePaint.getHex(), plate: k.plate?.text }));
       localStorage.setItem('hb.garage', JSON.stringify([...this.owned]));
     } catch { /* private mode */ }
   }
@@ -313,6 +357,8 @@ export class Garage {
 
   /** Update NOS recharge and speed boost */
   update(dt, car) {
+    if (!this.dressed) this.#dress();
+    if (this._left?.list.length) { const e = this.eye ?? car; this._left.update(dt, e.x, e.z); }
     if (this.nosActive && this.nosGauge > 0) {
       this.nosGauge = Math.max(0, this.nosGauge - dt * 0.28);
       if (Math.abs(car.fwdSpeed) > 2) {
@@ -336,9 +382,7 @@ export class Garage {
     const cleared = this.onRepair?.();
     const colors = [0x991111, 0x113399, 0x111111, 0xd0c020, 0x157733, 0xee5500, 0x882288];
     const newColor = colors[Math.floor(Math.random() * colors.length)];
-    if (this.hero?.userData?.hull?.material) {
-      (this.hero.userData.finish ?? this.hero.userData.hull.material).color.setHex(newColor);
-    }
+    if (this.damage?.setPaint) { this.damage.setPaint(newColor); this.#save(); }   // the soot pass writes the material from this every frame
     this.hud.flash(cleared ? `RESPRAYED · HEAT GONE · -$${price}` : `RESPRAYED · -$${price}`);
     return true;
   }

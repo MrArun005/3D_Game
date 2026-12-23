@@ -1940,7 +1940,7 @@ export class Traffic {
            `away`: how fast you are leaving it, so a chase keeps its pace. */
         const away = ((player.vx || 0) * dx + (player.vz || 0) * dz) / Math.max(1, gap);
         const pull = Math.max(0, away + Math.sqrt(2 * 10 * Math.max(0, gap - 7)));
-        const target = ram ? c.cruise * 1.2 : (!cold && gap < 7) ? 0 : reach < 8 ? reach * 1.1 : cold ? c.cruise * 0.55 : Math.min(c.cruise, pull);   // a ram does not slow for the contact; a search is driven slowly
+        const target = c.held ? 0 : ram ? c.cruise * 1.2 : (!cold && gap < 7) ? 0 : reach < 8 ? reach * 1.1 : cold ? c.cruise * 0.55 : Math.min(c.cruise, pull);   // a ram does not slow for the contact; a search is driven slowly
         // a free-mode cruiser sitting still far from you has no other way out (stale is road-mode, lost needs 150 m): six seconds, then it re-spawns
         c.stuckT = (c.speed < 0.5 && gap > 40) ? (c.stuckT ?? 0) + dt : 0;
         if (c.stuckT > 6) { c.live = false; c.mesh.visible = false; c.mode = 'road'; c.stuckT = 0; continue; }

@@ -179,7 +179,7 @@ export class Damage {
    * so repair() can put the panels back -- without that, respawning would give
    * you a fresh car with the last one's crash still in the bodywork.
    */
-  attach(hero) {
+  attach(hero, state = null) {
     const u = hero.userData;
     const { hull, glass } = u;
     if (!hull) return;
@@ -187,11 +187,30 @@ export class Damage {
       hull,
       glass,
       wheels: u.wheels,
-      pristine: hull.geometry.attributes.position.array.slice(),
+      pristine: state?.pristine ?? hull.geometry.attributes.position.array.slice(),
       glassOpacity: glass ? glass.material.opacity : 0,
       glassRough: glass ? glass.material.roughness : 0,
+      /* The paint of a car built in code is its own material (`finish`); the loft's,
+         which update() is handed, is under it and hidden. Until 2026-12-23 only the
+         loft's was painted: every car you took came out in its catalogue colour. */
+      finish: u.finish ?? null,
     };
     this.dentCount = 0;
+    if (u.finish) {
+      const f = u.finish;
+      this.parts.base = state?.base ?? { r: f.roughness, m: f.metalness, c: f.clearcoat ?? 0 };
+      if (state?.paint !== undefined) this.setPaint(state.paint); else (this.basePaint ??= new THREE.Color()).copy(f.color);
+    }
+    if (!state) return;
+    this.value = state.value ?? 0; this.dentCount = state.dentCount ?? 0;
+    this.dead = this.critical = false; this.fuse = 0;
+    for (const [i, w] of (u.wheels ?? []).entries()) { w.shot = state.shot?.[i] ?? 0; w.flat = NaN; }   // not a number: #wear writes it again
+  }
+
+  /** The wear on the car you are getting out of for good, to be put back on it with attach(hero, state) (game/leftCars.js). */
+  pack() {
+    const p = this.parts;
+    return { value: this.value, dentCount: this.dentCount, pristine: p?.pristine, base: p?.base, paint: p?.finish ? this.basePaint?.getHex() : undefined, shot: (p?.wheels ?? []).map((w) => w.shot || 0) };
   }
 
   /** The garage puts it right: pristine hull, clear glass, round tyres, no fire. */
@@ -267,6 +286,8 @@ export class Damage {
       p.glass.material.roughness = p.glassRough;
       p.glass.material.color.setHex(0x2a3a4c);
     }
+    for (const o of p.smashed ?? []) o.visible = true;   // the window you broke to get in
+    p.smashed = null;
     for (const w of p.wheels) {
       w.flat = 0; w.shot = 0;
       w.spin.scale.set(1, 1, 1); w.tyre?.scale.set(1, 1, 1);
@@ -295,6 +316,12 @@ export class Damage {
          panels have to be dragged down towards charcoal as well. */
       if (this.basePaint === undefined) this.basePaint = paint.color.clone();
       paint.color.copy(this.basePaint).multiplyScalar(1 - d * 0.62);
+    }
+    const f = this.parts?.finish, b = this.parts?.base;
+    if (f && b) {
+      f.roughness = Math.min(0.95, b.r + d * 0.5); f.metalness = b.m * (1 - d * 0.55);
+      if (b.c) f.clearcoat = b.c * Math.max(0, 1 - d * 1.1);
+      f.color.copy(this.basePaint).multiplyScalar(1 - d * 0.45);
     }
 
     this.#wear(d);
