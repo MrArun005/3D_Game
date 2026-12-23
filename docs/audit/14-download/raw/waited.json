@@ -1,0 +1,86 @@
+{
+ "now-free first": {
+  "cardGone_s": 16.9,
+  "carMoves_s": 25.1,
+  "MB in at card": 32.1,
+  "MB in at car": 33.3,
+  "MB in all": 38
+ },
+ "now-mbit100 first": {
+  "cardGone_s": 18,
+  "carMoves_s": 25.6,
+  "MB in at card": 32.1,
+  "MB in at car": 33.3,
+  "MB in all": 38
+ },
+ "now-mbit20 first": {
+  "cardGone_s": 25.7,
+  "carMoves_s": 32.7,
+  "MB in at card": 32.1,
+  "MB in at car": 33.2,
+  "MB in all": 38
+ },
+ "now2-mbit20 first": {
+  "cardGone_s": 26.5,
+  "carMoves_s": 36.2,
+  "MB in at card": 32.1,
+  "MB in at car": 36.3,
+  "MB in all": 38
+ },
+ "now-phone4g first": {
+  "cardGone_s": 29.8,
+  "carMoves_s": 32.9,
+  "MB in at card": 20.3,
+  "MB in at car": 26.5,
+  "MB in all": 31.2
+ },
+ "now2-phone4g first": {
+  "cardGone_s": 29.4,
+  "carMoves_s": 32.3,
+  "MB in at card": 22.2,
+  "MB in at car": 28.3,
+  "MB in all": 31.2
+ },
+ "staged-free first": {
+  "cardGone_s": 16.6,
+  "carMoves_s": 24.8,
+  "MB in at card": 6,
+  "MB in at car": 10.4,
+  "MB in all": 21.5
+ },
+ "staged-mbit100 first": {
+  "cardGone_s": 16.5,
+  "carMoves_s": 25.8,
+  "MB in at card": 6,
+  "MB in at car": 11.3,
+  "MB in all": 21.5
+ },
+ "staged-mbit20 first": {
+  "cardGone_s": 18.5,
+  "carMoves_s": 29.4,
+  "MB in at card": 6,
+  "MB in at car": 11.7,
+  "MB in all": 20.5
+ },
+ "staged2-mbit20 first": {
+  "cardGone_s": 17.4,
+  "carMoves_s": 25.8,
+  "MB in at card": 6,
+  "MB in at car": 8.2,
+  "MB in all": 19.8
+ },
+ "staged-phone4g first": {
+  "cardGone_s": 20.3,
+  "carMoves_s": 24.1,
+  "MB in at card": 5.9,
+  "MB in at car": 6.5,
+  "MB in all": 23.3
+ },
+ "staged2-phone4g first": {
+  "cardGone_s": 19.1,
+  "carMoves_s": 22.5,
+  "MB in at card": 5.9,
+  "MB in at car": 6.2,
+  "MB in all": 23.3
+ }
+}

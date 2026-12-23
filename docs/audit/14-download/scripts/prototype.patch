@@ -1,0 +1,122 @@
+diff --git a/src/core/pbrTexture.js b/src/core/pbrTexture.js
+index 9808a08..34931e2 100644
+--- a/src/core/pbrTexture.js
++++ b/src/core/pbrTexture.js
+@@ -18,6 +18,7 @@ export const sharedKtx2 = () => ktx2;
+ export const twinOf = (url) => (/^\/textures\/[^/]+\.png$/.test(url) ? url.replace(/^\/textures\/(.*)\.png$/, '/textures/ktx2/$1.ktx2') : null);
+ 
+ export function fillTexture(t0, t) {
++  if (t0.image) t0.dispose();
+   t0.image = t.image; t0.mipmaps = t.mipmaps; t0.format = t.format; t0.type = t.type;
+   t0.isCompressedTexture = !!t.isCompressedTexture; t0.generateMipmaps = t.generateMipmaps;
+   t0.minFilter = t.minFilter; t0.magFilter = t.magFilter; t0.flipY = t.flipY;
+@@ -29,7 +30,7 @@ export function loadTexture(url, onLoad, onError) {
+   const twin = ktx2 && twinOf(url);
+   if (!twin) return new TextureLoader().load(url, onLoad, undefined, onError);
+   const t0 = new Texture();
+-  ktx2.load(twin, (t) => { fillTexture(t0, t); onLoad?.(t0); }, undefined,
++  let first = true; ktx2.load(twin, (t) => { fillTexture(t0, t); if (first) { first = false; onLoad?.(t0); } }, undefined,
+     () => new TextureLoader().load(url, (t) => { fillTexture(t0, t); t0.flipY = true; onLoad?.(t0); }, undefined, onError));
+   return t0;
+ }
+diff --git a/src/core/staged.js b/src/core/staged.js
+new file mode 100644
+index 0000000..fb01776
+--- /dev/null
++++ b/src/core/staged.js
+@@ -0,0 +1,16 @@
++/* PROTOTYPE (docs/audit/14-download): the library textures at 128 px from one file before the first frame, the full ones after the player can move, one at a time, swapped under the running game. */
++import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
++let open; const playing = new Promise((r) => { open = r; });
++export const startPlay = () => open();
++export const afterPlay = (ms = 0) => playing.then(() => new Promise((r) => setTimeout(r, ms)));
++export function staged(renderer) {
++  const k = new KTX2Loader().setTranscoderPath('/basis/').detectSupport(renderer), jobs = new Map(), queue = []; let running = 0;
++  const pack = fetch('/textures/small.pack').then((r) => r.arrayBuffer()).then((b) => { const n = new DataView(b).getUint32(0, true), ix = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); return (name) => ix[name] && b.slice(4 + n + ix[name][0], 4 + n + ix[name][0] + ix[name][1]); });
++  const pump = () => { while (running < 2 && queue.length) { running++; const u = queue.shift(); new Promise((ok, no) => k.load(u, ok, undefined, no)).then((t) => { for (const f of jobs.get(u)) f(t); window._world?.chunks?.forEach((g) => { if (g.isBundleGroup) g.needsUpdate = true; }); window.__swaps = (window.__swaps ?? 0) + 1; window.__swapT = performance.now(); }).catch((e) => console.warn('staged', u, e)).finally(() => { running--; setTimeout(pump, 30); }); } };
++  playing.then(() => setTimeout(pump, 1500));
++  return { load(u, onLoad, onProgress, onError) {
++    const name = u.split('/').pop();
++    if (jobs.has(u)) { jobs.get(u).push(onLoad); } else { jobs.set(u, [onLoad]); queue.push(u); }
++    pack.then((get) => { const b = get(name); if (!b) throw Error('not in pack ' + name); k.parse(b, onLoad, onError); }).catch((e) => { console.warn(e.message); onError?.(e); });
++  } };
++}
+diff --git a/src/main.js b/src/main.js
+index a1aff8b..b971373 100644
+--- a/src/main.js
++++ b/src/main.js
+@@ -3,6 +3,7 @@ import { frameGate } from './core/frameGate.js';
+ import { installCityInstances } from './core/cityInstances.js';
+ import { CityPack } from './world/cityPack.js';
+ import './core/base.js';   // FIRST: teaches the loaders and fetch() the site's base path before any module asks for a file
++import { staged, startPlay, afterPlay } from './core/staged.js';
+ import { createHaze } from './core/haze.js';
+ import * as THREE from 'three';
+ import { additive } from './core/additive.js';
+@@ -209,7 +210,7 @@ const bootPercent = document.getElementById('bootpercent');
+    EVERY boot and tore the loading screen away while the city was still
+    building. The point is to catch a boot that has STOPPED, so the timer resets
+    on every reported phase and only fires after 12 s of no progress at all. */
+-function dropBoot() { if (!boot) return; const b = boot; boot = null; b.classList.add('out'); setTimeout(() => b.remove(), 900); }   // the art dissolves into the title shot
++function dropBoot() { if (!boot) return; const b = boot; boot = null; startPlay(); b.classList.add('out'); setTimeout(() => b.remove(), 900); }   // the art dissolves into the title shot
+ let bootStall = null;
+ const armBootStall = () => {
+   clearTimeout(bootStall);
+@@ -281,9 +282,9 @@ setBootProgress(25, 'Starting the renderer…');
+    31510ca put it here; a merge lost it). */
+ const cityPack = import.meta.env.PROD && !COMPACT && !RACE_MODE &&
+   typeof DecompressionStream !== 'undefined' && !new URLSearchParams(location.search).has('noregent')
+-  ? new CityPack() : null;
++  ? null : null;
+ 
+-cityPack?.load();
++// no city pack: the generator builds the street
+ const districtReady = loadDistrict(undefined, { play: COMPACT ? COMPACT_POLY : null });
+ /* The district callback below (Promise.all) touches traffic, jobs, garage and
+    more, declared further down this module -- past the top-level await for the
+@@ -410,9 +411,9 @@ const grade = createGrade(renderer, scene, camera, {
+ const initialBody = (() => { const b = modern(localStorage.getItem('hb.body')); return b && !isGone(b) ? b : DEFAULT_BODY; })();
+ // Start the selected body while procedural textures are being painted.
+ preloadBody(initialBody).catch(() => {}); // loadHeroSkin handles failure on the shared promise
+-if (kit && pixels) kit.shareTextures(renderer, shareCompressed);
++if (!ULTRA) shareCompressed(staged(renderer));
+ const assets = createAssets();
+-const kitReady = new URLSearchParams(location.search).has('nokit') ? null : loadKitBuildings(assets).catch((e) => console.warn('kit buildings:', e.message));
++const kitReady = new URLSearchParams(location.search).has('nokit') ? null : void afterPlay(500).then(() => loadKitBuildings(assets)).catch((e) => console.warn('kit buildings:', e.message));
+ setBootProgress(75, 'Loading car fleet…');
+ // These populate separate geometry collections. Both must finish before city construction.
+ await Promise.all([
+@@ -1954,7 +1955,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
+     if (params.has('figures')) crowd.startCast();
+     else {
+       const bodies = new StreetPeople(scene, crowd.people.length, { shadows: true, officers: 18 + (rail ? 40 : 0) });   // eight police, three in a store, you; six of the story's (castPeople.js); and the railway's (world/railPeople.js)
+-      bodies.load(renderer).then(() => bodies.warm(prepareLandmark)).then(() => { 
++      afterPlay().then(() => bodies.load(renderer)).then(() => bodies.warm(prepareLandmark)).then(() => { 
+           crowd.wear(bodies); bodies.fleet.eye = camera;            // drawn where the lens ends up: bodies.fleet.draw() before the render
+           const cast = window._people = new HumanOfficers(scene, bodies), shop = storeBodies(cast);      // placePerson(window._people, 'mika', { x, y, z }): docs/LOOKS.md
+           useHumanOfficers(cast);
+diff --git a/src/world/catalogue.js b/src/world/catalogue.js
+index 9b14e9e..365ae61 100644
+--- a/src/world/catalogue.js
++++ b/src/world/catalogue.js
+@@ -246,6 +246,7 @@ export class Catalogue {
+        the object, so every clone gets the compressed data. On a failure the
+        PNG is loaded into the same object the same way. */
+     const fill = (t0, t) => {
++      if (t0.image) t0.dispose();
+       t0.image = t.image; t0.mipmaps = t.mipmaps; t0.format = t.format; t0.type = t.type;
+       t0.isCompressedTexture = !!t.isCompressedTexture; t0.generateMipmaps = t.generateMipmaps;
+       t0.minFilter = t.minFilter; t0.magFilter = t.magFilter; t0.flipY = t.flipY;
+diff --git a/src/world/highPass.js b/src/world/highPass.js
+index 134e9b5..20a49f3 100644
+--- a/src/world/highPass.js
++++ b/src/world/highPass.js
+@@ -130,7 +130,7 @@ export function buildPass(scene,forest){
+     const mesh=new T.Mesh(g,material);mesh.receiveShadow=true;detail.add(mesh);
+     pos=[];col=[];idx=[];
+   }
+-  if(typeof document!=='undefined')addRange(root).catch(e=>console.warn('Kesar skyline',e));
++  if(typeof document!=='undefined')import('../core/staged.js').then((s)=>s.afterPlay(300)).then(()=>addRange(root)).catch(e=>console.warn('Kesar skyline',e));
+   for(let j=0;j<=226;j++)for(let i=0;i<=250;i++){
+     const x=1480+i*4,z=-16-j*4,h=hillside(x,z);
+     const slope=Math.hypot(hillside(x+2,z)-hillside(x-2,z),hillside(x,z+2)-hillside(x,z-2))/4;
