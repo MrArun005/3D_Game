@@ -87,7 +87,10 @@
   "quality": "No visible change at first; the room it frees pays for rooms, wear and more types close by.",
   "cost": "Triangles: 40 to 50% fewer in the outer ring (estimate: Regent counts 47% of its triangles in upper-window reveals and sills, regent.js:42). Memory: about a third more geometry in the loaded chunks (estimate). Build time up by the same share. No download. WebGL 2 and WebGPU alike; the later culling step only on WebGPU, and the fallback is this.",
   "complexity": "L",
-  "dependsOn": [],
+  "dependsOn": [
+   "2-P08",
+   "3-P02"
+  ],
   "accept": "Worst 3 x 3 ring at or below 500,000 triangles with no visible jump at the switch distance.",
   "verify": "measure/census.mjs with both levels; a slow drive recorded across the switch."
  },
@@ -105,7 +108,8 @@
   "complexity": "L",
   "dependsOn": [
    "2-P05",
-   "2-P08"
+   "2-P08",
+   "2-P12"
   ],
   "accept": "Five wall kinds told apart in a day and a wet night picture; frame time on the owner’s machine within 0.5 ms of before on Balanced.",
   "verify": "Pictures at fixed cameras before and after; F3 on a real GPU."
@@ -175,7 +179,9 @@
   "quality": "The street reads as London at a glance.",
   "cost": "One draw a chunk with Regent buildings (estimate, as Tokyo boards have). Texture: one 1024 x 1024 atlas, 4 MB raw (estimate). No download.",
   "complexity": "M",
-  "dependsOn": [],
+  "dependsOn": [
+   "2-P12"
+  ],
   "accept": "Every shopfront has a name; no Japanese text visible on Regent Street.",
   "verify": "Walk the street; two pictures."
  },
@@ -195,7 +201,9 @@
   "quality": "A shorter first load, and a long drive that does not grow; signs look the same on every computer.",
   "cost": "Download up to 5.7 MB less (counted from file sizes on disk), about 0.2 to 0.5 MB more for the font (estimate).",
   "complexity": "S",
-  "dependsOn": [],
+  "dependsOn": [
+   "3-P13"
+  ],
   "accept": "No request for models/buildings/tokyo_*, pencil_* or the Kenney building kits on a default boot; memory after ten chunk circuits within 5% of after two.",
   "verify": "Network list of a boot; renderer.info.memory in a loop."
  },
