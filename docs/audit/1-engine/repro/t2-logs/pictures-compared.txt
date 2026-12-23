@@ -1,0 +1,6 @@
+fix against its own picture at 240 frames: {'first-6': '0.71%', 'first-30': '0.72%', 'first-120': '0.72%', 'first-240': '0.00%', 'second-120': '2.06%'}
+old against its own picture at 240 frames: {'first-6': '0.72%', 'first-30': '0.73%', 'first-120': '0.71%', 'first-240': '0.00%', 'second-120': '2.09%'}
+old2 against its own picture at 240 frames: {'first-6': '0.73%', 'first-30': '0.73%', 'first-120': '0.72%', 'first-240': '0.00%', 'second-120': '2.10%'}
+fix against old {'first-6': '0.02%', 'first-30': '0.02%', 'first-120': '0.01%', 'first-240': '0.02%', 'second-120': '0.02%'}
+fix against old2 {'first-6': '0.00%', 'first-30': '0.02%', 'first-120': '0.02%', 'first-240': '0.02%', 'second-120': '0.01%'}
+old against old2 {'first-6': '0.02%', 'first-30': '0.01%', 'first-120': '0.02%', 'first-240': '0.01%', 'second-120': '0.00%'}
