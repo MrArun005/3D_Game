@@ -902,7 +902,7 @@ function onDeath() {
   /* The hospital bills you: GTA's rule, and the reason a death costs something
      when the ammo comes back with you. Never more than you have. */
   if (garage && garage.cash > 0) { const fee = Math.min(garage.cash, 500); garage.spendCash(fee); hud.flash(`HOSPITAL FEE · -$${fee}`); }
-  jobs?.fail('WASTED · JOB LOST'); robbery?.lose();
+  jobs?.fail('WASTED · JOB LOST'); robbery?.lose(); raceCircuit?.endRace();
   hud.setDead(true);
   traffic.standDown();
   if (mission && mission.active) mission.stop('WASTED');
@@ -978,7 +978,7 @@ function onBust() {
   weapon.mags.pistol = ARSENAL.pistol.mag; weapon.switchTo('pistol'); held = 'gun';
   grenades.count = 0; armour = 0; refreshHeldGun(); saveArsenal();
   hud.flash('BUSTED · WEAPONS CONFISCATED');
-  jobs?.fail('BUSTED · JOB LOST'); robbery?.lose();
+  jobs?.fail('BUSTED · JOB LOST'); robbery?.lose(); raceCircuit?.endRace();
   bustFlash = 2.6;
   traffic.standDown();
   if (heli) heli.update(car, traffic, 0);
@@ -3269,9 +3269,7 @@ function frameBody() {
      are in: pushed back to the inset, the outward speed taken off, no damage,
      no shake, no star. district.wall is the city plus the raceway island and
      null under ?fullmap. It stays ON through a circuit race: every point of
-     the track surface is >= 27 m inside the island's outline (tested), and
-     suspending it on raceCircuit.state switched it off for the session --
-     the state rests at 'finished' after a race, never 'idle' again. Frame
+     the track surface is >= 27 m inside the island's outline (tested). Frame
      scope: the on-foot, tank and helicopter branches below and the car's
      physics steps read it. */
   const wall = districtRef?.wall ?? null;
@@ -3576,7 +3574,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     }
   }
   if (raceCircuit) {
-    raceCircuit.update(dt, car);
+    raceCircuit.update(dt, car, playerTarget);
   }
   if (jobs) jobs.update(playerTarget, dt);
   if (story) {

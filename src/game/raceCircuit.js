@@ -25,6 +25,9 @@ import { groundHeightAt } from '../world/metrics.js';
 
 export const RACE_TOTAL_LAPS = 3;
 export const PURSE = { 1: 12000, 2: 8000, 3: 5000, default: 2000 };
+/* A race always ends (audit 5-03): the story, its ring and its calls wait for 'idle' (main.js firstFacts). */
+export const AFTER_FLAG_S = 10;     // the result stays up, then the raceway is free again
+export const OFF_TRACK_S = 6;       // off the island for this long and the race is over
 
 export class RaceCircuit {
   constructor(scene, hud, traffic, audio = null, garage = null) {
@@ -56,6 +59,13 @@ export class RaceCircuit {
     this.circuitWaypoints = getSampledTrack(8); // dense path for AI rivals
     this.checkpoints = TRACK_CHECKPOINTS;
     this.rivals = [];
+    this.pool = [];                 // the five rival cars, made once and used again
+    this.after = this.away = 0;     // seconds since the flag; seconds off the raceway
+    /* Metres from the line to each path point: the one measure everybody's place comes from (audit 5-02). */
+    this.along = [];
+    this.lapLength = this.circuitWaypoints.reduce((m, p, i, all) => {
+      const q = all[(i + 1) % all.length]; this.along.push(m); return m + Math.hypot(q.x - p.x, q.z - p.z);
+    }, 0);
 
     // Load persistent best lap from storage
     try {
@@ -93,6 +103,7 @@ export class RaceCircuit {
     this.playerCpIndex = 0;
     this.playerClearedCount = 0;
     this.playerPlace = 1;
+    this.after = this.away = 0;
 
     // Ensure player is equipped with a high-performance track-ready vehicle
     if (this.garage && typeof this.garage.equipRaceCar === 'function') {
@@ -121,7 +132,7 @@ export class RaceCircuit {
     if (this.traffic && typeof this.traffic.makeCar === 'function') {
       for (let i = 0; i < count; i++) {
         const slot = GRID_SLOTS[i + 1];
-        const rival = this.traffic.makeCar();
+        const rival = this.pool[i] ??= this.traffic.makeCar();
         rival.live = true;
         rival.isRacer = true;
         rival.isCircuitRacer = true;
@@ -176,9 +187,18 @@ export class RaceCircuit {
     this.rivals = [];
   }
 
-  /** Called every game frame */
-  update(dt, car) {
+  /** Called every game frame. `who` is where the player really is: on foot, in another vehicle, or the car itself. */
+  update(dt, car, who = car) {
     if (this.state === 'idle') return;
+    if (this.state === 'finished' && (this.after += dt) >= AFTER_FLAG_S) { this.endRace(); return; }
+    if (isRacewayArea(who.x, who.z)) this.away = 0;
+    else {
+      if (this.away === 0 && this.state !== 'finished') this.hud?.flash?.('OFF THE RACEWAY · GO BACK OR THE RACE IS OVER');
+      if ((this.away += dt) >= OFF_TRACK_S) {
+        if (this.state !== 'finished') this.hud?.flash?.('RACE OVER · YOU LEFT THE RACEWAY');
+        this.endRace(); return;
+      }
+    }
 
     if (this.state === 'countdown') {
       this.#updateCountdown(dt, car);
@@ -273,12 +293,14 @@ export class RaceCircuit {
       this.audio?.click?.();
     } else {
       // RACE FINISHED!
-      this.#onRaceFinish();
+      this.#onRaceFinish(car);
     }
   }
 
-  #onRaceFinish() {
+  #onRaceFinish(car) {
+    this.#updateStandings(car);      // where you are at the flag, not a frame ago
     this.state = 'finished';
+    this.after = 0;
     this.audio?.raceFinishFanfare?.();
 
     const place = this.playerPlace;
@@ -366,24 +388,30 @@ export class RaceCircuit {
     c.z += -Math.sin(c.yaw) * c.speed * dt;
   }
 
-  #updateStandings(car) {
-    // Score based on completed laps, cleared checkpoints, and distance to next checkpoint
-    const nextCp = this.checkpoints[this.playerCpIndex];
-    const playerDist = Math.hypot(car.x - nextCp.x, car.z - nextCp.z);
-    const playerScore = (this.lap * 100000) + (this.playerClearedCount * 1000) - playerDist;
+  /** Metres from the start to path point `n`, counted on through the laps. */
+  #mark(n) { const M = this.along.length; return Math.floor(n / M) * this.lapLength + this.along[((n % M) + M) % M]; }
 
-    const field = [{ who: 'YOU', score: playerScore }];
-
-    for (let i = 0; i < this.rivals.length; i++) {
-      const r = this.rivals[i];
-      const rNext = this.circuitWaypoints[(r.leg + 1) % this.circuitWaypoints.length];
-      const rDist = Math.hypot(r.x - rNext.x, r.z - rNext.z);
-      const rScore = ((r.lap || 1) * 100000) + (r.clearedCount * 1000) - rDist;
-      field.push({ who: r.style, score: rScore });
+  /** How far (x, z) is along the track, looking only between path points `from` and `to`: the track comes near itself. */
+  #distance(x, z, from, to) {
+    const P = this.circuitWaypoints, M = P.length; let best = Infinity, at = this.#mark(to);
+    for (let n = from; n < to; n++) {
+      const a = P[((n % M) + M) % M], b = P[(((n + 1) % M) + M) % M], dx = b.x - a.x, dz = b.z - a.z;
+      const k = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz))), d = Math.hypot(x - a.x - dx * k, z - a.z - dz * k);
+      if (d < best) { best = d; const s = this.#mark(n); at = s + (this.#mark(n + 1) - s) * k; }
     }
+    return at;
+  }
 
-    field.sort((a, b) => b.score - a.score);
-    this.playerPlace = field.findIndex((f) => f.who === 'YOU') + 1;
+  /** Your place: how many rivals are further along the track than you. You are never past a gate you have not driven through. */
+  #updateStandings(car) {
+    const M = this.along.length, per = M / this.checkpoints.length, next = this.playerClearedCount * per;
+    const you = this.#distance(car.x, car.z, next - per - 4, next);      // 4 points back: a gate counts up to 26 m before you reach it
+    let place = 1;
+    for (const r of this.rivals) {
+      const n = ((r.lap || 1) - 1) * M + r.leg;
+      if (r.finished || this.#distance(r.x, r.z, n - 8, n) > you) place++;
+    }
+    this.playerPlace = place;
   }
 
   /** Exposes race readout state for the HUD overlay. */

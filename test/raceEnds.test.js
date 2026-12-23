@@ -1,0 +1,63 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { RaceCircuit, PURSE } from '../src/game/raceCircuit.js';
+import { getSampledTrack } from '../src/world/raceTrack.js';
+
+/* The raceway race can be won, says your true place, and ends (audit 5-02, 5-03). The rivals are the game's own. */
+const DT = 1 / 60, path = getSampledTrack(8), at = [0];
+for (let i = 0; i < path.length; i++) { const a = path[i], b = path[(i + 1) % path.length]; at.push(at[i] + Math.hypot(b.x - a.x, b.z - a.z)); }
+const LAP = at.at(-1), CITY = { x: 2354, z: 1408 };
+const spot = (s) => { const q = ((s % LAP) + LAP) % LAP; let i = at.findIndex((v) => v > q) - 1; if (i < 0) i = 0; const a = path[i], b = path[(i + 1) % path.length], k = (q - at[i]) / (at[i + 1] - at[i]); return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k }; };
+function race() {
+  const paid = [], said = [], made = [], car = {};
+  const rc = new RaceCircuit({}, { flash: (t) => said.push(t) }, { makeCar: () => (made.push({}), made.at(-1)) }, null, { addCash: (n) => paid.push(n) });
+  rc.startCircuitRace(car);
+  return { rc, car, paid, said, made };
+}
+/** Drive at a steady speed; `speed(t)` may change it. `each(s, t)` after every frame of the race. */
+function drive(R, speed, each = () => {}) {
+  let s = 0, t = 0; const { rc, car } = R;
+  while (rc.state !== 'finished' && t < 600) { if (rc.state === 'racing') { t += DT; s += speed(t) * DT; Object.assign(car, spot(s)); } rc.update(DT, car); if (rc.state === 'racing') each(s, t); }
+  return t;
+}
+const idleAfter = (R, move, most = 60) => { let t = 0; while (R.rc.state !== 'idle' && t < most) { move?.(); R.rc.update(DT, R.car); t += DT; } return t; };
+
+test('a steady 45 m/s wins, 25 m/s does not, and faster is never worse', () => {
+  const place = {}; for (const v of [25, 30, 33, 36, 45, 60]) { const R = race(); drive(R, () => v); place[v] = R.rc.playerPlace; assert.equal(R.paid.length, 1, 'one purse'); assert.equal(R.paid[0], PURSE[place[v]] ?? PURSE.default); }
+  assert.equal(place[45], 1); assert.equal(place[60], 1); assert.notEqual(place[25], 1);
+  const all = Object.values(place); assert.ok(all.every((p, i) => !i || p <= all[i - 1]), JSON.stringify(place));
+});
+
+test('the place shown is the place on the track, all through a race with passing both ways', () => {
+  /* Measured here from outside: every rival's own way round, added up from how far it moves along the track. */
+  const R = race(), { rc } = R, near = (r) => { let b = Infinity, s = 0; for (let i = 0; i < path.length; i++) { const a = path[i], q = path[(i + 1) % path.length], L = at[i + 1] - at[i], k = Math.max(0, Math.min(1, ((r.x - a.x) * (q.x - a.x) + (r.z - a.z) * (q.z - a.z)) / (L * L))), d = Math.hypot(r.x - a.x - (q.x - a.x) * k, r.z - a.z - (q.z - a.z) * k); if (d < b) { b = d; s = at[i] + L * k; } } return s; };
+  const was = rc.rivals.map(near), gone = was.map((s) => (s > LAP / 2 ? s - LAP : s)), seen = new Set(); let frames = 0, wrong = 0;
+  drive(R, (t) => (Math.floor(t / 25) % 2 ? 24 : 46), (s) => {
+    rc.rivals.forEach((r, i) => { const n = near(r); let d = n - was[i]; if (d < -LAP / 2) d += LAP; if (d > LAP / 2) d -= LAP; gone[i] += d; was[i] = n; });
+    if (gone.some((g) => Math.abs(g - s) < 2)) return;                   // side by side: either answer will do
+    frames++; const place = 1 + rc.rivals.filter((r, i) => r.finished || gone[i] > s).length; seen.add(place); if (rc.getStatus(R.car).place !== place) wrong++;
+  });
+  assert.ok(frames > 5000 && seen.size >= 4, `${frames} frames, places ${[...seen]}`); assert.equal(wrong, 0, `${wrong} of ${frames} frames`);
+});
+
+test('the race is over within 15 s of the flag, pays once, and can be run again with the same five cars', () => {
+  const R = race(); drive(R, () => 45); assert.equal(R.rc.state, 'finished');
+  assert.ok(idleAfter(R) <= 15); for (let i = 0; i < 600; i++) R.rc.update(DT, R.car);
+  assert.deepEqual(R.paid, [PURSE[1]]);
+  R.rc.startCircuitRace(R.car); drive(R, () => 45); assert.deepEqual(R.paid, [PURSE[1], PURSE[1]]); assert.equal(R.made.length, 5);
+});
+
+test('leaving the raceway ends it within 15 s, by car or on foot, and pays nothing; a short slip does not', () => {
+  const go = () => { const R = race(); for (let i = 0; i < 600; i++) R.rc.update(DT, R.car); assert.equal(R.rc.state, 'racing'); return R; };
+  const a = go(); assert.ok(idleAfter(a, () => Object.assign(a.car, CITY)) <= 15); assert.deepEqual(a.paid, []); assert.match(a.said.at(-1), /LEFT THE RACEWAY/);
+  const b = go(); let t = 0; while (b.rc.state !== 'idle' && t < 60) { b.rc.update(DT, b.car, CITY); t += DT; } assert.ok(t <= 15, 'the car is still on the grid, you are not');
+  const c = go(), on = { ...c.car }; for (let i = 0; i < 180; i++) c.rc.update(DT, c.car, CITY); for (let i = 0; i < 1200; i++) c.rc.update(DT, c.car, on); assert.equal(c.rc.state, 'racing');
+  const d = race(); assert.ok(idleAfter(d, () => Object.assign(d.car, CITY)) <= 15, 'during the countdown too');
+});
+
+test('arrest and death end the race, and main.js says where the player is', () => {
+  const src = readFileSync('src/main.js', 'utf8'), body = (name) => src.slice(src.indexOf(`function ${name}(`), src.indexOf('\n}', src.indexOf(`function ${name}(`)));
+  for (const f of ['onBust', 'onDeath']) assert.match(body(f), /raceCircuit\?\.endRace\(\)/, f);
+  assert.match(src, /raceCircuit\.update\(dt, car, playerTarget\)/);
+});
