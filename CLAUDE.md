@@ -1030,9 +1030,9 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   connection. Not yet seen installing in a real Chrome.
 
 - **GitHub Pages (2026-12-12; Arun: "deploy it in github.io, easy to load
-  anywhere").** `.github/workflows/pages.yml` builds on every push to `main`
-  (npm ci, npm test, `vite build --base=./`, offline list) and publishes
-  `dist` to https://mrarun005.github.io/nightfall-drive/. One-time owner step:
+  anywhere").** `.github/workflows/ci.yml` tests, builds (`tools/ci.mjs build`)
+  and drives the game on every push; `release.yml`, by hand and with the
+  owner's approval, publishes that `dist` (docs/RELEASE.md) to https://mrarun005.github.io/nightfall-drive/. One-time owner step:
   Settings -> Pages -> Source: "GitHub Actions". The game's paths are
   written from the site root; `core/base.js` (imported FIRST by main.js)
   teaches the base to the three exits: `DefaultLoadingManager.

@@ -36,10 +36,34 @@ Until 1 is done `tools/release-check.mjs` refuses every release.
   then the local command is the way.
 - Do not start "Deploy to GitHub Pages" by hand on any branch: that is the old workflow, and it publishes.
 
-## Not built yet, so blocking
+## The nine gates that have no complete check yet
 
-Performance, pictures, WebGPU in the played game, other browsers, critical defects, missions, saves, memory, licences. Each has its job
-name in `.github/release-gates.json`; adding a job of that name to `ci.yml` is what opens it.
+They block, and that is not a fault: a gate opens when a job of its name in `ci.yml` succeeds (and, where marked, a person has signed).
+Numbers such as 7-04 are findings, 7-P03 proposals and T6 tasks of the audit (`docs/audit/` on the audit branches).
+
+| Gate | Job to add | What it needs | Found in, designed in | Task |
+| --- | --- | --- | --- | --- |
+| Performance | `performance`, a person | counts of ten scenes in CI; frame times from a person on real devices | 7-04, 7-P03 | T3 and T4 prepare it; the job: nobody yet |
+| Pictures | `pictures` | approved reference pictures, a comparison, a frozen clock | 7-05, 7-P04 | nobody yet |
+| WebGPU and WebGL | `play-webgpu` | WebGL is done. WebGPU: the play check made reliable on the software adapter, or a machine with a GPU | 7-03, 7-P02 | nobody yet |
+| Supported browsers | `browsers`, a person | the owner's list of browsers; the play check in Firefox and WebKit; a person on real Safari | 7-13, 7-P13, 7-P11 | nobody yet |
+| Critical defects | `defects`, a person | labels P0 to P2 on GitHub, a question for open P0 issues | 7-13, 7-P14 | nobody yet |
+| Missions | `missions` | each job played through in the built game by script | 7-08, 7-P07 | nobody yet |
+| Saves | `saves` | a versioned save; saves of past releases loaded and compared | 7-07, 1-05, 7-P06 | T6 brings the version; the job: nobody yet |
+| Memory | `memory` | twenty laps, the counters must level off | 7-06, 7-P05 | T2 mends the known leak; the job: nobody yet |
+| Asset licences | `licences`, a person | every built file has a row in a ledger that says it may ship | 7-12, 7-P10 | T11 prepares it; the job: nobody yet |
+
+"Controls on real phones" and "Played by a person" need no job, only a person's entry.
+
+## Cloudflare and Vercel
+
+The two sites are kept for now, but **no approved commit can reach them: that path does not exist yet**. Once this branch is on `main`
+they stay on the last version they published, while GitHub Pages moves on. Disconnecting the repository (steps 2 and 3) does not take
+them offline either. What they serve now includes `models/metro/train_ride.glb`, which THIRD_PARTY.md marks "do not ship".
+
+If the owner wants them in step later: one more job each in `release.yml`, after the same check and the same approval, that uploads the
+same tested files with that service's own tool. It needs an access key from the owner, stored in the environment `github-pages` so
+that it cannot be read before the approval. Note that this build lacks `_headers`, which Cloudflare uses.
 
 ## Limits
 
