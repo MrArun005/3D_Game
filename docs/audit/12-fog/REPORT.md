@@ -23,7 +23,7 @@ renderer through WebGL; on WebGPU the options were only tried in a small test st
   about #dbe6f0 behind a darker sky (corrected in 22c1c0c), at golden hour as mauve #b0a1a8.
 - **Too much of it.** At golden hour mountains 3.4 km off had exactly the fog's colour: "flat pink paper wall" (cc45f17). Rain multiplied it by 1.9.
 - **Neon washed out was mostly bloom, not fog.** 58c02ce showed it with `?nobloom` and halved the bloom. Fog got part of the blame.
-- 2026-09-28 a test flag `?haze` came back (1b1949f). It leaves out the mountains on purpose (12-02), so it shows little of what fog can do.
+- 2026-09-28 a finished haze came back behind `?haze` (1b1949f), off by default. It is **what we have** (`pictures/what-we-have.jpg`, next table).
 
 ## The options, by eye
 
@@ -34,6 +34,7 @@ In the night and rain sheets 6a and mix were drawn again later with stronger con
 |---|---|---|
 | `none` 0 | Clear and crisp | Far range as a cut-out; black hills at sunset |
 | `fog` 1 | Distance, cheaply | Harbour: the snow range is all but gone. Mountain road: hills one flat blue. The old fault again |
+| `?haze`, in the code today | The far plain softens; starts at 260 m, off at night | White mist at the feet of the hills only, ridge as dark as before; sunset hills stay black (12-02) |
 | `height` 2 | Valley in haze, ridge and summits clear; horizon and hills meet | Harbour: tops of the brown hills keep their colour. In rain the night sky turns from blue to brown-violet: the amount wants turning down |
 | `scatter` 3 | Bluer, more layers of depth | A violet cast on the hills in the morning; warm veil over the street at sunset (4 of 255) |
 | `tables` 4 | Most natural fading | Hills **whiter than the sky behind them**: tables and painted sky do not agree |
@@ -71,6 +72,7 @@ march changes (0.33 of 255, its moving grain). A real drive was not filmed. Band
 |---|---|---|---|---|---|---|
 | fog | 0 | 1 | none | 0 | 0.1 to 0.3 ms | 0.1 to 0.3 ms |
 | height | 0 | 1 | none | 0 | 0.2 to 0.6 | 0.2 to 0.7 |
+| ?haze | 0 | 0 (in every material) | none | 0 | 0.1 to 0.4 | 0.1 to 0.4 |
 | scatter | 0 | 1 | none | 0 | 0.3 to 0.7 | 0.3 to 0.8 |
 | tables, tablesky | 2 (2 more once) | 3 | 53,504 pixels, 2.0 M reads | 0.6 MB | 0.3 to 0.8 | 0.4 to 1 |
 | froxel, WebGPU | 2 compute | 2 | 921,600 cells x 24 lamps, 0.9 M reads | 14.7 MB | 1.5 to 3 | 2.5 to 5 |
@@ -94,12 +96,14 @@ After the picture (used here) or inside each material (`&airstage=material`, opt
 - After the picture: one place, can be switched live, no change to materials. But glass, glare sprites, rain and other see-through things
   leave no depth, so they get the air of whatever is behind them, and an antialiased edge gets the air of one side.
 - In the material: glass, sprites and edges come out right and the depth is not read again. But the light fed to the bloom is not
-  weakened, hidden surfaces cost too, and the mountain belt has fog switched off (`src/world/surrounds.js:166`) and must be woken.
+  weakened, and hidden surfaces cost too. `?haze` works this way.
 - Both were drawn with option 2 at the harbour and on the mountain road (WebGL): the same picture to the eye.
 - Recommendation: after the picture on both; the material way only if the iPhone's timing asks for it.
 
 ## With the rest of the game
 
+- **Holes in the street ahead** (finding 3-15 of slice 3, from 263 m on when driving fast): no fog here hides them. At that distance option 2 lets 95 % through,
+  and `?haze` is only just beginning. Fix them where they arise.
 - **Sky**: 2, 5, 6 read the uniforms the sky is painted with, so they match at every hour without a second table. Only 4b replaces the sky.
 - **The sun** is held about 11 degrees up in the evening while its colour goes red (`src/game/daylight.js:62`). Tables need the height that belongs to
   the colour; the prototype keeps a small table for that (`air/env.js`).
@@ -117,7 +121,7 @@ After the picture (used here) or inside each material (`&airstage=material`, opt
 1. The owner runs `?airbench` on the MacBook Air and the iPhone (12-P03): one address, one page of numbers each.
 2. Option 2 with a setting, off until the owner says yes (12-P01); then cones and shafts (12-P02).
 3. The light volume as a top setting for WebGPU, only if it stays below 2 ms, with less glow on the signs (12-P05).
-4. The tables only together with a new sky that has clouds (12-P04). Not 1, 4, 6b or 6d.
+4. The tables only together with a new sky that has clouds (12-P04). Not 1, 4, 6b or 6d, and not `?haze` as it is.
 
 Found along the way, nothing changed: a seam in the noon sky (12-03), a wrong camera in `?ssr` (12-05), contradicting notes (12-04).
 

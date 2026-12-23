@@ -13,6 +13,7 @@ The local build is yours alone: do not put it on a public address.
 | Address | What you get |
 |---|---|
 | `?air=none` | 0 the game as it is |
+| `?haze` | what the game already has (its own flag, without `air`; not part of `?airbench`, load the page twice) |
 | `?air=fog` | 1 plain distance fog (the amounts the game had until 2026-09-13) |
 | `?air=height` | 2 height fog, colour of the sky in that direction |
 | `?air=scatter` | 3 analytic scattering |
