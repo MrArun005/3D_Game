@@ -1,0 +1,47 @@
+family,path pattern,files,bytes,source,licence,in the public build,evidence
+AI concept pictures,assets/art/,11,10244931,image generator by Google,none recorded,no,"C2PA record in all 11: ""Created by Google Generative AI"""
+Game models exported for other uses,assets/models/,4,1157148,this repository: tools/export-game-models.mjs,the project licence,no,generator record glTF-Transform; script present
+Pictures of our own assets,assets/renders/,21,9820325,this repository: renders of the kit and avatars,the project licence; avatar pictures show unlicensed models,no,file names; not each opened
+Avatar source models,assets/source/avatar/,2,19090440,Ready Player Me exports,"NONE (""no licence grant"")",no,assets/source/avatar/vendor/NOTICE.md:11
+Generated character sources (8),assets/source/characters/(civ_|officer),32,13847580,this repository: tools/characters.mjs and tools/blender/build.py,the project licence,no,npm run genchar rewrites all of them
+Hero character source,assets/source/characters/hero/,4,2794922,tools/blender/improvise_hero.py: navy_jacket.glb + civilian_man.glb,CC-BY-4.0 part + CC0 part; not recorded,no,improvise_hero.py:26 and :33; which parts ended up in this file was not traced
+Facades made in Blender (source),assets/source/facade/(bay_modern|ground_lobby)/,8,101805,this repository: tools/blender/build_sexy_facades.py,the project licence,no,glTF record says Blender 5.2.40
+Street kit sources,assets/source/(props|facade)/,377,7640597,this repository: tools/genkit.mjs,the project licence,no,npm run genkit writes them
+Kenney kits (source): blocky characters,assets/source/vendor/kenney/blocky-characters/,36,2346571,kenney.nl,CC0,no,License.txt in the folder; no ledger row
+Kenney kits (source): roads,assets/source/vendor/kenney/kenney_city-kit-roads/,99,2364829,kenney.nl,CC0,no,License.txt in the folder; no ledger row
+"Kenney kits (source): cars, commercial, industrial, suburban, train",assets/source/vendor/kenney/,298,26703092,kenney.nl,CC0,no,License.txt in each folder
+Quaternius cars (source),assets/source/vendor/quaternius/,14,990960,quaternius.com,CC0,no,License.txt in the folder
+Pictures and videos of the game,docs/(media|shots|shots-2026-09-23|kesar-pass),216,108342864,"this repository: game captures, map drawings, one QR code",the project licence; old ones may show removed cars,no,131 stills in docs and docs/media looked at as small pictures; docs/shots by name; 4 videos have no sound track
+Package lock file,package-lock\.json$,1,62477,npm,data,no,generated
+"City plan, second copy",halstead-bay\.district\.json$,1,826814,this repository,the project licence,no,same bytes as the one in public/; nothing reads it
+City plan,public/halstead-bay\.district\.json$,1,826814,this repository,the project licence,yes,CLAUDE.md: hand-planned; THIRD_PARTY.md has no row
+Basis Universal decoder,public/basis/,1,527333,"Binomial, copied from three",Apache-2.0,yes,node_modules/three/examples/jsm/libs/basis/README.md:45; no licence text ships beside it
+Loading pictures,public/boot/,2,334302,splash.jpg from assets/art/splash_screen.jpg (AI); splash-phone.jpg not traced,none recorded,yes,same size as the source and mean difference 5 of 255
+Barlow Condensed font,public/fonts/,1,23780,The Barlow Project Authors,OFL 1.1,yes,public/fonts/OFL.txt; no ledger row
+App icons,public/icons/,3,539776,"assets/art/app_icon.jpg (AI), says CLAUDE.md",none recorded,yes,"CLAUDE.md, note ""Installable""; not compared"
+Avatar wardrobe models,public/models/avatar/,2,22981092,made by tools/avatar from the Ready Player Me exports,NONE,no,THIRD_PARTY.md:19
+Buildings with a script,public/models/buildings/(tokyo_neon|riviera_corner|boutique|cafe_arcade|belle_epoque),8,724420,this repository: tools/blender*,the project licence,yes,scripts present; not run here
+Buildings without script or source,public/models/buildings/,17,893008,"UNKNOWN: Blender 5.2.40, no author",none recorded,yes,no generator found by name in tools or assets/source
+Cowboy and navy jacket,public/models/characters/(cowboy|navy_jacket)\.glb,2,9373628,"restore50, Sketchfab",CC-BY-4.0 (credit needed); ledger wrongly says CC0,yes,asset.extras inside each file
+Quaternius people,public/models/characters/,12,6166672,quaternius.com; street/ are lighter copies,CC0,yes,LICENSE-Quaternius.txt names the six; that street/ comes from them is by name
+Facades made in Blender,public/models/facade/(bay_modern|ground_lobby),6,77064,this repository: tools/blender/build_sexy_facades.py,the project licence,yes,script present; not run here
+Street kit facades,public/models/facade/,69,888628,this repository: genkit + ingest,the project licence,yes,sources in assets/source/facade
+Garage display cars,public/models/garage/,9,3081244,this repository: tools/showroom-cars.mjs,the project licence,yes,script rebuilds them
+People: motion clips,public/models/humans/motion\.,2,641933,CMU Graphics Lab Motion Capture Database,"free use with acknowledgment, as LICENSE-motion.txt reports it",yes,LICENSE-motion.txt:20: page itself not opened
+"People: bodies, clothes, atlases",public/models/humans/,4,5037884,MakeHuman and its community packages,CC0; AGPL headers in the clothes package left as a question,yes,LICENSE.txt:12-17
+Asset manifest,public/models/manifest\.json$,1,89299,this repository: tools/ingest.mjs,the project licence,yes,generated
+Metro train,public/models/metro/,1,6078784,"Desant_Art, Sketchfab",CC-BY-4.0 (credit needed); ledger says unrecorded,no,asset.extras inside the file; live on Vercel and Workers
+Promenade props without script or source,public/models/props/(cafe_terrace_set|double_lantern_lamp|moored_motor_yacht|stone_balustrade_section)\.,4,190520,"UNKNOWN: Blender 5.2.40, no author",none recorded,yes,no generator found by name in tools or assets/source
+Promenade props and old tree with a script,public/models/props/(planter_trough|square_cafe|tree_broadleaf),5,204832,this repository: tools/blender,the project licence,yes,build_riviera_props.py and build_10_masterpiece_trees.py:661
+Street kit props,public/models/props/,213,2284848,this repository: genkit + ingest,the project licence,yes,sources in assets/source/props (shrub_blockout has none left)
+Forest leaf pictures,public/models/vegetation/forest/.*png$,4,865338,ez-tree,MIT,yes,EZ-TREE-LICENSE.txt and NOTICE.md there; no ledger row
+Forest tree models,public/models/vegetation/forest/,10,2085828,this repository: tools/bake-forest.mjs,the project licence,yes,script gives the same files again
+Older tree models,public/models/vegetation/,10,1195640,this repository: tools/blender/build_10_masterpiece_trees.py,the project licence,yes,script present; not run here
+"Kenney kits: cars, commercial, industrial, suburban, train",public/models/vendor/kenney/,55,6099679,kenney.nl,CC0,yes,LICENSE.txt in each folder
+Quaternius cars,public/models/vendor/quaternius/,14,990960,quaternius.com,CC0,yes,LICENSE.txt in the folder
+Link preview card,public/share/,1,163414,not recorded,none recorded,yes,added in 967387f with the README pictures; no origin record in the file
+Mountain terrain,public/terrain/,2,1355774,Mapzen Terrain Tiles and their public sources,attribution asked for,yes,public/terrain/NOTICE.md:4; no ledger row; no credit in the game
+Skin and cloth pictures of the ?person figure,public/textures/human/,6,2701524,xAI Grok Imagine,none recorded,yes,"C2PA record in all 6: Grok Imagine, trainedAlgorithmicMedia"
+Ultra textures,public/textures/ultra/,60,150555876,this repository: tools/ultra-textures.py,the project licence,yes,script present; packing needs toktx
+"Library textures, KTX2",public/textures/ktx2/,99,11795149,this repository: tools/ktx2-textures.mjs from the PNGs,the project licence,yes,same names as the PNGs
+"Library textures, PNG",public/textures/,100,23632426,"this repository: tools/materials.mjs, asphalt-textures.py, city-textures.py",the project licence,yes,scripts present; 33 materials

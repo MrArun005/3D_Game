@@ -118,7 +118,7 @@
    "docs/BUDGETS.md:14",
    "docs/DIRECTIVE.md:232"
   ],
-  "evidence": "The public edition, built as pages.yml builds it, loaded in Chromium with software WebGL and an empty cache. When the loading card goes: computer 289 requests, 50.06 MB on the wire (53.44 MB raw); 4 minutes later at the spawn 50.39 MB. Phone size with touch: 251 requests, 41.82 MB. By type on a computer: KTX2 13.4, models 12.6, baked city 11.3, pictures 10.0, JavaScript 1.2 (3.5 raw), other 1.5. The boot is slow on this machine, so on a fast one some of it may arrive after the card. BUDGETS.md says ~7 MB. No test holds a number.",
+  "evidence": "The public edition, built as pages.yml builds it, loaded with an empty cache (repro/load.mjs; bytes counted, software renderer; by folder in downloads.csv). When the loading card goes: computer 289 requests, 50.06 MB on the wire (53.44 MB raw); 4 minutes later at the spawn 50.39 MB. Phone size with touch: 251 requests, 41.82 MB. By type on a computer: KTX2 13.4, models 12.6, baked city 11.3, pictures 10.0, JavaScript 1.2 (3.5 raw), other 1.5. The boot is slow on this machine, so on a fast one some of it may arrive after the card. BUDGETS.md says ~7 MB. No test holds a number.",
   "how": "measured",
   "effect": "Twice the budget; a long first wait on a slow line or a phone contract.",
   "fix": "Order of size: the 30 PNG doubles (8.0 MB, 8-08), baked city (11.3, bake less than 24 cells or compress), people (5.7), Kenney suburban and industrial (4.8), forest (3.0). Then a test on the built edition.",
@@ -139,9 +139,9 @@
    "src/world/militaryBase.js:614",
    "src/world/catalogue.js:234"
   ],
-  "evidence": "In the measured default load 30 library PNGs (8.03 MB) arrive although the KTX2 twin of each arrives as well: asphalt, pavement_slab, kerb_stone, metal_galv, concrete_precast, brick_red, metal_painted, timber_bare, plaster_worn (3 each), bark (2), grass. loadTexture takes the twin only after shareCompressed(), which main.js calls for handhelds; catalogue.js loads the KTX2 everywhere. The phone load had none double.",
+  "evidence": "In the default load 30 library PNGs (8.03 MB, counted) arrive although the KTX2 twin of each arrives as well: asphalt, pavement_slab, kerb_stone, metal_galv, concrete_precast, brick_red, metal_painted, timber_bare, plaster_worn (3 each), bark (2), grass. loadTexture takes the twin only after shareCompressed(), which main.js calls for handhelds; catalogue.js loads the KTX2 everywhere. The phone load had none double. The comment in that file speaks of 23 PNGs and 6.2 MB; the count was 30.",
   "how": "measured",
-  "effect": "8 MB of the first load, and the PNG copy sits uncompressed in graphics memory beside the compressed one.",
+  "effect": "8 MB of the first load (counted), and about 42 MB of graphics memory for the uncompressed copies (estimate: width x height x 4 bytes with mip levels).",
   "fix": "Share the compressed loader on every device and give one texture object to both users. Compare the picture before and after.",
   "effort": "M",
   "phase": "performance"
@@ -158,7 +158,7 @@
   ],
   "evidence": "Run in a scratch copy: 3 s, exit 1 with 396 failures, and still rewrites public/models/manifest.json from 136 assets to 95. Lost: all 24 buildings, all 10 trees, facade/bay_modern and ground_lobby, six props. It also puts the removed characters/hero back and overwrites props/tree_broadleaf.glb with an older, smaller one (132,592 -> 36,660 bytes).",
   "how": "ran",
-  "effect": "The documented way to add an asset empties the city for whoever follows it and commits.",
+  "effect": "The documented way to add an asset empties the city for whoever follows it and commits. No player is hit today; it is P1 because the directive's asset work needs this tool.",
   "fix": "Refuse to write when anything failed; merge into the manifest instead of replacing it; walk only the kit folders.",
   "effort": "S",
   "phase": "0"
@@ -221,7 +221,7 @@
  },
  {
   "id": "8-13",
-  "title": "Forty of 136 models have no source here, and 20 of those no generator either",
+  "title": "Forty of 136 models have no source here, and 20 of those no generator either (21 with one outside the manifest)",
   "severity": "P2",
   "kind": "missing",
   "where": [
@@ -381,24 +381,25 @@
  },
  {
   "id": "8-22",
-  "title": "The licence stated in package.json contradicts LICENSE",
-  "severity": "P2",
+  "title": "The project says MIT in two places and UNLICENSED in a third, and the owner's choice is not recorded",
+  "severity": "P1",
   "kind": "licence",
   "where": [
    "package.json:4",
    "LICENSE:1",
-   "README.md:102"
+   "README.md:102",
+   "CONTRIBUTING.md:11"
   ],
-  "evidence": "package.json says UNLICENSED, LICENSE and README say MIT.",
-  "how": "read",
-  "effect": "Tools that read package.json report the opposite of the README.",
-  "fix": "Owner confirms MIT, then change one word.",
+  "evidence": "LICENSE came in b330d09 on 2026-10-28, author name Arun Mallikarjuna, message \"chore: MIT license\", no Claude line. package.json got UNLICENSED in 0fdc089 on 2026-09-09, by a Claude session. The README sentence and badge came in 967387f on 2026-12-23, by a Claude session. The unreleased branch fix/find-the-features (94ec940) already changes package.json to MIT. Another person, Varun M, has 438 of the 831 commits (2026-08-31 to 2026-09-23, before there was a LICENSE) and first added 70 of the 282 files in src; no terms for their work are written down, and CONTRIBUTING.md names none.",
+  "how": "ran",
+  "effect": "Nobody can say with certainty what others may do with the code, or what the owner may change.",
+  "fix": "The owner chooses (LICENCE-OPTIONS.md), records it, and one commit makes all places agree.",
   "effort": "S",
-  "phase": "docs"
+  "phase": "0 / owner decision"
  },
  {
   "id": "8-23",
-  "title": "Ultra adds 136 MB to the first load and the button does not say so",
+  "title": "Ultra adds at least 136 MB to the first load and the button does not say so",
   "severity": "P2",
   "kind": "performance",
   "where": [
@@ -406,7 +407,7 @@
    "index.html:119",
    "docs/BUDGETS.md:72"
   ],
-  "evidence": "With ?quality=ultra the first load is 185.6 MB on the wire against 50.1: 60 Ultra files (150.6 MB, as BUDGETS.md says) in place of some ordinary ones. The title button lists \"Ultra 4K\" without a size; the ~150 MB is written only in a code comment. BUDGETS.md also records that some sets are held twice in memory (457 MB once, ~694 MB in the game); not measured again here.",
+  "evidence": "With ?quality=ultra at least 185.6 MB came over the wire against 50.1 (counted; the loading card had not gone when the run was stopped, so it is a minimum): 60 Ultra files (150.6 MB, as BUDGETS.md says) in place of some ordinary ones. The title button lists \"Ultra 4K\" without a size; the ~150 MB is written only in a code comment. BUDGETS.md also records that some sets are held twice in memory (457 MB once, ~694 MB in the game); not measured again here.",
   "how": "measured",
   "effect": "A click can cost a player 136 MB more than the ordinary game, up front.",
   "fix": "Say the size beside the choice and share one texture object between users (as in 8-08).",
@@ -567,5 +568,20 @@
   "fix": "Delete the script, or measure.",
   "effort": "S",
   "phase": "tools"
+ },
+ {
+  "id": "8-32",
+  "title": "The city plan is in the repository twice",
+  "severity": "P2",
+  "kind": "duplicate",
+  "where": [
+   "src/world/district.js:1595"
+  ],
+  "evidence": "halstead-bay.district.json at the top of the repository has the same bytes as public/halstead-bay.district.json (cmp). The game, tests and tools read the one in public.",
+  "how": "ran",
+  "effect": "Someone may edit the copy nobody reads.",
+  "fix": "Delete the one at the top.",
+  "effort": "S",
+  "phase": "docs"
  }
 ]

@@ -1,6 +1,7 @@
 # Tools, documents and licences
 
-Audited: `main` at a23e3a4. Findings are in `findings.json`, files in `files.csv`. I am not a lawyer: this says what the files say.
+Audited: `main` at a23e3a4. I am not a lawyer: this says what the files say.
+With it: `findings.json`, `proposals.json`, `files.csv`, `assets.csv` (1,848 files in 46 families, none left over), `downloads.csv`, `LICENCE-OPTIONS.md`, and `repro/`.
 
 ## How this part works
 
@@ -32,7 +33,7 @@ Audited: `main` at a23e3a4. Findings are in `findings.json`, files in `files.csv
 | People (`models/humans`) | yes | MakeHuman CC0; clothes headers say AGPL, question left open | yes |
 | Motion clips | yes | CMU, free use with acknowledgment; page not opened | yes |
 | Street kit: props, facades | yes | made in this repository | yes, counts old |
-| 25 buildings, 10 trees, 6 props | yes | Blender; 20 have no script or source here | no |
+| 25 buildings, 10 trees, 6 props | yes | Blender; 21 have no script or source here | no |
 | Garage cars | yes | made from this repository's code | no |
 | Forest leaf pictures | yes | ez-tree, MIT, notice present | no |
 | Library and Ultra textures | yes | drawn by scripts here | yes / no |
@@ -42,21 +43,25 @@ Audited: `main` at a23e3a4. Findings are in `findings.json`, files in `files.csv
 | Terrain | yes | Mapzen and its sources; attribution asked for | no |
 | Barlow font, Strada, Basis decoder | yes | OFL, MIT; no licence text beside the Basis decoder | no |
 
-**What nobody can account for from the repository:** who made the 20 models without a source (8-13), and which terms cover the AI pictures (8-05).
+**What nobody can account for from the repository:** who made 21 models (17 buildings, four props; 8-13), and which terms cover the AI pictures (8-05).
+
+**The project's own licence** is unsettled (8-22): MIT in two places, UNLICENSED in a third, and a second person wrote 438 of 831 commits with no terms written down. The audit lead's note has the origin of LICENSE wrong: it came in b330d09 under the owner's git name, not from a Claude session in 784561a. The choices are in `LICENCE-OPTIONS.md`.
 
 **History:** 257 deleted binary paths are still there, including the removed Sketchfab cars and shop models (8-20).
 
 ## Download, measured
 
-Pages build, empty cache, Chromium with software WebGL. MB on the wire when the loading card goes.
+For session 14. Bytes are **counted**, on the Pages build with an empty cache in a **software renderer** on WebGL. MB on the wire when the loading card goes; every folder is in `downloads.csv`.
 
 | | Requests | MB |
 |---|---|---|
 | Computer, default | 289 | 50.1 |
 | Phone size with touch | 251 | 41.8 |
-| Ultra | 244 | 185.6 |
+| Ultra (a minimum: the card had not gone when I stopped it) | 244 | 185.6 |
 
-- Computer by type: KTX2 13.4, models 12.6, baked city 11.3, pictures 10.0, JavaScript 1.2, the rest 1.5.
+- Computer by type (people's atlases count as KTX2): KTX2 13.4, models 12.6, baked city 11.3, pictures 10.0, JavaScript 1.2, the rest 1.5.
+- By folder: city 11.3, KTX2 9.8, PNG 8.0, people 5.7, Kenney 4.8, trees 4.1, buildings 1.6, terrain 1.4, code 1.2.
+- `textures/*.png` is 31 requests on a computer and 1 on a phone: that is 8-08. The lead's log quotes 23 files and 6.2 MB from a code comment; the count is 30 files with a twin, 8.03 MB.
 - The build on disk is 249 MB, 151 of it Ultra. SAVE OFFLINE is 74.8 MB.
 - Booting took minutes here, so on a fast machine some of the 50 MB may arrive after the card. Standing at the spawn still needs all of it.
 - No frame rates were taken.
@@ -71,7 +76,7 @@ Pages build, empty cache, Chromium with software WebGL. MB on the wire when the 
 | One computer only | seven Blender scripts (8-14); `record-tour` (Mac) |
 | Dead | hero scripts, `check_signal`, `check_gantry*`, prototypes |
 
-**Can the assets be rebuilt?** The coded kit, crowd sheet, forest and garage: yes. The older texture library: not safely. 20 models: no.
+**Can the assets be rebuilt?** The coded kit, crowd sheet, forest and garage: yes. The older texture library: not safely. 21 models: no.
 
 ## Documents
 
@@ -86,7 +91,7 @@ Pages build, empty cache, Chromium with software WebGL. MB on the wire when the 
 | Original or appropriately licensed assets | Not met: 8-01, 8-02, 8-03 |
 | Asset licences verified (release gate) | Not met: no complete ledger, no credits (8-04, 8-06) |
 | Initial download within 25 MB | Not met: 50 |
-| Ultra download and duplicated textures | Ultra adds 136 MB with no size on the button (8-23); 30 maps held twice (8-08) |
+| Ultra download and duplicated textures | Ultra adds at least 136 MB with no size on the button (8-23); 30 maps held twice (8-08) |
 | No budget raises | None found; but the check that should enforce them fails (8-12) |
 
 ## Where the directive or the notes are wrong

@@ -1,0 +1,137 @@
+[
+ {
+  "id": "8-P01",
+  "title": "One build for every public address, without the files marked do-not-ship",
+  "answers": [
+   "8-01",
+   "8-10"
+  ],
+  "current": "Three sites. Only pages.yml deletes models/metro, lib and avatar and sets VITE_HOSTED=1.",
+  "limitation": "Verified by requests on 2026-12-23: train_ride.glb answers 200 on Vercel and Workers, 404 on Pages.",
+  "solution": "Put the list of folders that never ship and the hosted flag in one script behind \"npm run build\"; all three configurations call it. Or close two of the sites. Taking the live files down needs the owner's yes for a release.",
+  "quality": "None in the picture. Every player gets the same tested game.",
+  "cost": "Frame and memory: nothing. Download on two sites: SAVE OFFLINE goes from 80.95 to 74.83 MB (counted, from the live offline.json files).",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "The files dist holds are the same whichever host builds it, and no address serves a file marked do-not-ship.",
+  "verify": "curl -I <site>/models/metro/train_ride.glb on every address: 404. Compare the three offline.json files."
+ },
+ {
+  "id": "8-P02",
+  "title": "Settle the three CC-BY models",
+  "answers": [
+   "8-02"
+  ],
+  "current": "cowboy and navy_jacket ship as CC0; the train carries the same kind of record.",
+  "limitation": "Verified: asset.extras in the three GLBs names author, licence and page. The pages themselves were not opened.",
+  "solution": "Either remove the two characters (wardrobe entries 4 and 5 and the ?statues pair) or keep them with a ledger row and a credit players can see (8-P04). Same choice for the train, which the coded trains have replaced on the public edition.",
+  "quality": "Removing: two wardrobe choices fewer. Keeping: none.",
+  "cost": "Frame and memory: nothing. Offline copy 9.4 MB smaller if removed (counted); the first load does not change, they are not in it.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "No shipped GLB has a licence record that the ledger and the credits do not repeat.",
+  "verify": "python3: read the JSON chunk of every GLB in dist and list asset.extras.license; compare with THIRD_PARTY.md."
+ },
+ {
+  "id": "8-P03",
+  "title": "Take the unlicensed avatar files out",
+  "answers": [
+   "8-03"
+  ],
+  "current": "Four GLBs, 42.1 MB, in a public repository; code paths for them in character.js and avatar.js.",
+  "limitation": "Verified: NOTICE.md says no licence grant; raw.githubusercontent.com serves the file without a login.",
+  "solution": "Delete the four GLBs, tools/avatar and the wardrobe entries that need them. Old commits still hold them: accepting that, a fresh repository, or a history rewrite is the owner's choice.",
+  "quality": "None: the public edition has never had them.",
+  "cost": "Frame and memory: nothing. Clone 42.1 MB smaller at the tip (counted); history stays as large.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "git ls-files lists no avatar GLB, the game boots, npm test passes.",
+  "verify": "git ls-files | grep -i avatar; run the tests; press K through the wardrobe."
+ },
+ {
+  "id": "8-P04",
+  "title": "A ledger that is checked, and a credits page made from it",
+  "answers": [
+   "8-04",
+   "8-05",
+   "8-06"
+  ],
+  "current": "THIRD_PARTY.md is written by hand and misses about a dozen families; the game shows no credits.",
+  "limitation": "Verified: assets.csv here has 46 families for 1,848 files; about a dozen kinds have no row in the ledger. No credits text found in index.html or src/ui.",
+  "solution": "Move the table to one data file (family, pattern, source, licence, credit line, ships yes/no), start from assets.csv. A test fails when a binary matches no row, when a do-not-ship row is in dist, or when a GLB or picture carries a record the row does not repeat. The pause menu shows CREDITS from the same file, with the licence texts. The owner fills in the origin of the AI pictures and the 20 unexplained models.",
+  "quality": "A credits page; nothing else visible.",
+  "cost": "Frame and memory: nothing. Download: estimate under 20 KB of text, from the length of the licence texts.",
+  "complexity": "M",
+  "dependsOn": [
+   "8-P02"
+  ],
+  "accept": "The test passes with 0 files without a row, and each family that asks for credit is named in the game.",
+  "verify": "Add an unknown PNG to public/: npm test must fail. Open the pause menu and read CREDITS."
+ },
+ {
+  "id": "8-P05",
+  "title": "Fetch each texture once",
+  "answers": [
+   "8-08"
+  ],
+  "current": "pbrTexture.js gives the PNG on computers; catalogue.js loads the KTX2 of the same map.",
+  "limitation": "Verified: 30 maps arrive both ways in the default load, 8.03 MB of PNG (counted).",
+  "solution": "Call shareCompressed on every device before the first texture is asked for, and keep one cache by map name that both users draw from. The PNG stays as the fallback when the decoder fails. Colour space and wrapping differ between users, so clone the texture object, not the data.",
+  "quality": "None if done right; compare close pictures of road, brick and kerb, since KTX2 is lossy.",
+  "cost": "Download 8.03 MB less (counted). Graphics memory about 42 MB less (estimate: uncompressed size with mip levels). Decoding moves to the KTX2 workers, time not measured.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "Default first load requests no /textures/*.png that has a twin.",
+  "verify": "node repro/load.mjs <dist> ?webgl out.json and list PNGs whose KTX2 twin is in the log."
+ },
+ {
+  "id": "8-P06",
+  "title": "First load under 25 MB, held by a test",
+  "answers": [
+   "8-07"
+  ],
+  "current": "50.06 MB on a computer, 41.82 on a phone-sized screen.",
+  "limitation": "Counted from the built Pages edition with an empty cache, software renderer; table in downloads.csv.",
+  "solution": "Session 14 owns the plan. From these counts, in order of size: city cells 11.3 MB for 25 files (load the ones round the start, compress), textures 17.9 (8.0 go with 8-P05), people 5.7, Kenney kits 4.8 for 43 files, forest 4.1. Then a test that boots the built edition and adds up the bytes.",
+  "quality": "Shorter first wait; far city and people may appear a moment later.",
+  "cost": "Download minus 25 MB (target, not measured). Frame: background loading must stay inside the existing build budget per frame.",
+  "complexity": "L",
+  "dependsOn": [
+   "8-P05"
+  ],
+  "accept": "At most 25.0 MB on the wire when the loading card goes, on computer and phone sizes.",
+  "verify": "node repro/load.mjs on the built edition; sum \"wire\" up to \"mark\"."
+ },
+ {
+  "id": "8-P07",
+  "title": "Make ingest safe",
+  "answers": [
+   "8-09"
+  ],
+  "current": "npm run ingest walks all of assets/source and always rewrites the manifest.",
+  "limitation": "Verified by running it in a copy: exit 1, 396 failures, 136 assets to 95 in 3 s.",
+  "solution": "Walk only the kit folders; collect results first and write the manifest only when nothing failed; keep entries whose source is elsewhere, marked as such. Run the check with the tests.",
+  "quality": "None for players. New assets can be added without losing the city.",
+  "cost": "Frame and memory: nothing. Download: nothing.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "npm run ingest on a clean checkout exits 0 and git status shows no change.",
+  "verify": "Run it in a fresh clone; then break one source file and see that the manifest stays as it was."
+ },
+ {
+  "id": "8-P08",
+  "title": "One recorded licence decision",
+  "answers": [
+   "8-22"
+  ],
+  "current": "LICENSE and README say MIT, package.json says UNLICENSED, and a branch is about to change the last one.",
+  "limitation": "Verified in the history: see finding 8-22 and LICENCE-OPTIONS.md. Whether the owner chose MIT cannot be read from git.",
+  "solution": "The owner answers the four questions in LICENCE-OPTIONS.md; one commit then sets LICENSE, package.json, README, CONTRIBUTING and THIRD_PARTY to the same answer. Until then no branch should change any of them.",
+  "quality": "None in the game.",
+  "cost": "Frame and memory: nothing. Download: nothing.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "All five places say the same, and the decision is dated and signed by the owner in the repository.",
+  "verify": "grep -in \"licen\" LICENSE package.json README.md CONTRIBUTING.md THIRD_PARTY.md"
+ }
+]
