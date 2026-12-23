@@ -449,6 +449,7 @@ export class OnFoot {
         this.y + 1.35 - Math.sin(this.camPitch) * 3 + lift,
         this.z + lz - Math.sin(view) * 6 * flat,
       );
+      { const h = this.character?.human; if (h?.pool?.fleet) h.pool.fleet.self = h.id; }
       if (this.first) {
         const e = this.eyes.at(this, jointsOf(this.character), dt), lean = 0.45 * this.lean; camera.position.set(e[0] + Math.sin(view) * lean, e[1], e[2] + Math.cos(view) * lean);
         lookAlong(camera, view, this.camPitch);

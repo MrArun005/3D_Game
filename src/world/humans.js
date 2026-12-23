@@ -83,6 +83,7 @@ export class HumanFleet {
     this.pose = Array.from({ length: capacity }, () => ({ a: null, ta: 0, b: null, tb: 0, mix: 0, curl: .15, look: 0, nod: 0, hook: null, mouth: 15 }));
     this.parts = Array.from({ length: capacity }, () => ['', '', '', '']);      // body, hair, headwear, gear
     this._d = new Float64Array(capacity); this._ids = []; this._cone = new ViewCone(0.08);
+    this.self = -1;                               // the player's own body
     this.eye = null;                              // a camera: flush() then only notes the focus and draw() does the work, just before the picture
     this._q = new Float32Array(NJ * 4); this._h = new Float32Array(3);
     this.joints = new Float32Array(NJ * 3);
@@ -297,13 +298,14 @@ export class HumanFleet {
     const n = L.n++, P = this.parts[i], R = L.range, len = (k) => (R[P[k]] ?? NO)[1]; L.rows[n] = i; let c = 0, hair = P[1];
     // from 11 m on nobody costs more than the longest body did before there were bags and hats: spectacles go first, then the bag, then half the hair
     if (L.far && P[0] === 'body:andre' && !R[hair]) hair = 'hair:crew';      // his own far skull is flat on top
+    const own = i === this.self && this._d[i] < 0.95 && this.drawn.includes(L);      // the lens is in this one's own head: no head, hair or hat, though the shadow has them
     let spare = L.most - len(0) - len(1) - len(2) - len(3), hat = true, bag = true;
     if (spare < 0 && P[2] && !HATS.has(P[2].slice(5))) { hat = false; spare += len(2); }
     if (spare < 0 && P[3]) { bag = false; spare += len(3); }
     if (spare < 0 && hair.startsWith('under:')) hair = 'under:crew';           // most of it is in the hat
     if (spare + len(1) - (R[hair] ?? NO)[1] < 0 && hair.startsWith('under:')) hair = '';
     if (spare < 0 && hair.startsWith('hair:')) hair = fits(P[0].slice(5), 'crew') ? 'hair:crew' : 'hair:bob2';
-    for (let k = 0; k < 4; k++) { const [at, len] = (k === 2 && !hat) || (k === 3 && !bag) ? NO : R[k === 1 ? hair : P[k]] ?? NO; L.base[n * 4 + k] = at - c; c += len; L.end[n * 4 + k] = c; }
+    for (let k = 0; k < 4; k++) { let [at, len, below] = (own && (k === 1 || k === 2)) || (k === 2 && !hat) || (k === 3 && !bag) ? NO : R[k === 1 ? hair : P[k]] ?? NO; if (own && !k) len = below; L.base[n * 4 + k] = at - c; c += len; L.end[n * 4 + k] = c; }
     if (c > L.max) L.max = c;
   }
 

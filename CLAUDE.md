@@ -108,6 +108,27 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **First and third person, a camera that stays where you put it, and a city that is solid
+  (2026-12-23; Arun: "camera followup is bad manual adjust it is", "should be TPP and FPP
+  both", "character just go past things").** Tests: eyes, eyeContact, footThings, controls.
+  - **V** (R3 on foot, EYES / BEHIND on a phone) is one choice for foot and car
+    (`setView`, main.js; saved as `first`). The car's is the cockpit rig (`chase.sit`).
+    Shift+V is now the video angles, Shift+P the autopilot film.
+  - **`game/eyes.js`**: the lens sits just ahead of the head the body really has. The body's
+    own head, hair and hat are left out of the picture while the lens is inside 0.95 m of it
+    (`fleet.self`; a body's head triangles are LAST in its index, `packParts`), never out of
+    its shadow. The player's fleet is `character.human.pool.fleet`, not `human.fleet`.
+  - **Nothing turns the camera but you.** `settings.follow` (menu: Camera follows you) brings
+    the old follow back; the middle mouse button puts the lens behind you once. This replaces
+    "The camera goes where you go" below.
+  - **`world/footThings.js`**: what stops you on foot and on a bicycle, taken from the same
+    placements that are drawn (`SHAPE`; `CAR` = stops cars too). About 5,700 benches, fences,
+    hoardings, signals and bins could be walked through. Tops can be stood on
+    (`things.top`). A new prop with a body needs a line in `SHAPE`. Officers are not solid.
+  - **`world/eyeContact.js`**: captured clips turn the head (`idle` by 70 degrees); while
+    somebody speaks to you `p.eyes` holds the face on you.
+  - The car and shop models from the model site are gone from the repository
+    (THIRD_PARTY.md, Removed); they are still in the git history.
 - **People talk with their mouths and their hands (2026-12-23; Arun: "fix mika's stiff arms
   and make lips move when talking").** `game/speech.js` (pure): a line's letters -> jaw and
   lips (`mouthAt`), and which hand movement goes with it (`Speaker`). `streetPeople.say(i,

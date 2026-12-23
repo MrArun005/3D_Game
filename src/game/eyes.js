@@ -32,4 +32,4 @@ export function lookAlong(camera, yaw, pitch) {
   const p = camera.position, f = Math.cos(pitch); camera.lookAt(p.x + Math.cos(yaw) * f, p.y - Math.sin(pitch), p.z - Math.sin(yaw) * f);
 }
 /** The joints of whoever `character` is, if it is one of the fleet's bodies. */
-export function jointsOf(character) { const h = character?.human; try { return h?.fleet?.jointsOf ? h.fleet.jointsOf(h.id) : null; } catch { return null; } }
+export function jointsOf(character) { const h = character?.human, f = h?.pool?.fleet; return f?.ready && h.id >= 0 ? f.jointsOf(h.id) : null; }

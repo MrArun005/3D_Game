@@ -23,3 +23,18 @@ test('the car goes into the seat and back to the view it had', () => {
   const c = new ChaseCamera(lens()), car = {}; c.cycle(); const was = c.mode; assert.ok(!c.inside(car)); c.sit(true); assert.ok(c.inside(car)); c.sit(true); c.sit(false); assert.equal(c.mode, was); c.sit(false); assert.equal(c.mode, was);
   const l = lens(); l.position.set(1, 2, 3); lookAlong(l, 1.2, 0.3); l.updateMatrixWorld(); const d = l.getWorldDirection(new THREE.Vector3()); assert.ok(Math.abs(Math.atan2(-d.z, d.x) - 1.2) < 1e-6 && Math.abs(d.y + Math.sin(0.3)) < 1e-6);
 });
+test('your own head goes from the picture but not from your shadow, and only while the lens is in it', async () => {
+  const { HumanFleet } = await import('../src/world/humans.js');
+  const src = (await import('node:fs')).readFileSync(new URL('../src/world/humans.js', import.meta.url), 'utf8');
+  assert.match(src, /own = i === this\.self/); assert.ok(HumanFleet);
+  const { packParts } = await import('../src/world/humanParts.js');
+  const n = 6, g = { n, pos: new Float32Array(18), nrm: new Float32Array(18), uv: new Float32Array(12), look: new Uint8Array(24), anchors: new Float32Array(n), index: new Uint32Array([0, 1, 2, 3, 4, 5]), joints: new Uint8Array(24), weights: new Float32Array(24) };
+  for (let v = 0; v < n; v++) { g.joints[v * 4] = v < 3 ? 5 : 2; g.weights[v * 4] = 1; }
+  const k = packParts({ 'body:x': [g], 'hair:y': [g] }, 0);
+  assert.deepEqual(k.range['body:x'], [0, 6, 3]); assert.deepEqual([...k.index.slice(0, 12)], [3, 4, 5, 0, 1, 2, 6, 7, 8, 9, 10, 11]); assert.deepEqual(k.range['hair:y'], [6, 6, 6]);
+});
+test('the eye reads the head of the body the player really wears (human.pool.fleet)', async () => {
+  const { jointsOf } = await import('../src/game/eyes.js'), J = new Float32Array(72);
+  assert.equal(jointsOf({ human: { id: 3, pool: { fleet: { ready: true, jointsOf: (i) => (i === 3 ? J : null) } } } }), J);
+  assert.equal(jointsOf({ human: null }), null); assert.equal(jointsOf({ human: { id: 3, pool: { fleet: { ready: false } } } }), null);
+});

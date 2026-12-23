@@ -366,8 +366,11 @@ export function packParts(parts, level) {
         J[i * 4] + J[i * 4 + 1] * 64, J[i * 4 + 2] + J[i * 4 + 3] * 64, w[i * 4] / s, w[i * 4 + 1] / s,
         w[i * 4 + 2] / s, g.uv[i * 2], g.uv[i * 2 + 1], g.anchors[i] || -mouthCode(g.look[i * 4 + 2], g.look[i * 4 + 3])], o);      // a body's own points have no anchor: how they go with the mouth is there instead
     }
-    for (let i = 0; i < g.index.length; i++) index[c0 + i] = v0 + g.index[i];
-    range[name] = [c0, g.index.length]; v0 += g.n; c0 += g.index.length;
+    /* A body's head and neck go last, so whoever looks out of it can be drawn without them (humans.js `self`). */
+    const isHead = (t) => { let h = 0; for (let k = 0; k < 3; k++) { const v = g.index[t + k]; for (let b = 0; b < 4; b++) { const j = g.joints[v * 4 + b]; if (j === 4 || j === 5) h += g.weights[v * 4 + b]; } } return h > 1.2; };
+    let at = c0, below = g.index.length; const body = name.startsWith('body:'), put = (t) => { for (let k = 0; k < 3; k++) index[at++] = v0 + g.index[t + k]; };
+    if (body) { const top = []; for (let t = 0; t < g.index.length; t += 3) if (isHead(t)) top.push(t); else put(t); below = at - c0; top.forEach(put); } else for (let t = 0; t < g.index.length; t += 3) put(t);
+    range[name] = [c0, g.index.length, below]; v0 += g.n; c0 += g.index.length;
   }
   return { verts, vertRows, index, indexRows, range };
 }
