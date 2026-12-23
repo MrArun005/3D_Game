@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { mulberry32 } from '../core/rng.js';
 import { buildTokyoBuilding, TOKYO_KIT } from './tokyo.js';
 import { H_TILE, V_TILE } from './tokyoSigns.js';
+import { roomSeed, roomAt, ROOM_SIGN } from './shopRooms.js';
 
 /**
  * Little Tokyo's other buildings (2026-09-23, the owner: "improve the
@@ -154,6 +155,18 @@ const SHOP_LIGHT = 0x9a8f7a;
 const seedAt = (a, b, c = 0) => Math.abs(Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453) % 1;
 const shopGlass = (w, h, em, k, a, b) => display(w, h, SHOP_LIGHT, em, k, seedAt(a, b, w + h));
 const shopPane = (parts, f, s, y, w, h, em, k, out = 0.035) => { const [x, z] = on(f, s, out); parts.push(at(shopGlass(w, h, em, k, x, z), x, y, z, f.yaw)); };
+/** A painted thing on face f (shopRooms.js WALL_ART): door, meters, shutter, menu. Two triangles. */
+const hang = (parts, f, name, s, y, w, h, out = 0.05, emit = null) => { const q = new TOKYO_KIT.Quads(); TOKYO_KIT.picture(q, f, name, s, y, w, h, out, emit); parts.push(q.build()); };
+/**
+ * The foot of a wall with no shop in it, as every side of every Tokyo building
+ * has: a steel door, the meters, an extractor and what has run down under it,
+ * a shutter, condensers. Seeded by the plot, not by the building's stream.
+ */
+function backOfHouse(parts, f, seed, out = 0.05) {
+  let s = -f.w / 2 + 0.9, k = seed % 7;
+  const KIT = [['doorSteel', 0.95, 2.1, 0.02], ['meters', 0.62, 1.86, 0.5], ['vent', 0.7, 1.3, 1.3], ['aircon', 0.86, 0.6, 0.12], ['shutterA', 2.7, 2.45, 0.05], ['posters', 1.3, 0.68, 1.2], ['aircon', 0.86, 0.6, 2.3], ['shutterB', 2.7, 2.45, 0.05], ['boxes', 1.1, 0.72, 0.02]];
+  for (let i = 0; i < 9; i++) { const [name, w, h, y] = KIT[(k + i * 4) % 9]; if (s + w > f.w / 2 - 0.4) continue; hang(parts, f, name, s + w / 2, y, w, h, out); s += w + 0.5 + 0.9 * seedAt(seed % 1000, i); }
+}
 /** A box standing on face f: build it with X along the face and Z out of it; its back sits at `out`. */
 const proud = (parts, g, f, s, y, out, d) => { const [x, z] = on(f, s, out + d / 2); parts.push(at(g, x, y, z, f.yaw)); };
 /** A downward quad (a soffit, a lit ceiling): `w` along X, `d` along Z. */
@@ -164,12 +177,12 @@ function ring(parts, cx, cz, hx, hz, y, ph, t, hex, emit = null, k = 1) {
   parts.push(at(box(t, ph, Math.max(0.05, 2 * hz - t), hex, emit, k), cx + hx, y + ph / 2, cz), at(box(t, ph, Math.max(0.05, 2 * hz - t), hex, emit, k), cx - hx, y + ph / 2, cz));
 }
 /** An open shop in a ground-floor recess on the street face: lit back wall, floor, ceiling and counter -- a room you see into (tokyo.js's image-11 note), not a glowing sticker. */
-function shopRoom(parts, xBack, xFront, zc, width, y1, shop) {
-  const d = Math.max(0.3, xFront - xBack);
-  parts.push(at(box(0.08, y1 - 0.25, width, 0x3a2e24, shop, 0.8), xBack + 0.04, (y1 - 0.25) / 2 + 0.05, zc));
-  parts.push(at(box(d, 0.05, width, 0x2a241c, shop, 0.2), xBack + d / 2, 0.03, zc));
-  parts.push(at(box(d, 0.06, width, 0x2a2618, shop, 0.5), xBack + d / 2, y1 - 0.03, zc));
-  parts.push(at(box(0.45, 0.95, Math.min(3.2, width * 0.45), 0x4a4038, shop, 0.35), xBack + 0.45, 0.48, zc));
+function shopRoom(parts, xBack, xFront, zc, width, y1, shop, as = null) {
+  /* A pane on the recess's back wall, and the room behind it is the facade
+     shader's (tokyo.js behindGlass). It was four boxes, 48 triangles. */
+  const h = Math.min(2.95, y1 - 0.4), v = seedAt(zc, width, xFront), r = as ? roomSeed(as, Math.floor(v * 64)) : v;
+  parts.push(at(display(width - 0.1, h, SHOP_LIGHT, shop, 0.8, r), xBack + 0.05, h / 2 + 0.05, zc, PI / 2));
+  return roomAt(r, width - 0.1, 0.5);
 }
 /** A column of projecting vertical kanban (the walk-up's end B): lightboxes on brackets, lettered both faces, a tube down the leading edge. */
 function kanbanStack(parts, boards, rnd, xWall, z, y0, top, proj, first) {
@@ -507,7 +520,7 @@ export function buildTokyoPencil(seed, hw, hd, h) {
   } else {
     parts.push(at(glass(0.55, H - GROUND_H - 0.8, 0x1a2230, COOL, 0.2, 0.9), hw + 0.355, (GROUND_H + H) / 2, coreZ, PI / 2));
   }
-  parts.push(at(quad(0.95, 2.2, 0x15171a, null, 1, 0, SURF.PAINT), hw + 0.345, 1.1, coreZ, PI / 2));   // the stair door
+  hang(parts, front, 'doorSteel', coreZ, 0.02, 0.95, 2.15, 0.345);   // the stair door
   {
     const w = Math.max(1.1, cw - 0.3), bh = w / 3.4;
     parts.push(at(metal(0.08, bh + 0.1, w + 0.1, 0x141418), hw + 0.38, 2.7, coreZ));
@@ -539,11 +552,12 @@ export function buildTokyoPencil(seed, hw, hd, h) {
   // the shop: an open room under the tenant floors, a lit fascia
   {
     const shop = rnd() < 0.3 ? [1.0, 0.92, 0.72] : WARM;
-    shopRoom(parts, hw - REC, hw, zc, mw - 0.3, GROUND_H, shop);
+    const what = shopRoom(parts, hw - REC, hw, zc, mw - 0.3, GROUND_H, shop);
+    if (what === 'ramen' || what === 'izakaya') hang(parts, front, what === 'ramen' ? 'norenRed' : 'norenBlue', zc, 2.35, Math.min(2.1, mw - 0.6), 0.7, -REC + 0.12);
     parts.push(at(metal(0.08, 2.55, 0.08, 0x2a2a28), hw - 0.05, 1.3, zc - cs * (mw / 2 - 0.1)));
     const w = Math.min(mw - 0.6, 4.8), bh = clamp(w / 4.2, 0.6, 0.8);
     parts.push(at(box(0.12, bh + 0.1, w + 0.1, 0x141418, neon, 1.4, flickerOf(rnd)), hw - 0.06, GROUND_H - 0.5, zc));
-    boards.push({ x: hw + 0.01, y: GROUND_H - 0.5, z: zc, yaw: front.yaw, w, h: bh, kind: 'h' });
+    boards.push({ x: hw + 0.01, y: GROUND_H - 0.5, z: zc, yaw: front.yaw, w, h: bh, kind: 'h', tile: ROOM_SIGN[what] });
     lamps.push(lampAt(hw + 0.6, 1.7, zc, shop, 95, 30, 1.6));
   }
 
@@ -929,6 +943,7 @@ export function buildTokyoMachiya(seed, hw, hd, h) {
     parts.push(at(box(REC, G1 - 0.32, 0.1, timber), hw - REC / 2, (G1 - 0.32) / 2, zc - uw / 2 + 0.05));
     if (i === n - 1) parts.push(at(box(REC, G1 - 0.32, 0.1, timber), hw - REC / 2, (G1 - 0.32) / 2, zc + uw / 2 - 0.05));
     const shop = style === 'izakaya' ? [1.0, 0.62, 0.35] : WARM;
+    let what = null;
     if (style === 'lattice') {
       // koshi across the front, a glowing shoji behind, a door gap with a short noren
       const door = Math.min(1.0, uw * 0.25), la = zc - uw / 2 + 0.25, lb = zc + uw / 2 - 0.25 - door;
@@ -937,7 +952,7 @@ export function buildTokyoMachiya(seed, hw, hd, h) {
       parts.push(at(box(0.08, 0.3, lb - la, timber), hw - 0.26, 0.15, (la + lb) / 2));
       parts.push(at(quad(door - 0.1, 0.7, pick(NOREN), null, 1, 0, SURF.PAINT), hw - 0.18, G1 - 0.32 - 0.35, lb + door / 2, PI / 2));
     } else {
-      shopRoom(parts, hw - REC, hw - 0.3, zc, uw - 0.4, G1, shop);
+      what = shopRoom(parts, hw - REC, hw - 0.3, zc, uw - 0.4, G1, shop, style === 'izakaya' ? 'izakaya' : null);
       const dw = Math.min(uw - 0.8, style === 'izakaya' ? uw - 0.8 : 2.8), np = Math.max(2, Math.round(dw / 0.5)), pw = dw / np, nh = pick(NOREN);
       for (let k = 0; k < np; k++) parts.push(at(quad(pw - 0.04, 0.9, nh, null, 1, 0, SURF.PAINT), hw - 0.18, G1 - 0.32 - 0.45, zc - dw / 2 + pw * (k + 0.5), PI / 2));
     }
@@ -947,7 +962,7 @@ export function buildTokyoMachiya(seed, hw, hd, h) {
     {
       const bw = Math.min(uw * 0.7, 3.6), bh = 0.6;
       parts.push(at(metal(0.1, bh + 0.1, bw + 0.1, 0x2a1e14), hw + 0.05, G1 + 0.95, zc));
-      boards.push({ x: hw + 0.11, y: G1 + 0.95, z: zc, yaw: PI / 2, w: bw, h: bh, kind: 'h' });
+      boards.push({ x: hw + 0.11, y: G1 + 0.95, z: zc, yaw: PI / 2, w: bw, h: bh, kind: 'h', ...(what ? { tile: ROOM_SIGN[what] } : {}) });
       const ww = Math.min(uw * 0.6, 3.0), wy = G1 + 1.9, mushiko = rnd() < 0.5;
       parts.push(at(glass(ww, 0.9, 0x141a20, grnd() < 0.35 ? WARM : null, 0.2, grnd()), hw + 0.035, wy, zc, PI / 2));
       parts.push(slats(zc - ww / 2, zc + ww / 2, wy - 0.45, wy + 0.45, hw + 0.04, 0.16, mushiko ? wallHex : timber));
@@ -1437,16 +1452,19 @@ export function buildTokyoSignStack(seed, hw, hd, h, ctx = {}) {
 
   // ---- the crossing face (fa)
   const W = fa.w - 0.4;
-  shopPane(parts, fa, 0, 1.8, W - 0.6, 3.2, WARM, 0.65);                                        // the bookshop, open to the pavement
+  const shopR = street ? seedAt(seed % 9973, hw, hd) : roomSeed('books', 2);
+  parts.push((() => { const [x, z] = on(fa, 0, 0.035); return at(display(W - 0.6, 3.2, SHOP_LIGHT, WARM, 0.8, shopR), x, 1.8, z, fa.yaw); })());
+  hang(parts, fa, 'doorGlass', (W / 2 - 1.1) * (seed % 2 ? 1 : -1), 0.06, 1.25, 2.35, 0.06, [0.28, 0.26, 0.22]);
+  { const is = roomAt(shopR, W - 0.6, seed % 2 ? 0 : 0.99); if (is === 'ramen' || is === 'izakaya') hang(parts, fa, is === 'ramen' ? 'norenRed' : 'norenBlue', (W / 2 - 1.1) * (seed % 2 ? 1 : -1), 2.45, 1.9, 0.62, 0.12); }
   proud(parts, box(fa.w, 0.4, 0.8, canopy[0], canopy[1], 0.35), fa, 0, 3.4, 0, 0.8);      // the flat canopy (blue on the corner)
   proud(parts, box(W, 2.0, 0.3, 0xf2f2ee, [1, 1, 1], 0.35), fa, 0, 5.1, 0, 0.3);                  // the white fascia box
-  { const bw = Math.min(W - 0.4, 7.6), [x, z] = on(fa, 0, 0.32); boards.push({ x, y: 5.1, z, yaw: fa.yaw, w: bw, h: clamp(bw / 4.2, 0.8, 1.8), kind: 'h', tile: street ? undefined : H_TILE.books }); }
+  { const bw = Math.min(W - 0.4, 7.6), [x, z] = on(fa, 0, 0.32); boards.push({ x, y: 5.1, z, yaw: fa.yaw, w: bw, h: clamp(bw / 4.2, 0.8, 1.8), kind: 'h', tile: street ? ROOM_SIGN[roomAt(shopR, W - 0.6, 0.5)] : H_TILE.books }); }
   if (n < 8) lightboxRows(parts, boards, lamps, rnd, pick, fa, 0, W, 6.5, H - 1.2);   // too low for the screen: signs to the parapet
   else {
   {
     // the poster zone: a dark panel, then a portrait poster in a grey frame (the centre of a screen ad, printed)
     const pw = Math.min(7.0, W - 2.9), ph = Math.min(6.8, pw * 0.97), px = W / 2 - pw / 2 - 0.2, y = 6.5 + ph / 2;
-    proud(parts, box(2.5, ph, 0.2, 0x3a3d42), fa, -W / 2 + 1.25, y, 0, 0.2);
+    pane(parts, fa, -W / 2 + 1.25, y, 2.5, ph, 0x27313a, COOL, 0.16, grnd(), 0.12);   // the stairwell's glass: it was a black board
     proud(parts, metal(pw + 0.4, ph + 0.4, 0.2, 0x7a7d82), fa, px, y, 0, 0.2);
     const [x, z] = on(fa, px, 0.22);
     boards.push({ x, y, z, yaw: fa.yaw, w: pw, h: ph, kind: 's', crop: pw / ph / 2 });
@@ -1475,6 +1493,7 @@ export function buildTokyoSignStack(seed, hw, hd, h, ctx = {}) {
   // ---- the plain faces: a window strip a storey
   for (const f of F) {
     if (f === fa || f === fb) continue;
+    backOfHouse(parts, f, seed >>> 3);
     for (let st = 1; st < n; st++) pane(parts, f, 0, st * 3.4 + 1.7, f.w - 1.6, 1.4, 0x27313a, grnd() < 0.4 ? COOL : null, 0.16, grnd());
   }
 
@@ -1530,7 +1549,8 @@ function buildTokyoScreensCorner(seed, hw, hd, h, ctx = {}) {
     const street = f === fa || f === fb, W = f.w - 0.6;
     if (street) {
       // the foot: a gold-lit shopfront and a yellow pier by the corner; ribbon windows on floors 3-5
-      shopPane(parts, f, 0, 3.2, W - 3.0, 5.8, [1.0, 0.78, 0.4], 0.75);
+      shopPane(parts, f, 0, 1.95, W - 3.0, 3.3, [1.0, 0.78, 0.4], 0.75);
+      pane(parts, f, 0, 4.95, W - 3.0, 2.3, 0x2a3640, WARM, 0.24, grnd());   // the floor over the shops: one 5.8 m pane was half empty wall
       const cornerS = (f.t[0] * sx + f.t[1] * sz) > 0 ? 1 : -1;
       proud(parts, box(2.5, 6.6, 0.3, 0xe8b820), f, cornerS * (W / 2 - 1.2), 3.3, 0, 0.3);
       for (let st = 2; st < 5; st++) {
@@ -1603,7 +1623,13 @@ export function buildTokyoAdDrum(seed, hw, hd, h, ctx = {}) {
   // the podium, its shop glass, and the screen out front under its frame
   parts.push(at(box(2 * hw, POD, 2 * hd, 0x9a9ca0), 0, POD / 2, 0));
   const F = faces(hw, hd), [fa, fb] = streetFaces(F, sx, sz, ctx);
-  for (const f of [fa, fb]) shopPane(parts, f, 0, 2.2, f.w - 1.2, 3.8, WARM, 0.6);
+  for (const f of F) {
+    const street = f === fa || f === fb;
+    if (street) shopPane(parts, f, 0, 2.05, f.w - 1.2, 3.5, WARM, 0.6); else backOfHouse(parts, f, seed >>> 3);
+    if (f === fa) continue;                                   // the screen hangs over that one
+    if (street) { const w = Math.min(f.w - 1.4, 5.2), [x, z] = on(f, 0, 0.06); boards.push({ x, y: 4.62, z, yaw: f.yaw, w, h: w / 4.6, kind: 'h' }); }
+    for (const y of [6.5, 8.75]) pane(parts, f, 0, y, f.w - 1.4, 1.45, 0x2a3640, grnd() < 0.6 ? WARM : null, 0.22, grnd());   // two floors of offices: it was 6 m of bare concrete
+  }
   {
     const sw = Math.min(11, fa.w + 1.4), crop = 0.8, sh = sw / (2 * crop), [x, z] = on(fa, 0, 1.0 + 0.25);
     parts.push(at(box(sw + 1.0, sh + 1.0, 0.5, 0xc8283c, MAGENTA, 1.2), x, 3 + sh / 2, z, fa.yaw));
