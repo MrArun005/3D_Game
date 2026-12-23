@@ -1,0 +1,18 @@
+// Is the first look at Little Tokyo different because of the repair, or because the view is still settling? (T2, question 2)
+//   node t2-pictures.mjs <dist> webgl <outdir>: goes there for the first time and takes the same picture 6, 30, 120 and 240 game frames after arriving, then leaves, returns, takes it again.
+// Everything that moves is hidden, the clock stands still. Compare with t2-compare.py.
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
+const [dist, , out] = process.argv.slice(2), D = path.resolve(dist), { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright'); fs.mkdirSync(out, { recursive: true });
+const type = { html: 'text/html', js: 'text/javascript', json: 'application/json', css: 'text/css', wasm: 'application/wasm' };
+const srv = http.createServer((q, s) => { let f = path.join(D, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f)) { s.statusCode = 404; return s.end(); } s.setHeader('content-type', type[f.split('.').pop()] ?? 'application/octet-stream'); fs.createReadStream(f).pipe(s); }).listen(0);
+const b = await chromium.launch({ channel: 'chromium', env: { ...process.env, EGL_PLATFORM: 'surfaceless', GALLIUM_DRIVER: 'llvmpipe', LIBGL_ALWAYS_SOFTWARE: '1' }, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl-egl'] });
+const p = await b.newPage({ viewport: { width: 480, height: 300 } }); p.setDefaultTimeout(900000); p.on('pageerror', (e) => console.log('PAGE', e.message.slice(0, 200)));
+await p.goto(`http://localhost:${srv.address().port}/?debug&quality=low&webgl&nofirst&nocrowd&notraffic&norail&noacts&nobikes`, { waitUntil: 'commit' }); await p.waitForFunction(() => window._world?.chunks?.size >= 9 && !document.querySelector('#boot'), null, { polling: 1000 });
+await p.evaluate(() => { const w = _world, up = w.update; window.N = 0; w.update = function (...a) { N++; return up.apply(this, a); }; });
+const frames = (n) => p.evaluate((n) => new Promise((r) => { const to = N + n, f = () => (N < to ? setTimeout(f, 20) : r()); f(); }), n);
+const at = async (x, z) => { await p.evaluate(([x, z]) => { const c = __car(); c.x = x; c.z = z; c.vx = c.vz = 0; _world.primed = false; }, [x, z]); };
+const look = () => p.evaluate(() => { __time(21); __rain(false); photo.goto('little-tokyo'); const c = window.__camera; c.fov = 55; c.updateProjectionMatrix(); const hide = (o) => Object.defineProperty(o, 'visible', { configurable: true, get: () => false, set() {} }); hide(__hero()); const T = __traffic(); for (const v of [...T.cars, ...T.police]) for (const o of Object.values(v)) if (o?.isObject3D) hide(o); const t = performance.now(); performance.now = () => t; });
+const shot = async (n) => { const u = await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => { const v = renderer.domElement, c = document.createElement('canvas'); c.width = v.width; c.height = v.height; c.getContext('2d').drawImage(v, 0, 0); r(c.toDataURL('image/png')); }))); fs.writeFileSync(path.join(out, n + '.png'), Buffer.from(u.split(',')[1], 'base64')); console.log(n); };
+await at(1300, 2400); await frames(6); await at(2363, 1410); await frames(2); await look(); let k = 0; for (const n of [6, 30, 120, 240]) { await frames(n - k); k = n; await shot('first-' + n); }
+await p.evaluate(() => { delete performance.now; photo.exit(); }); await at(1300, 2400); await frames(60); await at(2363, 1410); await frames(2); await look(); await frames(120); await shot('second-120');
+await b.close(); srv.close(); process.exit(0);
