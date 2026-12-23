@@ -174,18 +174,18 @@ export async function paced(g, slice = 5) {
 export const playerKit = (id, u) => paced(building(id, u));
 function* building(id, u) {
   const spec = drawn[id], group = new T.Group(); group.name = id;
-  const std = (o) => new T.MeshStandardMaterial(o);
+  const std = (o) => new T.MeshStandardMaterial(o), matt = (color) => new T.MeshLambertMaterial({ color });   // matt: no glancing shine. Black rubber edge-on to the low sun was a white wall tyre
   const finish = carPaint({ color: spec.color, roughness: spec.rough, metalness: spec.metal, clearcoat: spec.coat });
   const dark = std({ color: 0x101214, roughness: 0.55, metalness: 0.15 }), inside = std({ color: 0x1a1c1e, roughness: 0.8, metalness: 0.02 }), silver = reflectStreet(std({ color: 0xc2c8ce, roughness: 0.13, metalness: 0.95 }));
   reflectStreet(dark, 0.7);
   const M = {
     paint: finish, paint2: finish, jamb: finish, black: dark, chrome: silver, inside,
-    gap: std({ color: 0x030405, roughness: 0.95, metalness: 0 }), trim: std({ color: spec.trim, roughness: 0.82, metalness: 0 }), head: u.headMat, tail: u.tailMat, white: u.reverseMat,
+    gap: std({ color: 0x030405, roughness: 0.95, metalness: 0 }), trim: matt(spec.trim), head: u.headMat, tail: u.tailMat, white: u.reverseMat,
     glass: carGlass(),
     lens: carGlass({ color: 0x000000, tint: 0.04, reflect: 1.2 }),
   };
   M.under = M.gap; M.bowl = reflectStreet(std({ color: 0x3a3f45, roughness: 0.25, metalness: 0.85 }), 0.8); M.smoke = reflectStreet(std({ color: 0x2a0708, roughness: 0.08, metalness: 0 })); M.amber = std({ color: 0xd9730f, roughness: 0.25, emissive: 0x401c00 }); M.bed = M.plate = M.name = M.black;
-  M.cloth = std({ color: 0x8b8060, roughness: 0.95, metalness: 0, side: T.DoubleSide }); M.rubber = std({ color: 0x141618, roughness: 0.92 }); M.wheel = wheelMetal(id);
+  M.cloth = std({ color: 0x8b8060, roughness: 0.95, metalness: 0, side: T.DoubleSide }); M.rubber = matt(0x141618); M.wheel = wheelMetal(id);
   if (spec.dress) { M.gear = dark.clone(); const lit = (c, e) => std({ color: c, emissive: c, emissiveIntensity: e, roughness: 0.2 }); M.lamp = lit(0xffc84a, 0.35); M.red = lit(0xff2a1c, 0.3); M.blue = lit(0x2f6dff, 0.3); M.livery = std({ map: typeof document === 'undefined' ? null : liveryTexture(), transparent: true, roughness: 0.45, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); }
   const parts = { '': new Map(), doorL: new Map(), doorR: new Map() };
   const add = (b, g, tag = '') => { const by = parts[tag], m = M[b]; (by.get(m) ?? by.set(m, []).get(m)).push(flat(g)); };
