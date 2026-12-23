@@ -136,6 +136,6 @@ test('only the buttons that would do something', () => {
   b = layoutFor({ mode: 'heli' });
   assert.deepEqual([b.handbrake, b.down, b.gas, b.use], ['UP', 'DOWN', undefined, undefined]);
   b = layoutFor({ mode: 'bike', held: 'gun', canExit: true, nos: true });
-  assert.deepEqual([b.gas, b.brake, b.handbrake, b.nos, b.horn, b.use, b.fire], ['PEDAL', 'BRAKE', 'HOP', 'SPRINT', 'BELL', 'EXIT', undefined]);
+  assert.deepEqual([b.gas, b.brake, b.handbrake, b.nos, b.horn, b.use, b.fire], ['PEDAL', 'BRAKE', 'HOP', 'SPRINT', 'BELL', 'EXIT', 'TRICK']);
   for (const mode of ['drive', 'foot', 'heli', 'tank', 'bike']) for (const id of ['menu', 'phone', 'map', 'more']) assert.ok(layoutFor({ mode })[id], `${mode} ${id}`);
 });

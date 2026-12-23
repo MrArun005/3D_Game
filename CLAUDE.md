@@ -108,6 +108,20 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **Stunts on a bicycle (2026-12-23; Arun: "bycycle should do more stunts").** Tests:
+  test/bikeStunts.test.js. Look: `tools/bicycle/preview.mjs <out> '^(stunts|flip|kicker)'`.
+  - **Keys** (`HINTS`, cycling.js; a thumb's words in bikes.js): Space tapped is the old hop, held
+    0.75 s it goes 1.0 m up, on letting go. E (pad R1, touch TRICK) on the ground: front wheel up, W
+    and S balance it; S then E a stoppie; S, E and A / D a skid. In the air: A / D spin, S / W flip,
+    E no-hander, E+W superman, E+A / D tabletop. A key held since before take-off does nothing, but S
+    and A / D held through a long hop do.
+  - **`vehicle/bicycle.js`**: `yaw` stays the way you travel; `tilt`, `flip`, `twist`, `whip` go on
+    top and `stance(b)` is where it is drawn. Draw from `ride.view`, never from `ride.bike`. A landing
+    more than 0.65 rad out, or with hands or feet still off, throws you; under 0.24 gives a push.
+  - **`game/stunts.js`** (pure) names, chains (x6 at most, a repeat is worth half) and banks after 3 s:
+    cash through `garage.addCash`, points into Focus.
+  - **`world/bikeRamps.js`**: five kickers (`RAMPS`), one mesh, one draw inside 170 m. Only a
+    bicycle's wheels stand on one (`at`); to feet it is a solid. A car drives through it.
 - **People talk with their mouths and their hands (2026-12-23; Arun: "fix mika's stiff arms
   and make lips move when talking").** `game/speech.js` (pure): a line's letters -> jaw and
   lips (`mouthAt`), and which hand movement goes with it (`Speaker`). `streetPeople.say(i,

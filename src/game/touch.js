@@ -52,6 +52,7 @@ export function emptyState() {
     down: false, nos: false,                    // helicopter DOWN, nitrous
     run: false,                                 // the thumb is past the rim
     aim: false,
+    fire: false,                                // FIRE held; the overlay's onFire is how a gun hears of it, a bicycle's TRICK reads this
   };
 }
 
@@ -145,12 +146,13 @@ export function mapTouches(state, g = GEOMETRY, dt = 1 / 60, prev = { throttle: 
   }
 
   const hold = state.mode === 'foot' ? state.run : state.mode === 'heli' && state.down;
-  const live = analogue || active || state.handbrake || hold || state.nos || state.gas || state.brake;
+  const live = analogue || active || state.handbrake || hold || state.nos || (state.mode === 'bike' && state.fire) || state.gas || state.brake;
   return {
     controls: {
       throttle, brake, steer, handbrake: state.handbrake ? 1 : 0,
       hold: !!hold,             // on foot: run. In the helicopter: down (flight.js)
       nos: !!state.nos,
+      fire: state.mode === 'bike' && !!state.fire,
       lookBack: false,
       analogue,
       active: !!live,
@@ -182,7 +184,7 @@ export function layoutFor(c) {
   }
   if (c.buy) b.buy = c.buy;
   if (c.canExit) b.use = 'EXIT';
-  if (c.mode === 'bike') return Object.assign(b, { gas: 'PEDAL', brake: 'BRAKE', nos: 'SPRINT', handbrake: 'HOP', camera: 'CAM', horn: 'BELL', lights: 'LAMPS' });
+  if (c.mode === 'bike') return Object.assign(b, { gas: 'PEDAL', brake: 'BRAKE', nos: 'SPRINT', handbrake: 'HOP', fire: 'TRICK', camera: 'CAM', horn: 'BELL', lights: 'LAMPS' });
   if (c.mode === 'heli') return Object.assign(b, { handbrake: 'UP', down: 'DOWN' });
   b.gas = 'GAS'; b.brake = c.stopped ? 'REVERSE' : 'BRAKE';
   if (c.mode === 'tank') { b.fire = 'FIRE'; return b; }
@@ -252,7 +254,7 @@ export function createTouch(onAction, opts = {}) {
     if (id === 'aim') { setAim(!state.aim); return; }
     btn.classList.add('on');
     if (HELD[id]) state[HELD[id]] = true;
-    else if (id === 'fire') { opts.onFire?.(true); onAction('fire'); }
+    else if (id === 'fire') { state.fire = true; opts.onFire?.(true); onAction('fire'); }
     else onAction(id === 'crouch' ? 'camera' : id);                    // main.js: 'camera' on foot is the crouch toggle
   }
   function buttonUp(btn) {
@@ -260,7 +262,7 @@ export function createTouch(onAction, opts = {}) {
     if (id === 'more' || id === 'aim') return;                          // these keep their own light
     btn.classList.remove('on');
     if (HELD[id]) state[HELD[id]] = false;
-    else if (id === 'fire') opts.onFire?.(false);
+    else if (id === 'fire') { state.fire = false; opts.onFire?.(false); }
     if (drawer.contains(btn)) openDrawer(false);
   }
 
@@ -334,7 +336,7 @@ export function createTouch(onAction, opts = {}) {
   /* Drop everything held: another mode, a menu, the phone locked, a call. */
   function letGo() {
     for (const [id, f] of fingers) { if (f.kind === 'button') buttonUp(f.btn); fingers.delete(id); }
-    state.gas = state.brake = state.handbrake = state.down = state.nos = false;
+    state.gas = state.brake = state.handbrake = state.down = state.nos = state.fire = false;
     restStick(); setAim(false); openDrawer(false);
     rampState = { throttle: 0, brake: 0 };
     opts.onFire?.(false);
