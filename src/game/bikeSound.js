@@ -14,7 +14,7 @@ export class BikeSound {
   ride(b, dt) {
     const c = this.#ready(); if (!c) return; if (!this.bed) this.#start(c);
     const now = c.currentTime, v = Math.abs(b.v), set = (n, g) => this.bed[n].g.gain.setTargetAtTime(g, now, 0.05), on = b.air ? 0 : 1;
-    set('air', Math.min(0.22, 0.0016 * v * v)); set('tyre', on * Math.min(0.05, 0.006 * v)); this.bed.tyre.b.frequency.setTargetAtTime(500 + 70 * v, now, 0.1);
+    set('air', Math.min(0.22, 0.0016 * v * v)); set('tyre', on * (Math.min(0.05, 0.006 * v) + (b.sliding ? 0.1 * Math.min(1, v / 5) : 0))); this.bed.tyre.b.frequency.setTargetAtTime(500 + 70 * v, now, 0.1);
     set('chain', b.cadence > 0 ? 0.012 + 0.016 * b.effort + 0.008 * Math.abs(Math.sin(b.crank)) : 0); set('brake', on * (b.braking > 0.4 && v > 1 && b.kind === 'city' ? 0.05 * Math.min(1, v / 5) : 0));
     /* the pawls: eighteen a turn of the wheel, scheduled a little ahead so a slow frame does not stutter */
     if (b.coasting && v > 0.7) { const gap = (2 * Math.PI * b.spec.R) / v / (b.kind === 'city' ? 14 : 22); if (this.next < now) this.next = now + 0.004; for (let n = 0; this.next < now + Math.max(0.05, dt * 1.5) && n < 24; n++) { this.#click(c, this.next, b.kind === 'city' ? 0.045 : 0.075); this.next += gap; } }

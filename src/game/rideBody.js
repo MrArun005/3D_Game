@@ -14,6 +14,8 @@ import { BIKES, HIP_UP, PEDAL_H, ankleOver, ankling, gripAt, legOf, pedalAt, sad
  *   body.on = 0..1      beside the bike .. astride it, left foot down (the leg goes over on the way)
  *   body.foot = 0..1    both feet on the pedals .. left foot on the ground
  *   body.stand = 0..1   in the saddle .. standing on the pedals
+ *   body.stunt = { squat, back, free, fly, aside }     0..1 each (aside -1..1): bent low, hung off the back, hands off the
+ *                       bars and out, the superman (legs out behind), staying upright over a bike laid flat. Null: none of it
  *   body.weight 1..0    let go of the pose (thrown off); `aside` 0 then, so the clip takes over where the bike is
  *   fleet.setPose(id, bike.x, bike.y, bike.z, bike.yaw, idle, t); fleet.setHook(id, (q, h) => body.apply(q, h));
  *
@@ -64,6 +66,12 @@ export class RideBody {
     for (let i = 0; i < 16; i++) { const T = (lo + hi) / 2; this.#spine(T, 0, 0); this.#shoulder(1); if (sh.distanceTo(wrist) > arm * (standing ? 0.93 : 0.945)) lo = T; else hi = T; }
     return (lo + hi) / 2;
   }
+  /** The trunk that brings the shoulders within reach of the grips from wherever the hips have gone. */
+  #reachFrom(turn, roll, steer, most = 1.6) {
+    const o = this.who.offsets, arm = (Math.abs(o[12][2]) + Math.abs(o[13][2])) * 0.95; gripAt(this.spec, steer, 1, grip); this.#wrist(1, wrist); a.copy(wrist); gripAt(this.spec, steer, -1, grip); this.#wrist(-1, wrist); const mid = this.mid ??= new THREE.Vector3(), one = this.one ??= new THREE.Vector3(); one.copy(a); mid.copy(wrist);
+    let lo = -0.25, hi = most; for (let i = 0; i < 12; i++) { const T = (lo + hi) / 2; this.#spine(T, turn, roll); const far = Math.max(this.#shoulder(1).distanceTo(one), this.#shoulder(-1).distanceTo(mid)); if (far > arm) lo = T; else hi = T; }
+    return (lo + hi) / 2;
+  }
   #hipAt(stand, crank, out) {
     const B = this.spec, k = this.size, h = this.seat, bob = 0.012 * Math.cos(2 * crank);
     const up = (this.leg.a + this.leg.b + this.leg.ankle) * k * 0.92 + B.bb[1] - B.crank + PEDAL_H;      // standing on the lower pedal, that knee still soft
@@ -107,7 +115,15 @@ export class RideBody {
       if (on < 1) { along([...path.hip, [end, c.x * k, 1, c.z * k]], u, K); c.set(K[0] / k, this.tall * K[1], K[2] / k); turn = along([...path.turn], u, K)[0]; TT = along([...path.trunk.slice(0, -1), [1, TT]], u, K)[0]; roll = mix(0, 0.06, u) - turn * 0.5 * -1; }
       c.applyQuaternion(Li); hip.lerp(c, foot); T = mix(T, TT, foot);
     }
-    this.twist = 0.16 * (bike.steer || 0); this.#spine(T, turn, roll);
+    this.twist = 0.16 * (bike.steer || 0);
+    const X1 = on >= 1 && w > 0 ? this.stunt : null, free = X1 ? s01(X1.free) : 0, fly = X1 ? s01(X1.fly) : 0;
+    if (X1) {
+      const up = 1 - fly, by = B.bb[1] / k; hip.x -= (0.17 * X1.squat + 0.3 * X1.back) * up / k; hip.y -= 0.07 * X1.squat * stand * up / k;      // the saddle is under there
+      if (fly) { c.set(-0.42 / k, 1.2 / k, 0); hip.lerp(c, fly); }
+      if (X1.aside) { const q = X1.aside * 0.62, y = hip.y - by; hip.set(hip.x, by + y * Math.cos(q), y * Math.sin(q)); roll += q; }      // over the pedals, the bike gone from under
+      const R = this.#reachFrom(turn, roll, bike.steer || 0); T = mix(mix(T, R, Math.min(1, X1.squat + X1.back + fly + Math.abs(X1.aside))), 0.12, free * (1 - fly));
+    }
+    this.#spine(T, turn, roll);
     hipL.set(0, 0, -l.hipZ).applyQuaternion(G0).add(hip); hipR.set(0, 0, l.hipZ).applyQuaternion(G0).add(hip);
 
     /* ---- the feet ---- */
@@ -118,6 +134,7 @@ export class RideBody {
         c.set(FOOT_AT[0] / k, l.ankle, FOOT_AT[1] / k).applyQuaternion(Li); const arc = Math.sin(foot * Math.PI); to.lerp(c, foot); to.z -= 0.09 * arc; to.y += 0.035 * arc; Gh.slerp(qb.copy(Li).multiply(qc.setFromAxisAngle(Y, 0.12)), foot); pole.z = mix(pole.z, -0.12, foot);
       }
       if (s > 0 && on < 1) { c.copy(to).multiplyScalar(k); const f = along([...path.foot, [end, c.x, c.y - l.ankle * k, c.z]], u, K); to.set(f[0] / k, f[1] / k + l.ankle, f[2] / k).applyQuaternion(Li); const mid = Math.sin(Math.min(1, u) * Math.PI); Gh.setFromAxisAngle(Y, turn * 1.2).multiply(qb.setFromAxisAngle(Z, -(B.step === 'over' ? 0.95 : 0.35) * mid - td * u)); pole.set(1, B.step === 'over' ? -0.15 * mid : 0.3, B.step === 'over' ? 0.9 * mid : 0.1).normalize(); }
+      if (fly) { c.copy(s > 0 ? hipR : hipL); c.x -= (l.a + l.b) * 0.965; c.y += 0.1 + 0.05 * s; c.z += s * 0.06; const over = Math.sin(fly * Math.PI) * 0.16; to.lerp(c, fly); to.y += over; to.z += s * over * 0.5; Gh.slerp(qb.setFromAxisAngle(Z, -1.35), fly); pole.lerp(d.set(0.2, -1, 0), fly); }
       this.#limb(q, w, s > 0 ? 18 : 14, s > 0 ? hipR : hipL, to, Gh);
     }
 
@@ -129,12 +146,12 @@ export class RideBody {
     /* ---- the arms ---- */
     const reach = this.hands === undefined ? w : this.hands * w;
     for (const s of [1, -1]) {
-      const J = s > 0 ? 10 : 6, La = Math.abs(o[J + 2][2]), Lb = Math.abs(o[J + 3][2]); this.#shoulder(s); gripAt(B, bike.steer || 0, s, grip); this.#wrist(s, wrist);
+      const J = s > 0 ? 10 : 6, La = Math.abs(o[J + 2][2]), Lb = Math.abs(o[J + 3][2]); this.#shoulder(s); gripAt(B, bike.steer || 0, s, grip); this.#wrist(s, wrist); if (free) { c.set(-0.1, 0.42, s).normalize().multiplyScalar((La + Lb) * 0.93).add(sh); wrist.lerp(c, free); }
       pole.set(-0.55, -0.8, s * (B.id === 'trail' ? 0.75 : B.id === 'road' ? 0.3 : 0.7)).normalize(); elbowOf(sh, wrist, La, Lb, pole, elbow);
       const u1 = a.subVectors(elbow, sh).normalize(), f1 = b.subVectors(wrist, elbow).normalize(); d.crossVectors(u1, f1).multiplyScalar(s).normalize();
       const bone = (Gp, dir, out, j) => { gl.copy(dir).multiplyScalar(s); c.crossVectors(d, gl).normalize(); out.setFromRotationMatrix(M.makeBasis(c, d, gl)); this.#put(q, j, qa.copy(Gp).invert().multiply(out), reach); };
-      this.#put(q, J, qa.copy(G).invert().multiply(Gs), reach); bone(Gs, u1, Gu, J + 1); bone(Gu, f1, Gf, J + 2); this.#put(q, J + 3, qa.copy(Gf).invert().multiply(Gh), reach);
-      this.#put(q, s > 0 ? 23 : 22, qa.setFromAxisAngle(X, s * 1.5), reach);
+      this.#put(q, J, qa.copy(G).invert().multiply(Gs), reach); bone(Gs, u1, Gu, J + 1); bone(Gu, f1, Gf, J + 2); this.#put(q, J + 3, qa.copy(Gf).invert().multiply(free ? Gh.slerp(Gf, free) : Gh), reach);
+      this.#put(q, s > 0 ? 23 : 22, qa.setFromAxisAngle(X, s * (1.5 - 1.3 * free)), reach);
     }
 
     /* ---- the whole person leans with the bike ---- */

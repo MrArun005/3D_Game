@@ -1907,7 +1907,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
   farTraffic = RACE_MODE ? null : new FarTraffic(scene, district, { count: Q.farTraffic });   // preset: 60 / 120 / 220 (was isLite ? 120 : 220); buffers sized here, the ladder only lowers .n   // GTA's distant headlights: phantom cars on the far road graph, one draw, count 0 by day
   debris.catalogue = catalogue;
   if (!RACE_MODE && !new URLSearchParams(location.search).has('nobikes')) window._bikes = bikes = new Bikes({ scene, district, world, onFoot, audio, stores, solid: footSolid, lite: isLite, touch: !!kit,
-    flash: (t) => hud.flash(t), hurt: hurtYou, dead: () => wastedAnim !== 0 || dying > 0, crime: (v) => traffic.reportCrime('person', v), rage: (p) => rage?.struck(p), wet: () => car.wet ?? 0 });
+    flash: (t) => hud.flash(t), hurt: hurtYou, dead: () => wastedAnim !== 0 || dying > 0, crime: (v) => traffic.reportCrime('person', v), rage: (p) => rage?.struck(p), stunt: (e) => { if (e.kind === 'stunt') focus.charge(e.pts); else if (e.kind === 'bank') garage?.addCash?.(e.cash, 'BICYCLE STUNTS'); }, wet: () => car.wet ?? 0 });
   if (bikes) lightPool.bike = bikes.lamp;
   world.onBreakables = (k, tracked, solids, pools, rails) => { debris.registerChunk(k, tracked, solids, pools); bikes?.park.arrive(k, tracked, solids, rails); };
   debris.onGone = (x, z) => world.things.gone(x, z);

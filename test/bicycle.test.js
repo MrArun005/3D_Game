@@ -119,3 +119,12 @@ test('the street\'s riders keep off the road, wait for their light, stop for you
   /* knocked off */
   const p = S.p; p.down = 0.01; C.update(1 / 60, you, 263); assert.ok(!C.on.includes(S) && p.scene === null && p.live); assert.equal(park.loose.length, 1);
 });
+test('the lens on a bicycle: turns with it, stays where you point it, and can be your own eyes', async () => {
+  const THREE = await import('three'), { Eyes } = await import('../src/game/eyes.js'), cam = new THREE.PerspectiveCamera(60, 1.6, 0.1, 100), d3 = new THREE.Vector3(), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const p = player(), o = p.onFoot; o.eyes = new Eyes(); o.camPos = new THREE.Vector3(); p.bike(); p.ride.use(); p.step({}, 6, () => p.ride.phase === 'ride');
+  const go = (c, s) => { for (let t = 0; t < s; t += D) o.bike.step(c, D, cam, (x, z) => [x, z], () => 0, null); };
+  go({ throttle: 1 }, 1); const B = p.ride.bike; o.camYaw = B.yaw + 0.9; o.lookT = 0; const y0 = B.yaw; go({ throttle: 1, steer: 0.5 }, 4);
+  assert.ok(Math.abs(wrap(B.yaw - y0)) > 0.4, 'it turned'); assert.ok(Math.abs(wrap(o.camYaw - B.yaw) - 0.9) < 0.02, 'the glance is kept through the bend');
+  o.follow = true; go({ throttle: 1 }, 6); assert.ok(Math.abs(wrap(o.camYaw - B.yaw)) < 0.2, 'the switch brings it round'); o.follow = false;
+  o.first = true; o.camYaw = B.yaw; go({ throttle: 1 }, 0.5); assert.ok(Math.hypot(cam.position.x - o.x, cam.position.z - o.z) < 0.5); cam.updateMatrixWorld(); cam.getWorldDirection(d3); assert.ok(Math.abs(wrap(Math.atan2(-d3.z, d3.x) - B.yaw)) < 0.1);
+});

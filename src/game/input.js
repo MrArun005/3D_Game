@@ -23,7 +23,7 @@
  *   Create     respawn                      respawn
  *
  * On a bicycle the car's column holds (game/cycling.js): R2 pedals, L2 brakes,
- * Cross hops, L1 sprints, Square lamps, L3 the bell, Triangle gets off.
+ * Cross hops (held: higher), L1 sprints, R1 is the trick button, Square lamps, L3 the bell, Triangle gets off.
  *
  * While a menu has the pad (ui/padnav.js) its face buttons and D-pad belong
  * to the menu; on a modal one (title card, map) the sticks and triggers too.
@@ -115,6 +115,7 @@ export function mergeDrive(kb, pad) {
     hold: !!(kb.hold || pad.hold),
     nos: !!(kb.nos || pad.nos),
     lookBack: !!(kb.lookBack || pad.lookBack),
+    trick: !!(kb.trick || pad.trick),     // E held: stunts on a bicycle (game/cycling.js; the pad's R1 and the thumb's TRICK come as `fire`)
     analogue: !!(padLive && (pad.throttle > 0.02 || pad.brake > 0.02 || Math.abs(pad.steer) > 0.02)),
     /* Whether the STEER value came off a stick or a touch strip (pass it
        straight through) or off a key (ramp it: keyboardSteer). `analogue`
@@ -316,6 +317,7 @@ export function createInput(onAction, { chatAllowed = () => true } = {}) {
         hold: !!(keys.ShiftLeft || keys.ShiftRight),
         nos: !!(keys.ShiftLeft || keys.ShiftRight),
         lookBack: !!keys.KeyQ,
+        trick: !!keys.KeyE,
         glance: (keys.Comma ? 1 : 0) - (keys.Period ? 1 : 0),   // look to the side and keep going: held, it comes back by itself
       };
       jumpQueued = false;
