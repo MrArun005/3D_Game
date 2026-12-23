@@ -1,0 +1,15 @@
+[
+ {
+  "id": "1-21",
+  "verdict": "confirmed",
+  "severity": "P1",
+  "how": "measured",
+  "evidence": "Counted in the built game, headless Chromium, software renderer, Low, compact map, 96x60 picture, garbage collected before each count, own route: a square of four places driven round again and again (29 chunks built a lap, 9 loaded). repro/cross-1-21-game.mjs. WebGL2, lap 1 to lap 6 (145 chunks): programs 649 -> 2,382, uniform buffers 2,773 -> 10,596, page memory 457 -> 1,039 MB: 12 programs, 54 buffers, 4.0 MB a chunk. WebGPU, same laps: programs 161 -> 165, uniform buffers 3,114 -> 12,456 (3.0 -> 12.2 MB), page memory 498 -> 1,413 MB: no program growth, 64 buffers, 6.3 MB a chunk. A straight line in both, over the same streets; it does not level off within 174 chunks. Cause: disposing three's render objects of dead chunks by hand took WebGPU from 12,456 to 1,642 buffers and 1,413 to 558 MB, WebGL from 10,596 to 1,587 buffers, 2,382 to 357 programs and 1,039 to 543 MB. three alone does the same on both backends (repro/cross-1-21-three.mjs).",
+  "corrections": [
+   "The 13 programs a chunk are WebGL only. On WebGPU useCityAttributes (main.js:1805, core/cityInstances.js) lets blocks share programs. Buffers and memory leak on both, memory faster on WebGPU.",
+   "Part of any count taken on the move is the streamer's own release queue (streamPlan.js BlockRetirement), not a leak. On WebGPU, 90 frames standing still emptied it: geometries 1,597 -> 693, memory 892 -> 852 MB, uniform buffers 6,780 -> 6,786 (unchanged)."
+  ],
+  "fix": "Safe in these tests. Two more laps disposing as chunks went: buffers stayed at 1,642 -> 1,877 (WebGPU) and 1,587 -> 1,826 (WebGL), no page error. In three alone a kept bundle still drew after its neighbour was disposed, with and without recording it again, with no WebGPU validation error. Put it in BlockRetirement after the surviving bundles are recorded again, where geometry is freed already. three has no lookup from object to render objects, so createRenderObject must be wrapped (private; belongs in 1-P08).",
+  "notDone": "The game's own WebGPU validation errors after disposal: the run that recorded them unfiltered was stopped before that point, and the finished run's list was cut at 12 entries, filled by lag warnings. No picture compared after disposal. Memory still rose about 0.8 MB (WebGPU) and 1.2 MB (WebGL) a chunk over the two disposing laps; not traced, partly the release queue. No real GPU, no phone, no crash point."
+ }
+]
