@@ -19,10 +19,10 @@ export function installAir({ name, material, grade, renderer, camera, airLights,
     grade.render(renderer, 1); return { draws: renderer.info.render.drawCalls, passes: renderer.info.render.frameCalls, dispatches: renderer.info.compute.frameCalls, tris: renderer.info.render.triangles }; };
   window.__air = (n) => grade.setAir(n); window.__airNow = () => grade.air; window.__airHold = (on = true) => { hooks.held = on; }; window.__airDraw = draw; window.__airNames = OPTIONS;
   /** Times a whole frame, submit to finished, with the world held still. Rounds are interleaved, so that a machine getting warm hurts all alike. */
-  window.__airBench = async ({ names = Object.keys(OPTIONS), frames = 40, rounds = 3, show = true } = {}) => {
+  window.__airBench = async ({ names = Object.keys(OPTIONS), frames = 40, rounds = 3, warm = 12, show = true } = {}) => {
     hooks.held = true; const ms = Object.fromEntries(names.map((n) => [n, []])), info = {};
     for (let r = 0; r < rounds; r++) for (const n of r % 2 ? [...names].reverse() : names) {
-      grade.setAir(n); for (let i = 0; i < 12; i++) { info[n] = draw(); await done(); }
+      grade.setAir(n); for (let i = 0; i < warm; i++) { info[n] = draw(); await done(); }
       for (let i = 0; i < frames; i++) { const t = performance.now(); draw(); await done(); ms[n].push(performance.now() - t); await new Promise((f) => requestAnimationFrame(f)); }
     }
     const at = (a, k) => [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * k))], zero = at(ms[names[0]], 0.5);

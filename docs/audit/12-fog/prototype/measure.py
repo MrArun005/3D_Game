@@ -1,4 +1,4 @@
-"""What the pictures say, as numbers (software renderer, 3840x2160 drawn and reduced to 1280x720; python3 measure.py <folder of shots.mjs>).
+"""What the pictures say, as numbers (software renderer; drawn at 1920x1080, harbour and mountain at 3840x2160, all reduced to 1280x720; python3 measure.py <folder of shots.mjs>).
 change: mean difference to `none`, 0-255.  neon: of the 2 % most coloured pixels of `none`, how much colour (max - min channel) is left, %.
 black: 5th percentile of brightness.  spread: 95th minus 5th.  step: how much a 10 cm step sideways changes the picture, as a share of `none`'s own change, %.
 still: the same option drawn twice with nothing moving (grain and dither only)."""

@@ -33,7 +33,7 @@ you like and leave it alone. After 600 frames the world stands still and every o
 backwards, so that a machine getting warm hurts all alike). The result is a page of text to copy: median and 95 % of a
 whole frame in ms, `over` = more than `none`. By hand: `__airBench({ names: ['none', 'height', 'mix'], frames: 60 })`.
 - Do not add `nodrs` or `res`: they draw 3840 px wide, which is not what anybody plays. The result names the pixels it drew.
-- `quality=mobile&px=1.8` on the iPhone (the size it starts at); it reaches the Mac at `http://<the Mac's name>.local:4174`. **WebGPU needs https or
+- `quality=mobile&px=1.8` on the iPhone (the size it starts at); it reaches the Mac at `http://<the Mac's IP address>:4174` in the same Wi-Fi (vite refuses the .local name). **WebGPU needs https or
   localhost**, so over plain http the phone runs WebGL2: say which `backend` the result names.
 - The time is from submitting the frame until the GPU says it has finished (WebGPU) or one pixel has been read back (WebGL).
 - Do it at noon and at 22 h (`&time=22`): shafts, cones and march do nothing for half of the day.
