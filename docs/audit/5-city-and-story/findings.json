@@ -533,5 +533,37 @@
   "effort": "S",
   "phase": 5,
   "crosscheck": "Added from the cross-check by slice 6; the same fault as theirs. Corrected afterwards: P1 to P2, \"shows nothing\" was wrong, the route stays."
+ },
+ {
+  "id": "5-32",
+  "title": "The raceway's flag falls about 85 m before the line, and lap 1 is short",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/game/raceCircuit.js:244",
+   "src/world/raceTrack.js:80"
+  ],
+  "evidence": "A lap is counted at the last of 22 gates, not at the line. That gate stands 60 m before the line and counts from 26 m away, so the lap ends up to 86 m early on a 2,336 m track. Laps 2 and 3 run from gate to gate and are full length; lap 1 starts at the line and is short. Run with a simple driver on the game's car physics (tools/sim/raceway.mjs on review/05-race): lap 1 from a standing start 58.9 s, laps 2 and 3 59.2 s each.",
+  "how": "ran",
+  "effect": "The race ends before you reach the line you see, and the best lap that is saved is usually lap 1, which nobody can fairly beat.",
+  "fix": "Count the lap when the car crosses the line after the last gate, and drop the saved best lap once. See 5-P14.",
+  "effort": "S",
+  "phase": 5
+ },
+ {
+  "id": "5-33",
+  "title": "The five rivals vanish when the race ends, and stop dead at their own flag",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/game/raceCircuit.js:167",
+   "src/game/raceCircuit.js:174"
+  ],
+  "evidence": "endRace() hides all five cars at once, whether or not the player can see them. Until the repair of 5-03 it ran only at the start of the next race; on review/05-race it runs 10 s after the flag, so it now happens in front of a player who stays by the track. A rival that has finished is no longer moved, so it stands still on the track from one frame to the next.",
+  "how": "read",
+  "effect": "Cars disappear in plain sight after the race, and one that finished before you stands in the way at the line.",
+  "fix": "Let them roll out and leave, and hide each one only when nobody can see it. See 5-P15.",
+  "effort": "S",
+  "phase": 5
  }
 ]

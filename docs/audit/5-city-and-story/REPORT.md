@@ -1,7 +1,7 @@
 # 5. City and story: traffic, police, combat, missions, money, multiplayer, sound
 
 All 40 files were read whole. The full test run passes (1,173 of 1,173). The claims below marked "run" come from
-driving the game's own code in node, on the compact city. Findings are in `findings.json`: 1 P0, 7 P1, 23 P2.
+driving the game's own code in node, on the compact city. Findings are in `findings.json`: 1 P0, 7 P1, 25 P2.
 The P0 is 5-03: the story stops until a reload. Slice 6 cross-checked the P0 and P1 findings: 8 confirmed, 4 partly,
 none wrong; every correction is taken in and answered in the field `crosscheck`.
 The cross-check of slice 4 is in `cross-4-people.json`.
