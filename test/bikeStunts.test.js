@@ -62,7 +62,8 @@ test('crooked beyond the tolerance throws you, clean gives a push', () => {
 test('one wheel: kept up it lasts, W alone loops out, hands off comes down, S on the front goes over the bars', () => {
   for (const k of KINDS) {
     const up = ride(k, 5, (t, b) => ({ pedal: b.tilt < 0.55 && b.tiltV < 0.3 ? 1 : 0, brake: b.tilt > 0.7 || b.tiltV > 0.9 ? 1 : 0, trick: t > 0.2 && t < 5 }), 7); assert.equal(up.b.crashed, null); assert.equal(up.did[0].kind, 'wheelie'); assert.ok(up.did[0].t > 4.5 && up.low > -0.01, `${up.low}`);
-    assert.equal(ride(k, 5, (t) => ({ pedal: 1, trick: t > 0.2 }), 6).b.crashed?.why, 'loop'); const m = ride(k, 6, (t) => ({ trick: t > 0.2 }), 4); assert.equal(m.did[0].kind, 'manual'); assert.equal(m.b.crashed, null);
+    const held = ride(k, 3.4, (t) => ({ pedal: 1, trick: t > 0.2 && t < 3.2 }), 6); assert.equal(held.b.crashed, null, 'W and E held three seconds: a wheelie'); assert.ok(held.did[0]?.kind === 'wheelie' && held.did[0].t > 2.8);
+    assert.equal(ride(k, 9, (t) => ({ pedal: 1, trick: t > 0.2 }), 6).b.crashed?.why, 'loop'); const m = ride(k, 6, (t) => ({ trick: t > 0.2 }), 4); assert.equal(m.did[0].kind, 'manual'); assert.equal(m.b.crashed, null);
     assert.equal(ride(k, 8, (t) => ({ brake: during(t, 0.1, 9), trick: t > 0.2 }), 4).b.crashed?.why, 'over'); const e = ride(k, 8, (t) => ({ brake: during(t, 0.1, 0.65), trick: !!during(t, 0.2, 1.3) }), 4); assert.equal(e.b.crashed, null); assert.equal(e.did[0]?.kind, 'stoppie');
   }
 });

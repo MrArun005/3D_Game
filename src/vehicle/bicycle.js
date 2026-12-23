@@ -165,7 +165,10 @@ export class Bicycle {
       }
       if (this.wheel1) {
         const back = this.wheel1 === 'back', d = back ? 1 : -1, th = this.tilt * d, slow = this.v < (back ? 1 : 0.5); if (back && w > 0.35) this.drove = true; this.wheelT += dt; this.wheelD += this.v * dt;
-        const lift = back ? 2.6 * w - 4.2 * s : 3.3 * s - 4 * w; let q = 4.2 * Math.sin(th - (back ? BALANCE : NOSE)) + lift - 1.4 * this.tiltV * d + 0.25 * Math.sin(this.t * 3.1); if (!trick || slow) q = Math.min(q, -9);
+        const lift = back ? 2.6 * w - 4.2 * s : 3.3 * s - 4 * w; let q = 4.2 * Math.sin(th - (back ? BALANCE : NOSE)) + lift - 1.4 * this.tiltV * d + 0.25 * Math.sin(this.t * 3.1); 
+        /* You keep the balance yourself for a while: W held the whole time is a long wheelie, not a fall in a second. Past that you tire, and it goes over unless you ease off. */
+        const own = (back ? w > 0.35 && s < 0.1 : s > 0.35 && w < 0.1) ? clamp((back ? 4.2 : 0.9) - this.wheelT, 0, 0.8) / 0.8 : 0; if (own) q += (26 * ((back ? BALANCE : NOSE - 0.12) + 0.05 * Math.sin(this.t * 2.3) - th) - 8 * this.tiltV * d - q) * own;
+        if (!trick || slow) q = Math.min(q, -9);
         this.tiltV += q * d * dt; this.tilt += this.tiltV * dt;
         if (this.tilt * d > OVER) { this.crashed = { speed: back ? 4.5 : Math.max(5.8, this.v), nx: back ? Math.cos(this.yaw) : 0, nz: back ? -Math.sin(this.yaw) : 0, why: back ? 'loop' : 'over' }; return; }
         if (this.tilt * d <= 0) { this.jolt = Math.max(this.jolt, Math.min(0.6, Math.abs(this.tiltV) / 6)); this.tilt = this.tiltV = 0; if (this.wheelT > 0.6) this.did.push({ kind: back ? (this.drove ? 'wheelie' : 'manual') : 'stoppie', t: this.wheelT, far: this.wheelD }); this.wheel1 = null; }
