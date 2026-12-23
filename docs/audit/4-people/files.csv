@@ -1,0 +1,44 @@
+path,lines,read,what it does (one line),state,worst finding id
+src/game/beachPeople.js,48,read,Real bodies lent to whoever is near you on the sand,sound,4-29
+src/game/bodyMarks.js,18,read,Generated touch points for habits on each body,sound,
+src/game/castPeople.js,43,read,Place a story person by name; only tests use it,dead,4-21
+src/game/character.js,540,read,Old rigged player; hands over to the fleet body; dev avatars,partial,4-20
+src/game/chatter.js,265,read,Police radio and shouts: text and browser voice,partial,4-26
+src/game/crowd.js,382,read,Who is on the pavement; where they walk; panic; being hit,broken,4-01
+src/game/customers.js,116,read,Shoppers in a store: browse; queue; pay; leave; path grid,sound,
+src/game/eyes.js,38,read,First-person lens just ahead of the head,sound,
+src/game/fall.js,81,read,Ragdoll of the old street rig only,dead,4-18
+src/game/gait.js,58,read,Gait numbers of the old rig,dead,4-20
+src/game/grab.js,34,read,Hands at a till: start and break off,sound,
+src/game/habits.js,315,read,47 small movements laid over any clip with arm IK,sound,4-29
+src/game/hero.js,105,read,The player on a fleet body: clips; aim; block; habits,partial,4-07
+src/game/humanMotion.js,638,read,Clip library; gait and posture blending; unused HumanPose,partial,4-08
+src/game/people.js,126,read,Near characters behind ?people,dead,4-20
+src/game/pose.js,56,read,Pose helper of the old rig,dead,4-20
+src/game/rideBody.js,163,read,Rider: hands and feet by IK on a bicycle,sound,
+src/game/streetActs.js,252,read,Small scenes near you: rows; phone; bench; dodge,sound,4-10
+src/game/streetCast.js,73,read,Six old rigged pedestrians; only as a fallback,dead,4-20
+src/game/streetPeople.js,190,read,Joins crowd slots to bodies; clips; habits; speech,partial,4-06
+src/game/streetStyle.js,76,read,Styles of the old rig,dead,4-20
+src/game/takeCar.js,260,read,Getting into a car step by step; pulling a driver out,partial,4-24
+src/world/birds.js,367,read,Pigeons and gulls in one draw; flush when you come,sound,
+src/world/eyeContact.js,21,read,Turns a head to face you while speaking,sound,4-12
+src/world/figure.js,661,read,Vertex-posed figures: far beach and until bodies load,sound,4-20
+src/world/heliModel.js,510,read,Helicopter model in code,sound,
+src/world/human.js,130,read,Static person behind ?person,dead,4-20
+src/world/humanLook.js,407,read,Skin; clothes; faces; blink and lips in the shader,partial,4-12
+src/world/humanMouth.js,97,read,Finds the lips and adds teeth and tongue,sound,4-13
+src/world/humanParts.js,376,read,Hair; hats; bags; aprons and kit as pieces,sound,
+src/world/humanSkeleton.js,157,read,24 joints + 12 helpers; clip sampling; palette,partial,4-14
+src/world/humans.js,325,read,The fleet: levels; culling; skinning; one draw a level,partial,4-08
+src/world/londonVehicles.js,1158,read,Bus and black cab modelled in code,sound,
+src/world/looks.js,116,read,Named cast and seeded street looks,sound,4-27
+src/world/officer.js,446,read,Officer of primitives; still says where officers are,partial,4-20
+src/world/officerHuman.js,240,read,Officers; clerks; you on fleet bodies; weapon arm IK,partial,4-07
+src/world/officerSkinned.js,641,read,Pool of officers; deals fleet bodies; loads an old file,partial,4-20
+src/world/railPeople.js,323,read,Passengers as records with lent bodies; staff; fear,partial,4-17
+src/world/scaredArms.js,25,read,Hands up and cover poses,sound,
+src/world/storePeople.js,57,read,Clerk and shopper bodies in a store,sound,4-09
+src/world/streetLife.js,284,read,Steam; hydrants; blowing paper,broken,4-23
+src/world/tankModel.js,587,read,Tank model in code,sound,
+src/world/vendorCars.js,545,read,Street car kits and what you wear,sound,4-29
