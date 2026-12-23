@@ -16,6 +16,10 @@ Checked by the lead at a23e3a4 by reading the code, apart from the cross-check f
 | 5-02 raceway race cannot be won | confirmed (session 6 ran it) | a rival's score grows 276,000 a lap, the player's 122,000 |
 | 5-06, 5-10 | partly (session 6), down to P2 | the game does announce the choice; a shotgun head shot does put an officer down |
 | 5-11 | confirmed (session 6), down to P2 | only peers in a shared room |
+| 6-01, 02, 04, 05, 06, 07 | confirmed (session 4) | `audit/4-people`, `cross-6-movement-and-vehicles.json` |
+| 6-03 eight raceway floodlights always on | partly, down to P2 | always on, but `src/core/localLights.js:15` drops a lamp whose reach is outside the picture |
+| 6-09 cars feel alike | effect confirmed, **cause wrong** | with the aids off all 17 still slide only 3 to 5 degrees on power (session 4 ran it): the sameness is in the profiles and the base model, so turning the aids down is not the cure |
+| new, found by session 4: under an expressway the car is drawn 7 m up, on the deck | confirmed, P1 | `src/main.js:3462` asks `elevationAt(x, z)` without the car's own height, the third argument that `:1425` and `:2361` do pass; the lead ran session 4's probe: 18 places, 17 of them underpasses |
 
 **Ruling on severity:** restarting the one job in hand after an arrest, a death or a reload (5-05) is P1 for every slice: money and finished jobs stay. P0 is for losing something already saved, or not being able to go on.
 
