@@ -35,3 +35,10 @@ Run `node docs/audit/check.mjs <slice>` until it passes. Commit and push as you 
 - **Findings will be checked by somebody who did not write them.** Write each so that a stranger can repeat it. If you find another session's area contradicts yours, say so.
 - **Fog, licences**: find out and set out; the owner decides. A file that says MIT is not proof that the owner chose MIT: both were written by a Claude session.
 - Ambition is welcome (compute shaders, GPU-driven culling, probes, temporal upscaling, streaming), each with where it runs today, its fallback, and an honest cost.
+
+## Cross-checking (second round)
+You check another session's P0 and P1 findings, and any P2 you think is graded too low. Assume each is wrong and try to show it: read the code yourself at a23e3a4,
+write your own experiment before you look at theirs (their `repro/` may share their mistake; run it afterwards), look for the caller, flag or preset that makes it moot.
+Hand in `docs/audit/<your slice>/cross-<their slice>.json`: `[{ id, verdict: "confirmed|partly|wrong|cannot tell", how: "read|ran|measured", evidence, severity (yours), note }]`, one entry for each.
+Say `partly` when the effect is real and the number, cause or fix is not. Also list contradictions with your own slice, and what they missed.
+Severity, one scale for all: P0 = a player loses progress, cannot go on or cannot finish something the game offers, a crash, or a release gate that cannot be met; P1 = most players would notice it, or it blocks the directive; P2 = the rest.
