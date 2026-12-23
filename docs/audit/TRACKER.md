@@ -42,7 +42,7 @@ Started 24 December, 03:40 IST: T6, T7, T8, T9. T6 goes before T5, because T5 wa
 |---|---|---|---|---|
 | T5 returning players get the whole new game | 3 | `assetCache.js`, `sw.js`, `district.js`, `catalogue.js` | 1 | T1 |
 | T6 start without storage; versioned saves | 4 | new save module and its writers | 1 | |
-| T7 a race that ends and can be won | 5 | `raceCircuit.js`, `main.js`. State: made on `review/05-race` (bde4d58); one more change: the fastest rival from 37 to 32 m/s, because no car can hold the 45 m/s of the first test through the bends (session 5's simulated driver: 3rd at the limit). Then session 7 checks it | 5 | |
+| T7 a race that ends and can be won | 5 | `raceCircuit.js`, `main.js`. State: made on `review/05-race` (1f6e91d), with session 7 for the check. The fastest rival went from 37 to 32 m/s, because no car can hold 45 m/s through the bends; with session 5's simulated driver hard driving now wins, good is 2nd, careful 4th. Nobody has driven it by hand | 5 | |
 | T8 streaming round the player | 6 | `main.js` streaming call, `districtWorld.js` | 3 | T2 |
 | T9 car body on its wheels | 7 | `main.js` car pose | 6 | |
 | T10 lift bridge in the public game | 8 | `main.js:1835` region | 3 | T8 |
