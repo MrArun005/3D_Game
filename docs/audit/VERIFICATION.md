@@ -63,6 +63,7 @@ Checked by the lead at a23e3a4 by reading the code, apart from the cross-check f
 | Phone texture memory | session 9 with one counter for all four settings | settled: 239 to 254 MB; slice 14's way was right, slice 9's label was wrong. The lead read `main.js:380` |
 | Which map players get, raised by session 12, read by the lead (`main.js:186`) | GitHub Pages always plays the whole bay; Cloudflare, Vercel and a local build start with the compact city | "Only with ?fullmap" in 6-14 (the scenic route starts 76 degrees off the road) and 2-15 (61 skewed houses) means: on the public site for everybody. Both stay P2, one optional route and few houses. 12-01 stays P1. 1-21 and 5-01 were counted on the compact map; the leak repair is accepted on the whole bay |
 | 2-31, 12-01, 13-01, by session 4 (66f07a9) | all confirmed by running, all stay P1 | 2-31: 0 of 593 approaches in the compact city have a painted crossing, and nobody crosses (4-04): one repair. 12-01: the clear air is the owner's decision of 13 September, a choice and not a bug |
+| 1-21 on the whole bay, by session 3 (fff1668), not yet repeated by another | worse than on the compact map: about 14 MB a block on WebGPU, 5 on WebGL | Stays P1 by the scale, since nobody has seen a crash; at that rate a long drive would reach the limit of a browser tab (inference, not measured) |
 
 **Rulings on duplicates:** every crowd fall uses one clip (11-08, 4-18) is one finding, P1. Saves without a version (1-05, 5-28, 11-10) is one finding, P1, owned by slice 1.
 
