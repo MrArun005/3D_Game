@@ -12,7 +12,7 @@ nothing here is approved. Numbers are labelled: **counted**, **software renderer
 | branch `audit/<slice>` | each session's report and scripts |
 
 ## Still open when this was written
-- Slice 9 (performance, review of `fix/find-the-features`) had not reported. Slice 10 stopped early: 59 final stills, 13 recordings that are drafts only (480x270, one frame in ten), 20 planned shots missing; its 17 findings are not in `DEBT.md` yet. New among them: 169 of 506 blocks have no building, the harbour builder is never called, 48% of road length is 26 m wide or more. The leak 1-21 is confirmed; a picture after the repair, and any real device, are not.
+- Slice 9 stopped early: no 60-minute drive, one Ultra scene on WebGPU, 6 of 10 pictures; its 14 findings are not in `DEBT.md` yet. Slice 10 stopped early: 59 final stills, 13 recordings that are drafts only (480x270, one frame in ten), 20 planned shots missing; its 17 findings are not in `DEBT.md` yet. New among them: 169 of 506 blocks have no building, the harbour builder is never called, 48% of road length is 26 m wide or more. The leak 1-21 is confirmed; a picture after the repair, and any real device, are not.
 - Finished commits of slices 1, 2, 4, 5, 7, 8, 11, 12, 13 and 14 were on their own machines only, because uploads were on hold. `DEBT.md` is built from what had been uploaded,
   plus the rulings in `merge.mjs`. Run `node docs/audit/merge.mjs` and `inventory.mjs --strict` after they are up.
 - Nobody ran the game on a MacBook or an iPhone, listened to it, or played the story through by hand.
@@ -33,12 +33,16 @@ Split `main.js` in stages, moving code unchanged, the save store first; 13 tests
 | Of that, waste | about 19 MB | counted |
 | Loading card on simulated 4G | 29 to 30 s; prototype 19 to 20 s | drawing off, this machine |
 | Texture memory, Balanced | 490 MB at the start, 533 after eight jumps; budget 512 | counted, two sessions |
-| Texture memory, High / Ultra / phone | 706 / 1,711 / 219 MB | counted, one session |
+| Texture memory, High / Ultra | 647 to 726 / 1,677 to 2,164 MB | counted, two sessions |
+| Texture memory, phone | 219 MB (slice 14) or 483 to 490 MB (slice 9) | **not reconciled** |
 | Page memory over 145 chunks | WebGL 457 to 1,039 MB, WebGPU 498 to 1,413 MB, no levelling off; with the repair tried, 558 MB | software renderer, two sessions |
 | Triangles at (2359, 1295), Medium | 3.11 M; budget 4.0 M | counted on WebGL |
+| Triangles, highest of ten scenes | Balanced 2.96 M WebGL, 3.16 M WebGPU; **High 3.49 M and 4.57 M (over)**; budget 4.0 M | counted by slice 9's own hook |
+| Draws, the same | Balanced 571 and 720; High 764 and 1,333; budget 1,400 | the same |
+| Garbage a frame on WebGPU | 561 KB Balanced, 1,092 High, from `nearbyBuildings` | software renderer |
 | Frame rate, heat, battery, delay | **not measured** | needs the owner's devices |
 
-**Triangle and draw counts from F3 or `photo.line()` on WebGL are too high**: city chunks are counted twice (`stats.js:245`). On WebGPU shadow bundles may be left out. Recount before judging any budget.
+**Triangle and draw counts from F3 or `photo.line()` on WebGL are too high**: city chunks are counted twice (`stats.js:245`). Use slice 9's figures, not F3's.
 To measure: fn+F9 in the game, or branch `audit/13-hardware-suite`, `HOW-TO.md`, **Quick**. `docs/FPS-MATRIX.md` must not be used (13-01).
 
 ## 5. How it looks
@@ -81,7 +85,7 @@ Order that must hold: 1-P01 before any changed asset; 5-P01 before crossings; 3-
 | 8 | The lift bridge in the public game | 3-P01 | present, with walls, in the hosted build |
 | 9 | Memory stops growing with travel | 1-P12 | flat over 145 chunks on both backends, and no graphics error |
 | 10 | Remove or credit the files without a clear licence | 8-P01 to P04 | the ledger matches every shipped file |
-| 11 | Merge `fix/find-the-features` | | after 6, its review, and the owner's play test |
+| 11 | Merge `fix/find-the-features` | | after 6, the owner's play test, and one repair: below 50 frames a second the backflip lesson fails after the first try (`tryIt.js`, slice 9) |
 
 The directive lets nothing out while a mandatory check is missing, and nine are. So either items 1 and 2 and the other gates come first, or the owner gives a written exception for these repairs.
 
