@@ -1,3 +1,4 @@
+import { placed } from './footThings.js';
 import * as THREE from 'three';
 import { M4, mergeGeos } from '../core/geometry.js';
 import { treeColour } from './foliage.js';
@@ -48,7 +49,7 @@ const hash = (x, z) => {
  *                   lamps, benches) is skipped and you get the wall only --
  *                   these are authored assets or nothing, not boxes.
  */
-export function buildRiverside(scene, district, day = true, catalogue = null, forest = null) {
+export function buildRiverside(scene, district, day = true, catalogue = null, forest = null, things = null) {
   const group = new THREE.Group();
   group.name = 'riverside';
   const river = district?.data?.water?.river ?? district?.water?.river;
@@ -187,6 +188,7 @@ export function buildRiverside(scene, district, day = true, catalogue = null, fo
         if (step % 13 === 6) put('props/park_bench', f, side, 3.2, Math.PI / 2);
       }
     }
+    things?.arrive('river', placed(batch, catalogue));
     batch.emit(props, { cellSize: 512, lod: 1 }).then(() => {
       // culled like the beach props: not a bundle, and 194k tris of trees were casting from across the map
       props.traverse((o) => { if (o.isMesh) { o.receiveShadow = true;  } });

@@ -284,7 +284,7 @@ const POLE_R = 0.17;
  */
 export function buildLanes(lanes, { inWall, offRoad, seed = 1 }) {
   const rnd = mulberry32((seed * 3266489917) >>> 0), pick = (a) => a[Math.floor(rnd() * a.length)];
-  const road = { pos: [], nor: [], uv: [], lane: [] }, Q = new Quads(), lines = [], heads = [], solids = [], boards = [], counts = {}, tally = (k) => { counts[k] = (counts[k] ?? 0) + 1; };
+  const road = { pos: [], nor: [], uv: [], lane: [] }, Q = new Quads(), lines = [], heads = [], solids = [], boards = [], things = [], counts = {}, tally = (k) => { counts[k] = (counts[k] ?? 0) + 1; };
   const flat = (c, hex, y, surf = S_PAINT) => { _c.setHex(hex); const q = c.map((p) => [p[0], y, p[1]]); Q.quad(q, q.map((p) => [p[0], -p[2]]), [0, 1, 0], [_c.r, _c.g, _c.b], null, 0, surf); };
   for (const l of lanes) {
     const dx = l.bx - l.ax, dz = l.bz - l.az, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, nx = -uz, nz = ux, h = l.half;
@@ -351,6 +351,8 @@ export function buildLanes(lanes, { inWall, offRoad, seed = 1 }) {
     // ---- and the clutter, against the walls
     const spots = [];
     const put = (t, s, r) => { if (t < m0 + r || t > m1 - r) return null; if (spots.some((q) => q.s === s && Math.abs(q.t - t) < q.r + r)) return null; const [x, z] = at(t, s * (h - 0.42)); if (!inWall(...at(t, s * (h + 0.9)), 0) || heads.some((q) => Math.hypot(q.x - x, q.z - z) < r + 0.7)) return null; spots.push({ t, s, r }); return [x, z]; };
+    // what lies there is something to walk round: its own size against the wall (along the lane, across it, height)
+    const solidThing = (p, w, d, top) => things.push({ x: p[0], z: p[1], angle: Math.atan2(uz, ux), hw: w / 2, hd: d / 2, top: LANE_Y + top, thing: 'lane' });
     const box = (x, z, u, o, y0, w, d, tall, hex, surf = S_PAINT, emit = null, mask = 'FLRTB') => orient(Q, x + ux * u + nx * o, z + uz * u + nz * o, ux, uz, nx, nz, w, d, y0, tall, hex, surf, emit, mask);
     for (let t = m0 + 1; t < m1 - 1; t += 1.6 + rnd() * (mall ? 3.6 : 2.2)) {
       const s = rnd() < 0.5 ? 1 : -1, r = rnd(), y = LANE_Y;
@@ -366,29 +368,29 @@ export function buildLanes(lanes, { inWall, offRoad, seed = 1 }) {
         heads.push({ x: fx + n[0] * 0.5, y: y + 1.3, z: fz + n[2] * 0.5, colour: 0xdfeeff, intensity: 45, range: 14, glare: 0.9 });
       } else if (r < 0.32) {   // plants: polystyrene troughs, pots, whatever grows
         const p = put(t, s, 0.6); if (!p) continue;
-        tally('plants'); for (let k = 0; k < 3; k++) { const u = (k - 1) * 0.36, g = 0.25 + rnd() * 0.5; box(p[0], p[1], u, s * 0.12, y, 0.28, 0.26, 0.24, pick([0xb5653c, 0xe4e4de, 0x7a5a48, 0x5e6a70])); box(p[0], p[1], u, s * 0.12, y + 0.22, 0.32, 0.3, g, pick([0x3f6b34, 0x4f7a3a, 0x2f5a30, 0x5d7f3f])); }
+        tally('plants'); solidThing(p, 1.05, 0.4, 0.5); for (let k = 0; k < 3; k++) { const u = (k - 1) * 0.36, g = 0.25 + rnd() * 0.5; box(p[0], p[1], u, s * 0.12, y, 0.28, 0.26, 0.24, pick([0xb5653c, 0xe4e4de, 0x7a5a48, 0x5e6a70])); box(p[0], p[1], u, s * 0.12, y + 0.22, 0.32, 0.3, g, pick([0x3f6b34, 0x4f7a3a, 0x2f5a30, 0x5d7f3f])); }
       } else if (r < 0.48) {   // beer crates
         const p = put(t, s, 0.5); if (!p) continue;
-        tally('crates'); const c = pick([0xd8b21c, 0xb3282d, 0x2f62ad, 0xd07a22]), k = 1 + Math.floor(rnd() * 4);
+        tally('crates'); solidThing(p, 0.6, 0.45, 0.6); const c = pick([0xd8b21c, 0xb3282d, 0x2f62ad, 0xd07a22]), k = 1 + Math.floor(rnd() * 4);
         for (let i = 0; i < k; i++) box(p[0], p[1], -0.2 + (rnd() - 0.5) * 0.04, s * 0.06, y + i * 0.31, 0.44, 0.36, 0.3, c, S_RIBS);
         if (rnd() < 0.6) box(p[0], p[1], 0.28, s * 0.06, y, 0.44, 0.36, 0.3, c, S_RIBS);
       } else if (r < 0.6) {   // bins
         const p = put(t, s, 0.5); if (!p) continue;
-        tally('bins'); for (const u of [-0.24, 0.26]) { box(p[0], p[1], u, s * 0.08, y, 0.4, 0.4, 0.62, 0x4f86a8); box(p[0], p[1], u, s * 0.08, y + 0.62, 0.44, 0.44, 0.06, 0x3b6d8b); }
+        tally('bins'); solidThing(p, 0.95, 0.5, 0.68); for (const u of [-0.24, 0.26]) { box(p[0], p[1], u, s * 0.08, y, 0.4, 0.4, 0.62, 0x4f86a8); box(p[0], p[1], u, s * 0.08, y + 0.62, 0.44, 0.44, 0.06, 0x3b6d8b); }
       } else if (r < 0.72) {   // a condenser on the ground, its pipe up the wall
         const p = put(t, s, 0.5); if (!p) continue;
-        tally('condenser'); box(p[0], p[1], 0, s * 0.18, y + 0.08, 0.8, 0.3, 0.6, 0xc9cccb, S_RIBS); box(p[0], p[1], 0.36, s * 0.34, y, 0.07, 0.07, 2.6, 0xd6d2c6);
+        tally('condenser'); solidThing(p, 0.85, 0.5, 0.68); box(p[0], p[1], 0, s * 0.18, y + 0.08, 0.8, 0.3, 0.6, 0xc9cccb, S_RIBS); box(p[0], p[1], 0.36, s * 0.34, y, 0.07, 0.07, 2.6, 0xd6d2c6);
       } else if (r < 0.83) {   // a board on legs, lit from inside
         const p = put(t, s, 0.4); if (!p) continue;
-        tally('sign on the ground'); const c = pick(NEON); box(p[0], p[1], 0, -s * 0.02, y + 0.12, 0.12, 0.5, 1.0, 0xe8e6de, S_PAINT, c.map((v) => v * 0.45)); box(p[0], p[1], 0, -s * 0.02, y, 0.3, 0.46, 0.12, 0x33363a);
+        tally('sign on the ground'); solidThing(p, 0.3, 0.55, 1.1); const c = pick(NEON); box(p[0], p[1], 0, -s * 0.02, y + 0.12, 0.12, 0.5, 1.0, 0xe8e6de, S_PAINT, c.map((v) => v * 0.45)); box(p[0], p[1], 0, -s * 0.02, y, 0.3, 0.46, 0.12, 0x33363a);
         for (const e of [-1, 1]) boards.push({ x: p[0] + ux * e * 0.066 - nx * s * 0.02, y: y + 0.62, z: p[1] + uz * e * 0.066 - nz * s * 0.02, yaw: Math.atan2(ux * e, uz * e), w: 0.4, h: 0.94, vertical: true, kind: 'v' });
       } else if (r < 0.9 && !mall) {   // cones: nobody parks here
         const p = put(t, s, 0.3); if (!p) continue;
-        tally('cone'); box(p[0], p[1], 0, 0, y, 0.34, 0.34, 0.04, 0xc8401c); cone(Q, p[0], p[1], y + 0.04, 0.12, 0.64, 0xd8481e);
+        tally('cone'); solidThing(p, 0.3, 0.3, 0.65); box(p[0], p[1], 0, 0, y, 0.34, 0.34, 0.04, 0xc8401c); cone(Q, p[0], p[1], y + 0.04, 0.12, 0.64, 0xd8481e);
       }
     }
   }
-  return { road, parts: Q.n ? [Q.build()] : [], lines, heads, solids, boards, counts };
+  return { road, parts: Q.n ? [Q.build()] : [], lines, heads, solids, boards, things, counts };
 }
 
 /** The three letters 止まれ as strokes: x to the right of the reader, y back from the stop line, laid out from x0 to x1. The far end is the top. */

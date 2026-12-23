@@ -272,6 +272,7 @@ export class Debris {
     // city-wide batches: the prop is an instance, so it just stops being drawn
     for (const b of entry.instances) { try { b.batch.setVisibleAt(b.id, false); } catch (e) { /* chunk gone */ } }
     // a felled lamp stops blocking the car, and its glow pool goes with it
+    this.onGone?.(entry.x, entry.z);
     if (entry.solid) {
       const i = entry.solids.indexOf(entry.solid);
       if (i >= 0) entry.solids.splice(i, 1);

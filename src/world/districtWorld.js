@@ -1,3 +1,4 @@
+import { Things, boxesOf, carSolid, CAR } from './footThings.js';
 import { useCityAttributes } from '../core/cityInstances.js';
 import { BlockRetirement, leadCell, streamPlan, retainAxis } from './streamPlan.js';
 import * as THREE from 'three';
@@ -239,6 +240,8 @@ export class DistrictWorld {
        that rule put invisible walls across car parks and left half the
        facades passable. */
     this.solidsByChunk = new Map();
+    this.sigPlaced = new Map();
+    this.things = new Things();              // benches, fences, bins: what stops a walker (footThings.js)
     this.poolsByChunk = new Map();
     this.queue = [];          // chunks waiting to be built
     this.pending = new Set(); // ...and their keys, so we never queue twice
@@ -901,6 +904,7 @@ export class DistrictWorld {
       this.solidsByChunk, this.poolsByChunk, this.headsByChunk, this.heroLightsByChunk]) {
       registry.delete(k);
     }
+    this.things.leave(k); this.sigPlaced.delete(k);
     this.onBreakablesGone?.(k);
   }
 
@@ -1579,6 +1583,7 @@ export class DistrictWorld {
       jm.receiveShadow = true;
       group.add(jm);
     }
+    if (sigBatch) this.sigPlaced.set(key, sigBatch);        // read once by #things: a mast is something to walk into
     if (sigBatch) sigBatch.emit(group, { shadow: false, lod: 1 }).then(() => { group.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); group.needsUpdate = true; })   // late-landing signal masts join the bundle too
       .catch((e) => console.warn('signals failed:', e.message));
     inst(posts, A.mat.pole);
@@ -1961,7 +1966,7 @@ export class DistrictWorld {
         : mat4(p.x, p.y, p.z, -yaw, bd.w, bd.h, 1);
       tokyoBoards.push({ m, cell });
     };
-    const laneRoad = { pos: [], nor: [], uv: [], lane: [] }, laneLines = [], laneSolids = [];   // the back lanes (world/tokyoLane.js)
+    const laneRoad = { pos: [], nor: [], uv: [], lane: [] }, laneLines = [], laneSolids = [], laneThings = [];   // the back lanes (world/tokyoLane.js)
     const kerbRails = [];                    // the guard rails among them, for whoever parks a bicycle there
     const artParts = new Map();    // the self-built styles (world/artBuildings.js): material key -> [geo], one mesh per key per chunk; boards and lamps ride tokyoBoards / tokyoHeads
     const slabs = { block: [], park: [], lot: [], vacant: [] };
@@ -1998,7 +2003,7 @@ export class DistrictWorld {
         if (mine.length) {
           yield* tick('lanes');
           const ln = buildLanes(mine, { seed: bl.id, inWall: (x, z, pad) => inBuilding(this.district, x, z, pad), offRoad: (x, z) => this.district.tarmacDepth(x, z) });
-          tokyoParts.push(...ln.parts); tokyoHeads.push(...ln.heads); for (const bd of ln.boards) pushTokyoBoard(bd, new THREE.Matrix4(), bd.yaw); laneSolids.push(...ln.solids); laneLines.push(...ln.lines);
+          tokyoParts.push(...ln.parts); tokyoHeads.push(...ln.heads); for (const bd of ln.boards) pushTokyoBoard(bd, new THREE.Matrix4(), bd.yaw); laneSolids.push(...ln.solids); laneThings.push(...ln.things); laneLines.push(...ln.lines);
           for (const n of ['pos', 'nor', 'uv', 'lane']) for (const v of ln.road[n]) laneRoad[n].push(v);
         }
       }
@@ -2517,6 +2522,7 @@ export class DistrictWorld {
         props.userData.shadowRing = undefined;
         group.needsUpdate = true;
       };
+      this.#things(k, [batch, fbatch, this.sigPlaced.get(k)], solidParked, laneThings); this.sigPlaced.delete(k);
       fbatch.emit(faces, { shadow: false, lod: 1 }).then(() => landed(faces))
         .catch((e) => console.warn('facades failed:', e.message));
       // fire and forget: the chunk is usable now, the props land a frame later
@@ -2864,6 +2870,22 @@ export class DistrictWorld {
     const list = this.parkedByChunk.get(solid.chunk);
     if (list) { const i = list.indexOf(solid); if (i >= 0) list.splice(i, 1); }
     return solid.colour;
+  }
+
+  /** What the kit put on this chunk's ground, as something to walk into. Before the solids list is anybody's: the heavy ones go in it. */
+  #things(k, batches, solids, extra) {
+    const list = [...extra], stands = solids.filter((s) => s.tag === 'prop');
+    for (const b of batches) for (const [name, places] of b?.buckets ?? []) {
+      const bounds = this.catalogue.assets.get(name)?.def?.bounds; if (!bounds) continue;
+      for (const pl of places) {
+        const e = (pl.isMatrix4 ? pl : pl.matrix).elements;
+        for (const box of boxesOf(name, e, bounds, this.district.elevationAt?.(e[12], e[14], e[13]) ?? 0)) {
+          if (stands.some((s) => Math.hypot(s.x - box.x, s.z - box.z) < 0.45 && s.radius > 0.1)) continue;      // it has a circle of its own already
+          list.push(box); if (CAR.has(name)) solids.push(carSolid(box));
+        }
+      }
+    }
+    this.things.arrive(k, list);
   }
 
   /** Solid building footprints in the 3x3 chunks around a point. */

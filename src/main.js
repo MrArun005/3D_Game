@@ -1392,11 +1392,12 @@ const walkSolid = makeSolver(
    now that it shows. Not while a door sequence plays, and not from a deck above. */
 const _ownBody = { x: 0, z: 0, yaw: 0, offsets: [-1.45, 0, 1.45], radius: 0.98, reach: 2.9, tag: 'own' };
 const footSolid = makeSolver(
-  (x, z) => (world.nearbyBuildings ? world.nearbyBuildings(x, z) : null),
+  (x, z) => { const b = world.nearbyBuildings?.(x, z); return b && world.things ? world.things.near(x, z, 3, b.slice()) : b; },      // and benches, fences, bins (world/footThings.js)
   (x, z) => {
     const out = getObstacles(x, z);
     if (!onFoot.door && Math.abs((onFoot.y || 0) - (car.y - 0.62)) < 1.5) { _ownBody.x = car.x; _ownBody.z = car.z; _ownBody.yaw = car.yaw; out.push(_ownBody); }
     bikes?.park.solids(x, z, out);
+    crowd?.bodiesNear?.(x, z, out);
     return out;
   },
 );
@@ -1908,6 +1909,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
     flash: (t) => hud.flash(t), hurt: hurtYou, dead: () => wastedAnim !== 0 || dying > 0, crime: (v) => traffic.reportCrime('person', v), rage: (p) => rage?.struck(p), wet: () => car.wet ?? 0 });
   if (bikes) lightPool.bike = bikes.lamp;
   world.onBreakables = (k, tracked, solids, pools, rails) => { debris.registerChunk(k, tracked, solids, pools); bikes?.park.arrive(k, tracked, solids, rails); };
+  debris.onGone = (x, z) => world.things.gone(x, z);
   world.onBreakablesGone = (k) => { debris.dropChunk(k); bikes?.park.leave(k); };
   /* buildCar CLONES mats.paint so each car keeps its own colour, so dressing
      the shared library material would never reach the car you are driving.
@@ -1942,13 +1944,13 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
      argument all along and never received it, so it could not place a single
      authored asset -- which is why the eight Riviera props had nowhere to go. */
   // not in the compact city: Halstead Sands is on the bay behind Harbour Point, past the wall (?beach brings it anyway)
-  if (!params.has('nobeach') && !RACE_MODE && (!district.play || district.railEnd || params.has('beach'))) beach = buildBeach(scene, district, DAY, catalogue);
+  if (!params.has('nobeach') && !RACE_MODE && (!district.play || district.railEnd || params.has('beach'))) beach = buildBeach(scene, district, DAY, catalogue, world.things);
   /* The river's two banks: wall, coping, plane trees, lamps, benches. Until
      now water.js cut the river out of the ground plate and nothing put an edge
      on it, so THE EMBANKMENT -- 1,281 m of arterial following the river, and
      the spine of the scenic route -- ran through open field beside a blue
      strip. `?noriver` turns it off. */
-  if (!params.has('noriver') && !RACE_MODE) buildRiverside(scene, district, DAY, catalogue, world.forest);
+  if (!params.has('noriver') && !RACE_MODE) buildRiverside(scene, district, DAY, catalogue, world.forest, world.things);
   /* The crowd is ON again (2026-09-23). It went opt-in (`?crowd`) when it was
      six draws of jointed skittles plus 16 Kenney characters with a mixer each;
      it is now one sculpted, GPU-posed person mesh in TWO draws (world/figure.js:
@@ -1961,6 +1963,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
     crowd.onFright = (n, x, z) => ears.fright(n, x, z);
     window._crowd = crowd;
     crowd.solids = (x, z) => { const b = world?.nearbyBuildings?.(x, z) ?? [], s = stores?.at(x, z, 8); return s ? [...b, s.whole] : b; };   // so nobody walks into a wall, or strolls through a shop
+    crowd.things = world.things;
     crowd.onNear = () => { if (DIFF.pedVoices) chatter?.civilian?.('near'); };   // just drive: no spoken shouts (difficulty.js pedVoices)
     /* Real bodies, captured movement (game/streetPeople.js). They take over
        when they are in and compiled; the built figures stand in until then,
@@ -3355,7 +3358,7 @@ function frameBody() {
     if (hands.broken(dt, c, aiming)) { robbery.cancel(); hands.end(); const h = onFoot.character?.human; if (h) h.busy = 0; }     // you can always break off
     throwHands(dt, aiming || !!c.aim);
     onFoot.update(hands.busy ? {} : c, dt, photo.on ? null : camera, below ? (x, z, r) => rail.solid(x, z, r) : footSolid,
-      (x,z,y) => rail?.floor(x, z) ?? Math.max(world.district?.elevationAt?.(x,z,y) ?? 0,groundHeightAt(x,z,y)),   // y: under the expressway you stay under it
+      (x,z,y) => rail?.floor(x, z) ?? Math.max(world.district?.elevationAt?.(x,z,y) ?? 0,groundHeightAt(x,z,y),world.things?.top(x,z,y) ?? -Infinity),   // y: under the expressway you stay under it
       (x,z) => !below && !!world.district?.inWater?.(x,z),
       (x, y, z, dx, dy, dz, r) => {
         if (below) return rail.clear(x, y, z, dx, dy, dz, r);

@@ -471,7 +471,7 @@ export function makeSolver(getBoxes, getBodies) {
     let px = x, pz = z;
     const boxes = getBoxes(px, pz) || [];
     for (const b of boxes) {
-      if (y !== undefined && passes(b, y, 1.7)) continue;
+      if (y !== undefined && (passes(b, y, 1.7) || y > b.top - 0.12)) continue;
       const ca = Math.cos(b.angle), sa = Math.sin(b.angle);
       const hw = b.hw + r, hd = b.hd + r;
       const dx = px - b.x, dz = pz - b.z;
@@ -484,7 +484,7 @@ export function makeSolver(getBoxes, getBodies) {
       pz += (nlx * sa + nlz * ca) * pen;
     }
     for (const o of getBodies(px, pz) || []) {
-      if (o === skip) continue;
+      if (o === skip || o.foot === false) continue;
       const ofx = Math.cos(o.yaw), ofz = -Math.sin(o.yaw);
       for (const oo of o.offsets) {
         const ox = o.x + ofx * oo, oz = o.z + ofz * oo;

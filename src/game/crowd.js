@@ -1,3 +1,4 @@
+import { thingAt } from '../world/footThings.js';
 import { StreetCast } from './streetCast.js';
 import * as THREE from 'three';
 import { FigureFleet, FOOT_DROP } from '../world/figure.js';
@@ -24,6 +25,8 @@ const WEAR = [0x2b3444, 0x6a3f38, 0x2f5d4a, 0x7a6a48, 0x4a3f5e, 0x8a3a3a, 0x3548
   0xc94a3a, 0xe0b23a, 0x2e7fb8, 0xd8d3c8, 0x6a9a4a, 0x8a4a9a, 0xe07a3a, 0x1f1f24];   // real clothes: reds, mustard, blues, white
 // trousers: denim, black, khaki, grey -- deliberately duller than the tops
 const TROUSERS = [0x2a3550, 0x1d1f24, 0x6b6045, 0x3b3f47, 0x27303d];
+
+const NONE = [];
 
 export class Crowd {
   constructor(scene, district, count = COUNT) {
@@ -203,6 +206,22 @@ export class Crowd {
     return p;
   }
 
+  /** People as something you bump into: shoulder to shoulder, not through. Whoever lies down is stepped over. */
+  bodiesNear(x, z, out) {
+    for (const p of this.people) if (p.live && !p.down && Math.abs(p.x - x) < 1.2 && Math.abs(p.z - z) < 1.2) {
+      const b = p.solid ??= { x: 0, z: 0, yaw: 0, offsets: [0], radius: 0.1, reach: 0.5, tag: 'person' }; b.x = p.x; b.z = p.z; out.push(b);
+    }
+    return out;
+  }
+  /** Round what stands in the way: a bench, a bin, you. Which way to step (0: nothing there). */
+  #round(p, you) {
+    const c = Math.cos(p.yaw), s = -Math.sin(p.yaw), ax = p.x + c * 0.9, az = p.z + s * 0.9, list = this.things?.near(ax, az, 2.6) ?? NONE;
+    let b = thingAt(list, ax, az, 0.32) ?? thingAt(list, p.x, p.z, 0.3);
+    if (!b && you?.onFoot && Math.hypot(you.x - ax, you.z - az) < 0.75) b = you;
+    if (!b) { p.side = 0; return 0; }
+    return p.side ||= ((b.x - p.x) * -s + (b.z - p.z) * c) > 0 ? -1 : 1;      // away from its middle, and keep to that
+  }
+
   /** Turf a driver out onto the road and let them run for it. */
   eject(x, z, yaw) {
     const p = this.people.find((q) => !q.live) || this.people.find((q) => !q.scene) || this.people[0];
@@ -313,8 +332,9 @@ export class Crowd {
           continue;
         }
         if (this.bodies) speed = this.bodies.pace(i, p, speed, dt);
-        const nx = p.x + Math.cos(p.yaw) * speed * dt;
-        const nz = p.z - Math.sin(p.yaw) * speed * dt;
+        const step = speed > 0.1 && gap < 60 ? this.#round(p, car) : 0, on = step ? speed * 0.45 : speed, aside = step * 0.9 * dt;
+        const nx = p.x + Math.cos(p.yaw) * on * dt + Math.sin(p.yaw) * aside;
+        const nz = p.z - Math.sin(p.yaw) * on * dt + Math.cos(p.yaw) * aside;
         /* Walking in a straight line off a verified pavement spot eventually
            walks you past the end of the road and into the junction. Leash
            them to the stretch of kerb they started on, and turn them round if

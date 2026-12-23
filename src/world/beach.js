@@ -1,3 +1,4 @@
+import { placed, boxesOf } from './footThings.js';
 import * as THREE from 'three';
 import { M4, mergeGeos } from '../core/geometry.js';
 import { FigureFleet, FOOT_DROP } from './figure.js';
@@ -85,7 +86,7 @@ export function hotelBack(w, h, d, seed) {
   return { windows, extras };
 }
 
-export function buildBeach(scene, district, day = true, catalogue = null) {
+export function buildBeach(scene, district, day = true, catalogue = null, things = null) {
   const group = new THREE.Group();
   /* Library materials, the same ones the 91 kit props bind to, so the port is
      made of the city's own concrete, asphalt and galvanised steel rather than
@@ -490,11 +491,12 @@ export function buildBeach(scene, district, day = true, catalogue = null) {
     /* In stretches of 96 m, each drawn once: the authored section beside you,
        the plain one from RAIL_NEAR on. 1.3 km of it at 708 triangles a section
        was a quarter of a million triangles seen from the train. */
-    const NAME = 'props/stone_balustrade_section', runs = new Map();
+    const NAME = 'props/stone_balustrade_section', runs = new Map(), fence = [];
     for (let t = 4; t < total - 4; t += 3) {
-      const r = frameAt(t), [x, z] = at(t, DRY + 1.2); if (taken(x, z, 0.8)) continue;
+      const r = frameAt(t), [x, z] = at(t, DRY + 1.2); if (Math.round((t - 4) / 3) % 10 === 5 || taken(x, z, 0.8)) continue;      // every 30 m a way down to the sand: you cannot walk through it any more
       const k = Math.floor(t / 96); if (!runs.has(k)) runs.set(k, []);
-      runs.get(k).push(M4(x, 0.22, z, 0, seawardYaw(r) + Math.PI / 2, 0, 1, 1, 1));
+      const m = M4(x, 0.22, z, 0, seawardYaw(r) + Math.PI / 2, 0, 1, 1, 1);
+      runs.get(k).push(m); fence.push(...boxesOf(NAME, m.elements, { min: [-1.5, 0, -0.2], max: [1.5, 1.1, 0.2] }, 0.22));
     }
     catalogue.fetchLevel(NAME, 0).then((parts) => {
       const p = parts?.[0]; if (!p) return; const plain = plainBalustrade();
@@ -597,6 +599,7 @@ export function buildBeach(scene, district, day = true, catalogue = null) {
         M4(x, WATER_TOP, z, 0, seawardYaw(r) + Math.PI / 2 + (hash(c, 107) - 0.5) * 0.5, 0, 1, 1, 1));
     }
 
+    things?.arrive('beach', [...placed(batch, catalogue), ...fence]);
     batch.emit(props, { cellSize: 512, lod: 0 }).then(() => {
       /* NOT frustumCulled = false: this group is not a render bundle, so culling is
          free, and the flag also defeated the shadow cameras' culling -- 613k tris of
