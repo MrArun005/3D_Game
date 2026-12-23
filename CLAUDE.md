@@ -121,7 +121,11 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   - New `SURF.PICTURE` (`picture()`: an atlas rectangle, 2 triangles) and `SURF.BLIND` (a wall
     with small windows and air-con drawn on it). `dressBare` (tokyoLane.js) puts shops or back
     doors on a side that faces a street and had nothing. The fascia names the shop below it.
-  - Paid for by the boxes it replaced (back walls, counters, shelves): see NUMBERS.
+  - Paid for by the boxes it replaced (back walls, counters, shelves). Medium, WebGL headless,
+    people off, same spots before -> after: spawn 732 -> 732 draws, 3.53M -> 3.50M; under the
+    viaduct 837 -> 837, 3.97M -> 3.95M; all facades loaded 836,796 -> 827,594 triangles.
+  - **Not done:** Regent's shops share these rooms (books, clothes, cafe), so a few signs inside
+    are Japanese; Regent's blank flank walls.
   - Test: test/shopRooms.test.js. Pictures: docs/shots/better-shops/. fps on a real GPU: not measured.
 - **A computer draws what its screen shows, and less when frames are late (2026-12-23;
   Arun: "its even slow now").** `core/screenPixels.js`: every preset drew 3,840 px on the

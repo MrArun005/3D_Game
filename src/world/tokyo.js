@@ -1344,10 +1344,11 @@ const behindGlass = Fn(([surf, kind, vari, base]) => {
   const code = floor(varying(attribute('flick', 'float')).setInterpolation('flat', 'first').negate().add(0.5));   // flat: interpolated, its last bits are noise
   const sized = step(0.5, code);
   const W = mix(float(2.4), floor(code.div(1024)).div(20), sized), H = mix(float(2.2), mod(code, 1024).div(20), sized);
-  const q = uv(), dx = dFdx(q), dy = dFdy(q), wx = dFdx(positionWorld), wy = dFdy(positionWorld);
+  const raw = uv(), dx = dFdx(raw), dy = dFdy(raw), wx = dFdx(positionWorld), wy = dFdy(positionWorld);
   const eye = positionWorld.sub(cameraPosition), dist = length(eye), V = eye.div(dist);
   const N = normalize(attribute('normal', 'vec3')), T0 = cross(vec3(0, 1, 0), N);
-  const T = T0.mul(sign(dot(wx, T0).mul(dx.x).add(dot(wy, T0).mul(dy.x)).add(1e-9)));   // whichever way this pane's u runs
+  // T is the looker's right. A pane whose u runs the other way (Regent's) is turned round, or the lettering inside reads backwards
+  const T = T0, q = vec2(mix(raw.x.oneMinus(), raw.x, step(0, dot(wx, T0).mul(dx.x).add(dot(wy, T0).mul(dy.x)))), raw.y);
   const size = vec2(W, H), ax = dx.mul(size), ay = dy.mul(size), fp = max(length(ax).mul(length(ay)).sqrt(), 1e-4);     // metres a pixel
   const lodPic = log2(max(length(dx.mul(vec2(ATLAS_W, ATLAS_H))).mul(length(dy.mul(vec2(ATLAS_W, ATLAS_H)))).sqrt(), 1e-3));
   const sharp = max(length(dx), length(dy));
@@ -1416,9 +1417,9 @@ const behindGlass = Fn(([surf, kind, vari, base]) => {
     const bars = max(max(line(ends, float(0.035)), line(min(yy, hh.sub(yy)), float(0.045))), line(stile, float(0.022)).mul(step(0.9, U)).mul(step(U, 2.3)));
     out.assign(vec4(mix(deep, vec3(0.30, 0.31, 0.33), bars), mix(lit.mul(mix(float(1), float(0.6), cover)), float(-1), step(0.5, bars))));
   }).ElseIf(kind.greaterThan(5.5).and(kind.lessThan(6.5)), () => {
-    out.assign(vec4(at0(q, lodPic).xyz, 0));
+    out.assign(vec4(at0(raw, lodPic).xyz, 0));
   }).ElseIf(kind.greaterThan(6.5), () => {
-    const f = vec2(3.3, 3.1), c = floor(q.div(f)), l = q.sub(c.mul(f)), h = hash21(c.x.add(floor(vari.mul(64)).mul(7)), c.y), h2 = fract(h.mul(91.7));
+    const f = vec2(3.3, 3.1), c = floor(raw.div(f)), l = raw.sub(c.mul(f)), h = hash21(c.x.add(floor(vari.mul(64)).mul(7)), c.y), h2 = fract(h.mul(91.7));
     const art = (name, w, hgt, x0, y0) => { const [u0, v0, u1, v1] = wallUV(name), p = l.sub(vec2(x0, y0)).div(vec2(w, hgt)); const inn = step(0, p.x).mul(step(p.x, 1)).mul(step(0, p.y)).mul(step(p.y, 1)); return { inn, uv: vec2(mix(float(u0), float(u1), clamp(p.x, 0, 1)), mix(float(v0), float(v1), clamp(p.y, 0, 1))) }; };
     const A = art('window', 0.95, 0.7, 1.1, 1.35), B = art('aircon', 0.86, 0.58, 1.9, 0.5);
     const a = A.inn.mul(step(h, 0.5)).mul(step(2.6, positionWorld.y)), b = B.inn.mul(step(h2, 0.4)).mul(step(h, 0.5)).mul(step(2.6, positionWorld.y));
