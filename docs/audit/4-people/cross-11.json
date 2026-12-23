@@ -1,0 +1,26 @@
+[
+ {
+  "id": "11-07",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Looked for any other face control and found none. The fleet takes setPose, setHands, setLook (the whole head), setMouth and setHook for a body (humans.js:209-224). The near vertex stage moves a face by jaw, lips and lid only (humanLook.js:91-110); jaw, nose, chin and cheek sizes are fixed per person. The lid runs on a timer (humans.js:281), no caller can reach it. Run: 16 people in a fright for 4 s, 20 of 3,832 mouth calls opened a mouth.",
+  "severity": "P1",
+  "note": "Same gap as 4-12: count once. \"No lid control\" is right, though the lid itself moves. The 20 calls were not traced. Their fix covers the six story people only; 4-P07 covers everybody near, by the same means as the jaw. No picture was made for this check. Repeat: node docs/audit/4-people/probe-eleven.mjs (about 25 s)."
+ },
+ {
+  "id": "11-08",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "One clip: confirmed. Real Crowd and StreetPeople, people hit as they walked at three places: 126 run down by a car and 86 shot, all 212 play fall_back. The turn in one frame: true for a car, on the yaw that is drawn: median 85 deg at 5 m/s and 88 at 15, most 179 and 180, over 90 deg in 60 of 126. Not true for a shot: median 0, most 14, over 90 deg in 0 of 86. main.js:1343 sets down and dead but no speed, and streetPeople.js:148 turns the body only above 0.5 m/s.",
+  "severity": "P1",
+  "note": "\"Whatever hits them, people snap round\" is too wide: cars, and by reading punches and bicycles, which also set a speed. A shot has the opposite fault: shot from behind they still fall backwards, towards you. The fix also needs the direction of the shot passed in. A first flinch exists for a punch that does not floor them (stagger, roadRage.js:242), not for a car or a shot. Same as 4-18: count once. Repeat: node docs/audit/4-people/probe-eleven.mjs (about 25 s)."
+ },
+ {
+  "id": "11-09",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "Street crowd: confirmed. At the Little Tokyo crossing I noted the 24 people within 60 m, went away and came back in 40 s. 120 m away: all 24 still the same. 260 m away: 0 of 24, all replaced. A person's fields are place, motion, timers, a mate and flags; no name, home, plan or memory. Not true of everybody: railway passengers and staff are records with a seed that exist wherever you are and borrow a body near you (railPeople.js:85-98), and the story's people are fixed by name (storyCast.js).",
+  "severity": "P1",
+  "note": "Say \"people on the street\". Same as 4-10: count once. They missed: looks belong to the slot (streetPeople.js:89, spawned once), so all 24 bodies were walking about elsewhere as somebody new. You do meet the same face and clothes again, as a stranger. Forty regulars (here) and a table of about 3,000 (4-P05) are two sizes of one idea; one has to be chosen. Repeat: node docs/audit/4-people/probe-eleven.mjs (about 25 s)."
+ }
+]
