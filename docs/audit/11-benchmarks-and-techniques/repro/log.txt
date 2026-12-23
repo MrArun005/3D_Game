@@ -87,3 +87,54 @@ Output of render.mjs
   motion vector of a STILL pose, positionNode only: 0.1732
   motion vector of a STILL pose, positionPrevious written: 0
   messages: >> road, ?ssr as shipped, DRY -> THREE.TSL: TypeError: Cannot read properties of null (reading 'sampleEnvironmentBRDF') [Unknown location]
+
+== cross-check of slices 12 and 13 (cross-12-13.cjs, f9-ladder.mjs; public edition, headless, WebGL in software) ==
+-- sizes
+window 640 x 360, screen x1, &nodrs: canvas 3840 x 2160, preset high
+window 640 x 360, screen x1, &res=0.5: canvas 3840 x 2160, preset high
+window 640 x 360, screen x1, (nothing): canvas 640 x 360, preset high
+window 640 x 360, screen x1, &res=2: canvas 3840 x 2160, preset high
+window 640 x 360, screen x1, &bench: canvas 3840 x 2160, preset high
+window 640 x 360, screen x1, &nodrs&res=0.5: canvas 3840 x 2160, preset high
+window 640 x 360, screen x1, &native: canvas 3840 x 2160, preset high
+window 1440 x 860, screen x2, &quality=balanced&nodrs: canvas 3840 x 2293, preset balanced
+window 1440 x 860, screen x2, &quality=balanced: canvas 2880 x 1720, preset balanced
+window 1440 x 860, screen x2, &quality=balanced&nodrs&res=0.5: canvas 3840 x 2293, preset balanced
+window 3840 x 2160, screen x1, &quality=high: canvas 3840 x 2160, preset high
+window 1440 x 860, screen x2, &quality=high: canvas 2880 x 1720, preset high
+window 3840 x 2160, screen x1, &quality=ultra: canvas 3840 x 2160, preset ultra
+-- view, all eight directions (this run's WebGL hook did not yet see multi-draw calls: use the counter)
+(2359, 1295) 1.7 m, towards 0 deg from +x to +z: WebGL really got 482 draws, 2.65 M | three's counter 513, 2.84 M | the game's counter 3.96 M (of it added for bundles 1.12)
+(2359, 1295) 1.7 m, towards 45 deg from +x to +z: WebGL really got 592 draws, 2.80 M | three's counter 619, 3.10 M | the game's counter 4.22 M (of it added for bundles 1.12)
+(2359, 1295) 1.7 m, towards 90 deg from +x to +z: WebGL really got 502 draws, 2.80 M | three's counter 535, 2.97 M | the game's counter 4.09 M (of it added for bundles 1.12)
+(2359, 1295) 1.7 m, towards 135 deg from +x to +z: WebGL really got 394 draws, 2.32 M | three's counter 420, 2.41 M | the game's counter 3.53 M (of it added for bundles 1.12)
+(2359, 1295) 1.7 m, towards 180 deg from +x to +z: WebGL really got 385 draws, 2.20 M | three's counter 405, 2.27 M | the game's counter 3.38 M (of it added for bundles 1.12)
+(2359, 1295) 1.7 m, towards 225 deg from +x to +z: WebGL really got 390 draws, 2.08 M | three's counter 410, 2.16 M | the game's counter 3.27 M (of it added for bundles 1.12)
+(2359, 1295) 1.7 m, towards 270 deg from +x to +z: WebGL really got 438 draws, 2.27 M | three's counter 459, 2.31 M | the game's counter 3.43 M (of it added for bundles 1.12)
+(2359, 1295) 1.7 m, towards 315 deg from +x to +z: WebGL really got 396 draws, 2.25 M | three's counter 422, 2.33 M | the game's counter 3.45 M (of it added for bundles 1.12)
+again, 45 deg: WebGL really got 604 draws, 2.81 M | three's counter 631, 3.11 M | the game's counter 4.23 M (of it added for bundles 1.12)
+again, 45 deg: WebGL really got 604 draws, 2.81 M | three's counter 631, 3.11 M | the game's counter 4.23 M (of it added for bundles 1.12)
+again, 45 deg: WebGL really got 605 draws, 2.81 M | three's counter 632, 3.11 M | the game's counter 4.23 M (of it added for bundles 1.12)
+45 deg, traffic and street people frozen: WebGL really got 605 draws, 2.81 M | three's counter 632, 3.11 M | the game's counter 4.23 M (of it added for bundles 1.12)
+-- view short, hook complete
+(2359, 1295) 1.7 m, towards 0 deg from +x to +z: WebGL really got 512 draws, 2.84 M | three's counter 512, 2.84 M | the game's counter 3.96 M (of it added for bundles 1.12)
+again, 45 deg: WebGL really got 618 draws, 3.10 M | three's counter 618, 3.10 M | the game's counter 4.22 M (of it added for bundles 1.12)
+again, 45 deg: WebGL really got 621 draws, 3.11 M | three's counter 621, 3.11 M | the game's counter 4.22 M (of it added for bundles 1.12)
+again, 45 deg: WebGL really got 622 draws, 3.11 M | three's counter 622, 3.11 M | the game's counter 4.23 M (of it added for bundles 1.12)
+45 deg, traffic and street people frozen: WebGL really got 622 draws, 3.11 M | three's counter 622, 3.11 M | the game's counter 4.23 M (of it added for bundles 1.12)
+-- f9-ladder
+integrated GPU, steady 15 ms frames: 0 s 2.60 MP
+integrated GPU, steady 25 ms frames: 0 s 2.60 MP, 3.7 s 1.50 MP, 7.5 s 2.60 MP
+integrated GPU, steady 40 ms frames: 0 s 2.60 MP, 4.5 s 1.50 MP, 9.0 s 2.60 MP
+integrated GPU, steady 60 ms frames: 0 s 2.60 MP, 4.4 s 1.50 MP, 8.9 s 2.60 MP
+discrete GPU, steady 15 ms frames: 0 s 4.95 MP
+discrete GPU, steady 25 ms frames: 0 s 4.95 MP, 3.7 s 2.60 MP, 7.5 s 4.95 MP
+discrete GPU, steady 40 ms frames: 0 s 4.95 MP, 4.5 s 2.60 MP, 9.0 s 4.95 MP
+discrete GPU, steady 60 ms frames: 0 s 4.95 MP, 4.4 s 2.60 MP, 8.9 s 4.95 MP
+integrated GPU, 6 ms + 9 ms a megapixel: 0 s 2.60 MP, 4.2 s 1.50 MP
+harbour inside the default play area: false
+mountain inside the default play area: false
+noon street inside the default play area: true
+-- air: mean colour (r, g, b) of harbour.png, without and with ?haze; 640 x 360, boxes x0 y0 x1 y1
+sky 100 120 330 135: 138 170 205 / 138 170 205 | hills left 80 158 340 180: 130 135 146 / 149 155 165 | hills right 420 150 520 183: 57 67 80 / 125 132 143 | city 150 186 500 199: 138 139 144 / 150 151 157
+coloured meshes with fog switched off in the scene: none

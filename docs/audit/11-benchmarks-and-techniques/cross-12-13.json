@@ -1,0 +1,58 @@
+[
+ {
+  "id": "12-01",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "True: scene.fog and scene.fogNode are null, and in my own harbour picture (same camera, ?webgl, 15:00, full map) the right-hand hills average 57/67/80 against 138/139/144 for the city in front and 138/170/205 for the sky. Not true everywhere: the left-hand hills average 130/135/146, as light as the city. The stated reason is wrong: src/world/surrounds.js:166 is the chain-link fence. The mountain belt is the MeshLambertMaterial at surrounds.js:129-131, which has fog on (three's default), and no coloured mesh in the running scene has it off.",
+  "severity": "P2",
+  "note": "Both pictures were taken outside the default map's play area ((3300, 2985) and (2262, -103); makePlayArea says no to both), so most players do not get these views; Halstead Sands, reached by train, may show something close (not looked at). In the default streets slice 12's own table gives the distance options 0.1 to 0.8 of 255 at noon and night, more at sunset (up to 4.1). P1 only if the lead counts directive section 5 as blocked; the owner ruled fog out, so it is their choice either way."
+ },
+ {
+  "id": "12-02",
+  "verdict": "wrong",
+  "how": "ran",
+  "evidence": "Not asked for, but 12-01 leans on it. The same harbour picture with ?haze: right-hand hills go from 57/67/80 to 125/132/143, left-hand from 130/135/146 to 149/155/165, sky unchanged. So the test flag does reach the mountains. Slice 12 and the header of src/core/haze.js:16 both say it does not; the header is out of date.",
+  "severity": "P2",
+  "note": "What weakens ?haze on the summits is its height term (HEIGHT 140 m, haze.js), not a switched-off material. Left over as a finding: a wrong comment. It matters for the decision: the owner can already look at far haze with one address. The remark in REPORT.md that the belt 'must be woken' for the material way falls too."
+ },
+ {
+  "id": "12-cost-volume",
+  "verdict": "partly",
+  "how": "read",
+  "evidence": "Claim: light volume 1.5 to 3 ms on an M2 at 2.6 MP. Published, real GPUs: Wronski 2014, 160x90x64 or x128 by platform, about 1.1 ms in all, 0.43 ms for density and light (console not named beside the figure). Frostbite 2015, PS4 at 900p: 2.95 ms with 8x8 tiles, 0.83 ms with 16x16; sun, 14 point lights. Unreal documentation: 1 ms on PS4 at High, 3 ms on a GTX 970 at Epic. ESTIMATE, scaled by hand: 8x8 at 900p is about 1.45 M cells against 0.92 M here, so about 1.9 ms on a PS4 (1.84 TFLOPS) and 1 to 1.2 ms on an M2 (2.9 to 3.6 TFLOPS peak).",
+  "severity": "P2",
+  "note": "The right size, on the careful side; I would write 1 to 3 ms, ESTIMATE. The upper end stays because the prototype adds up all 24 lamps in every cell without sorting them out first, where Frostbite uses sorted light lists. The volume's own cost hardly depends on the 2.6 MP; only the last look-up does. Frostbite's figure also includes smoothing over time (0.4 ms); this prototype does not, so crawling is a cost not yet paid. Proposal 12-P05's limit of 2 ms is sensible. Only the owner's machine can settle it."
+ },
+ {
+  "id": "12-cost-mix",
+  "verdict": "partly",
+  "how": "read",
+  "evidence": "Claim: the mix 0.4 to 1.2 ms on an M2 at 2.6 MP. It is close to the sum of height fog 0.2-0.6, cones 0.1-0.4 and shafts 0.1-0.3. But cones are multiplied by U.night and shafts are skipped unless the sun is low and near the picture, so the three rarely run together. Counted from the code: shafts are 25 reads on 1/16 of 2.6 MP, about 4 M reads; height fog is one depth read and one formula a pixel inside an existing pass.",
+  "severity": "P2",
+  "note": "ESTIMATE: 0.2 to 0.6 ms by day, 0.3 to 1 ms at night or at a low sun; 1.2 is a safe ceiling. I found no published time for this exact mix. My own TECHNIQUES.md has nothing that contradicts it. The order of the options (mix well below the volume) holds. The least certain part is a cone that fills the lens: two see-through layers over the whole picture."
+ },
+ {
+  "id": "13-01",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Booted the public edition 13 times and read the canvas. Window 640x360: 3840x2160 with &nodrs, &res=0.5, both, &res=2, &bench and &native; 640x360 with none. Window 1440x860 on a x2 screen, quality=balanced: 2880x1720 plain, 3840x2293 with &nodrs and also with &nodrs&res=0.5. So row 5 of docs/FPS-MATRIX.md changes nothing.",
+  "severity": "P1",
+  "note": "One phrase is wrong: 'a 4K picture that no player gets'. A 3840x2160 window at High, on a GPU not classed as integrated, starts at 3840x2160, and Ultra always does. 'That a MacBook player does not get' is right. P1 because these rows are the repo's only instructions for real-GPU numbers and lead to the wrong conclusion; no player notices it."
+ },
+ {
+  "id": "13-02",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "True: one run, nothing saved, no p95, frames over 16.7 ms, backend, draws, GPU time or refresh rate. The picture can change size while it records (simulated, not seen in a real F9 run): fed to the game's own ladder (repro/f9-ladder.mjs), steady 25 ms frames on an integrated GPU go 2.60 -> 1.50 -> 2.60 MP within 7.5 s, and with made-up pixel-bound frames 2.60 -> 1.50 MP at 4.2 s and stay. Wrong or left out: F9 also shows the 99th percentile, the worst frame, the preset and the canvas size (src/main.js:562-563), so 'no context' is too strong; and traffic is seeded (mulberry32(4242), src/game/traffic.js:141), not random, though it still depends on when frames fall.",
+  "severity": "P2",
+  "note": "The canvas size shown is the last one, so a change on the way, or there and back, stays hidden: that is the sharper form of this finding. The ladder may also step during the warm-up. P2: a developer's tool, no player is touched, and the suite already replaces it."
+ },
+ {
+  "id": "13-03",
+  "verdict": "wrong",
+  "how": "ran",
+  "evidence": "Same place, same direction, Medium, 13:00, WebGL, public edition. The game's counter says 4.22 to 4.23 M, as slice 13 found. But every WebGL draw call, hooked and added up, comes to 3.10 to 3.11 M triangles in 618 to 622 draws, and three's own counter says exactly the same. The difference, 1.12 M, is added by src/ui/stats.js:245-248: bundleStats() adds the triangles of the city chunks because render bundles are not counted when replayed. WebGL has no bundles (beginBundle exists only in three's WebGPUBackend; Renderer.js:3176 then draws the chunk normally), so there they are counted twice. All eight directions: 2.16 to 3.10 M, none over 4.0 M.",
+  "severity": "P2",
+  "note": "What remains is a different bug, P2: F3, photo.line() and the suite (suite/probe.js:69 adds the same two numbers) show too many draws and triangles on WebGL. By the same arithmetic the five other views at 4.01 to 4.12 M are probably under the budget too (not recounted), and so are other counts made this way on WebGL, including those in the project's notes. On WebGPU the sum is meant to be right, but shadow passes replay bundles that it does not add, so the true count there may be higher: NOT measured. Slice 9's hook (docs/audit/9-runtime/lib.mjs:77-80) counts bundles properly on WebGPU and could settle it. Suggested fix: add bundleStats only when the backend is WebGPU. The view may still be the heaviest one; the order was not tested."
+ }
+]
