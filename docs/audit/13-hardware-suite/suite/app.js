@@ -137,7 +137,7 @@ async function visit(i) {
   seg.sizes = [...P.sizes]; seg.long = P.seesLong ? { n: P.long.length, ms: S.round(P.long.reduce((a, b) => a + b, 0), 0), worst: S.round(Math.max(0, ...P.long), 0) } : null;
   if (drive) { seg.metres = Math.round(P.metres); seg.worstBuildMs = S.round(w.stats.worstStepMs); }
   seg.f = f.map((x) => Math.round(x * 10)); seg.c = P.cpu.map((x) => Math.round(x * 10)); seg.probe = probe;
-  if (st.gpu && !drive) { s.start(st.gpu * 1000); const g = await P.gpu(st.gpu * 1000); seg.gpu = { how: g.how, pass: S.spreadOf(g.pass), queue: S.spreadOf(g.queue) }; }
+  if (st.gpu && !drive) { s.start(st.gpu * 1000); const g = await P.gpu(st.gpu * 1000, test ? 45000 : 0); seg.gpu = { how: g.how, pass: S.spreadOf(g.pass), queue: S.spreadOf(g.queue) }; }
   seg.memory = st.quiet && st.pass % 5 ? undefined : P.memory(); s.stop();
   if (hiddenAt || document.hidden) { event('covered', { step: i, scene: st.scene }); return 'again'; }
   if (!document.hasFocus() && !test) seg.focus = false;

@@ -1,0 +1,103 @@
+[
+ {
+  "id": "13-P01",
+  "title": "Make the address flags for the drawn size honest",
+  "answers": [
+   "13-01"
+  ],
+  "current": "?res, ?nodrs, ?native and ?bench all end in a 3,840 pixel picture.",
+  "limitation": "No way to ask for a given number of pixels on a computer; ?px= works on a handheld only.",
+  "solution": "?px=N (megapixels) on every machine, ?nodrs holds the first rung, ?res=N is a plain ratio. Correct docs/FPS-MATRIX.md or replace it by a link to the suite.",
+  "quality": "No change for a player: these flags are for measuring.",
+  "cost": "None at run time.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "In a 1440 x 810 window ?px=1.5 gives a canvas of 1.5 million pixels within 2%, and it stays so while frames are late.",
+  "verify": "A unit test of drawScale with each flag, and the canvas size read in a headless boot."
+ },
+ {
+  "id": "13-P02",
+  "title": "A small official door for measuring",
+  "answers": [
+   "13-02"
+  ],
+  "current": "The suite patches grade.render, photo.update and debris.update of the running game from outside, and pins the picture by replacing setPixelRatio.",
+  "limitation": "It works today, but a rename in main.js breaks it, and a run then stops with \"missing: ...\"",
+  "solution": "With ?debug only: window.__bench = { onFrame(cb), lens(cb), rail(cb), pin(megapixels), seed(n) }, about 30 lines in one file, called from the places the suite patches now. seed(n) restarts the random streams of traffic and crowd, so that two visits see the same cars.",
+  "quality": "None for a player.",
+  "cost": "One check for null a frame.",
+  "complexity": "M",
+  "dependsOn": [
+   "13-P01"
+  ],
+  "accept": "The suite runs without replacing any function of the game, and draw calls of one scene differ by less than 1% between two visits.",
+  "verify": "tools/suite.test.mjs, and one quick run in headless Chromium."
+ },
+ {
+  "id": "13-P03",
+  "title": "Measure the heavy corner on the real machines first, then cut",
+  "answers": [
+   "13-03"
+  ],
+  "current": "4.25 M triangles at (2359, 1295), counted, Medium.",
+  "limitation": "Nobody knows whether triangles, draw calls or pixels cost the time on the M2 and on the iPhone.",
+  "solution": "Run Full on the M2. If the graphics chip time of \"heaviest-view\" stays high at 0.95 million pixels, geometry is the cost: then count per kind of object (as docs/audit/9-runtime does) and lower the far detail of the largest. If it falls with the pixels, leave the triangles and cut the picture effects.",
+  "quality": "Depends on the cut; none is proposed before the numbers.",
+  "cost": "To be stated with the change (hard rule 1).",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "heaviest-view at 4.0 M triangles or fewer, and no scene marked WORSE by compare.mjs.",
+  "verify": "tools/compare.mjs before.json after.json on the same machine."
+ },
+ {
+  "id": "13-P04",
+  "title": "Put the benchmark next to the public game",
+  "answers": [
+   "13-02"
+  ],
+  "current": "The iPhone reaches the page through a certificate made on the Mac, with a warning to click through.",
+  "limitation": "A hurdle for each new device, and nobody else can help with numbers.",
+  "solution": "Publish the folder suite/ as /bench/ beside the game (data-game=\"../\" in its index.html). The address is https, so WebGPU works everywhere without a warning. Needs the explicit yes of the owner for that release; nothing has been published.",
+  "quality": "None.",
+  "cost": "About 60 KB more to host. The load time then includes the internet, and the service worker makes the second load a cached one: the suite has to say which of the two it was.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "The page opens on an iPhone without a warning and reports WebGPU.",
+  "verify": "By hand, on the phone."
+ },
+ {
+  "id": "13-P05",
+  "title": "Graphics time pass by pass",
+  "answers": [
+   "13-02"
+  ],
+  "current": "The suite adds up the passes of a frame (WebGPU timestamps through three.js). To do so it gives every pass its own key, because three.js r185 keys them by target and frame, so that a target drawn twice in one frame would be counted once.",
+  "limitation": "The sum cannot say whether shadows, the scene, bloom or anti-aliasing is the cost; on Apple chips passes may overlap, so the sum may be a little too high.",
+  "solution": "Name the passes in core/grade.js and core/renderer.js (three.js takes a label) and let the suite report each. Until then use A/B with nopost, nobloom and noaa.",
+  "quality": "None.",
+  "cost": "Only while measuring.",
+  "complexity": "M",
+  "dependsOn": [
+   "13-P02"
+  ],
+  "accept": "The report lists shadow, scene and post times that add up to the frame within 10%.",
+  "verify": "A quick run on the M2 in Chrome."
+ },
+ {
+  "id": "13-P06",
+  "title": "Keep one accepted result per machine and compare every release with it",
+  "answers": [
+   "13-02",
+   "13-05"
+  ],
+  "current": "No measured number of any real machine exists in the project.",
+  "limitation": "A slower release is noticed by playing it.",
+  "solution": "Commit the first Full result of the M2 and the first Quick result of the iPhone under results/baseline/, copy their numbers into docs/BUDGETS.md, and run compare.mjs before each release.",
+  "quality": "None.",
+  "cost": "About 5 minutes of the owner per machine and release.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "compare.mjs baseline.json new.json exits with 0 before a release.",
+  "verify": "The exit code; the script is tested on a slowed-down copy."
+ }
+]

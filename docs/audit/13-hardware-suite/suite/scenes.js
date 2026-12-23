@@ -9,9 +9,9 @@ export const SCENES = {
   'tokyo-sunset': { title: 'Little Tokyo at sunset', hour: 18.9, ...TOKYO },
   'tokyo-night': { title: 'Little Tokyo at night', hour: 22, ...TOKYO },
   'tokyo-rain': { title: 'Little Tokyo, night and rain', hour: 22, rain: true, ...TOKYO },
-  'crossing-crowd': { title: 'The big crossing, full of people', hour: 17.5, eye: [2341, 1.7, 1438], look: [2362, 2.6, 1474], walk: 5, sway: 0.3 },
+  'crossing-crowd': { title: 'The big crossing, full of people', hour: 17.5, eye: [2341, 1.7, 1438], look: [2362, 2.6, 1474], walk: 3, sway: 0.2, gather: true },
   'interior-shop': { title: 'Inside a shop (BAY MART)', hour: 14, store: 'BAY MART', walk: 2.5, sway: 0.3 },
-  'heaviest-view': { title: 'The heaviest view known', hour: 15.5, eye: [2359, 1.7, 1295], look: [2428, 5, 1367], walk: 6, sway: 0.1 },
+  'heaviest-view': { title: 'The heaviest view known', hour: 15.5, eye: [2359, 5, 1295], look: [2428, 6, 1367], walk: 6, sway: 0.1 },
   'drive-chunks': { title: 'Fast driving into new streets', hour: 15.5, drive: true, min: 12 },
 };
 export const QUICK = ['tokyo-day', 'tokyo-sunset', 'tokyo-night', 'tokyo-rain', 'crossing-crowd', 'interior-shop', 'heaviest-view', 'drive-chunks'];
@@ -37,21 +37,30 @@ export function rail(route, limit = 2200) {
   return { length: L, seconds: time.at(-1), at(t) { let a = 0, b = time.length - 1; if (t >= time[b]) return { x: find(L)[0], z: find(L)[1], yaw: head(L), v: 0, s: L }; while (b - a > 1) { const m = (a + b) >> 1; if (time[m] <= t) a = m; else b = m; } const u = (t - time[a]) / (time[b] - time[a]), s = (a + u) * step, [x, z] = find(s); return { x, z, yaw: head(s), v: v[a] + (v[b] - v[a]) * u, s }; } };
 }
 
+/** The game's own pedestrians, as many as this preset has, on fixed spots in front of the lens: left to themselves they
+ *  are spread over 150 m and nearly nobody is in the picture. Half of those on the pavement walk, the rest stand. */
+export function spots(n, eye, look) {
+  const d = Math.hypot(look[0] - eye[0], look[2] - eye[2]), fx = (look[0] - eye[0]) / d, fz = (look[2] - eye[2]) / d, out = [];
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < n; i++) { const a = 6 + 34 * Math.sqrt((i + 0.5) / n), side = (((i * 0.618034) % 1) - 0.5) * a * 1.1; out.push({ x: eye[0] + fx * a - fz * side, z: eye[2] + fz * a + fx * side, yaw: rnd() * 6.283, speed: i % 2 ? 1 + rnd() * 0.4 : 0 }); }
+  return out;
+}
 /** Set a scene up in the game. Returns { start(ms), stop() }: start() begins the path. */
 export function stage(P, name) {
-  const w = P.win, S = SCENES[name], ph = w.photo, held = { t0: null, ms: 1 };
+  const w = P.win, S = SCENES[name], ph = w.photo, held = { t0: null, ms: 1 }, now = () => (P.clock ? P.clock() : w.performance.now());      // P.clock: only for taking pictures of the path on a slow machine
   P.lens = null; P.rail = null; if (ph.on) ph.exit(); if (w.onFoot?.active) w.onFoot.enter?.();
+  if (P.gathered) { for (const p of w.crowd.people) if (!p.scene) p.live = false; P.gathered = false; }          // home again, or the drive runs into them
   P.calm(); w.__time(S.hour); w.__rain(!!S.rain);
-  const u = () => (held.t0 === null ? 0 : Math.min(1, Math.max(0, (w.performance.now() - held.t0) / held.ms)));
-  const start = (ms) => { held.t0 = w.performance.now(); held.ms = ms; };
+  const u = () => (held.t0 === null ? 0 : Math.min(1, Math.max(0, (now() - held.t0) / held.ms)));
+  const start = (ms) => { held.t0 = now(); held.ms = ms; };
   if (S.drive) {
     const R = P.track ??= rail(w.ROUTE), a = R.at(0);
     w.__warp(a.x, a.z, a.yaw);
     P.rail = (c) => {
-      const p = R.at(held.t0 === null ? 0 : (w.performance.now() - held.t0) / 1000);
+      const p = R.at(held.t0 === null ? 0 : (now() - held.t0) / 1000);
       c.x = p.x; c.z = p.z; c.yaw = p.yaw; c.vx = Math.cos(p.yaw) * p.v; c.vz = -Math.sin(p.yaw) * p.v; c.yawRate = 0; c.speed = p.v;
       if (c.prevX !== undefined && Math.hypot(c.prevX - p.x, c.prevZ - p.z) > 12) { c.prevX = p.x; c.prevZ = p.z; c.prevYaw = p.yaw; }
-      c.impact = 0; c.hitAt = null; c.hitTag = null; c.hitRef = null; c.hitForce = 0;         // on a rail: a bump is not a crash
+      c.impact = 0; c.hitAt = null; c.hitTag = null; c.hitRef = null; c.hitForce = 0; w.traffic.wanted = 0;         // on a rail: a bump is not a crash, and nobody calls the police
       P.metres = p.s;
     };
     return { start, stop: () => { P.rail = null; w.car.vx = w.car.vz = 0; } };
@@ -65,10 +74,15 @@ export function stage(P, name) {
   stand ??= [eye[0] - 3, eye[2] - 9];
   w.__warp(stand[0], stand[1], -Math.PI / 2); ph.enter();
   const dx = look[0] - eye[0], dy = look[1] - eye[1], dz = look[2] - eye[2], d = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz), pitch = Math.atan2(dy, d);
+  const go2 = () => {
+    if (!S.gather || !w.crowd) return; P.gathered = true; const all = w.crowd.people, at = spots(all.length, eye, look);
+    all.forEach((p, i) => { if (!p.scene) Object.assign(p, at[i], { live: true, met: !!p.met && p.live, hx: at[i].x, hz: at[i].z, down: 0, dead: false, mate: null, panic: 0, watch: 0, cross: null, crossed: true, j: null }, w._world.district.roadDepth(at[i].x, at[i].z) < 1 ? { speed: 0 } : null); });
+  };
+  go2();
   P.lens = (cam) => {
     const k = u(), y = yaw + Math.sin(k * Math.PI * 2) * S.sway, go = S.walk * k;
     cam.position.set(eye[0] + dx / d * go, eye[1], eye[2] + dz / d * go);
     cam.lookAt(cam.position.x + Math.sin(y) * Math.cos(pitch), cam.position.y + Math.sin(pitch), cam.position.z + Math.cos(y) * Math.cos(pitch)); cam.updateMatrixWorld();
   };
-  return { start, stop() {} };
+  return { start(ms) { go2(); start(ms); }, stop() {} };
 }

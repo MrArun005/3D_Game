@@ -28,6 +28,7 @@ export class Probe {
         seen = doc; this.#early(win);
       }
       if (!seen) { if (performance.now() - t0 > limit) throw new Error('the game page never answered'); continue; }
+      try { if (win.performance.__room !== doc) { win.performance.__room = doc; win.performance.setResourceTimingBufferSize(6000); win.performance.addEventListener('resourcetimingbufferfull', () => { this.lost = true; }); } } catch { /* an old browser */ }
       if (!dcl && doc.readyState !== 'loading') dcl = performance.now() - t0;
       const w = win._world, up = doc.getElementById('boot');
       if (w?.chunks?.size && w.primed && NEED.every((k) => win[k] !== undefined) && (!up || up.classList.contains('out'))) break;
@@ -45,7 +46,6 @@ export class Probe {
 
   /** Before the game's own script: room for every download in the browser's list (it stops at 250), and ears for errors. */
   #early(win) {
-    try { win.performance.setResourceTimingBufferSize(6000); } catch { /* an old browser */ }
     win.addEventListener('error', (e) => { if (e.message) this.note(e.message); });
     win.addEventListener('unhandledrejection', (e) => this.note('promise: ' + (e.reason?.message ?? e.reason)));
     const err = win.console.error; win.console.error = (...a) => { this.note(a.map((x) => x?.message ?? String(x)).join(' ')); err.apply(win.console, a); };
@@ -54,7 +54,7 @@ export class Probe {
 
   bytes() {
     const e = this.win.performance.getEntriesByType('resource'), n = this.win.performance.getEntriesByType('navigation')[0], all = n ? [n, ...e] : e, sum = (k) => all.reduce((s, x) => s + (x[k] || 0), 0);
-    return { files: all.length, overWire: sum('transferSize'), encoded: sum('encodedBodySize'), decoded: sum('decodedBodySize') };
+    return { files: all.length, complete: !this.lost, overWire: sum('transferSize'), encoded: sum('encodedBodySize'), decoded: sum('decodedBodySize') };
   }
 
   #hook(win) {
@@ -113,31 +113,32 @@ export class Probe {
   }
 
   /** GPU time, in a window of its own so that asking for it cannot disturb the frame times. */
-  async gpu(ms) {
+  async gpu(ms, patient = 0) {
     const w = this.win, r = w.renderer, b = r.backend, out = { queue: [], pass: [], how: 'none' };
     const q = b.device?.queue;
     if (q?.onSubmittedWorkDone) this.onDrawn = (at) => { q.onSubmittedWorkDone().then(() => out.queue.push(w.performance.now() - at), () => {}); };
     const can = b.isWebGPUBackend ? !!b.device?.features?.has('timestamp-query') : !!b.disjoint;
     const end = performance.now() + ms;
-    if (!can) { await sleep(ms); this.onDrawn = null; return out; }
+    const go = () => performance.now() < end || (performance.now() < end + patient && (can ? out.pass : out.queue).length < 2 && (can || q));
+    if (!can) { while (go()) await sleep(60); this.onDrawn = null; return out; }
     out.how = b.isWebGPUBackend ? 'webgpu timestamp-query' : 'webgl timer query';
     const was = b.trackTimestamp; b.trackTimestamp = true;
-    let n = 0;
+    let n = 0, busy = null;
     try {
-      while (performance.now() < end) {
-        await sleep(60);
+      while (go()) {
+        await sleep(60); if (busy) continue;
         const pool = b.timestampQueryPool.render; if (!pool) continue;
         if (b.isWebGPUBackend && !pool.__each) {                 // three keys a pass by target and frame: a target drawn twice in a frame would count once
           pool.__each = true; const get = pool.allocateQueriesForContext.bind(pool); pool.allocateQueriesForContext = (uid) => get(`${n++}~${uid}`);
           pool.timestamps.clear(); continue;
         }
-        await Promise.race([r.resolveTimestampsAsync('render'), sleep(2000)]);
+        busy = r.resolveTimestampsAsync('render'); if (await Promise.race([busy.then(() => 'told'), sleep(2000)]) !== 'told') { busy.then(() => { busy = null; }, () => { busy = null; }); continue; } busy = null;
         const by = new Map();
         for (const [uid, d] of pool.timestamps) { const f = /:f(\d+)$/.exec(uid)?.[1]; if (f && d >= 0 && d < 5000) by.set(f, (by.get(f) || 0) + d); }
         pool.timestamps.clear();
         for (const v of by.values()) if (v > 0) out.pass.push(v);
       }
-    } catch (e) { out.how += ` (stopped: ${e.message})`; } finally { b.trackTimestamp = was; this.onDrawn = null; }
+    } catch (e) { out.how += ` (stopped: ${e.message})`; } finally { if (busy) await Promise.race([busy.catch(() => {}), sleep(3000)]); b.trackTimestamp = was; this.onDrawn = null; }
     return out;
   }
 

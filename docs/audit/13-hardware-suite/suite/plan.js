@@ -25,6 +25,6 @@ export const PARAMS = 'debug&clockspeed=0&nofirst&noscenes';           // ?debug
 /** Settings typed by hand -> clean flags. `px=1.5` is ours: megapixels drawn, on any machine. */
 export function flagsOf(text) {
   const q = new URLSearchParams(String(text ?? '').trim().replace(/^[?&]+/, '').replace(/[\s,&]+/g, '&')), out = []; let mp = null;
-  for (const [k, v] of q) { if (!/^[a-z0-9_-]{1,24}$/i.test(k) || !/^[\w.,-]{0,40}$/.test(v)) continue; if (k === 'px') { mp = +v > 0.1 && +v < 16 ? +v : null; continue; } if (!['debug', 'clockspeed', 'time', 'nofirst', 'noscenes', 'bench', 'spawn'].includes(k)) out.push(v ? `${k}=${v}` : k); }
+  for (const [k, v] of q) { if (!/^[a-z0-9_-]{1,24}$/i.test(k) || !/^[\w.,-]{0,40}$/.test(v)) continue; if (k === 'px') { mp = +v >= 0.01 && +v < 16 ? +v : null; continue; } if (!['debug', 'clockspeed', 'time', 'nofirst', 'noscenes', 'bench', 'spawn'].includes(k)) out.push(v ? `${k}=${v}` : k); }
   return { flags: out.join('&'), mp };
 }

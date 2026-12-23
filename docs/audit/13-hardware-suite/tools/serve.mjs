@@ -27,11 +27,11 @@ export function fileFor(url, suite = SUITE, game = GAME) {
   return f !== base && !f.startsWith(base + sep) ? null : f;              // a folder's index.html is found by serve()
 }
 
-let saved = 0;
+let saved = 0, stored = 0;
 function save(req, res) {
   const say = (code, o) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
   let host = ''; try { host = new URL(req.headers.origin).host; } catch { /* none sent */ }
-  if (host !== req.headers.host || saved >= 200) { req.resume(); return say(403, { ok: false }); }     // only our own page, and not for ever
+  if (host !== req.headers.host || saved >= 200 || stored > 300e6) { req.resume(); return say(403, { ok: false }); }     // only our own page, and not for ever
   const parts = []; let size = 0;
   req.on('data', (b) => { size += b.length; if (size > 30e6) { say(413, { ok: false }); req.destroy(); } else parts.push(b); });
   req.on('end', () => {
@@ -40,7 +40,7 @@ function save(req, res) {
       if (run?.kind !== 'nightfall-bench') return say(400, { ok: false });
       const clean = (s) => String(s ?? '').replace(/[^a-z0-9-]+/gi, '-').slice(0, 40);
       const name = `${clean(run.startedAt?.slice(0, 19))}-${clean(run.device?.short)}-${clean(run.mode)}.json`;
-      mkdirSync(OUT, { recursive: true }); writeFileSync(join(OUT, name), JSON.stringify(run)); saved++;
+      mkdirSync(OUT, { recursive: true }); writeFileSync(join(OUT, name), JSON.stringify(run)); saved++; stored += size;
       console.log(`Saved: ${join(OUT, name)}`); say(200, { ok: true, name });
     } catch { say(400, { ok: false }); }
   });

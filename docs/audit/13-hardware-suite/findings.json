@@ -1,0 +1,89 @@
+[
+ {
+  "id": "13-01",
+  "title": "?res= and ?nodrs do not do what the frame-rate matrix says: every row measures a 3,840 pixel picture",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/main.js:357",
+   "src/main.js:358",
+   "src/core/renderer.js:67",
+   "docs/FPS-MATRIX.md:17",
+   "docs/FPS-MATRIX.md:27"
+  ],
+  "evidence": "PX_FIXED turns the screen-pixel ladder off for res, nodrs, native, bench and 4k, and what is left, renderScale(), returns 3840 / long edge whatever its budget or the value of res. Ran the built public edition in a 640 x 360 window: the canvas is 3840 x 2160 with ?nodrs, with ?res=0.5, with ?nodrs&res=0.5 and with ?bench; without them it is the window size.",
+  "how": "ran",
+  "effect": "All nine rows of docs/FPS-MATRIX.md use &nodrs, so they time a 4K picture that no player gets, and row 5 (res=0.5, meant to show whether pixels are the cost) changes nothing and would lead to the wrong conclusion.",
+  "fix": "Make ?res=N a real ratio again and let ?nodrs hold the size the ladder starts with. Until then use the suite, which pins the size from outside (px=1.5).",
+  "effort": "S",
+  "phase": "0"
+ },
+ {
+  "id": "13-02",
+  "title": "The built-in benchmark (F9) cannot back a decision: one run, moving resolution, random traffic, no context",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/game/bench.js:1",
+   "src/main.js:530",
+   "src/main.js:575",
+   "src/main.js:3249"
+  ],
+  "evidence": "It records one 30 s drive and shows average, 1% low, median and frames over 33.4 ms. It does not show p95, frames over 16.7 ms, the backend, draw calls, graphics time or refresh rate, saves nothing, and the pixel ladder (main.js:3249) may still shrink the picture while it runs.",
+  "how": "read",
+  "effect": "Two F9 results cannot be compared: a slower build may simply have drawn fewer pixels.",
+  "fix": "Keep F9 as a quick look; use the suite for numbers that decide something. See 13-P02.",
+  "effort": "M",
+  "phase": "0"
+ },
+ {
+  "id": "13-03",
+  "title": "One street view is over the triangle budget at Medium",
+  "severity": "P1",
+  "kind": "performance",
+  "where": [
+   "docs/BUDGETS.md:12",
+   "docs/audit/13-hardware-suite/suite/scenes.js:14"
+  ],
+  "evidence": "Counted by the game's own counter in a headless WebGL build (public edition, quality=medium, 13:00) from 20 road junctions of Little Tokyo and Kingsway (of 25; the scan was stopped there), eight directions each, 1.7 m up. Heaviest: (2359, 1295) looking towards +x +z, 911 draws and 4.25 M triangles against a budget of 1,400 and 4.0 M. Five other views lay at 4.01 to 4.12 M. Traffic and people were in it, so a repeat differs by a few per cent.",
+  "how": "measured",
+  "effect": "The heaviest place known so far is not the one the notes name (3.95 M under the viaduct). Whether it costs frames on the M2 is not known: that is what the suite is for.",
+  "fix": "The suite measures this view as \"heaviest-view\" (from 5 m up, so that no bus covers the lens). Cut only after the real numbers are in.",
+  "effort": "M",
+  "phase": "1"
+ },
+ {
+  "id": "13-04",
+  "title": "F3 shows a guessed texture size that is far too low",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/ui/stats.js:264"
+  ],
+  "evidence": "The overlay multiplies the number of textures by 0.35 MB. At Medium the game had 321 textures: the guess is 112 MB, three.js's own sum (renderer.info.memory.texturesSize) was 558 MB, over the 512 MB budget. Both are counts of what was asked for, not of what a graphics chip holds.",
+  "how": "measured",
+  "effect": "The budget looks kept when it is not, which matters most on the iPhone, where Safari closes heavy pages.",
+  "fix": "Show renderer.info.memory.texturesSize.",
+  "effort": "S",
+  "phase": "1"
+ },
+ {
+  "id": "13-05",
+  "title": "The \"Current\" column of the budget table is long out of date",
+  "severity": "P2",
+  "kind": "docs",
+  "where": [
+   "docs/BUDGETS.md:8",
+   "docs/BUDGETS.md:11",
+   "docs/BUDGETS.md:12",
+   "docs/BUDGETS.md:13",
+   "docs/BUDGETS.md:14"
+  ],
+  "evidence": "It says about 720 draws, 1.8 M triangles, 80 MB of textures and 7 MB of download. Counted here at Medium: up to 948 draws, 4.25 M triangles, 558 MB of textures by three.js's count; the public edition downloads about 40 MB before it can be played.",
+  "how": "measured",
+  "effect": "Whoever plans from the table thinks there is room that is gone.",
+  "fix": "Replace the column by the results of the suite, with the date, machine and label.",
+  "effort": "S",
+  "phase": "0"
+ }
+]
