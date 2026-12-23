@@ -1,0 +1,209 @@
+[
+ {
+  "id": "14-P01",
+  "title": "One cache, and an end to the old one",
+  "answers": [
+   "14-01",
+   "14-08"
+  ],
+  "current": "Two caches, one of them never emptied.",
+  "limitation": "Returning players keep the old city.",
+  "solution": "Remove assetCache.js from catalogue.js and district.js; delete 'halstead-bay-assets-v1' at start.",
+  "quality": "None by itself; without it no pack or new district can be released.",
+  "cost": "3.4 MB less storage, measured. No download, frame or memory cost.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "After a new build with a changed manifest, the first load of a returning player uses the new one.",
+  "verify": "scripts/stale-deploy.mjs, turned into a test."
+ },
+ {
+  "id": "14-P02",
+  "title": "Stop fetching what is thrown away",
+  "answers": [
+   "14-02",
+   "14-04",
+   "14-05",
+   "14-07"
+  ],
+  "current": "PNG and KTX2 both; baked Regent Street; 41 colour maps.",
+  "limitation": "About 19 MB of 43 buys nothing.",
+  "solution": "KTX2 for every device, the Regent generator in a worker, one colour map.",
+  "quality": "None lost: the same pictures and the same buildings.",
+  "cost": "18.8 MB less to fetch (measured: 9.83 + 8.97). 27 MB less GPU memory, measured. Costs 317 ms of processor for all of Regent Street, measured in node; a phone may need 4x (estimate), hence the worker.",
+  "complexity": "M",
+  "dependsOn": [
+   "14-P01"
+  ],
+  "accept": "First visit after ten minutes under 25 MB; no PNG that has a KTX2 twin.",
+  "verify": "scripts/boot.mjs with analyse.mjs."
+ },
+ {
+  "id": "14-P03",
+  "title": "Play on small textures, swap the sharp ones in",
+  "answers": [
+   "14-02",
+   "14-11"
+  ],
+  "current": "The card waits for full textures or gives up after 1.5 s.",
+  "limitation": "Any sharper texture lengthens the wait.",
+  "solution": "All 99 maps at 128 px in one file of 1.09 MB before the first frame; the full ones after the player can move, nearest surfaces first, two at a time, dispose() then fill, bundles told once a batch.",
+  "quality": "Room for 2048 maps later without a longer wait. For the first half minute surfaces are soft.",
+  "cost": "Measured, with 14-P02 and 14-P04 in the same prototype: loading card at 9 Mbit 29.4-29.8 -> 19.1-20.3 s, at 20 Mbit 25.7-26.5 -> 17.4-18.5 s, no change at 100 Mbit. Every swap re-records the chunk bundles: frame cost not measured.",
+  "complexity": "M",
+  "dependsOn": [
+   "14-P02"
+  ],
+  "accept": "Card gone with 8 MB or less in; no page error; no visible flash; no hitch over 8 ms a swap on the reference laptop.",
+  "verify": "scripts/prototype.patch; then on a real GPU, WebGPU as well."
+ },
+ {
+  "id": "14-P04",
+  "title": "People, mountains and far buildings after the first frame",
+  "answers": [
+   "14-02"
+  ],
+  "current": "All asked for before the car can move.",
+  "limitation": "7.4 MB in front of the first metre.",
+  "solution": "Ask for them when the card goes; the old figures and the far boxes stand in, as they do today when a file is late.",
+  "quality": "None lost; some seconds of stand-ins at the start.",
+  "cost": "Measured inside 14-P03. On 4G the last of them is in 8 s after the card.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "The card never waits for them; people in the street within 10 s on 20 Mbit.",
+  "verify": "scripts/waited.mjs."
+ },
+ {
+  "id": "14-P05",
+  "title": "A pack for each district, fetched along the road ahead",
+  "answers": [
+   "14-03",
+   "14-15"
+  ],
+  "current": "One set of everything for everybody.",
+  "limitation": "New material anywhere is paid for at the start by all.",
+  "solution": "A small list per district: its materials, buildings, models. Ask for the pack when the way ahead (streamPlan.js's lead, or the route on the map) comes within about 40 s; small versions first, as in 14-P03; drop a district's textures from the card two districts later.",
+  "quality": "6 MB a district holds, for instance, 8 material sets at 512 px (2.9 MB) and one at 2048 (2.5 MB) and 2 new bodies (0.8 MB): from 33 shared sets today to about 97 over eight districts.",
+  "cost": "Estimate, from today's file sizes: 0.36 MB a 512 set, 2.46 MB a 2048 set, 0.39 MB a body. 6 MB takes 5.3 s at 9 Mbit; at 22 m/s that is 120 m of road.",
+  "complexity": "L",
+  "dependsOn": [
+   "14-P01",
+   "14-P03",
+   "14-P06",
+   "14-P08"
+  ],
+  "accept": "A drive across the bay asks for each district before its border and not at the start; memory back to within 5% after leaving.",
+  "verify": "scripts/drive.mjs and resident.mjs."
+ },
+ {
+  "id": "14-P06",
+  "title": "Compress the painted textures",
+  "answers": [
+   "14-06"
+  ],
+  "current": "91 canvases, 290 MB on Balanced, 434 MB on High, unpacked.",
+  "limitation": "22 MB of the memory budget left on a laptop; High is 194 MB over.",
+  "solution": "At build time paint the sheets in a headless browser and encode them (ETC1S for walls, UASTC where letters must be sharp), small versions first; or encode them in a worker on the device, which downloads nothing. Try the biggest four sheets first (101 MB).",
+  "quality": "About 217 MB freed on Balanced: room for some 200 more sets at 512 px (1.05 MB each) or 17 at 2048 (12.6 MB each). High comes back under the budget at about 380 MB.",
+  "cost": "Estimate: 290 -> 72 MB at 8 bits a pixel. Download 5 MB (all ETC1S) to 44 MB (all UASTC) at the sizes our own files have, so only sheets that need sharp letters may be UASTC.",
+  "complexity": "L",
+  "dependsOn": [
+   "14-P03"
+  ],
+  "accept": "Held textures at the spawn under 290 MB on balanced, under 400 MB on high; signs judged equal side by side.",
+  "verify": "resident.mjs; screenshots of the same shop fronts."
+ },
+ {
+  "id": "14-P07",
+  "title": "Quality packs the player chooses",
+  "answers": [
+   "14-13",
+   "14-11"
+  ],
+  "current": "Ultra, 150.6 MB, all or nothing, before the first frame.",
+  "limitation": "Few will wait; the browser may throw it away.",
+  "solution": "Two packs in the menu with size and memory written beside them: 'Sharp surfaces' (the 14 sets at 2048, 34 MB) and 'Ultra' (the rest). Fetched while playing, kept in a cache of their own, removable.",
+  "quality": "Sharp surfaces alone: 4 times the texels a metre on 14 of 20 sets for less than a quarter of the bytes.",
+  "cost": "Counted from BUDGETS.md's table: 34.4 MB, 176 MB of GPU memory once. So on a 512 MB machine only after 14-P06.",
+  "complexity": "M",
+  "dependsOn": [
+   "14-P03",
+   "14-P06",
+   "14-P08"
+  ],
+  "accept": "The game starts as fast with a pack chosen as without; the pack survives a reload and a new release.",
+  "verify": "boot.mjs with the pack on; second visit without network."
+ },
+ {
+  "id": "14-P08",
+  "title": "Files named by their content, one list per release",
+  "answers": [
+   "14-01",
+   "14-09",
+   "14-10"
+  ],
+  "current": "One version for everything: each deploy empties the whole cache.",
+  "limitation": "A one-line change costs a returning player the whole download again, and one load may mix releases.",
+  "solution": "offline.json lists every file with a hash; the page asks for models/x.<hash>.glb; the worker keeps what is on the new list and deletes the rest. Bundles are fetched when the worker installs.",
+  "quality": "A returning player gets new material for the price of the new material.",
+  "cost": "No cost to frames or memory. Saving per release depends on what changed; for a code-only release about 40 MB down to 1.5 MB (estimate from the counts).",
+  "complexity": "M",
+  "dependsOn": [
+   "14-P01"
+  ],
+  "accept": "After a code-only deploy a returning player fetches under 2 MB.",
+  "verify": "stale-deploy.mjs with byte counts."
+ },
+ {
+  "id": "14-P09",
+  "title": "Where the packs live",
+  "answers": [
+   "14-15"
+  ],
+  "current": "All on GitHub Pages.",
+  "limitation": "100 GB a month and 1 GB a site.",
+  "solution": "Keep the page on Pages; when traffic nears 50 GB a month, put packs on a free host without a traffic limit (Cloudflare static assets: requests free and unlimited, 25 MB a file). Needs an account, so the owner's yes.",
+  "quality": "Lets the packs together grow past 1 GB.",
+  "cost": "Free at the limits read on 23 December 2026. One more origin: a new connection costs about 3 round trips (0.5 s on 4G, estimate), so not for the first 8 MB.",
+  "complexity": "M",
+  "dependsOn": [
+   "14-P08"
+  ],
+  "accept": "The game plays if the second host is down, without the packs.",
+  "verify": "Block the host in boot.mjs."
+ },
+ {
+  "id": "14-P10",
+  "title": "Budgets that match what is shipped, counted on every build",
+  "answers": [
+   "14-02",
+   "14-06",
+   "14-14",
+   "14-16"
+  ],
+  "current": "One number, 25 MB, exceeded unnoticed; '~7 MB' and '~80 MB' in the table.",
+  "limitation": "Nobody can tell whether a new asset fits.",
+  "solution": "Replace it by the table in REPORT.md and let boot.mjs and resident.mjs fail a build that breaks it.",
+  "quality": "See the table: what each line allows.",
+  "cost": "About 2 minutes of CI a run (measured here: 35-60 s a visit).",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "The owner has approved the numbers; a build 10% over fails.",
+  "verify": "A build with a large file added on purpose."
+ },
+ {
+  "id": "14-P11",
+  "title": "Meshopt for the models that lack it",
+  "answers": [
+   "14-12"
+  ],
+  "current": "Buildings, trees, cars go out quantised or raw.",
+  "limitation": "Bytes and storage.",
+  "solution": "The step the props already have.",
+  "quality": "Room for about a third more models in the same bytes (estimate).",
+  "cost": "Estimate only: the same step took Regent Street's cells from 11.3 to 5.6-6.8 MB. Opening costs about 1.7 times gunzip alone (measured on those cells).",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "Same pictures, fewer bytes on the wire after gzip, file by file; keep the old file where it does not win.",
+  "verify": "Compare gzip sizes in the build."
+ }
+]

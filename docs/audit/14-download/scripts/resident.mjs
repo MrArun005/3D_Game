@@ -7,7 +7,7 @@ await c.addInitScript(() => { const P = WebGL2RenderingContext.prototype; for (c
   const at = (k, f) => { const o = P[k]; P[k] = function (...a) { try { f(a); } catch { /* count only */ } return o.apply(this, a); }; };
   at('bindTexture', (a) => { now = a[1]; }); at('deleteTexture', (a) => R.delete(a[0]));
   at('texStorage2D', ([t, lv, f, w, h]) => { let n = 0; for (let l = 0; l < lv; l++) { const W = Math.max(1, w >> l), H = Math.max(1, h >> l); n += px[f] ? W * H * px[f] : Math.ceil(W / 4) * Math.ceil(H / 4) * ([0x8D64, 0x9274, 0x9275, 0x83F0, 0x83F1].includes(f) ? 8 : 16); } R.set(now, { w, h, lv, raw: !!px[f], f: f.toString(16), n: n * (t === 0x8513 ? 6 : 1) }); });
-  const hash = (d) => { const u = new Uint8Array(d.buffer, d.byteOffset, d.byteLength); let x = u.length; const s = Math.max(1, u.length >> 11); for (let i = 0; i < u.length; i += s) x = (x * 31 + u[i]) >>> 0; return 'bytes:' + x; };
+  const hash = (d) => { const u = new Uint8Array(d.buffer, d.byteOffset, d.byteLength); let x = u.length; const s = (u.length >> 13) | 1; for (let i = 0; i < u.length; i += s) x = (x * 31 + u[i]) >>> 0; return 'bytes:' + x; };
   const src = (s) => (s?.src ? s.src.replace(/^.*nightfall-drive\//, '') : ArrayBuffer.isView(s) ? hash(s) : s ? (ids.has(s) || ids.set(s, (s.constructor.name + '#' + cid++)), ids.get(s)) : null);
   at('texSubImage2D', (a) => { const r = R.get(now); if (r && a[1] === 0) r.from = src(a.length > 7 ? a[8] : a[6]); }); at('compressedTexSubImage2D', (a) => { const r = R.get(now); if (r && a[1] === 0) r.from = hash(a[7]); });
   const t = setInterval(() => { const d = document.getElementById('boot'); if (window.car && (!d || d.classList.contains('out'))) { window.__open = performance.now(); clearInterval(t); } }, 100); });

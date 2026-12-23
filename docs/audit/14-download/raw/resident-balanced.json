@@ -1,0 +1,215 @@
+{
+ "q": "?quality=balanced",
+ "textures": 268,
+ "MB": 490.4,
+ "byKind": {
+  "render targets and shadow maps": {
+   "n": 22,
+   "MB": 85.1
+  },
+  "painted at boot on a canvas": {
+   "n": 91,
+   "MB": 289.5
+  },
+  "data from code": {
+   "n": 68,
+   "MB": 22.3
+  },
+  "block compressed (files)": {
+   "n": 60,
+   "MB": 33.4
+  },
+  "PNG/JPG/WebP unpacked": {
+   "n": 27,
+   "MB": 60.1
+  }
+ },
+ "heldTwice": {
+  "pictures": 5,
+  "extraMB": 0.5,
+  "top": [
+   [
+    "bytes:3406917562",
+    3,
+    92,
+    0.1
+   ],
+   [
+    "bytes:1432135806",
+    2,
+    92,
+    0.1
+   ],
+   [
+    "bytes:767164688",
+    6,
+    46,
+    0
+   ],
+   [
+    "bytes:2849792045",
+    2,
+    46,
+    0
+   ],
+   [
+    "bytes:3125790775",
+    2,
+    46,
+    0
+   ]
+  ]
+ },
+ "biggest": [
+  [
+   "HTMLCanvasElement#3",
+   "2048x3072",
+   "8c43",
+   33.6
+  ],
+  [
+   "HTMLCanvasElement#4",
+   "2048x2048",
+   "8c43",
+   22.4
+  ],
+  [
+   "HTMLCanvasElement#32",
+   "2048x2048",
+   "8c43",
+   22.4
+  ],
+  [
+   "HTMLCanvasElement#37",
+   "2048x2048",
+   "8c43",
+   22.4
+  ],
+  [
+   "HTMLCanvasElement#75",
+   "2048x2048",
+   "8c43",
+   22.4
+  ],
+  [
+   null,
+   "2048x2048",
+   "8058",
+   16.8
+  ],
+  [
+   null,
+   "2048x2048",
+   "81a6",
+   16.8
+  ],
+  [
+   "bytes:647655992",
+   "4096x4096",
+   "9275",
+   11.2
+  ],
+  [
+   "HTMLCanvasElement#0",
+   "2048x1024",
+   "8c43",
+   11.2
+  ],
+  [
+   "terrain/khumbu.webp",
+   "2048x1024",
+   "8c43",
+   11.2
+  ],
+  [
+   "HTMLCanvasElement#78",
+   "1024x2048",
+   "8c43",
+   11.2
+  ],
+  [
+   "HTMLCanvasElement#84",
+   "2048x1024",
+   "8c43",
+   11.2
+  ],
+  [
+   null,
+   "1280x720",
+   "881a",
+   7.4
+  ],
+  [
+   null,
+   "1280x720",
+   "881a",
+   7.4
+  ],
+  [
+   null,
+   "768x1024",
+   "881a",
+   6.3
+  ],
+  [
+   null,
+   "768x1024",
+   "881a",
+   6.3
+  ],
+  [
+   null,
+   "768x1024",
+   "881a",
+   6.3
+  ],
+  [
+   null,
+   "768x1024",
+   "881a",
+   6.3
+  ],
+  [
+   "bytes:2938184495",
+   "2048x2048",
+   "93b0",
+   5.6
+  ],
+  [
+   "bytes:380751187",
+   "2048x2048",
+   "8229",
+   5.6
+  ],
+  [
+   "models/vegetation/forest/oak_color.png",
+   "1024x1024",
+   "8058",
+   5.6
+  ],
+  [
+   "models/vegetation/forest/ash_color.png",
+   "1024x1024",
+   "8058",
+   5.6
+  ],
+  [
+   "models/vegetation/forest/aspen_color.png",
+   "1024x1024",
+   "8058",
+   5.6
+  ],
+  [
+   "HTMLCanvasElement#5",
+   "1024x1024",
+   "8c43",
+   5.6
+  ],
+  [
+   "HTMLCanvasElement#58",
+   "1024x1024",
+   "8c43",
+   5.6
+  ]
+ ]
+}

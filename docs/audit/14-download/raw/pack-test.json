@@ -1,0 +1,70 @@
+{
+ "free": {
+  "kit": {
+   "files": 297,
+   "rawMB": 3.65,
+   "allMs": 1194,
+   "eightMs": 1498,
+   "packMs": 178
+  },
+  "ktx2": {
+   "files": 99,
+   "rawMB": 11.8,
+   "allMs": 437,
+   "eightMs": 575,
+   "packMs": 137,
+   "rangesMs": 298
+  }
+ },
+ "mbit100": {
+  "kit": {
+   "files": 297,
+   "rawMB": 3.65,
+   "allMs": 1365,
+   "eightMs": 2406,
+   "packMs": 201
+  },
+  "ktx2": {
+   "files": 99,
+   "rawMB": 11.8,
+   "allMs": 991,
+   "eightMs": 1031,
+   "packMs": 1140,
+   "rangesMs": 982
+  }
+ },
+ "mbit20": {
+  "kit": {
+   "files": 297,
+   "rawMB": 3.65,
+   "allMs": 1519,
+   "eightMs": 3132,
+   "packMs": 411
+  },
+  "ktx2": {
+   "files": 99,
+   "rawMB": 11.8,
+   "allMs": 4768,
+   "eightMs": 4769,
+   "packMs": 4931,
+   "rangesMs": 4763
+  }
+ },
+ "phone4g": {
+  "kit": {
+   "files": 297,
+   "rawMB": 3.65,
+   "allMs": 1241,
+   "eightMs": 7156,
+   "packMs": 892
+  },
+  "ktx2": {
+   "files": 99,
+   "rawMB": 11.8,
+   "allMs": 10659,
+   "eightMs": 10660,
+   "packMs": 10757,
+   "rangesMs": 10664
+  }
+ }
+}

@@ -1,0 +1,275 @@
+[
+ {
+  "id": "14-01",
+  "title": "After a deploy, returning players run new code on the old city, for ever",
+  "severity": "P0",
+  "kind": "bug",
+  "where": [
+   "src/core/assetCache.js:13",
+   "src/core/assetCache.js:27",
+   "src/core/assetCache.js:61",
+   "public/sw.js:28",
+   "src/world/catalogue.js:182",
+   "src/world/catalogue.js:404",
+   "src/world/district.js:1596"
+  ],
+  "evidence": "Two caches keep the same files. The service worker empties its own on a new version; 'halstead-bay-assets-v1' has a fixed name, is read first and is emptied by nobody (clearAssetCache has no caller in src, public/sw.js or index.html). scripts/stale-deploy.mjs put a marker in models/manifest.json, visited twice, 'deployed' a new manifest and a new offline.json version: visits 1, 2 and 3 after it still got the old manifest from that cache (raw/stale-deploy.json).",
+  "how": "measured",
+  "effect": "The district file, the asset list, library.json and every street-kit GLB of a new release never reach anybody who has played before. A renamed asset is missing, a moved road is not there, and no reload helps.",
+  "fix": "Take assetCache.js out of the path (the service worker already keeps these files). For players who already have it, delete 'halstead-bay-assets-v1' once at start. Test: two builds, one browser profile.",
+  "effort": "S",
+  "phase": "Before the next release"
+ },
+ {
+  "id": "14-02",
+  "title": "The first download is about 38 MB, not 25",
+  "severity": "P1",
+  "kind": "performance",
+  "where": [
+   "docs/BUDGETS.md:14",
+   "src/main.js:287",
+   "src/main.js:415"
+  ],
+  "evidence": "Public build, empty cache, balanced: 38.0 MB of files asked for before the car can move, 32.1 MB of them already in when the loading card goes; 42.8 MB after ten minutes and 13.5 km (raw/now-free.json, raw/drive.json, raw/waited.json; counted, gzip as Pages sends it). Phone settings: 31.2 MB. BUDGETS.md still says 'Current ~7 MB'.",
+  "how": "measured",
+  "effect": "At 9 Mbit (4G) the loading card stays 29.4-29.8 s against 16.9 s with no limit on the line; at 20 Mbit 25.7-26.5 s. Seconds are from this machine, draws switched off.",
+  "fix": "14-P02 to 14-P04; count it in CI (14-P10) so the figure cannot go stale.",
+  "effort": "L",
+  "phase": "Phase 6"
+ },
+ {
+  "id": "14-03",
+  "title": "Nothing is streamed: all but 5 MB comes at the start, wherever you go",
+  "severity": "P1",
+  "kind": "architecture",
+  "where": [
+   "src/world/cityPack.js:53",
+   "src/world/catalogue.js:281",
+   "src/main.js:415"
+  ],
+  "evidence": "In ten minutes through 14 places the game asked for 4.73 MB in the first minute after the start and 0.05 MB in the other nine (raw/drive.json). The drive ran at 4-5 frames a second here, so a few late chunks may be missing from it.",
+  "how": "measured",
+  "effect": "Every surface or building added for any district is paid for by every player before the first metre. That, not the 25 MB, is why quality has no room.",
+  "fix": "District packs fetched along the road ahead (14-P05).",
+  "effort": "L",
+  "phase": "Phase 6"
+ },
+ {
+  "id": "14-04",
+  "title": "Regent Street is downloaded (9 MB) although the game can build it in a third of a second",
+  "severity": "P1",
+  "kind": "performance",
+  "where": [
+   "src/main.js:287",
+   "src/world/cityPack.js:74",
+   "src/world/districtWorld.js:684",
+   "src/world/districtWorld.js:2228",
+   "tools/bake-city.mjs:1"
+  ],
+  "evidence": "24 baked cells are 11.3 MB as files, 8.97 MB on the wire, all fetched at boot at the spawn. The generator that is still in the bundle makes all 24 in 317 ms in node, the worst one 95 ms (raw/regent-generate-ms.json). In a run at the spawn 9 of the 24 were used within 25 s of the start (phone: 5), and 17 after jumps to 13 places across the bay (raw/warp.json); the others wait in memory.",
+  "how": "measured",
+  "effect": "About a quarter of the first download. On a phone it competes with the trees the boot waits for: 'Loading car fleet' ran from 4.0 to 14.7 s at 9 Mbit, from 4.1 to 6.9 s without the pack.",
+  "fix": "Drop the pack and run the generator in a worker; or, if a phone's processor says otherwise, pack with meshopt (5.6-6.8 MB) and fetch only the cells ahead.",
+  "effort": "M",
+  "phase": "Phase 6"
+ },
+ {
+  "id": "14-05",
+  "title": "Desktops fetch and hold 34 library textures twice, as PNG and as KTX2",
+  "severity": "P1",
+  "kind": "duplicate",
+  "where": [
+   "src/main.js:413",
+   "src/core/pbrTexture.js:30",
+   "src/world/assets.js:81",
+   "src/world/artBuildings.js:178",
+   "src/world/forestMaterials.js:19",
+   "src/world/militaryBase.js:614"
+  ],
+  "evidence": "KTX2 sharing is switched on for touch screens only. On balanced 24 PNGs (6.66 MB) come beside their KTX2 twins at the spawn, 34 (9.83 MB) after the drive. Held on the card at the spawn: 490 MB, and 463 MB with the switch on for everybody (raw/resident-balanced.json, raw/resident-staged.json).",
+  "how": "measured",
+  "effect": "9.8 MB of the download and 27 MB of GPU memory buy nothing. militaryBase.js uses a plain TextureLoader, so it does so on phones too.",
+  "fix": "Share the KTX2 loader on every device; route militaryBase through loadTexture. The prototype does the first and no PNG twin was fetched.",
+  "effort": "S",
+  "phase": "Phase 6"
+ },
+ {
+  "id": "14-06",
+  "title": "Painted textures, not files, fill the GPU memory budget",
+  "severity": "P1",
+  "kind": "performance",
+  "where": [
+   "src/world/shopRooms.js:21",
+   "src/world/tokyoSigns.js:30",
+   "src/vehicle/streetArt.js:52",
+   "src/world/facades.js:10",
+   "docs/BUDGETS.md:13"
+  ],
+  "evidence": "Held on the card at the spawn, balanced, 1280x720, counted from every texture made less every one freed, 25 s after the card went: 490 MB. 290 MB of it is 91 pictures painted on canvases and never compressed; all compressed files together are 33 MB; render targets and shadow maps 85 MB (more on a bigger window). High: 706 MB, 434 of it painted. Phone settings: 219 MB, 77 of it painted (raw/resident-*.json). BUDGETS.md says '~80 MB'.",
+  "how": "measured",
+  "effect": "22 MB of the 512 MB is left on Balanced, and High is over it. A better download plan alone buys no quality on a laptop: memory runs out first.",
+  "fix": "Bake the painted sheets at build time to KTX2, or compress them on the device in a worker (14-P06).",
+  "effort": "L",
+  "phase": "Phase 6"
+ },
+ {
+  "id": "14-07",
+  "title": "The Kenney colour map is asked for 41 times",
+  "severity": "P2",
+  "kind": "duplicate",
+  "where": [
+   "src/world/kitBuildings.js:38"
+  ],
+  "evidence": "Two files, asked for once per building GLB: 21 and 20 requests. On a line with no limit 2 reach the network, at 20 and 100 Mbit 34-35 do, on the 4G phone 39, because they start before the first has landed (analyse.mjs on raw/now-*.json).",
+  "how": "measured",
+  "effect": "About 0.4 MB and some 35 requests at the worst moment, behind the start of the city.",
+  "fix": "Load the map once and hand it to every building, or embed it in one pack.",
+  "effort": "S",
+  "phase": "Phase 6"
+ },
+ {
+  "id": "14-08",
+  "title": "Most street-kit files are kept twice in the browser's storage",
+  "severity": "P2",
+  "kind": "duplicate",
+  "where": [
+   "src/core/assetCache.js:41",
+   "public/sw.js:64"
+  ],
+  "evidence": "109 files, 3.38 MB, in both caches after the drive; 58.8 MB of storage after one visit, 62.5 MB after two (raw/drive.json).",
+  "how": "measured",
+  "effect": "Storage, and two places that can disagree (14-01).",
+  "fix": "Goes away with 14-01.",
+  "effort": "S",
+  "phase": "Phase 6"
+ },
+ {
+  "id": "14-09",
+  "title": "The first load after a deploy can mix old and new files",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "public/sw.js:45",
+   "public/sw.js:56"
+  ],
+  "evidence": "The page is answered first and the version is checked after it, while the page is already asking for models that are answered from the old cache. By reading; not reproduced on its own (14-01 hides it).",
+  "how": "suspected",
+  "effect": "One visit after each release may run new code with old models and textures.",
+  "fix": "Name files by their content (14-P08): a new page then can only ask for new files.",
+  "effort": "M",
+  "phase": "Before the next release"
+ },
+ {
+  "id": "14-10",
+  "title": "The code comes down again on the second visit",
+  "severity": "P2",
+  "kind": "performance",
+  "where": [
+   "public/sw.js:53",
+   "src/core/offline.js:31"
+  ],
+  "evidence": "The service worker is registered by the first page and does not control its first requests, so bundles are not in its cache: 11 requests, 1.49 MB again (raw/drive.json, second visit). Pages allows ten minutes of ordinary caching.",
+  "how": "measured",
+  "effect": "Small on a good line, about 1.5 s on 4G (estimate: bytes over 9 Mbit).",
+  "fix": "Have the worker fetch the bundles named in offline.json when it installs.",
+  "effort": "S",
+  "phase": "Phase 6"
+ },
+ {
+  "id": "14-11",
+  "title": "'Three cannot swap a texture under a running game' is not so",
+  "severity": "P1",
+  "kind": "docs",
+  "where": [
+   "src/world/ultraTextures.js:12",
+   "src/main.js:1792"
+  ],
+  "evidence": "scripts/swap-test.mjs, three r185, software adapters, WebGL2 and WebGPU: a larger picture put into a live texture fails, but dispose() first and then filling works on both; inside a render bundle WebGPU also needs group.needsUpdate. The prototype swapped 87 textures under the running game with no page error (raw/swap-test.json, raw/staged-phone4g.json).",
+  "how": "measured",
+  "effect": "The belief makes Ultra hold the loading card for 150 MB and rules out small-first loading.",
+  "fix": "Correct the comment; use the recipe (14-P03).",
+  "effort": "S",
+  "phase": "Phase 6"
+ },
+ {
+  "id": "14-12",
+  "title": "Meshopt is used on a third of the models only",
+  "severity": "P2",
+  "kind": "performance",
+  "where": [
+   "src/world/kitBuildings.js:38",
+   "src/world/vendorCars.js:113",
+   "src/world/treeModels.js:25"
+  ],
+  "evidence": "Compressed: props, facade modules, people. Not: Kenney buildings (5.0 MB raw), forest and palms (3.3 MB raw), garage cars (3.1 MB, quantised), Tokyo buildings, vendor cars. Gzip already hides part of it: these are about 5 MB on the wire.",
+  "how": "read",
+  "effect": "Some of the wire and more of the storage.",
+  "fix": "Run them through the same step as the props. Gain not measured per file.",
+  "effort": "M",
+  "phase": "Phase 6"
+ },
+ {
+  "id": "14-13",
+  "title": "Ultra asks for 150.6 MB before the first frame and is kept by nobody",
+  "severity": "P1",
+  "kind": "performance",
+  "where": [
+   "src/main.js:1795",
+   "public/sw.js:38",
+   "tools/offline-list.mjs:9"
+  ],
+  "evidence": "Counted: 60 files. The service worker leaves them to the browser's own cache, and Pages answers with max-age=600 (raw/live-headers.txt), so after ten minutes each file is asked about again and may have been thrown away. In the running game Ultra holds 1.71 GB of textures at 1280x720, 0.69 GB of it render targets (it draws at 3840x2160) and 31 pictures twice, 221 MB (raw/resident-ultra.json).",
+  "how": "measured",
+  "effect": "At 20 Mbit about 60 s of extra waiting, at 100 Mbit 12 s (estimate: bytes over the line). With it a player costs about 190 MB of traffic.",
+  "fix": "Make it a pack the player chooses, fetched while playing and swapped in (14-P07).",
+  "effort": "M",
+  "phase": "Phase 6"
+ },
+ {
+  "id": "14-14",
+  "title": "The public build loads the whole bay, the notes describe the compact city",
+  "severity": "P2",
+  "kind": "docs",
+  "where": [
+   "CLAUDE.md:1",
+   "src/main.js:186"
+  ],
+  "evidence": "VITE_HOSTED=1 forces the full map in the build the workflow makes; the drive went through the whole bay. CLAUDE.md calls the compact city the default and gives 36 and 41 MB as boot figures.",
+  "how": "ran",
+  "effect": "Figures measured on one edition are quoted for the other.",
+  "fix": "Say per edition which map it has; print the count of 14-P10 for the public one.",
+  "effort": "S",
+  "phase": "Phase 0"
+ },
+ {
+  "id": "14-15",
+  "title": "GitHub Pages' traffic allowance is about 2,300 first visits a month",
+  "severity": "P1",
+  "kind": "architecture",
+  "where": [
+   ".github/workflows/pages.yml:46"
+  ],
+  "evidence": "100 GB a month (soft limit) over 42.8 MB; with Ultra about 520 visits (estimate: a division). The site may be 1 GB; this build is 240 MB on disk, 147 MB of it Ultra. Sources with dates in REPORT.md.",
+  "how": "read",
+  "effect": "A popular day may bring HTTP 429 or a letter from GitHub. More quality makes it worse.",
+  "fix": "Smaller first visits help most (2x); packs on a host without a traffic limit (14-P09). The owner decides.",
+  "effort": "M",
+  "phase": "Before a public launch"
+ },
+ {
+  "id": "14-16",
+  "title": "The loading time here is mostly the processor's",
+  "severity": "P1",
+  "kind": "performance",
+  "where": [
+   "src/main.js:3966",
+   "src/world/facades.js:10"
+  ],
+  "evidence": "With no limit on the line the card still takes 16.9 s and the car 25.1 s on this 4-core machine without a GPU, draws switched off; the second visit, with the files at hand, 22.8-31.2 s. The prototype with a third of the bytes: 16.6 and 24.8 s.",
+  "how": "measured",
+  "effect": "On a good line no download plan shortens the wait. A player's machine is faster; by how much is not known.",
+  "fix": "Measure the boot on the reference machines; then painting in workers and fewer shader variants, which belongs to the engine slice.",
+  "effort": "L",
+  "phase": "Phase 6"
+ }
+]

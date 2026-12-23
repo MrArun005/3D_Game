@@ -1,0 +1,203 @@
+{
+ "q": "?quality=high&noprecompile",
+ "textures": 372,
+ "MB": 706.2,
+ "byKind": {
+  "render targets and shadow maps": {
+   "n": 29,
+   "MB": 134.4
+  },
+  "painted at boot on a canvas": {
+   "n": 134,
+   "MB": 434.2
+  },
+  "data from code": {
+   "n": 82,
+   "MB": 23.8
+  },
+  "block compressed (files)": {
+   "n": 90,
+   "MB": 42.1
+  },
+  "PNG/JPG/WebP unpacked": {
+   "n": 37,
+   "MB": 71.7
+  }
+ },
+ "heldTwice": {
+  "pictures": 3,
+  "extraMB": 0.2,
+  "top": [
+   [
+    "bytes:1432135806",
+    2,
+    92,
+    0.1
+   ],
+   [
+    "bytes:767164688",
+    12,
+    46,
+    0
+   ],
+   [
+    "bytes:2849792045",
+    2,
+    46,
+    0
+   ]
+  ]
+ },
+ "biggest": [
+  [
+   "HTMLCanvasElement#3",
+   "2048x3072",
+   "8c43",
+   33.6
+  ],
+  [
+   "HTMLCanvasElement#119",
+   "3072x1536",
+   "8c43",
+   25.2
+  ],
+  [
+   "HTMLCanvasElement#4",
+   "2048x2048",
+   "8c43",
+   22.4
+  ],
+  [
+   "HTMLCanvasElement#37",
+   "2048x2048",
+   "8c43",
+   22.4
+  ],
+  [
+   "HTMLCanvasElement#40",
+   "2048x2048",
+   "8c43",
+   22.4
+  ],
+  [
+   "HTMLCanvasElement#71",
+   "2048x2048",
+   "8c43",
+   22.4
+  ],
+  [
+   "HTMLCanvasElement#76",
+   "2048x2048",
+   "8c43",
+   22.4
+  ],
+  [
+   null,
+   "2048x2048",
+   "8058",
+   16.8
+  ],
+  [
+   null,
+   "2048x2048",
+   "81a6",
+   16.8
+  ],
+  [
+   "bytes:647655992",
+   "4096x4096",
+   "9275",
+   11.2
+  ],
+  [
+   "HTMLCanvasElement#0",
+   "2048x1024",
+   "8c43",
+   11.2
+  ],
+  [
+   "HTMLCanvasElement#72",
+   "1024x2048",
+   "8c43",
+   11.2
+  ],
+  [
+   "terrain/khumbu.webp",
+   "2048x1024",
+   "8c43",
+   11.2
+  ],
+  [
+   "HTMLCanvasElement#129",
+   "2048x1024",
+   "8c43",
+   11.2
+  ],
+  [
+   null,
+   "1280x720",
+   "881a",
+   7.4
+  ],
+  [
+   null,
+   "1280x720",
+   "881a",
+   7.4
+  ],
+  [
+   null,
+   "1280x720",
+   "881a",
+   7.4
+  ],
+  [
+   null,
+   "1280x720",
+   "881a",
+   7.4
+  ],
+  [
+   null,
+   "1280x720",
+   "881a",
+   7.4
+  ],
+  [
+   null,
+   "1280x720",
+   "881a",
+   7.4
+  ],
+  [
+   null,
+   "1280x720",
+   "881a",
+   7.4
+  ],
+  [
+   null,
+   "768x1024",
+   "881a",
+   6.3
+  ],
+  [
+   null,
+   "768x1024",
+   "881a",
+   6.3
+  ],
+  [
+   null,
+   "768x1024",
+   "881a",
+   6.3
+  ],
+  [
+   null,
+   "768x1024",
+   "881a",
+   6.3
+  ]
+ ]
+}
