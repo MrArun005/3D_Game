@@ -108,6 +108,15 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **A computer draws what its screen shows, and less when frames are late (2026-12-23;
+  Arun: "its even slow now").** `core/screenPixels.js`: every preset drew 3,840 px on the
+  long edge whatever the panel, 8.3 MP, 40.6 ms on the M2 Air. Now: the panel's own pixels
+  (3,840 at most; 2.6 MP to start on an integrated GPU), then 4.6 / 2.6 / 1.5 / 0.95 MP while
+  the mean frame is over 20 ms; back up for good if a step did not help. Remembered 3 days
+  (`hb.px.<preset>`). ULTRA, `?res`, `?nodrs`, `?bench` keep 3,840. `pixels` in main.js is
+  no longer "this is a phone": ask `kit`. Test: test/screenPixels.test.js. Counted beside
+  19e3b2d (before the new streets), Balanced at the spawn: 547 draws for 478, +4% triangles,
+  processor time no worse. fps on a real GPU: not measured.
 - **The camera goes where you go (2026-12-22; Arun: "pov should be as he moves").**
   On foot `camYaw` comes round to your travel at 0.55/s once the mouse has been still 1 s
   (never backing up, armed, aiming or fists up); in the car a mouse look comes home above
@@ -1359,7 +1368,7 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   parapet read the same `deckY`, so they cannot disagree with the tarmac.
   Anything new that stands on a deck (piers, railings, lamps) must use the
   segment's own deckY, never `elevationAt` at its own position.
-- **Resolution now (checked 2026-12-22): every preset draws 4K.** In a browser
+- **Resolution (2026-12-22, superseded by core/screenPixels.js, top): every preset drew 4K.** In a browser
   `renderScale()` returns 3840 / long edge and ignores `pixelBudget`, and
   main.js no longer calls `autoResolution()`: nothing scales it down. The next
   note and the presets' megapixel comments describe what came before.

@@ -9,6 +9,7 @@ import { additive } from './core/additive.js';
 import './style.css';
 import { wardrobe } from './ui/wardrobe.js';
 
+import { ScreenPixels } from './core/screenPixels.js';
 import { createRenderer, createScene, createLights, DAY_SUN, renderScale } from './core/renderer.js';
 import { detectGpuInfo, resolveQualityMode } from './core/gpu.js';
 import { createSky } from './core/sky.js';
@@ -342,7 +343,10 @@ window.__isLite = isLite;
 const quality = resolveQuality({ isLite, mobile: TOUCH });   // a phone gets the mobile preset (core/quality.js)
 const Q = quality.preset;
 const kit = await kitLoad;
-const pixels = kit?.createPixels(quality.name, isHandheld()) ?? null;   // a handheld draws what its panel can show (phone/pixels.js); null: renderScale, as ever
+/* A handheld draws what its panel can show (phone/pixels.js), a computer too (core/screenPixels.js), and both walk down while frames are late.
+   null: renderScale, 3,840 px whatever the screen: ULTRA, a fixed ?res= or ?nodrs, a bench. */
+const PX_FIXED = ['res', 'nodrs', 'native', 'bench', '4k'].some((k) => new URLSearchParams(location.search).has(k));
+const pixels = kit?.createPixels(quality.name, isHandheld()) ?? (quality.name === 'ultra' || PX_FIXED ? null : new ScreenPixels({ lite: isLite, key: quality.name }));
 const drawScale = (w = innerWidth, h = innerHeight) => pixels?.scale(w, h) ?? renderScale(w, h, isLite, Q.pixelBudget);
 const ULTRA = quality.name === 'ultra';
 if (ULTRA && !enableUltra(renderer)) console.warn('ultra: this GPU has no compressed textures or no 4096 maps; ordinary textures');
@@ -395,7 +399,7 @@ const grade = createGrade(renderer, scene, camera, {
 const initialBody = (() => { const b = modern(localStorage.getItem('hb.body')); return b && !tooHeavy(b) ? b : DEFAULT_BODY; })();
 // Start the selected body while procedural textures are being painted.
 preloadBody(initialBody).catch(() => {}); // loadHeroSkin handles failure on the shared promise
-if (pixels) kit.shareTextures(renderer, shareCompressed);
+if (kit && pixels) kit.shareTextures(renderer, shareCompressed);
 const assets = createAssets();
 const kitReady = new URLSearchParams(location.search).has('nokit') ? null : loadKitBuildings(assets).catch((e) => console.warn('kit buildings:', e.message));
 setBootProgress(75, 'Loading car fleet…');
@@ -1836,7 +1840,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
     return Promise.race([(grade.warmActor?.(renderer, obj) ?? renderer.compileAsync(obj, camera, scene)), new Promise((r) => setTimeout(r, 3000))])
       .finally(() => { for (const o of unculled) o.frustumCulled = true; });
   };
-  landmarks = RACE_MODE || HOSTED ? null : new Landmarks(scene, district, world, { prepare: prepareLandmark, skip: pixels && kit.tooBig });   // Phase 6 skyline + gun shop, supermarket, street set (world/landmarks.js); none on the race run
+  landmarks = RACE_MODE || HOSTED ? null : new Landmarks(scene, district, world, { prepare: prepareLandmark, skip: kit && pixels && kit.tooBig });   // Phase 6 skyline + gun shop, supermarket, street set (world/landmarks.js); none on the race run
   /* The garage building, after Landmarks (it replaces world.extraSolids) and
      before the first chunk (which reads them). The sedans plus the vendor cars
      this machine may wear; the rest of the catalogue stays on B. */
@@ -3253,7 +3257,7 @@ function frameBody() {
   const now = performance.now();
   const rawDt = (now - lastTime) / 1000;
   if (bench) benchTick(rawDt);
-  if (pixels && started && !titleOn && pixels.frame(rawDt * 1000)) dispatchEvent(new Event('resize'));   // frames are late: one rung fewer pixels
+  if (pixels && started && !titleOn && pixels.frame(rawDt * 1000)) { dispatchEvent(new Event('resize')); console.info(`pixels: ${(renderer.domElement.width * renderer.domElement.height / 1e6).toFixed(1)} MP now`); }   // frames are late: one rung fewer pixels
   if (slowWatch?.frame(rawDt)) offerHigh();
   let dt = Math.min(rawDt, 8 * STEP);
   /* Hit-stop (2026-09-25): a big crash holds the world at a quarter speed

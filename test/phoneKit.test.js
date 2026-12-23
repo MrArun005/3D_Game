@@ -67,7 +67,7 @@ test('pixels: a hitch, a pause or one slow second is nobody\'s fault', () => {
   l.reset(); assert.equal(run(l, 40, SETTLE + WINDOW), 0);
 });
 
-test('a desktop draws what it drew: 3,840 px on the long edge, and never asks the phone module', () => {
+test('ULTRA on a desktop draws 3,840 px on the long edge, and a desktop never asks the phone module', () => {
   const had = globalThis.location; globalThis.location = { search: '' };
   try { for (const [w, h] of [[1440, 860], [1920, 1080], [2560, 1440]]) assert.equal(renderScale(w, h, false, PRESETS.high.pixelBudget), 3840 / w); } finally { if (had) globalThis.location = had; else delete globalThis.location; }
   assert.ok(createRenderer);
