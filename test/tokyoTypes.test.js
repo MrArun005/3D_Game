@@ -79,7 +79,7 @@ test('every new type builds for 50 seeds: indexed, every attribute present and f
       const sf = g.attributes.surf.array;
       for (let i = 0; i < sf.length; i++) {
         const k = Math.floor(sf[i]), v = sf[i] - k;
-        if (k < SURF.WALL || k > SURF.SASH || v < 0.04 || v > 0.86) assert.fail(`${type}: surf ${sf[i]} is no kind the facade material reads`);
+        if (k < SURF.WALL || k > SURF.BLIND || v < 0.04 || v > 0.86) assert.fail(`${type}: surf ${sf[i]} is no kind the facade material reads`);
       }
       assert.ok(b.tris <= TOKYO_TYPES[type].budget, `${type} seed ${p.seed} (${p.hw.toFixed(1)} x ${p.hd.toFixed(1)}, h ${p.h.toFixed(0)}): ${b.tris} triangles over its ${TOKYO_TYPES[type].budget}`);
       assert.ok(b.tris > 300, `${type}: ${b.tris} triangles is not a building`);

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../core/rng.js';
 import { TOKYO_KIT, SURF, PAINT_VARIANT } from './tokyo.js';
+import { wallUV, roomSeed, roomAt, ROOM_SIGN } from './shopRooms.js';
 import { KERB_H } from './metrics.js';
 
 /**
@@ -17,6 +19,62 @@ const { Quads, fX, fZ, faces, wallFinish, WALLS, LIGHT, NEON, WARM, COOL } = TOK
 const S_WALL = SURF.WALL + 0.05, S_PAINT = SURF.PAINT + PAINT_VARIANT.PLAIN, S_RIBS = SURF.PAINT + PAINT_VARIANT.RIBS, S_SLATS = SURF.PAINT + PAINT_VARIANT.SLATS;
 const G = 3.0, FL = 2.75;                 // storeys: a small old building's, lower than the street's
 const _c = new THREE.Color(), hexOf = (e) => _c.setRGB(e[0], e[1], e[2]).getHex();
+
+/* ------------------------------------------------------------ bare sides */
+/** A pane of the shop atlas's rooms on face f, `r` from roomSeed(): two triangles. */
+const shopFront = (Q, f, a0, a1, y0, y1, o, r, e) => Q.quad([[a1, y0], [a0, y0], [a0, y1], [a1, y1]].map(([a, y]) => [fX(f, a, o), y, fZ(f, a, o)]), [[0, 0], [1, 0], [1, 1], [0, 1]], [f.n[0], 0, f.n[1]], [0.6, 0.54, 0.48], e.map((v) => v * 0.7), 0, SURF.DISPLAY + 0.05 + 0.8 * r);
+/** What stands at the foot of a wall with nothing on it: name, width, height, foot. */
+const FOOT = [['doorSteel', 0.95, 2.1, 0.02], ['meters', 0.62, 1.86, 0.5], ['vent', 0.7, 1.3, 1.3], ['shutterA', 2.7, 2.45, 0.05], ['aircon', 0.86, 0.6, 0.12], ['posters', 1.3, 0.68, 1.2], ['doorWood', 0.95, 2.1, 0.02], ['boxes', 1.1, 0.72, 0.02], ['shutterB', 2.7, 2.45, 0.05]];
+/**
+ * A street building's kind dresses its front; its side is often on a street too
+ * and was then a 20 m bare wall down to the pavement (the first one is beside
+ * the spawn). A side that is not `hidden` and has nothing at its foot gets two
+ * shops if it is long, back doors, meters and shutters if it is not; one with no
+ * windows above gets the drawn ones (SURF.BLIND). 2 triangles a thing. Changes
+ * `b` in place; returns the sides it dressed.
+ */
+export function dressBare(b, hw, hd, hidden, seed) {
+  const F = faces(hw, hd), done = [], Q = new Quads(), g = b.geo, P = g.attributes.position.array, S = g.attributes.surf.array, I = g.index.array, rnd = mulberry32((seed ^ 0xba5e) >>> 0);
+  for (const [side, f] of [['-x', F[1]], ['+z', F[2]], ['-z', F[3]]]) {
+    if (hidden.includes(side) || f.w < 3) continue;
+    /* The first 2.4 m behind the front belong to the front: a colonnade is open
+       there, and its posts and signs seen from the side are not a dressed foot. */
+    const a0 = -f.w / 2 + (side === '+z' ? 2.4 : 0), a1 = f.w / 2 - (side === '-z' ? 2.4 : 0), long = a1 - a0;
+    let foot = 0, glass = 0, wall = 0; const big = [];
+    for (let t = 0; t < I.length; t += 3) {
+      const [a, q, r] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], mx = (P[a] + P[q] + P[r]) / 3, mz = (P[a + 2] + P[q + 2] + P[r + 2]) / 3, my = (P[a + 1] + P[q + 1] + P[r + 1]) / 3;
+      const o = mx * f.n[0] + mz * f.n[1] - f.off; if (o < -0.6 || o > 2) continue;
+      const ux = P[q] - P[a], uy = P[q + 1] - P[a + 1], uz = P[q + 2] - P[a + 2], vx = P[r] - P[a], vy = P[r + 1] - P[a + 1], vz = P[r + 2] - P[a + 2];
+      const area = ((uy * vz - uz * vy) * f.n[0] + (ux * vy - uy * vx) * f.n[1]) / 2; if (area < 0.02) continue;
+      const k = Math.floor(S[I[t]]), plain = k === SURF.WALL && Math.abs(o) < 0.02;
+      if (my < 3.2 && !(plain && area > 4) && (side === '-x' || mx < hw - 2.4)) foot += area;
+      if (k === SURF.GLASS && my > 4) glass += area;
+      if (plain) { wall += area; if (area > 12) big.push(t); }
+    }
+    if (foot < 1.5 && long > 1.5) {
+      done.push(side);
+      if (long >= 8) {
+        const w = long / 2 - 1;
+        for (const k of [-1, 1]) {
+          const a = (a0 + a1) / 2 + k * long / 4, r = roomSeed(Math.floor(rnd() * 8), Math.floor(rnd() * 8)), cloth = [0x7c2b26, 0x24445c, 0x2f5a45, 0x6b5a3c][Math.floor(rnd() * 4)];
+          shopFront(Q, f, a - w / 2, a + w / 2, 0.12, 2.75, 0.05, r, WARM);
+          Q.fbox(f, a - w / 2 - 0.1, a + w / 2 + 0.1, 2.8, 2.92, 0, 0.85, cloth, S_SLATS, 'FLRTD');                 // the awning
+          const bw = Math.min(w, 4.4);
+          b.boards.push({ x: fX(f, a, 0.06), y: 3.5, z: fZ(f, a, 0.06), yaw: f.yaw, w: bw, h: bw / 4.6, kind: 'h', tile: ROOM_SIGN[roomAt(r, w, 0.5)] });
+        }
+        TOKYO_KIT.picture(Q, f, 'meters', (a0 + a1) / 2, 0.6, 0.6, 1.8, 0.04);
+      } else {
+        const k = Math.floor(rnd() * 9); let a = a0 + 0.4;
+        for (let i = 0; i < 9; i++) { const [name, w, h, y] = FOOT[(k + i * 4) % 9]; if (a + w > a1 - 0.3) continue; TOKYO_KIT.picture(Q, f, name, a + w / 2, y, w, h, 0.04); a += w + 0.4 + 0.8 * rnd(); }
+      }
+    }
+    if (big.length && glass < wall * 0.04) for (const t of big) for (let j = 0; j < 3; j++) { const v = I[t + j]; if (Math.floor(S[v]) === SURF.WALL) S[v] += SURF.BLIND - SURF.WALL; }
+  }
+  const add = Q.build();
+  if (add.index?.count) { TOKYO_KIT.stampPanes(add); const m = mergeGeometries([g, add], false); m.computeBoundingSphere(); g.dispose(); b.geo = m; b.tris = m.index.count / 3; }
+  add.dispose();
+  return done;
+}
 
 /* ------------------------------------------------------------ hidden sides */
 /** Block side codes (tokyoPlan.js) -> the building's own: '+z' | '-z' | '-x'. */
@@ -57,7 +115,7 @@ export function stripBlind(b, hw, hd, sides) {
     if (w.top < 1) continue;
     const n = w.ax ? [0, 0, w.sg] : [-1, 0, 0], e = w.at * w.sg, half = w.ax ? hw : hd;
     const c = w.ax ? [[-half, 0, e], [half, 0, e], [half, w.top, e], [-half, w.top, e]] : [[e, 0, -half], [e, 0, half], [e, w.top, half], [e, w.top, -half]];
-    Q.quad(c, c.map((p) => [p[0] * n[2] - p[2] * n[0], p[1]]), n, w.rgb, null, 0, w.surf);
+    Q.quad(c, c.map((p) => [p[0] * n[2] - p[2] * n[0], p[1]]), n, w.rgb, null, 0, w.top > 5 ? SURF.BLIND + (w.surf - Math.floor(w.surf)) : w.surf);
   }
   // only the vertices still used
   const map = new Map(), order = [];
@@ -179,8 +237,9 @@ export function buildLaneHouse(seed, hw, hd, h, ctx = {}) {
     boards.push({ x: fX(f, (a + b) / 2, 0.135), y: 1.5, z: fZ(f, (a + b) / 2, 0.135), yaw: f.yaw, w: (b - a) * 0.94, h: Math.min(0.72, ((b - a) * 0.94) / 2.9), kind: 'h' });
     glowAt(0.4, 1.9, neon, 55);
   } else if (kind === 'ramen' || kind === 'shop') {
+    const sv = rnd();
     const [a, b] = seg(0.04, 0.66), e = kind === 'ramen' ? WARM : COOL;
-    Q.quad([[fX(f, b, 0.04), 0.5, fZ(f, b, 0.04)], [fX(f, a, 0.04), 0.5, fZ(f, a, 0.04)], [fX(f, a, 0.04), 2.25, fZ(f, a, 0.04)], [fX(f, b, 0.04), 2.25, fZ(f, b, 0.04)]], [[0, 0], [1, 0], [1, 1], [0, 1]], [1, 0, 0], [0.62, 0.52, 0.38], e.map((v) => v * 0.8), 0, SURF.DISPLAY + 0.05 + 0.8 * rnd());
+    Q.quad([[fX(f, b, 0.04), 0.5, fZ(f, b, 0.04)], [fX(f, a, 0.04), 0.5, fZ(f, a, 0.04)], [fX(f, a, 0.04), 2.25, fZ(f, a, 0.04)], [fX(f, b, 0.04), 2.25, fZ(f, b, 0.04)]], [[0, 0], [1, 0], [1, 1], [0, 1]], [1, 0, 0], [0.62, 0.52, 0.38], e.map((v) => v * 0.8), 0, SURF.DISPLAY + 0.05 + 0.8 * roomSeed(kind === 'ramen' ? 'ramen' : ['books', 'konbini', 'clothes', 'pharmacy', 'cafe'][Math.floor(sv * 5)], Math.floor(sv * 64)));
     door(0.72, 0.96, e, 0.7);
     if (kind === 'ramen') noren(0.7, 0.98);
     Q.fbox(f, w0, w1, 2.4, 2.46, 0, 0.9, cloth, S_SLATS, 'FLRTD');                            // the awning
@@ -300,9 +359,9 @@ export function buildLanes(lanes, { inWall, offRoad, seed = 1 }) {
         tally('vending machine'); const [x, z] = p, body = pick([0xd9dcdc, 0xb3282d, 0x24559c, 0xe6e4dc]), o = s * 0.05;
         box(x, z, 0, o, y, 1.0, 0.68, 1.83, body);
         const fx = x + nx * (o - s * 0.345), fz = z + nz * (o - s * 0.345), n = [-nx * s, 0, -nz * s];
-        const face = (u0, u1, y0, y1, d, hex, em, sf) => { const c = [[u0, y0], [u1, y0], [u1, y1], [u0, y1]].map(([u, yy]) => [fx + ux * u + n[0] * d, y + yy, fz + uz * u + n[2] * d]); _c.setHex(hex); Q.quad(c, [[0, 0], [1, 0], [1, 1], [0, 1]], n, [_c.r, _c.g, _c.b], em, 0, sf); };
-        face(-0.42, 0.42, 0.78, 1.72, 0.008, 0xeef2f4, [0.95, 1.0, 1.05], SURF.DISPLAY + 0.05 + 0.8 * rnd());
-        face(-0.36, 0.36, 0.2, 0.42, 0.008, 0x1a1c1e, null, S_PAINT);
+        // the machine's painted face (shopRooms.js): cans in rows, buttons, the slot -- one quad for what was two
+        const [u0, v0, u1, v1] = wallUV(rnd() < 0.5 ? 'vendA' : 'vendB'), flipU = (ux * n[2] - uz * n[0]) < 0;
+        Q.quad([[-0.46, 0.03], [0.46, 0.03], [0.46, 1.8], [-0.46, 1.8]].map(([u, yy]) => [fx + ux * u + n[0] * 0.008, y + yy, fz + uz * u + n[2] * 0.008]), flipU ? [[u1, v0], [u0, v0], [u0, v1], [u1, v1]] : [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], n, [1, 1, 1], [0.6, 0.65, 0.68], 0, SURF.PICTURE + 0.05);
         solids.push({ x: x + nx * o, z: z + nz * o, yaw: 0, offsets: [0], radius: 0.46, reach: 0.8, tag: 'prop' });
         heads.push({ x: fx + n[0] * 0.5, y: y + 1.3, z: fz + n[2] * 0.5, colour: 0xdfeeff, intensity: 45, range: 14, glare: 0.9 });
       } else if (r < 0.32) {   // plants: polystyrene troughs, pots, whatever grows
