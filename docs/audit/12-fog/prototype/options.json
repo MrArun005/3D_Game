@@ -1,0 +1,22 @@
+{
+ "kind": "nightfall-options",
+ "about": "Fog and air, audit 12. The first option is the base the others are compared with. Every option is one fresh start of the prototype build.",
+ "scenes": ["tokyo-day", "tokyo-sunset", "tokyo-night", "tokyo-rain", "drive-chunks"],
+ "options": [
+  { "id": "none", "title": "0 As it is today", "flags": "air=none" },
+  { "id": "haze", "title": "What we have: ?haze", "flags": "haze" },
+  { "id": "fog", "title": "1 Plain distance fog", "flags": "air=fog" },
+  { "id": "height", "title": "2 Height fog in the sky's colour", "flags": "air=height" },
+  { "id": "scatter", "title": "3 Analytic scattering", "flags": "air=scatter" },
+  { "id": "tables", "title": "4 Scattering tables", "flags": "air=tables" },
+  { "id": "tablesky", "title": "4b Scattering tables with their own sky", "flags": "air=tablesky" },
+  { "id": "froxel", "title": "5 Light volume", "flags": "air=froxel" },
+  { "id": "cones", "title": "6a Lamp cones", "flags": "air=cones" },
+  { "id": "cards", "title": "6b Mist cards", "flags": "air=cards" },
+  { "id": "shafts", "title": "6c Low-sun shafts", "flags": "air=shafts" },
+  { "id": "march", "title": "6d Half-size ray march", "flags": "air=march" },
+  { "id": "mix", "title": "2 + 6a + 6c, recommended", "flags": "air=mix" },
+  { "id": "height-material", "title": "2 inside every material", "flags": "air=height&airstage=material" }
+ ],
+ "short": ["none", "haze", "height", "froxel", "mix"]
+}

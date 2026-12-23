@@ -121,7 +121,8 @@ After the picture (used here) or inside each material (`&airstage=material`, opt
 
 0. **To try today, with nothing built:** add `?haze` to the game's address and look at the far hills by day. It already gives most of the distance at the
    harbour. What option 2 adds: the sky's colour, the ridges, sunset and night.
-1. The owner runs `?airbench` on the MacBook Air and the iPhone (12-P03): one address, one page of numbers each.
+1. The owner's decision: compare all on real hardware, then choose. The prototype build now fits the measuring page of audit 13; how: `prototype/README.md`
+   (12-P03). `?airbench` is the quick way without that page.
 2. Option 2 with a setting, off until the owner says yes (12-P01); then cones and shafts (12-P02).
 3. The light volume as a top setting for WebGPU, only if it stays below 2 ms, with less glow on the signs (12-P05).
 4. The tables only together with a new sky that has clouds (12-P04). Not 1, 4, 6b or 6d; `?haze` as a trial, not for good.

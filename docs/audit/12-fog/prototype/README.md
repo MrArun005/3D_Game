@@ -4,7 +4,7 @@ Nothing here is in the game. `game.patch` adds the switch to `src/core/grade.js`
 `air/` holds the options. A build is made in a separate folder:
 
     docs/audit/12-fog/prototype/setup.sh ~/fog-test
-    cd ~/fog-test/game && npx vite preview --outDir ~/fog-test/dist --port 4174 --host
+    cd ~/fog-test/game && npx vite preview --port 4174 --host
 
 The local build is yours alone: do not put it on a public address.
 
@@ -28,6 +28,14 @@ While running, in the console: `__air('height')` changes the option, `__airNow()
 All amounts are in one place: `updateEnv()` in `air/env.js`.
 
 ## Timing on the MacBook Air and the iPhone
+
+**The first choice is the page of audit 13** (branch `audit/13-hardware-suite`, its HOW-TO.md): real frames, fixed scenes, https for the phone.
+`setup.sh` makes the build in the form it wants, and from a checkout of that branch it is served with
+`node docs/audit/13-hardware-suite/tools/serve.mjs --phone --game ~/fog-test/dist`. "Compare two settings" then takes any two lines of
+`options.json`, e.g. A `air=none`, B `air=mix` or `haze`. `options.json` lists them all for a run through every option (asked of audit 13).
+Its chip time leaves out compute passes at the time of writing, so for `froxel` read the frame and queue times.
+
+**The built-in one**, a still picture and every option in turn without a reload:
 
 `http://<address>:4174/?airbench&nofirst&quality=balanced`, then press a key or tap so that the game starts, stand where
 you like and leave it alone. After 600 frames the world stands still and every option is timed three times over, in turn (forwards, then
