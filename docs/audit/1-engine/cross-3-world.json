@@ -1,0 +1,106 @@
+[
+ {
+  "id": "3-01",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Own probe, full map in node: every 8 m along both edges of the lift bridge deck, any collision box within 6 m of the edge. Hosted (no Landmarks): 85 of 96 edge points open, 60 with water beyond. With Landmarks: 8 of 96 open, none over water. main.js:1835 sets landmarks to null when HOSTED; pages.yml builds the live site with VITE_HOSTED=1; spans.js still skips the bridge. repro/lift-bridge-walls.mjs. (counted)",
+  "severity": "P1",
+  "note": "Different sampling from theirs, same answer. No fall into the river was driven. Not P0: driving into water ends in a respawn, not lost progress."
+ },
+ {
+  "id": "3-02",
+  "verdict": "confirmed",
+  "how": "measured",
+  "evidence": "Own count from the plan, every 20 m of every segment: 20.8% of 11,792 points on the full map lie outside the 3x3 ring round the owning chunk, 2.9% outside 5x5. Theirs: 21% and 3%. The dressing (lamps, trees, benches), parked cars and near tarmac use segByChunk (districtWorld.js:1741, 2277, 2420). (counted)",
+  "severity": "P1",
+  "note": "Their list is right but should say what is NOT affected: kerbs, markings and traffic lights are built from graph edges, and only 0.8% of edge points lie outside 3x3. That suggests the fix: give the segments' work the edges' ownership, or split segments by cell as spanByChunk already does. Compact figures and the props-beside-you counts were not repeated. repro/roads-and-chunks.mjs"
+ },
+ {
+  "id": "3-03",
+  "verdict": "confirmed",
+  "how": "measured",
+  "evidence": "Own drive in node, different route (three 333 m legs from the spawn at 40 m/s, radius 1, compact map): of 305 frames that built something 103 took over 4 ms, 25 over 8 ms, worst 37 ms. The budget is checked only between steps (districtWorld.js:719-739). (container processor, drawing stubbed: the shape carries over, the milliseconds do not)",
+  "severity": "P1",
+  "note": "Same shape as theirs (265 of 693 over 4 ms, worst 58). The single step costs by name were not repeated. Trees were stubbed in mine."
+ },
+ {
+  "id": "3-04",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Own build of the 3x3 ring at the spawn: 'tokyo' casts in every chunk, 79,246 triangles in yours and 317,230 round it, the same figures as theirs. No propGroups entry holds the mesh, so the gate at districtWorld.js:862 never touches it. (counted)",
+  "severity": "P1",
+  "note": "The shadow boxes hold 8,256 triangles over the whole ring in my count, 6,624 in theirs, which seems to leave out your own chunk. The 317k is an upper limit, as they say. How much the near shadow pass really draws needs renderer.info on WebGPU."
+ },
+ {
+  "id": "3-05",
+  "verdict": "partly",
+  "how": "read",
+  "evidence": "Flags confirmed: ?puddles at main.js:2026, ?ssr and ?ao at main.js:400-401, and no preset in quality.js names them. But 'no scene reflections anywhere' goes a little far: car paint, glass and cabins reflect a small painted street (vehicle/carLook.js reflectStreet).",
+  "severity": "P1",
+  "note": "The painted street is fixed and does not show the real signs or cars, so the gap against the directive stands."
+ },
+ {
+  "id": "3-06",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "quality.js: msaa and aa are both false for mobile, low and balanced; medium has MSAA only; high and ultra both. Auto gives balanced to an integrated GPU (quality.js:188). No temporal pass or velocity output in src.",
+  "severity": "P1",
+  "note": "The shimmer itself was not seen by either of us. three ships TRAANode.js. Same gap as my proposal 1-P11."
+ },
+ {
+  "id": "3-07",
+  "verdict": "partly",
+  "how": "read",
+  "evidence": "sky.js: one PMREM target, re-rendered between a day and a night scene (setEnvNight). No LightProbe, CubeCamera or lightMap in src. Cars are the exception: they carry their own small environment (carLook.js), so 'one map lights the whole world' is not exact. The rail halls and shops also use materials that glow by height.",
+  "severity": "P1",
+  "note": "The gap against directive section 5 stands."
+ },
+ {
+  "id": "3-08",
+  "verdict": "partly",
+  "how": "measured",
+  "evidence": "Added up again from ULTRA_SETS at one byte a texel with mips: 436 MiB for one copy of each set; second copies are 131 MiB (assets.js, bark) plus 168 MiB (the five art wall sets), 299 in all. ultraTexture makes a new Texture on each call and fill() gives each its own upload. (estimate: arithmetic, not read from a GPU)",
+  "severity": "P2",
+  "note": "Memory figure right, judged against the wrong limit. docs/BUDGETS.md:75 gives Ultra a 1.5 GB texture limit and already states about 694 MB in the running game, 'which holds some sets twice'; the 512 MB in directive section 10 is for 'normal' texture memory. So it is a known waste in a preset nobody gets unless they choose it. Still worth fixing: the directive asks about duplicated residency by name. Whether three shares any of it was not tested on a GPU."
+ },
+ {
+  "id": "3-11",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "RAIN_ON is ?rain only (main.js:174) and gates setEnabled at 3866; no preset or menu entry sets it. The comment at 3864 quotes the owner: 'remove rain, it's bad' (2026-09-25).",
+  "severity": "P2",
+  "note": "True, but it is the owner's own order, not a defect. Grade it as a question for the owner: the directive asks for natural weather, the earlier order says no rain."
+ },
+ {
+  "id": "3-19",
+  "verdict": "confirmed",
+  "how": "measured",
+  "evidence": "Own geometric test over every segment of the full map, camera 6 m behind you, 2.4 m up, looking along the road, at least 30 m of it ahead: in 1,844 of 23,584 views (7.8%) the owning chunk is two rings away and its square misses the view. Theirs: 7.9%. The code hides exactly that case (districtWorld.js:795) while chunkBounds sits ready. (counted)",
+  "severity": "P1",
+  "note": "Only High and Ultra: with radius 1 every loaded ring is always drawn. My test repeats the rule from the code; it did not render a picture. repro/roads-and-chunks.mjs"
+ },
+ {
+  "id": "3-16",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "#releaseChunk (districtWorld.js:885-909) queues instanced meshes and owned geometry, never a material. The lens material is new for each chunk (1596).",
+  "severity": "P1",
+  "note": "They say P2. I would raise it: a progressive leak is a named release gate (directive sections 10 and 12). The size per chunk was not measured by either of us; if it proves tiny, P2 is right."
+ },
+ {
+  "id": "missed-1",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "The streamer is fed the parked car's position when you are on foot, cycling or on a train (main.js:3903-3909). My 1-03: 770 m from the car, the player's chunk was never built and had no walls until the car was moved there.",
+  "severity": "P1",
+  "note": "The cause is in main.js (my slice), the effect is in theirs. It makes 3-02 worse on foot. No contradiction between the two slices."
+ },
+ {
+  "id": "missed-2",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "The city plan and kit manifest come through a page cache with no version (my 1-01), so a returning player can run a new districtWorld.js on an old plan.",
+  "severity": "P1",
+  "note": "Any fix here that changes public/halstead-bay.district.json or manifest.json needs 1-P01 first."
+ }
+]
