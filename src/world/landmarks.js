@@ -84,24 +84,16 @@ export function assembleTenement(gltf, bays = 17, floors = 4, seed = 7) {
  * Landmarks: one-off set pieces the owner brought in (Sketchfab), placed on
  * the empty lot that fits them best in the district they belong to. Whole
  * textured models, drawn once, so a city of repeating kit gets a few places
- * you recognise: the gun shop, the supermarket, the street corner set.
+ * you recognise. (The gun shop, supermarket and street corner that came from a model
+ * site went out of the repository on 2026-12-23: not ours to pass on.)
  * Scaled by footprint fit (uniform), base on the kerb, faced to the block.
  * No collision yet: the hull collider only knows footprints from the file.
  */
-const BASE = '/models/vendor/sketchfab/props/';
 /* `lazy`: fetched only once you come within LOAD_R (or its own `loadR`) of
    the lot, and hidden past HIDE_R (Landmarks.update, fed by main's 2 Hz
-   district poll). The three
-   Sketchfab props are 24.75 MB between them and stand 1.0-1.9 km from the
-   Tokyo spawn; they were fetched and parsed the moment the district landed,
-   and drawn (227k triangles when the camera faced them) from any distance.
-   The Kenney pieces are a few hundred KB and part of the skyline, so they
+   district poll). The Kenney pieces are a few hundred KB and part of the skyline, so they
    keep loading at boot and never hide. `?landmarks=eager` is the old path. */
-const LANDMARKS = [
-  { file: 'gun-shop',    district: 'OLD QUARTER',  minW: 8,  name: "Schneider's Guns", lazy: true },
-  // heavy: 133k and 94k triangles (budget for a large prop is 6k) -- they do not cast into the shadow cascades
-  { file: 'supermarket', district: 'THE FLATS',    minW: 30, name: 'Flats Supermarket', heavy: true, lazy: true },
-  { file: 'street-set',  district: 'VELLERY ROW',  minW: 12, name: 'Vellery corner', heavy: true, lazy: true },
+export const LANDMARKS = [
   {
     file: '/models/vendor/kenney/commercial/building-skyscraper-d.glb',
     district: 'KINGSWAY',
@@ -217,7 +209,8 @@ const SKYLINE = [
 ];
 
 export class Landmarks {
-  constructor(scene, district, world = null, { search = typeof location !== 'undefined' ? location.search : '', prepare = null, skip = null } = {}) {
+  constructor(scene, district, world = null, { search = typeof location !== 'undefined' ? location.search : '', prepare = null, skip = null, list = LANDMARKS } = {}) {
+    this.list = list;                // the tests bring lazy ones of their own
     this.scene = scene; this.district = district; this.world = world; this.placed = [];
     /* `prepare(obj)`: a promise that compiles obj's pipelines (main.js hands in
        renderer.compileAsync). A lazy prop lands MID-DRIVE, long after the boot
@@ -410,7 +403,7 @@ export class Landmarks {
     const free = (b, lm) => (b.type === 'lot' || b.type === 'vacant') && !used.has(b) && !this.usedBlocks.has(b.id)
       && Math.min(b.w, b.h) >= lm.minW && (!play || play.contains(b.x, b.y));
     const bySize = (a, b) => Math.min(a.w, a.h) - Math.min(b.w, b.h);
-    for (const lm of LANDMARKS) {
+    for (const lm of this.list) {
       const lot = this.district.blocks.filter((b) => free(b, lm) && b.district === lm.district).sort(bySize)[0]
         ?? (play ? null : this.district.blocks.filter((b) => free(b, lm)).sort(bySize)[0]);
       if (!lot) {
@@ -432,7 +425,7 @@ export class Landmarks {
     pick.state = 'loading';
     const { lm, lot } = pick;
     const loader = this.loader;
-    const path = lm.file.startsWith('/') ? lm.file : BASE + lm.file + '.glb';
+    const path = lm.file;
     {
       /* Is the file even there? Poly Haven GLBs are CC0 downloads that
          .gitignore deliberately excludes (public/models/vendor/polyhaven/*.glb)

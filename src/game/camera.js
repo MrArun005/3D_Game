@@ -177,6 +177,8 @@ export class ChaseCamera {
 
   recentre() { this.lookYaw = 0; this.lookPitch = 0; this.looking = this.homing = false; this.mouseIdle = 0; }
 
+  /** Into the driver's seat, or back to the outside view you had. */
+  sit(first) { const at = RIGS.findIndex((r) => r.cockpit); if (first) { if (this.mode !== at) this.outside = this.mode; this.mode = at; } else if (this.mode === at) this.mode = this.outside ?? 0; }
   cycle() { this.mode = (this.mode + 1) % RIGS.length; }
   /** Is the lens inside `car`'s cabin? main.js shows the cabin and the near plane comes in. */
   inside(car) { return !!(car?.customRig ?? RIGS[this.mode]).cockpit; }

@@ -40,7 +40,7 @@ const LOOK_Y = 650;
 /* Button index -> the action its press raises. Held buttons (the triggers,
    Cross, L1, R1, R3, Square on foot) are read by padControls instead. */
 export const PAD_CAR = { 1: 'camera', 2: 'lights', 3: 'use', 8: 'reset', 9: 'run', 10: 'horn', 12: 'phone', 13: 'focus', 14: 'radio', 15: 'radio', 17: 'map' };
-export const PAD_FOOT = { 1: 'reload', 3: 'use', 8: 'reset', 9: 'run', 10: 'camera', 12: 'phone', 13: 'focus', 14: 'prevgun', 15: 'nextgun', 17: 'map' };
+export const PAD_FOOT = { 1: 'reload', 3: 'use', 8: 'reset', 9: 'run', 10: 'camera', 11: 'view', 12: 'phone', 13: 'focus', 14: 'prevgun', 15: 'nextgun', 17: 'map' };
 const OPTIONS = 9, HOLD_MS = 500;
 const PAD_BUTTONS = 18;   // 0-15 standard, 16 PS, 17 touchpad click
 
@@ -256,7 +256,7 @@ export function createInput(onAction, { chatAllowed = () => true } = {}) {
        unstuck, so it does not get taken away -- pressing it by reflex after a
        crash must never launch a 5.7 km drive. */
     if (e.code === 'KeyR') onAction(e.shiftKey ? 'mile' : 'reset');
-    if (e.code === 'KeyV') onAction(e.shiftKey ? 'film' : 'video');   // V: video angles while YOU drive; Shift+V: the autopilot film
+    if (e.code === 'KeyV') onAction(e.shiftKey ? 'video' : 'view');   // V: first or third person; Shift+V: video angles while YOU drive
     if (e.code === 'KeyM') onAction('phone'); // iFruit GTA phone
     if (e.code === 'KeyU') onAction('mute');
     if (e.code === 'BracketRight') onAction('sedan');
@@ -270,7 +270,7 @@ export function createInput(onAction, { chatAllowed = () => true } = {}) {
     if (e.code === 'KeyJ') onAction('room');   // create / join a multiplayer room
     if (e.code === 'KeyE') onAction('fire');   // fire; left mouse does the same
     if (e.code === 'KeyK') onAction(e.shiftKey ? 'avatar' : 'wardrobe'); // cycle which character you are
-    if (e.code === 'KeyP') onAction('photo');  // photo mode: free camera + the plan's acceptance presets
+    if (e.code === 'KeyP') onAction(e.shiftKey ? 'film' : 'photo');   // Shift+P: the autopilot film;  // photo mode: free camera + the plan's acceptance presets
     if (e.code === 'KeyO') onAction('tour');   // automated feature tour and demo video recording
     if (e.code === 'KeyT') onAction(e.shiftKey ? 'track' : 'time');   // Shift+T: Halstead Raceway; T: next time of day (morning, midday, afternoon, sunset, night)
     if (e.code === 'KeyY') onAction('focus');  // Focus: slow motion from the skill bar (game/focus.js). Y was chat once; Enter is chat now

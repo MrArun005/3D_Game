@@ -1,3 +1,4 @@
+import { Eyes, lookAlong, jointsOf, PITCH } from './eyes.js';
 import { vaultPath, advanceVault } from './traversal.js';
 import { WATER_Y } from '../world/spans.js';
 import { STREET_START, readStyle } from './streetStyle.js';
@@ -40,6 +41,7 @@ export class OnFoot {
     this.active = false;
     this.bob = 0;
     this.camYaw = 0;
+    this.first = false; this.eyes = new Eyes();   // first person (V)
     this.follow = false;  // the lens turns only when you turn it (the menu's "Camera follows you", game/settings.js)
     this.lookT = 99;      // seconds since the last mouse look; the camera only follows once you stop steering it
     this.camPitch = 0.08;
@@ -152,9 +154,11 @@ export class OnFoot {
   look(dx, dy) {
     if (dx || dy) this.lookT = 0;        // the player is steering the camera: auto-follow stands down
     this.camYaw -= dx * 0.0032;
-    this.camPitch = Math.max(-0.6, Math.min(0.9, this.camPitch + dy * 0.0026));
+    this.camPitch = Math.max(this.first ? -PITCH : -0.6, Math.min(this.first ? PITCH : 0.9, this.camPitch + dy * 0.0026));
   }
 
+  /** Through your own eyes, or from behind you. */
+  setFirst(on) { this.first = !!on; this.eyes.reset(); this.camSnap = true; if (!on) this.camPitch = Math.max(-0.6, Math.min(0.9, this.camPitch)); }
   /** Behind you, now (the middle mouse button). */
   recentre() { this.camYaw = this.yaw; this.camPitch = 0.1; this.lookT = 0; }
   /** Recoil, a hit, a blast: the view jumps UP by `rad`. */
@@ -345,14 +349,14 @@ export class OnFoot {
       const camFX = Math.cos(this.camYaw), camFZ = -Math.sin(this.camYaw);
       const along = (this.vx * camFX + this.vz * camFZ) / speed;
       this.backing = along < -0.35 && this.ads < 0.05;
-      const targetYaw = this.backing || this.ads > 0.05 ? this.camYaw : Math.atan2(-this.vz, this.vx);
+      const targetYaw = this.backing || this.ads > 0.05 || this.first ? this.camYaw : Math.atan2(-this.vz, this.vx);
       let diff = targetYaw - this.yaw;
       while (diff < -Math.PI) diff += Math.PI * 2;
       while (diff > Math.PI) diff -= Math.PI * 2;
       turnRate = diff;
-      this.yaw += diff * Math.min(1, dt * 14);
+      this.yaw += diff * Math.min(1, dt * (this.first ? 40 : 14));
     }
-    if (this.ads > 0.05 && speed <= 0.2) this.yaw = this.camYaw;
+    if ((this.ads > 0.05 || (this.first && !this.sit)) && speed <= 0.2) this.yaw = this.camYaw;
     /* Only if the player asks for it: since 2026-12-23 the camera is his ("camera followup is bad manual adjust").
        The camera comes round behind you as you walk off to a side, once the
        mouse has been still a second (Arun, 2026-12-22: "pov should be as he
@@ -360,7 +364,7 @@ export class OnFoot {
        (a 7 m circle at a run). Never while you back up, the trap above, nor
        with a gun or your fists up, when a sidestep has to stay one. */
     this.lookT += dt;
-    if (this.follow && this.lookT > 1 && fwd > -0.05 && speed > 0.8 && !this.backing && this.ads < 0.05 && !this.armed && !this.holding && !this.motion.fists && !push) {
+    if (this.follow && !this.first && this.lookT > 1 && fwd > -0.05 && speed > 0.8 && !this.backing && this.ads < 0.05 && !this.armed && !this.holding && !this.motion.fists && !push) {
       const d = Math.atan2(-this.vz, this.vx) - this.camYaw, ease = Math.min(1, this.lookT - 1);
       this.camYaw += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 0.55 * ease));
     }
@@ -416,7 +420,7 @@ export class OnFoot {
       this.near = Math.max(0, Math.min(1, (this.near ?? 0) + (this.holding ? dt : -dt) * 1.6));
       const near = this.near * this.near * (3 - 2 * this.near);
       this.spar = Math.max(0, Math.min(1, (this.spar ?? 0) + (this.motion.fists ? dt : -dt) * 1.8));       // fists up: further out, or you stand in front of whoever you are fighting
-      const side = this.shoulder = SHOULDER + 0.15 * this.ads + 0.45 * this.lean + 0.42 * near + 0.5 * this.spar;
+      const side = this.shoulder = this.first ? 0.45 * this.lean : SHOULDER + 0.15 * this.ads + 0.45 * this.lean + 0.42 * near + 0.5 * this.spar;
       const back = (hipBack + (this.adsBack - hipBack) * this.ads) * (1 - 0.42 * near);   // over the shoulder when aiming
       const lx = Math.sin(view) * side, lz = Math.cos(view) * side;
       const tx = this.x - Math.cos(view) * back * flat + lx;
@@ -445,6 +449,10 @@ export class OnFoot {
         this.y + 1.35 - Math.sin(this.camPitch) * 3 + lift,
         this.z + lz - Math.sin(view) * 6 * flat,
       );
+      if (this.first) {
+        const e = this.eyes.at(this, jointsOf(this.character), dt), lean = 0.45 * this.lean; camera.position.set(e[0] + Math.sin(view) * lean, e[1], e[2] + Math.cos(view) * lean);
+        lookAlong(camera, view, this.camPitch);
+      }
       /* Your hands at work are in front of you, so the lens goes round to see them (main.js sets `watch`: { from, at }). */
       const w = this.watch; this.watching = Math.max(0, Math.min(1, (this.watching ?? 0) + (w ? dt : -dt) * 2.2));
       if (w) this.seen = w;
@@ -454,7 +462,7 @@ export class OnFoot {
         camera.lookAt(...this.seen.at); camera.quaternion.slerp(q, 1 - k);
       }
       const hipFov = c.hold && speed > 4.8 ? 66 : 60;
-      const targetFov = (hipFov + (this.adsFov - hipFov) * this.ads) * (1 - 0.2 * near);
+      const targetFov = (hipFov + (this.first ? 8 : 0) + (this.adsFov - hipFov) * this.ads) * (1 - 0.2 * near);
       if (camera.fov !== undefined && Math.abs(camera.fov - targetFov) > 0.05) {
         camera.fov += (targetFov - camera.fov) * Math.min(1, dt * (this.ads > 0 ? 14 : 8));
         camera.updateProjectionMatrix();

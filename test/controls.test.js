@@ -73,7 +73,7 @@ test('photo mode: of all the keys only light, sound and the way out still reach 
   const input = fs.readFileSync(new URL('../src/game/input.js', import.meta.url), 'utf8');
   const all = new Set([...input.matchAll(/onAction\((?:e\.shiftKey \? '(\w+)' : )?'(\w+)'\)/g)].flatMap((m) => [m[1], m[2]]).filter(Boolean));
   assert.ok(all.size > 30, `${all.size} actions`);
-  for (const a of ['sedan', 'pass', 'phone', 'use', 'garage', 'buy', 'reset', 'map', 'radio', 'fire', 'weapon1', 'intel', 'run', 'horn', 'camera', 'focus', 'video', 'film']) {
+  for (const a of ['sedan', 'pass', 'phone', 'use', 'garage', 'buy', 'reset', 'map', 'radio', 'fire', 'weapon1', 'intel', 'run', 'horn', 'camera', 'focus', 'video', 'film', 'view']) {
     assert.ok(all.has(a), a);
     assert.equal(photoAllows(a), false, a);
   }

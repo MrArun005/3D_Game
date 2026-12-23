@@ -149,6 +149,7 @@ import { CommandEngine, LANDMARKS } from './game/commands.js';
 import { ChatterEngine, spoken } from './game/chatter.js';
 import { Stats } from './ui/stats.js';
 import { createMenu, escapeTo } from './ui/menu.js';
+import { FPP_NEAR } from './game/eyes.js';
 import { Settings } from './game/settings.js';
 import { stopClock } from './core/stopClock.js';
 import { seatView } from './vehicle/cabin.js';
@@ -2758,7 +2759,8 @@ const onInputAction = (action) => {
     else if (onFoot.active) { crouch = !crouch; onFoot.crouch = crouch; hud.flash(crouch ? 'CROUCH' : 'STAND'); }
     else if (!activeVehicle?.customRig) {   // the helicopter (C is down there) and the tank bring their own
       chase.cycle();
-      if (chase.inside(car)) hud.flash('COCKPIT');
+      const inside = chase.inside(car); if (inside !== settings.first) { settings.set('first', inside); onFoot.setFirst(inside); }
+      if (inside) hud.flash('COCKPIT');
     }
   }
   if (action === 'lights' && onFoot.bike) { onFoot.bike.lamps(); return; }
@@ -2912,13 +2914,21 @@ const onInputAction = (action) => {
   }
   if (action === 'film') { if (film) stopFilm(); else { started = true; hud.dismiss(); startFilm(); } }
   // V: cinematic angles for recording while Arun drives. Not on foot, not from the helicopter/tank (they own customRig).
+  if (action === 'view') setView(!settings.first, true);
   if (action === 'video') { if (!onFoot.active && (!activeVehicle || activeVehicle === carVehicle)) video.cycle(); }
 };
 /* Every way of turning the view, by the player's own settings. dy > 0 looks down. */
 const settings = new Settings();
 audio.volume(settings.volume);
+/* First person or third, the same choice on foot, on a bicycle and in a car (whose first person is the cockpit rig). Remembered. */
+function setView(first, say = false) {
+  if (settings.first !== first) settings.set('first', first);
+  onFoot.setFirst(first);
+  if (!activeVehicle?.customRig && chase.inside(car) !== first) chase.sit(first);
+  if (say) hud.flash(first ? 'FIRST PERSON' : 'THIRD PERSON');
+}
 const cameraFollows = () => { onFoot.follow = chase.follow = settings.follow; };
-cameraFollows();
+cameraFollows(); setView(settings.first);
 addEventListener('mousedown', (e) => { if (e.button !== 1 || menu.open || photo.on) return; e.preventDefault(); if (onFoot.active) onFoot.recentre(); else chase.home(); });
 function look(dx, dy) {
   if (menu.open) return;
@@ -3941,7 +3951,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   if (onFoot.active) audio.heartbeat?.(health, dt);   // under 25% you hear your own heart, quickening toward the end
   grade.setHurt?.(Math.max(hurtPulse, onFoot.active && health < 0.4 ? (0.4 - health) * 1.6 : 0));   // a hit flashes it; under 40% it stays
   /* Aboard and beside a train, seats and doors are an arm's length off: the lens may not cut them away. */
-  const nearest = seated ? 0.12 : rail?.at ? 0.18 : 0.5;
+  const nearest = onFoot.active && onFoot.first && !photo.on && !idleCam && !storyCast?.on ? FPP_NEAR : seated ? 0.12 : rail?.at ? 0.18 : 0.5;
   if (camera.near !== nearest) { camera.near = nearest; camera.updateProjectionMatrix(); }
   /* In a metro hall or its tunnel the street above is out of sight: its blocks
      sit this one picture out, and are as they were straight after it. */

@@ -25,7 +25,7 @@ globalThis.document ??= { createElement: () => ({ width: 0, height: 0, style: {}
 const urls = [];
 GLTFLoader.prototype.load = function (url, onLoad, _p, onError) {
   urls.push(url);
-  if (url.includes('/sketchfab/props/')) {
+  if (url.includes('/test-props/')) {
     const scene = new THREE.Group();
     scene.add(new THREE.Mesh(new THREE.BoxGeometry(6, 5, 6), new THREE.MeshStandardMaterial()));
     queueMicrotask(() => onLoad({ scene, animations: [] }));
@@ -33,7 +33,13 @@ GLTFLoader.prototype.load = function (url, onLoad, _p, onError) {
 };
 globalThis.fetch = async () => ({ ok: true, headers: { get: () => 'model/gltf-binary' } });   // the HEAD check: "it is there"
 
-const { Landmarks, landmarkWanted, LOAD_R, HIDE_R } = await import('../src/world/landmarks.js');
+const { Landmarks, LANDMARKS, landmarkWanted, LOAD_R, HIDE_R } = await import('../src/world/landmarks.js');
+
+// three that load by distance, as the shops did that were taken out of the repository (2026-12-23)
+const PROPS = '/models/test-props/', LIST = [
+  { file: PROPS + 'gun-shop.glb', district: 'OLD QUARTER', minW: 8, name: 'a shop', lazy: true },
+  { file: PROPS + 'supermarket.glb', district: 'THE FLATS', minW: 30, name: 'a market', heavy: true, lazy: true },
+  { file: PROPS + 'street-set.glb', district: 'VELLERY ROW', minW: 12, name: 'a corner', heavy: true, lazy: true }, ...LANDMARKS];
 
 const quietly = async (fn) => {
   const warn = console.warn, info = console.info;
@@ -52,8 +58,8 @@ const BLOCKS = [
   lot(7, 'OLD QUARTER', 7000, 0, 50),     // Poly Haven tenement (44)
 ];
 const district = (blocks = BLOCKS, play = null) => ({ blocks, play, tarmacDepth: () => 5 });
-const build = (search = '', d = district()) => quietly(async () => { const l = new Landmarks(new THREE.Scene(), d, null, { search }); await settle(); return l; });
-const sketch = () => urls.filter((u) => u.includes('/sketchfab/props/'));
+const build = (search = '', d = district()) => quietly(async () => { const l = new Landmarks(new THREE.Scene(), d, null, { search, list: LIST }); await settle(); return l; });
+const sketch = () => urls.filter((u) => u.includes('/test-props/'));
 
 test('landmarkWanted: load inside 900 m, draw inside 1200 m, never load twice', () => {
   assert.equal(LOAD_R, 900); assert.equal(HIDE_R, 1200);
@@ -77,8 +83,8 @@ test('update() near a lot fetches exactly that prop; far away it hides, back nea
   urls.length = 0;
   const l = await build();
   await quietly(async () => { l.update(1000, 100); await settle(); });
-  assert.deepEqual(sketch(), ['/models/vendor/sketchfab/props/gun-shop.glb']);
-  const gun = l.picks.find((p) => p.lm.file === 'gun-shop');
+  assert.deepEqual(sketch(), ['/models/test-props/gun-shop.glb']);
+  const gun = l.picks.find((p) => p.lm.file === PROPS + 'gun-shop.glb');
   assert.equal(gun.state, 'placed');
   assert.equal(gun.wrap.visible, true);
   l.update(1000, 1300);   // 1300 m out, and no other prop within 900 m of here
@@ -89,7 +95,7 @@ test('update() near a lot fetches exactly that prop; far away it hides, back nea
   // 899 m from the supermarket's lot starts it, 901 m from the street set does not
   urls.length = 0;
   await quietly(async () => { l.update(3000 - 899, 0); await settle(); });
-  assert.deepEqual(sketch(), ['/models/vendor/sketchfab/props/supermarket.glb']);
+  assert.deepEqual(sketch(), ['/models/test-props/supermarket.glb']);
   urls.length = 0;
   await quietly(async () => { l.update(5000 - 901, 0); await settle(); });
   assert.deepEqual(sketch(), []);
@@ -98,10 +104,12 @@ test('update() near a lot fetches exactly that prop; far away it hides, back nea
 test('?landmarks=eager is the old boot: every prop at once, nothing hidden', async () => {
   urls.length = 0;
   const l = await build('?landmarks=eager');
-  assert.deepEqual(sketch().sort(), ['gun-shop', 'street-set', 'supermarket'].map((f) => `/models/vendor/sketchfab/props/${f}.glb`));
+  assert.deepEqual(sketch().sort(), ['gun-shop', 'street-set', 'supermarket'].map((f) => `/models/test-props/${f}.glb`));
   l.update(99999, 0);
   assert.ok(l.picks.filter((p) => p.wrap).every((p) => p.wrap.visible), 'eager never hides');
 });
+
+test('nothing the city stands up is a file from the model site', () => assert.ok(!LANDMARKS.some((l) => /sketchfab/.test(l.file ?? ''))));
 
 test('?statues brings the scanned figures back, cowboy.glb fetched once for its two placements', async () => {
   urls.length = 0;
@@ -113,12 +121,12 @@ test('?statues brings the scanned figures back, cowboy.glb fetched once for its 
 test('a compact play area offers only lots inside it, with no fallback to another district', async () => {
   const flatsOnly = [lot(10, 'THE FLATS', 100, 0, 40)];
   const full = await build('', district(flatsOnly));
-  assert.deepEqual(full.picks.map((p) => [p.lm.file, p.lot.id]), [['gun-shop', 10]], 'full map: no Old Quarter lot, so the gun shop takes any lot that fits');
+  assert.deepEqual(full.picks.map((p) => [p.lm.file.replace(PROPS, '').replace('.glb', ''), p.lot.id]), [['gun-shop', 10]], 'full map: no Old Quarter lot, so the gun shop takes any lot that fits');
   const inside = { contains: (x) => x < 2000 };
   const compact = await build('', district(flatsOnly, inside));
-  assert.deepEqual(compact.picks.map((p) => [p.lm.file, p.lot.id]), [['supermarket', 10]], 'compact: the gun shop is skipped, the Flats lot goes to the Flats');
+  assert.deepEqual(compact.picks.map((p) => [p.lm.file.replace(PROPS, '').replace('.glb', ''), p.lot.id]), [['supermarket', 10]], 'compact: the gun shop is skipped, the Flats lot goes to the Flats');
   const outside = await build('', district(BLOCKS, inside));
-  const files = outside.picks.map((p) => p.lm.file);
+  const files = outside.picks.map((p) => p.lm.file.replace(PROPS, '').replace('.glb', ''));
   assert.ok(!files.includes('supermarket') && !files.includes('street-set'), 'lots at x 3000 / 5000 are outside the play area');
   assert.ok(files.includes('gun-shop'));
 });
@@ -143,16 +151,16 @@ test('prepare() compiles a lazy prop before it joins the scene (main.js: rendere
   urls.length = 0;
   const scene = new THREE.Scene(), seen = [];
   const prepare = async (obj) => { seen.push({ obj, inScene: obj.parent === scene }); };
-  const l = await quietly(async () => { const x = new Landmarks(scene, district(), null, { search: '', prepare }); await settle(); return x; });
+  const l = await quietly(async () => { const x = new Landmarks(scene, district(), null, { search: '', list: LIST, prepare }); await settle(); return x; });
   await quietly(async () => { l.update(1000, 100); await settle(); });
-  const gun = l.picks.find((p) => p.lm.file === 'gun-shop');
+  const gun = l.picks.find((p) => p.lm.file === PROPS + 'gun-shop.glb');
   const mine = seen.find((s) => s.obj === gun.wrap);
   assert.ok(mine, 'prepare saw the gun shop');
   assert.equal(mine.inScene, false, 'it was compiled before it was added');
   assert.equal(gun.wrap.parent, scene);
   // a prepare that throws only costs the old first-view compile: the prop still lands
-  const bad = await quietly(async () => { const x = new Landmarks(new THREE.Scene(), district(), null, { search: '', prepare: async () => { throw new Error('device lost'); } }); await settle(); return x; });
+  const bad = await quietly(async () => { const x = new Landmarks(new THREE.Scene(), district(), null, { search: '', list: LIST, prepare: async () => { throw new Error('device lost'); } }); await settle(); return x; });
   await quietly(async () => { bad.update(1000, 100); await settle(); });
-  assert.equal(bad.picks.find((p) => p.lm.file === 'gun-shop').state, 'placed');
+  assert.equal(bad.picks.find((p) => p.lm.file === PROPS + 'gun-shop.glb').state, 'placed');
 });
 

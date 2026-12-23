@@ -168,6 +168,7 @@ export function mapTouches(state, g = GEOMETRY, dt = 1 / 60, prev = { throttle: 
  */
 export function layoutFor(c) {
   const b = { menu: '&#10074;&#10074;', phone: 'PHONE', more: '&#9776;', map: 'MAP', radio: 'RADIO', time: 'TIME OF DAY', mute: 'SOUND', offline: 'SAVE OFFLINE' };
+  if (c.mode !== 'heli' && c.mode !== 'tank') b.view = 'EYES / BEHIND';
   if (c.skip) b.skip = 'SKIP THIS JOB';
   if (c.focus) b.focus = 'FOCUS';
   if (c.mode === 'foot') {
@@ -207,7 +208,7 @@ const MARKUP = `
   <div class="t-offer">${all('buy use')}</div>
   ${BTN('map')}
   <div class="t-pads">${all('focus nos fire handbrake brake gas aim jump crouch down')}</div>
-  <div class="t-drawer" hidden>${all('radio lights sedan pass reset wardrobe time mute offline skip')}</div>
+  <div class="t-drawer" hidden>${all('view radio lights sedan pass reset wardrobe time mute offline skip')}</div>
 `;
 const HELD = { gas: 'gas', brake: 'brake', handbrake: 'handbrake', jump: 'handbrake', down: 'down', nos: 'nos' };   // button -> state; onfoot.js jumps on c.handbrake
 const PEDALS = new Set(['gas', 'brake', 'handbrake']);                 // one finger slides between these (heel and toe by thumb)
