@@ -29,7 +29,7 @@ Licence files stay as they are until ownership, contributor agreements and third
 | Task | Batch item | Branch | Files | Who | Checked by | State |
 |---|---|---|---|---|---|---|
 | T0 no public previews | 1 | `review/batch-1` | `tools/preview-guard.mjs`, `vite.config.js`, `vercel.json` | lead | 7 | done, check open |
-| T1 release waits for the owner; CI runs the built game | 1, 2 | `review/01-release` | `.github/`, `tools/smoke*`, tests | 7 | 8 | open |
+| T1 release waits for the owner; CI runs the built game | 1, 2 | `review/01-release` | `.github/`, `tools/smoke*`, tests | 7 | 8 | made (92690b0), waits for the owner's yes in session 7 to upload, then the check. Its own figures: 12 of 12 new tests, six planted faults caught, WebGL only so far. The workflows have never run on GitHub; 9 of 14 release gates have no check yet, so every release is blocked |
 | T2 memory leak | 9 | `review/09-leak` | `districtWorld.js`, `cityInstances.js`, chunk retirement | 3 | 1 | open |
 | T3 true counters | priority | `review/00-counters` | `ui/stats.js`, `photo.js`, `commands.js`, two places in `main.js` | 13 | 9 | made (0f0d45c), waits for the owner's yes in session 13 to upload, then the check. Its own figures: within 0.1% on draws and triangles in three views on both backends; texture memory 0.5% low on WebGL, 2.8% low on WebGPU |
 | T4 benchmark suite for the M2 and iPhone 15 | priority | `audit/13-hardware-suite` at 4fae40a | its own folder | 13 | 11 | ready for the owner; check open |
