@@ -1,0 +1,55 @@
+path,lines,read,what it does (one line),state,worst finding id
+index.html,172,read,page shell: boot card and HUD markup and the script that shows boot errors,sound,1-02
+src/core/additive.js,30,read,guards additive materials in the multi-target pass and routes glow into bloom,sound,
+src/core/assetCache.js,67,read,cache-first fetch for the city plan and models with no version,broken,1-01
+src/core/base.js,41,read,prefixes the site folder on every address (GitHub Pages),sound,
+src/core/budgets.js,16,read,the shared time allowance for building chunks each frame,sound,
+src/core/cityInstances.js,58,read,WebGPU patch that shares instance matrices in city bundles,partial,1-10
+src/core/device.js,51,read,decides phone or desktop and touch or not,sound,
+src/core/frameGate.js,54,read,limits frames queued on WebGPU and reports a lost device,partial,1-09
+src/core/geometry.js,314,read,matrix helper and geometry merge and the lofted hull,partial,1-20
+src/core/gpu.js,137,read,probes the graphics adapter and picks lite or full,sound,1-16
+src/core/grade.js,688,read,post stack: scene pass and AO and bloom and tone map and AA and colour,partial,1-10
+src/core/haze.js,54,read,optional screen-space height haze (address flag only),partial,
+src/core/localLights.js,86,read,WebGPU patch that limits lights per object,partial,1-10
+src/core/offline.js,98,read,SAVE OFFLINE button and install prompt,partial,1-01
+src/core/pbrTexture.js,37,read,loads a library texture as PNG or KTX2,sound,
+src/core/quality.js,254,read,quality presets and how one is picked,partial,1-16
+src/core/renderer.js,437,read,renderer and shadow rigs and a private-method patch and dead auto resolution,partial,1-16
+src/core/rng.js,18,read,seeded random numbers and one shared painter stream,sound,1-08
+src/core/screenPixels.js,56,read,desktop resolution steps when frames are late,sound,1-17
+src/core/sky.js,207,read,sky dome and stars and environment map,sound,
+src/core/spriteCloud.js,84,read,draws point particles as instanced sprites,sound,
+src/core/stopClock.js,23,read,holds performance.now while paused,sound,1-13
+src/core/viewCone.js,25,read,cheap frustum test for people,sound,
+src/game/bench.js,26,read,pure sums for the F9 benchmark,sound,1-15
+src/game/camera.js,474,read,chase and cockpit and video cameras with shake and wall pull-in,sound,
+src/game/clock.js,401,read,time of day: writes sun and sky and grade and lamps,sound,1-12
+src/game/coach.js,62,read,the one-line key hints and their memory,sound,1-05
+src/game/input.js,345,read,keyboard and pad to one control struct and named actions,sound,1-19
+src/game/settings.js,34,read,validated player settings (hb.settings),sound,1-05
+src/game/touch.js,376,read,on-screen stick and buttons and their layout,sound,
+src/main.js,4311,read,wiring plus game rules plus frame loop plus saves plus commands: about 17 jobs in one scope,partial,1-04
+src/phone/aim.js,49,read,thumb aim help,sound,
+src/phone/buzz.js,27,read,vibration patterns and their switch,sound,1-02
+src/phone/kit.js,99,read,the touch-only bundle: wake lock and full screen and hiding,sound,
+src/phone/phone.css,142,read,touch layout,sound,
+src/phone/pixels.js,52,read,phone resolution ladder,sound,1-17
+src/phone/words.js,32,read,turns key hints into taps,sound,
+src/style.css,185,read,desktop HUD and boot and title styles,sound,
+src/ui/bikeHud.js,29,read,bicycle speed and stamina and stunts,sound,
+src/ui/caption.js,9,read,one overheard line of street speech,sound,
+src/ui/chat.js,295,read,chat log and command entry box,sound,
+src/ui/focusHud.js,24,read,focus bar,sound,
+src/ui/hud.js,1346,read,dial and both maps and stars and banners and toasts,partial,1-14
+src/ui/menu.js,146,read,pause menu and controls tables,sound,
+src/ui/padnav.js,118,read,gamepad focus ring and map cursor,sound,
+src/ui/phone.js,646,read,in-game phone: jobs and shop and warp; talks through window globals,partial,1-18
+src/ui/skillHud.js,38,read,drift and near-miss chain,sound,
+src/ui/stats.js,297,read,F3 overlay and lag log and compile counter that always reads 0,partial,1-11
+src/ui/subtitles.js,24,read,who is speaking and what,sound,
+src/ui/ultraOffer.js,31,read,offers High when ULTRA is slow,sound,
+src/ui/wardrobe.js,86,read,clothes dialog,sound,
+src/viewer.js,187,read,developer model viewer; not in the build,partial,1-20
+viewer.html,15,read,page for the developer viewer,sound,
+vite.config.js,86,read,build config: three alias and chunks and entry-loop guard,sound,

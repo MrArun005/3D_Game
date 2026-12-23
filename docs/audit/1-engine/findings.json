@@ -1,0 +1,370 @@
+[
+ {
+  "id": "1-01",
+  "title": "Returning players keep the old city plan, asset list and models for ever after a deploy",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/core/assetCache.js:13",
+   "src/core/assetCache.js:27",
+   "src/world/district.js:1596",
+   "src/world/catalogue.js:182",
+   "src/world/catalogue.js:404",
+   "public/sw.js:19"
+  ],
+  "evidence": "fetchCached answers from the browser cache 'halstead-bay-assets-v1' first, with no version and no expiry. It loads the district JSON, manifest.json, library.json and every kit GLB. The service worker empties only 'hb-offline-*' on a new build, and clearAssetCache() has no caller. Ran in Chromium with the real assetCache.js and sw.js: load twice as build A, publish build B, load four more times. The page was B every time, the district was A every time.",
+  "how": "ran",
+  "effect": "After any change to the plan or kit, returning players run new code on old data: wrong positions, missing assets, or a crash if a field changed. No reload fixes it, only clearing site data. New visitors, and anyone testing in a clean browser, never see it.",
+  "fix": "Remove the page-side cache (the service worker already caches these files and handles new builds), and delete 'halstead-bay-assets-*' in the worker's activate. Test: the two-build load above.",
+  "effort": "S",
+  "phase": "Phase 0"
+ },
+ {
+  "id": "1-02",
+  "title": "The game cannot start when the browser blocks site storage",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/main.js:410",
+   "src/game/garage.js:89",
+   "src/game/settings.js:20",
+   "src/core/screenPixels.js:26",
+   "src/game/coach.js:16"
+  ],
+  "evidence": "main.js:410 reads localStorage at module top level with no guard. Ran the built game in headless Chromium with a localStorage getter that throws SecurityError, as Chrome does with site data blocked: 'The game could not start', stuck at 35% for the 90 s watched. garage.js:89 and default parameters such as 'store = globalThis.localStorage' (outside any try) look set to throw next once 410 is fixed; those were read, not reached.",
+  "how": "ran",
+  "effect": "Players with cookies and site data blocked, or in an embed where storage is denied, never get in. The loading card shows an error that tells them nothing useful.",
+  "fix": "One storage module that never throws (falls back to memory), used by every reader. Add the throwing-getter boot to the smoke test.",
+  "effort": "S",
+  "phase": "Phase 0"
+ },
+ {
+  "id": "1-03",
+  "title": "On foot the city streams around the parked car, not around you",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/main.js:3539",
+   "src/main.js:3903",
+   "src/main.js:3909",
+   "src/world/districtWorld.js:651",
+   "src/world/districtWorld.js:2895"
+  ],
+  "evidence": "currentVehicle is the car whenever you are on foot (3539), and world.update gets its position (3903-3909). Ran the built game (Low, WebGL) in headless Chromium: got out at (2354, 1408), 9 chunks loaded, building walls found around the player. Put the player at (2700, 2100), inside the compact city, chunk 10,8, which is on the list of chunks to build. After 18 s the same 9 chunks were loaded, 10,8 was not, and no building wall existed near the player. The player was moved by hand, not walked. Control: moving the car to the same spot loaded 10,8 and 497 wall hits within 30 s.",
+  "how": "ran",
+  "effect": "Walk, cycle or ride the train beyond the chunks loaded round your car and there is only the far stand-in city: no detailed street and no building walls to stop you. Every preset below High loads a 3x3 ring, so the edge is 256 to 512 m from the car. The sky dome (3764), weather (3868) and the clock's player (3805) also use the car's position.",
+  "fix": "Work out one 'where the player is' per frame (it exists as playerTarget, main.js:3565) and pass it to world.update and the others. Test: exit, move 700 m, expect the chunk and its solids.",
+  "effort": "S",
+  "phase": "Phase 0"
+ },
+ {
+  "id": "1-04",
+  "title": "src/main.js holds about seventeen jobs in one shared scope",
+  "severity": "P1",
+  "kind": "architecture",
+  "where": [
+   "src/main.js:1",
+   "src/main.js:1218",
+   "src/main.js:1481",
+   "src/main.js:2722",
+   "src/main.js:3243"
+  ],
+  "evidence": "4,310 lines. frameBody alone runs from 3243 to 4275, about 1,030 lines. grep counts 94 top-level 'let' lines and 68 distinct window.* assignments in the file. REPORT.md has the line map, the frame order and the shared state. 26 of the test files mention main.js, but none runs it: it needs a browser and a renderer at import.",
+  "how": "read",
+  "effect": "Any change can break something unrelated and no test sees it. Order bugs such as 1-03, 1-06 and 1-07 sit in the gaps between jobs. It blocks the module boundaries in directive section 4.",
+  "fix": "Split in the stages in REPORT.md, moving code unchanged, one area per change, smoke boot after each. Storage first.",
+  "effort": "L",
+  "phase": "Phase 0"
+ },
+ {
+  "id": "1-05",
+  "title": "Saves have no version, no single owner, and one purchase is several separate writes",
+  "severity": "P1",
+  "kind": "architecture",
+  "where": [
+   "src/game/jobs.js:202",
+   "src/game/garage.js:302",
+   "src/game/garage.js:368",
+   "src/game/storyMissions.js:257",
+   "src/game/reputation.js:130",
+   "src/main.js:1110",
+   "src/game/settings.js:20"
+  ],
+  "evidence": "About 30 localStorage keys are written from 10 or more files. None carries a version number. A purchase writes hb.cash in one call and the item in another. Nothing listens for the 'storage' event, so with two tabs the last writer wins. Disproved: damaged values do not stop the boot. With 16 keys filled with rubbish the built game started and played (hb.cash 'abc' became 0 plus the debug grant). Only settings.js validates every field.",
+  "how": "ran",
+  "effect": "A format change can only be handled by guessing at old values. A bad value silently costs the player that progress. There is no export or backup.",
+  "fix": "One save module: a versioned document, migrations, validation, one write per change, and the old hb.* keys read once and kept. Tests: old save in, same progress out; rubbish in, defaults out.",
+  "effort": "M",
+  "phase": "Phase 0"
+ },
+ {
+  "id": "1-06",
+  "title": "Gamepad aim assist in shooting does nothing",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/main.js:1294",
+   "src/main.js:1295",
+   "src/main.js:1264"
+  ],
+  "evidence": "dx, dy and dz are copied from _triggerDir at 1264. aimAssist then bends _triggerDir at 1294, but 1295 fires along the old copies. The touch path (1297) uses the returned direction, so it works. CLAUDE.md already notes this.",
+  "how": "read",
+  "effect": "Pad players get no soft lock, although the code and comments say they do. The directive asks for full controller play.",
+  "fix": "Take ax, ay, az from the aimAssist result on the pad path as well. Move the choice into a pure function with a test.",
+  "effort": "S",
+  "phase": "Phase 4"
+ },
+ {
+  "id": "1-07",
+  "title": "Hitting a car charges your car's damage twice",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/main.js:4195",
+   "src/main.js:4201",
+   "src/vehicle/collision.js:208",
+   "src/game/damage.js:235"
+  ],
+  "evidence": "collision.js sets hitTag, hitForce, hitAt and impact for the same contact. main.js:4195 calls damageModel.hit for hitTag, then 4201 calls it again for impact over 2.4 in the same frame. hit() limits dents to one per 0.12 s but not damage. At 10 m/s each call takes 0.164, so 0.33 before the difficulty scale. A wall sets no hitTag and is charged once.",
+  "how": "read",
+  "effect": "Hitting a parked or moving car hurts yours twice as much as a wall at the same speed, and repair bills follow.",
+  "fix": "Charge once per contact, with the larger force. Test: one contact, one hit call.",
+  "effort": "S",
+  "phase": "Phase 4"
+ },
+ {
+  "id": "1-08",
+  "title": "Nothing in the game can be replayed",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/main.js:3243",
+   "src/core/rng.js:1",
+   "src/game/input.js:269",
+   "src/main.js:1521"
+  ],
+  "evidence": "Only the player's car runs on a fixed step (1/120 s). Traffic, crowd, player on foot, helicopter and tank step by the frame's own dt. Counted in src: about 184 Math.random() calls (world 71, game 66, main 25, vehicle 16, ui 6; includes a few in comments), 128 performance.now() and 54 setTimeout, some of which change health and money. Chunk and model arrival depends on real time. What helps: mulberry32 in rng.js, the fixed car step, and input.read(), which returns one control struct.",
+  "how": "read",
+  "effect": "No repeatable bug reports, no before-and-after frame comparison of the same scene. Directive section 4 asks for this.",
+  "fix": "In order: a game clock for timers; a seeded stream for rules and a separate one for effects; record the control struct plus actions per step; fixed step for traffic, crowd and foot; a mode that waits for loading. Start with car only: same input, same end position.",
+  "effort": "L",
+  "phase": "Phase 0"
+ },
+ {
+  "id": "1-09",
+  "title": "If the graphics device is lost the game is over; on WebGL nothing even says so",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/core/frameGate.js:7",
+   "src/core/frameGate.js:33",
+   "src/main.js:3165"
+  ],
+  "evidence": "On WebGPU a lost device makes blocked() true for ever and shows 'Graphics device disconnected - Reload game'. frameGate only watches renderer.backend.device, which the WebGL backend does not have, and there is no webglcontextlost listener anywhere in src. What the player sees on WebGL was not reproduced.",
+  "how": "suspected",
+  "effect": "A driver reset or a phone reclaiming memory ends the session. Unsaved progress is up to 5 s of ammunition and time, plus the running job. On WebGL probably a frozen or black picture with no message.",
+  "fix": "Listen for webglcontextlost and show the same button. Save before offering the reload and come back where you were.",
+  "effort": "S",
+  "phase": "Phase 6"
+ },
+ {
+  "id": "1-10",
+  "title": "The game patches private parts of three.js while package.json allows other versions",
+  "severity": "P1",
+  "kind": "architecture",
+  "where": [
+   "package.json:24",
+   "src/core/renderer.js:133",
+   "src/core/renderer.js:166",
+   "src/core/grade.js:293",
+   "src/core/cityInstances.js:14",
+   "src/core/localLights.js:43"
+  ],
+  "evidence": "package.json has \"three\": \"^0.185.1\". The code replaces renderer._projectObject, _currentRenderBundle handling and nodes.getForRenderAsync. Two other patches check REVISION '185' and turn themselves off silently on any other version. For a 0.x version the caret allows only 0.185.x, and package-lock with npm ci holds it further, so this bites on a deliberate upgrade.",
+  "how": "read",
+  "effect": "An upgrade can bring back ghost shadows or skipped objects on WebGPU, or lose the instance and light savings, without an error.",
+  "fix": "Pin the exact version. Put the five patches in one file with one version check that fails loudly, and run tools/webgpu-check.mjs on every upgrade.",
+  "effort": "S",
+  "phase": "Phase 0"
+ },
+ {
+  "id": "1-11",
+  "title": "The compile counter in the F3 overlay always reads zero",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/ui/stats.js:142",
+   "src/ui/stats.js:157",
+   "src/ui/stats.js:265"
+  ],
+  "evidence": "stats.js reads renderer.info.programs. In the installed three the count is renderer.info.memory.programs (renderers/common/Info.js:125), so the value is always 0 and the lag log can never name a shader compile. Texture memory is a guess: textures x 0.35 MB.",
+  "how": "read",
+  "effect": "Compile hitches get blamed on something else in every lag report. Section 4 asks for profiling per subsystem and memory monitoring.",
+  "fix": "Read info.memory.programs and the byte sizes three already keeps. Test against the real Info class.",
+  "effort": "S",
+  "phase": "Phase 0"
+ },
+ {
+  "id": "1-12",
+  "title": "The saved time of day is mostly thrown away",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/main.js:3649",
+   "src/main.js:3655",
+   "src/main.js:1108"
+  ],
+  "evidence": "The hour is saved every 5 s, but on load any hour before 7 or after 19, and any from 10.5 to 15.5, becomes 16.85. The comment above says the time of day persists. A later comment says the change was meant.",
+  "how": "read",
+  "effect": "Leave at night and you come back in the late afternoon.",
+  "fix": "Decide which is wanted, then restore the real hour or stop saving it.",
+  "effort": "S",
+  "phase": "Phase 4"
+ },
+ {
+  "id": "1-13",
+  "title": "Some game events run on wall-clock timers that a pause does not stop",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/main.js:1521",
+   "src/main.js:1531",
+   "src/core/stopClock.js:1",
+   "src/ui/hud.js:903"
+  ],
+  "evidence": "stopClock holds performance.now but not setTimeout. The driver's punch after a carjack lands 500 ms later by setTimeout and takes 12% health directly, past armour and difficulty. main.js has 22 setTimeout calls; several are only for the interface.",
+  "how": "read",
+  "effect": "Pause at the wrong moment and you are hurt in the menu. It also blocks replay.",
+  "fix": "A small game-time scheduler ticked by the frame, used for anything that changes the game.",
+  "effort": "S",
+  "phase": "Phase 0"
+ },
+ {
+  "id": "1-14",
+  "title": "The HUD rebuilds parts of the page every frame",
+  "severity": "P2",
+  "kind": "performance",
+  "where": [
+   "src/ui/hud.js:1063",
+   "src/ui/hud.js:1091",
+   "src/ui/hud.js:1106"
+  ],
+  "evidence": "The wanted line and the race panel assign innerHTML each frame with no check that the text changed. Standing in the raceway area is enough for the race panel. Other HUD parts (ammo, speed, trip) do check.",
+  "how": "read",
+  "effect": "Extra page work and garbage exactly in chases and races. Not timed.",
+  "fix": "Write only on change, as the ammo line does.",
+  "effort": "S",
+  "phase": "Phase 6"
+ },
+ {
+  "id": "1-15",
+  "title": "The F9 benchmark does not measure the same thing twice",
+  "severity": "P2",
+  "kind": "test",
+  "where": [
+   "src/main.js:536",
+   "src/main.js:572",
+   "src/game/bench.js:1"
+  ],
+  "evidence": "It drives a fixed route, but traffic is random, the hour is whatever it was, the resolution may step during the run, and runBenchmark does not take you out of on-foot mode or the helicopter first.",
+  "how": "read",
+  "effect": "Two runs on one computer can differ for reasons other than the change under test. Directive sections 4 and 10 need performance scenarios.",
+  "fix": "Fix hour, weather, seed, resolution and starting state for the run, and write a JSON result.",
+  "effort": "M",
+  "phase": "Phase 0"
+ },
+ {
+  "id": "1-16",
+  "title": "About 250 lines of old quality code are dead, and the log reports the wrong picture size",
+  "severity": "P2",
+  "kind": "duplicate",
+  "where": [
+   "src/core/renderer.js:185",
+   "src/core/quality.js:159",
+   "src/core/quality.js:224",
+   "src/core/quality.js:235",
+   "src/core/quality.js:248",
+   "src/core/assetCache.js:61",
+   "src/main.js:372",
+   "src/main.js:1445"
+  ],
+  "evidence": "grep over src finds no caller for autoResolution, nextLower, DENSITY_STEPS, limitTraffic, limitFarTraffic or clearAssetCache, nor for flightUpdate in main.js (1445). The comments still describe them as live. The boot log prints a megapixel figure from pixelBudget, which desktops no longer use. hb.quality holds two vocabularies: preset names and 'lite'/'full' (core/gpu.js:126).",
+  "how": "read",
+  "effect": "People change numbers that do nothing. When frames are late for the processor's sake, nothing but pixels is reduced.",
+  "fix": "Delete it or wire it back on purpose. A second lever for traffic and crowd is the useful one.",
+  "effort": "S",
+  "phase": "Phase 0"
+ },
+ {
+  "id": "1-17",
+  "title": "Two near-copies of the resolution stepper",
+  "severity": "P2",
+  "kind": "duplicate",
+  "where": [
+   "src/core/screenPixels.js:1",
+   "src/phone/pixels.js:1"
+  ],
+  "evidence": "ScreenPixels (desktop) and PixelLadder (phone) both average frame times, step down a list, step back up if it did not help, and remember the rung in localStorage. Only the lists and limits differ.",
+  "how": "read",
+  "effect": "A fix in one is missed in the other.",
+  "fix": "One class, two tables.",
+  "effort": "S",
+  "phase": "Phase 0"
+ },
+ {
+  "id": "1-18",
+  "title": "The in-game phone sells teleports and talks to the game through window",
+  "severity": "P2",
+  "kind": "architecture",
+  "where": [
+   "src/ui/phone.js:326",
+   "src/ui/phone.js:334",
+   "src/main.js:2359",
+   "src/main.js:2306"
+  ],
+  "evidence": "WARP TO LITTLE TOKYO is a normal button for every player. The phone reaches the game through window.__warp, __modes, __setWaypoint, _activeVehicle and others, and quietly does nothing if one is missing.",
+  "how": "read",
+  "effect": "A developer shortcut in the finished game undercuts travel. A renamed global breaks a button without an error.",
+  "fix": "Pass the phone one object of actions. Put WARP behind ?debug if the owner agrees.",
+  "effort": "M",
+  "phase": "Phase 4"
+ },
+ {
+  "id": "1-19",
+  "title": "On a computer the sound is never held when the tab is hidden",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/main.js:2555",
+   "src/main.js:3202",
+   "src/game/audio.js:750",
+   "src/phone/kit.js:84"
+  ],
+  "evidence": "When the tab is hidden renderTick returns early, so nothing updates the sound. Only the phone bundle holds the audio on visibilitychange; the desktop listener only wakes it on return. The engine and city beds would stay at their last level. Not listened to.",
+  "how": "suspected",
+  "effect": "Switch tabs while driving and the engine drones on.",
+  "fix": "Call audio.hold on hide for desktop too, except in a room with others.",
+  "effort": "S",
+  "phase": "Phase 4"
+ },
+ {
+  "id": "1-20",
+  "title": "Small things found on the way",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/main.js:1317",
+   "src/main.js:4267",
+   "src/main.js:2594",
+   "src/main.js:3782",
+   "src/core/geometry.js:12",
+   "src/viewer.js:44"
+  ],
+  "evidence": "(a) The 'else' at 1318 belongs to the Focus line, so a shot that hits a person or car also leaves a bullet hole on the wall behind and can knock over a bin there. (b) The FPS figure divides by the clamped and slowed dt, so it reads high below about 15 fps and in slow motion. (c) stopFilm calls audio.mute(false) even if the player had muted. (d) rumble runs every frame while impact is over 6. (e) mergeGeos still writes zero UVs for inputs without any. (f) viewer.js names a 'heli-news' asset that does not exist.",
+  "how": "read",
+  "effect": "Each is minor by itself.",
+  "fix": "Fix each when working in that area.",
+  "effort": "S",
+  "phase": "Phase 4"
+ }
+]
