@@ -165,10 +165,7 @@ export class HumanOfficer {
     if (this.hurt > 0) { local(2).premultiply(Qs[2].setFromAxisAngle(Vs[2].set(0, 0, 1), 0.35 * this.hurt)).toArray(q, 8); }
     if (this.air > 0.01) for (const [j, thigh, shin] of LEAP) { local(j).premultiply(Qs[2].setFromAxisAngle(Z, thigh * this.air)).toArray(q, j * 4); local(j + 1).premultiply(Qs[2].setFromAxisAngle(Z, shin * this.air)).toArray(q, j * 4 + 4); }
     if (this.sink > 0) h[1] -= this.sink;
-    if (this.swim > 0.01) {
-      h[1] += (0.45 - h[1]) * this.swim; local(0).premultiply(Qs[2].setFromAxisAngle(Z, -1.25 * this.swim)).toArray(q, 0);
-      for (const [j, s] of [[14, 1], [18, -1]]) local(j).premultiply(Qs[2].setFromAxisAngle(Z, 0.3 * s * Math.sin(this.beat * 2) * this.swim)).toArray(q, j * 4);
-    }
+    if (this.water?.on > 0.01) this.water.apply(q, h, off);                       // game/swim.js: the whole body, arms and all
     pos.fromArray(h);
     G.identity();
     for (const j of CHAIN) { if (j) pos.add(v.fromArray(off[j]).applyQuaternion(G)); G.multiply(local(j)); }
@@ -180,7 +177,7 @@ export class HumanOfficer {
     const grip = Vs[4], reach = long ? 0.3 : 0.47;
     const arms = this.arms;
     grip.set(chest.x + 0.35, chest.y - 0.06, 0.05).lerp(Vs[2].set(chest.x, chest.y + (long ? 0.2 : 0.27), long ? 0.13 : 0.03).addScaledVector(this.dir, reach), this.up);
-    if (this.hold > 0.01 || this.gun) for (const side of ['R', 'L']) {
+    if (!(this.water?.on > 0.5) && (this.hold > 0.01 || this.gun)) for (const side of ['R', 'L']) {
       const s = side === 'R' ? 1 : -1, J = side === 'R' ? 10 : 6, rest = REST[side];
       const Gs = Qs[2].copy(G).multiply(local(J));
       const sh = Vs[5].copy(pos).add(v.fromArray(off[J]).applyQuaternion(G)).add(v.fromArray(off[J + 1]).applyQuaternion(Gs));
@@ -191,7 +188,6 @@ export class HumanOfficer {
       else if (arms === 'block') { goal.set(chest.x + 0.3, chest.y + 0.27, 0.1 * s); dir.set(0.25, 1, -0.25 * s).normalize(); }      // forearms up in front of the face (game/fists.js)
       else if (arms === 'cower') { goal.set(chest.x + 0.2, chest.y + 0.46, 0.13 * s); dir.set(-0.5, 0.8, -0.4 * s).normalize(); }
       else if (arms === 'bag') { const w = Math.sin(this.beat * 5 + s); goal.set(chest.x + 0.44 + 0.06 * w, h[1] + 0.13 + 0.05 * Math.cos(this.beat * 5 + s), 0.13 * s + 0.05 * w); dir.set(0.9, -0.4, 0); }
-      else if (arms === 'swim') { const a = this.beat + (s > 0 ? 0 : Math.PI); goal.copy(sh).add(v.set(Math.cos(a) * 0.5, Math.sin(a) * 0.42 - 0.05, 0.14 * s)); dir.subVectors(goal, sh).normalize(); }
       else if (s < 0) goal.addScaledVector(dir, long ? 0.24 : 0.02).add(v.set(0, long ? -0.01 : -0.03, long ? 0 : -0.035));
       goal.addScaledVector(dir, -0.07);                     // the wrist is a palm behind the grip
       const a = Math.abs(off[J + 2][2]), b = Math.abs(off[J + 3][2]);
@@ -219,7 +215,7 @@ export class HumanOfficer {
 
     // the head stays on the target whatever the shoulders do
     const Gn = Qs[2].copy(G).multiply(local(4));
-    if (!this.dying && !this.swim && !this.free) {
+    if (!this.dying && !(this.water?.on > 0.05) && !this.free) {
       const look = Qs[4].copy(Gn).invert().multiply(Qs[5].setFromUnitVectors(X, v.set(1, this.dir.y * 0.7, this.dir.z * 0.6).normalize()));
       local(5).slerp(look, 0.8).toArray(q, 20);
     }

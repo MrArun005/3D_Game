@@ -292,9 +292,13 @@ export class OnFoot {
       if (water || this.climb) {
         this.swimming = !this.climb;
         this.stroke += dt*(c.hold ? 5.7 : 3.6);
-        const surface = WATER_Y - .46 + .043*Math.sin(this.stroke*2);
-        this.vy = Math.max(-9, this.vy-18*dt);
-        this.y = Math.max(surface,this.y + this.vy*dt);
+        const surface = WATER_Y - .46 + .02*Math.sin(this.stroke*.6);
+        /* Falling until the water has you; then it slows you, a metre down off a bridge, and carries you up again. */
+        const over = this.y;
+        if (this.y > surface) this.vy = Math.max(-14, this.vy-18*dt); else this.vy += ((surface-this.y)*16 - this.vy*5.5)*dt;
+        this.y = Math.max(surface - 1.4, this.y + this.vy*dt);
+        if (over > surface && this.y <= surface && this.vy < -0.8) this.onSplash?.(this.x, this.z, -this.vy);
+        else if (Math.abs(this.y-surface) < 0.03 && Math.abs(this.vy) < 0.25) { this.y = surface; this.vy = 0; }
         this.isGrounded = false;
         this.jumpBuffer = 0;
       } else {
@@ -350,13 +354,13 @@ export class OnFoot {
     if (speed > 0.2) {
       const camFX = Math.cos(this.camYaw), camFZ = -Math.sin(this.camYaw);
       const along = (this.vx * camFX + this.vz * camFZ) / speed;
-      this.backing = along < -0.35 && this.ads < 0.05;
+      this.backing = along < -0.35 && this.ads < 0.05 && !this.swimming;      // nobody swims a crawl backwards
       const targetYaw = this.backing || this.ads > 0.05 || this.first ? this.camYaw : Math.atan2(-this.vz, this.vx);
       let diff = targetYaw - this.yaw;
       while (diff < -Math.PI) diff += Math.PI * 2;
       while (diff > Math.PI) diff -= Math.PI * 2;
       turnRate = diff;
-      this.yaw += diff * Math.min(1, dt * (this.first ? 40 : 14));
+      this.yaw += diff * Math.min(1, dt * (this.swimming ? 4 : this.first ? 40 : 14));
     }
     if ((this.ads > 0.05 || (this.first && !this.sit)) && speed <= 0.2) this.yaw = this.camYaw;
     /* Only if the player asks for it: since 2026-12-23 the camera is his ("camera followup is bad manual adjust").
@@ -395,6 +399,7 @@ export class OnFoot {
         yaw+=Math.atan2(Math.sin(d.yaw-yaw),Math.cos(d.yaw-yaw))*seat;
       }
       const swim = this.swimming && this.y < WATER_Y+.2;
+      this.motion.surface = Math.min(.48, WATER_Y - this.y); this.motion.turn = swim ? turnRate : 0; this.motion.stroke = this.onStroke;
       Object.assign(this.motion,{seat,sit:!!this.sit,vault,swim,fast:c.hold,land:this.land,
         aim:this.first&&this.armed&&!(c.hold&&speed>4) ? Math.max(this.ads,0.85) : this.ads,pitch:this.camPitch,look:this.camYaw,travel:Math.atan2(-this.vz,this.vx),armed:this.armed,raise:this.raise,crouch:this.crouch && this.isGrounded});
       this.character.update(dt,x,this.y,z,yaw,this.backing ? -speed : speed,this.isGrounded,this.rollLean,this.pitchLean,this.motion);
@@ -414,7 +419,7 @@ export class OnFoot {
       // which is what lets you fire round a corner without stepping into the road
       this.lean += (((c.lookBack ? 1 : 0) - this.lean)) * Math.min(1, dt * 10);
       const hipBack = this.indoors ? 2.7 : c.hold ? 4.5 : 3.7;
-      const up = ((this.indoors ? 1.85 : 1.98) - (this.sit ? 0.35 : this.crouch ? 0.45 : 0)) - 0.35 * this.ads;
+      const up = ((this.indoors ? 1.85 : 1.98) - (this.sit ? 0.35 : this.crouch ? 0.45 : 0) - (this.swimming ? 0.35 : 0)) - 0.35 * this.ads;
       const flat = Math.cos(this.camPitch);
       /* Over the right shoulder, and what the lens looks at slides with it, so
          the crosshair is clear of your own head (main.js fires from here too). */
@@ -445,7 +450,7 @@ export class OnFoot {
       }
       /* Looking up puts the lens low behind you: it stops above the ground, and
          what it looks at rises with it, so the view still goes on up. */
-      const lift = Math.max(0, this.y + 0.3 - camera.position.y);
+      const lift = Math.max(0, (this.swimming ? Math.max(this.y, WATER_Y) : this.y) + 0.3 - camera.position.y);
       camera.position.y += lift;
       camera.lookAt(
         this.x + lx + Math.cos(view) * 6 * flat,

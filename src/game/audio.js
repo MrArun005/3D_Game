@@ -635,6 +635,17 @@ export function createAudio() {
     },
     gunshot,
     thud,
+    /** Water: `k` 0..1 from a hand going in to a body off a bridge. A slap, then the wash after it. */
+    splash(k = 0.2, pan = 0) {
+      if (!ctx || ctx.state !== 'running') return;
+      const t = ctx.currentTime, p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); p.connect(master);
+      for (const [f0, f1, at, len, v] of [[2600, 700, 0, 0.09 + 0.12 * k, 0.05 + 0.16 * k], [900, 260, 0.03, 0.35 + 0.8 * k, 0.03 + 0.13 * k]]) {
+        const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = makeNoise(ctx, len + 0.1);
+        f.type = 'bandpass'; f.Q.value = 0.8; f.frequency.setValueAtTime(f0 * (0.9 + Math.random() * 0.2), t + at); f.frequency.exponentialRampToValueAtTime(f1, t + at + len);
+        g.gain.setValueAtTime(0.0001, t + at); g.gain.exponentialRampToValueAtTime(v, t + at + 0.012); g.gain.exponentialRampToValueAtTime(0.0005, t + at + len);
+        n.connect(f); f.connect(g); g.connect(p); n.start(t + at); n.stop(t + at + len + 0.05);
+      }
+    },
     /** Magazine out, magazine in: two short clicks 0.45 s apart, scaled to the weapon's reload. */
     reload(seconds = 1.5) {
       if (!ctx) return;

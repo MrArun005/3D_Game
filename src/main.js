@@ -162,6 +162,7 @@ import { Recorder } from './game/recorder.js';
 import { VideoMode } from './game/video.js';
 import { FeatureTour } from './game/featureTour.js';
 import { Ears } from './game/ears.js';
+import { SwimWater } from './world/swimWater.js';
 import { createAudio } from './game/audio.js';
 import { createWeather, rainSpell } from './world/weather.js';
 import { buildHuman } from './world/human.js';
@@ -995,6 +996,9 @@ function onBust() {
   hero.visible = true;
 }
 const onFoot = new OnFoot(scene);
+onFoot.onSplash = (x, z, v) => { swimWater.plunge(x, z, v); audio.splash(Math.min(1, v / 9)); };
+onFoot.onStroke = (hand) => { const c = Math.cos(onFoot.yaw), s = Math.sin(onFoot.yaw), k = hand === 'R' ? 0.24 : -0.24, x = onFoot.x + c * 1.25 + s * k, z = onFoot.z - s * 1.25 + c * k;
+  swimWater.ring(x, z, 0.4, 0.3, 0.9); swimWater.splash(x, z, 5, 1.3, 0.4, c * 0.8, -s * 0.8); audio.splash(0.12, hand === 'R' ? 0.15 : -0.15); };
 const closet = wardrobe(onFoot);
 window.onFoot = onFoot;   // the phone's range card reads where you stand
 const weapon = new Weapon(scene);
@@ -1006,6 +1010,7 @@ const crosshair = new Crosshair();
 const decals = new DecalPool(scene);
 const tracers = new Tracers(scene);        // every round in the air, one draw
 weapon.tracers = tracers;                  // yours too: the one-frame line in weapon.js is the fallback
+const swimWater = new SwimWater(scene);
 const puffs = new Puffs(scene);            // smoke and dust: muzzles, blasts, dead engines
 const bloodDecals = new DecalPool(scene, { color: 0x4a0709, radius: 0.32, roughness: 0.55 });   // pools under the fallen
 /* Slot 5. In grenade mode E throws instead of firing; any digit 1-4 puts a gun
@@ -2967,7 +2972,7 @@ function coachLine(dt, c) {
     verb = onFoot.bike ? 'GET OFF' : own ? own[1] : foot ? useOffer() : Math.abs(v.fwdSpeed || 0) < 1 && !(flying && !flying.landed) ? 'GET OUT' : null;
   }
   f.quiet = !started || titleOn || photo.on || !!film || !!phone?.open || hud.mapOpen || menu.open || closet.open || dying > 0 || wastedAnim !== 0 || bustFlash > 0;
-  f.foot = foot && !onFoot.bike; f.verb = verb; f.speed = onFoot.speed || 0; f.moving = !hands.busy && !!(c.throttle || c.brake || c.steer); f.run = !!c.hold; f.armed = held === 'gun'; f.busy = traffic.wanted > 0 || aiming || hands.busy || !!robbery?.inside;
+  f.foot = foot && !onFoot.bike; f.wet = foot && !!onFoot.motion.swim; f.verb = verb; f.speed = onFoot.speed || 0; f.moving = !hands.busy && !!(c.throttle || c.brake || c.steer); f.run = !!c.hold; f.armed = held === 'gun'; f.busy = traffic.wanted > 0 || aiming || hands.busy || !!robbery?.inside;
   hud.setPrompt(coach.update(dt, f));
 }
 /* Aim help for a thumb (phone/aim.js): who is under the sights, and the view leaning to them. */
@@ -3588,6 +3593,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   grenades.update(dt, groundHeightAt);
   tracers.update(dt);
   puffs.update(dt);
+  if (onFoot.active && onFoot.motion.swim) swimWater.wake(dt, onFoot.x, onFoot.z, onFoot.yaw, onFoot.speed); swimWater.update(dt, 1 - 0.8 * (clock.nightK ?? 0));
   /* Vigilante: a patrol chase starting within 150 m of you is an offer. Stop
      the fleeing car -- shoot its engine out or pin it until it stops -- before
      the patrol does and the city pays $400. GTA's vigilante missions, sized to

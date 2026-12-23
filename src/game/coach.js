@@ -41,9 +41,9 @@ export class Coach {
     };
     if (!f.quiet) {
       if (f.verb) add(RIDES.has(f.verb) ? 'ride' : null, 'F', f.verb);
-      if (this.walked > 0.6) add('run', 'SHIFT', 'RUN');
+      if (this.walked > 0.6) add('run', 'SHIFT', f.wet ? 'SWIM FASTER' : 'RUN');
       if (!f.busy) {
-        if (f.foot) add('guns', ...(f.armed ? ['0', 'FISTS'] : ['1', 'PISTOL']));
+        if (f.foot && !f.wet) add('guns', ...(f.armed ? ['0', 'FISTS'] : ['1', 'PISTOL']));
         add('map', 'TAB', 'MAP'); add('phone', 'M', 'PHONE');
       }
     }

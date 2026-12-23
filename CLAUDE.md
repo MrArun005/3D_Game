@@ -108,6 +108,20 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **Swimming (2026-12-23; Arun: "Swimming bruh?").** Tests: test/swim.test.js. Look:
+  `tools/humans/preview.mjs <out> '^swim'`.
+  - **`game/swim.js SwimBody`** lays the whole body: treading water (`go` 0) to a front crawl (`go` 1),
+    laid over the clip in officerHuman's hook; the gun arms are off meanwhile. `u` counts strokes.
+  - **`world/swimWater.js`**: rings, foam and drops, two draws, none when nobody swims.
+    `onFoot.onSplash` / `onStroke` feed it and `audio.splash` (never listened to).
+  - A fall into water goes about a metre under and comes up. Not done: diving (the water is opaque and
+    there is no picture from below), other people swimming, a touch button for it.
+- **One table for the light of the day (2026-12-23; Arun: "night and evening and morning mode
+  looks kinda bad").** `game/daylight.js` (pure): `KEYS` by hour, `lightAt(h)`; clock.js, sky.js and
+  main.js read it, nothing else sets sun, sky, fill or stars. Test: test/daylight.test.js.
+  - Sun up 5.25, down 20; the one light turns into a high moon while it is at 0. Both low suns
+    stand along the avenue. The dome is painted from `dome.userData.sky` uniforms; no fog.
+  - Seen on Balanced in software WebGL only. No draw or pass added.
 - **First and third person, a camera that stays where you put it, and a city that is solid
   (2026-12-23; Arun: "camera followup is bad manual adjust it is", "should be TPP and FPP
   both", "character just go past things").** Tests: eyes, eyeContact, footThings, controls.

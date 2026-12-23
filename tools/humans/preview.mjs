@@ -41,6 +41,13 @@ try {
   for (let i = 0; i < N; i += 4) shots[`bust-${i / 4}`] = { w: 1920, h: 800, who: [0, 1, 2, 3].map(k => ({ v: i + k, z: (k - 1.5) * .95, yaw: -30 * D, clip: 'idle' })), cam: [9, 1.75, 0], at: [0, 1.3, 0], fov: 9.6, r: 3, lod: 0 };
   // both shoulders from in front, behind and above, walking and at rest: where shirts and skin come apart
   names.forEach((n, v) => { for (const l of [0, 1, 2]) shots[`shoulders-${n}-${l}`] = { w: 1680, h: 460, who: [[-70, 'idle'], [70, 'idle'], [130, 'walk'], [-130, 'walk'], [20, 'run'], [200, 'sit']].map(([y, clip], i) => ({ v, z: (i - 2.5) * .72, yaw: y * D, clip, t: .1 * i })), cam: [9, 2.6, 0], at: [0, 1.32, 0], fov: 7.2, r: 3, lod: l }; });
+  // swimming (game/swim.js): one stroke in eight from the side, from ahead and from above, and treading water
+  { const W = (yaw, step, f) => Array.from({ length: 8 }, (_, k) => ({ v: names.indexOf('marcus'), clip: 'idle', y: 1, yaw: yaw * D, ...step(k), swim: f(k) }));
+    const crawl = (k) => ({ u: k / 8, t: k }), grid = (k) => ({ x: ((k % 4) - 1.5) * 2.4, z: k < 4 ? 0 : -1.6, y: k < 4 ? 1 : 2.1 });
+    shots['swim-side'] = { w: 1920, h: 900, who: W(0, grid, crawl), cam: [0, 2, 22], at: [0, 1.9, 0], fov: 9.6, r: 6 };
+    shots['swim-top'] = { w: 1920, h: 700, who: W(90, (k) => ({ x: (k - 3.5) * 1.3 }), crawl), cam: [0, 22, 4], at: [0, 1.4, 0], fov: 10.5, r: 7 };
+    shots['swim-front'] = { w: 1920, h: 500, who: W(0, (k) => ({ z: (3.5 - k) * 1.5 }), crawl), cam: [22, 3.6, 0], at: [0, 1.4, 0], fov: 8.2, r: 7, water: 1.46 };
+    shots['swim-tread'] = { w: 1920, h: 700, who: W(-35, (k) => ({ z: (3.5 - k) * 1.25 }), (k) => ({ go: k < 6 ? 0 : (k - 5) / 3, u: .2, t: k * .2 })), cam: [20, 1.6, 0], at: [0, 1.0, 0], fov: 9, r: 6 }; }
   // small natural movements (game/habits.js) in the middle, one body each, seen from the front quarter
   if (only.test('habits')) {
     const { HABIT_NAMES } = await import('../../src/game/habits.js');

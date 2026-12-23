@@ -1,4 +1,5 @@
 // Preview page for HumanFleet (tools/humans/preview.mjs drives it headless).
+import { SwimBody } from '/src/game/swim.js';
 import * as THREE from 'three';
 import { HumanFleet } from '/src/world/humans.js';
 import { CAST, wear } from '/src/world/looks.js';
@@ -45,9 +46,11 @@ window.shot = async (o) => {
     if (p.curl !== undefined) fleet.setHands(id, p.curl); if (p.look) fleet.setLook(id, p.look, p.nod ?? 0);
     const eye = o.eye === undefined ? 0 : fleet.at[v].eye[1] + o.eye;      // sheets of heads: `y` is where the eyes go
     fleet.setPose(id, p.x ?? 0, (p.y ?? 0) - eye, p.z ?? 0, p.yaw ?? 0, real[p.clip?.replace('real_', '')] && p.clip.startsWith('real_') ? real[p.clip.slice(5)] : p.clip ?? 'idle', p.t ?? 0, p.clipB, p.tB, p.mix);
+    if (p.swim) { const W = Object.assign(new SwimBody(), { on: 1, go: 1, surface: .46 }, p.swim); fleet.setHook(id, (q, h) => W.apply(q, h, fleet.variants[v].offsets)); }   // game/swim.js; the water is .46 over `y`
     if (p.mouth) fleet.setMouth(id, ...p.mouth);
     if (p.habit) { const H = new Habits(fleet.variants[p.v], p.hs ?? 3); H.lefty = false; H.start(p.habit); H.t = p.u * H.T; fleet.setHook(id, (q, h) => H.apply(q, h)); }   // game/habits.js, `u` of the way through
   }
+  water.visible = o.water !== undefined; water.position.y = o.water ?? 0;
   const t0 = performance.now(); fleet.flush(cam.position); const ms = performance.now() - t0;
   const c = new THREE.Vector3(...o.at), r = o.r ?? 3, l = o.sun ?? [.6, .8, .45];
   sun.position.set(c.x + l[0] * 30, c.y + l[1] * 30, c.z + l[2] * 30); sun.target.position.copy(c); sun.target.updateMatrixWorld();
@@ -56,5 +59,6 @@ window.shot = async (o) => {
   return { url: canvas.toDataURL('image/png'), stats: { ...fleet.stats }, ms };
 };
 if (Q.has('noshadow')) sun.castShadow = false;
+const water = new THREE.Mesh(new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2a6f88, transparent: true, opacity: .45, depthWrite: false, side: THREE.DoubleSide })); scene.add(water);
 window.at = fleet.at; window.ranges = fleet.drawn.map((l) => l.range);
 window.ready = true;
