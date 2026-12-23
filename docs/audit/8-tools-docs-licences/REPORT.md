@@ -106,7 +106,7 @@ For session 14. Bytes are **counted**, on the Pages build with an empty cache in
 | Finding | Remove | Credit | What the sites need |
 |---|---|---|---|
 | 8-01 train | Advised: coded trains have replaced it | Possible once the source page is checked | Pages: nothing. Vercel, Workers: a new build, then delete old deployments |
-| 8-02 two characters | Advised: two wardrobe entries, two statues | Possible once the pages are checked | All three serve them; one push to `main` repairs all, old deployments stay |
+| 8-02 two characters | Advised: only `?me=6`, `?me=7` and `?statues` use them | Possible once the pages are checked | All three serve them; one push to `main` repairs all, old deployments stay |
 | 8-03 avatars | Advised | **Not enough: there is no licence.** Only with written permission | None. The public place is the GitHub repository |
 
 Details are in proposals 8-P01 to 8-P03. No site was touched. First step, before any of these: switch off branch builds in Cloudflare (8-33). On 2026-12-23 Vercel refused new builds for a day ("rate limited"), so a push to `main` then would probably not have changed that site.

@@ -34,7 +34,7 @@
   "evidence": "cowboy.glb (4.9 MB) and navy_jacket.glb (4.4 MB) carry author restore50, CC-BY-4.0 and Sketchfab source links in their glTF asset.extras. The ledger row covers the whole folder as CC0; the licence file there lists six other files. Both are served by GitHub Pages (200, exact sizes), Vercel and Workers, and are in offline.json. No credit found anywhere in the repository. assets/source/characters/hero/hero.glb was built from navy_jacket.glb by tools/blender/improvise_hero.py:33.",
   "how": "measured",
   "effect": "The ledger is wrong about two shipped files, and the credit their record asks for is missing. The licence gate cannot pass.",
-  "fix": "Remove both (they are two wardrobe choices and the ?statues figures), or check the source pages, add rows and credit the author where players can see it.",
+  "fix": "Remove both (only ?me=6, ?me=7 and ?statues ask for them; the lists in character.js go by position, so put another file in their two places), or check the source pages, add rows and credit the author where players can see it.",
   "effort": "S",
   "phase": "0 / release gate"
  },
@@ -52,7 +52,7 @@
   "evidence": "git ls-files holds Thanh.glb (7.8 MB), TranThiNgocTham.glb (11.2 MB) and the two wardrobe GLBs made from them (23.0 MB). NOTICE.md says there is no licence grant and that the clothing textures are named after New Balance. A request without a login to raw.githubusercontent.com for Thanh.glb on main is answered (206), so the repository is public. AVATAR-PIPELINE.md:28 says the two sources are not included; they are.",
   "how": "measured",
   "effect": "THIRD_PARTY.md:49 says these folders may not be passed on; the public repository passes them on. The websites do not serve them.",
-  "fix": "Delete the four GLBs and the avatar code path, or make the repository private. The owner decides about history (8-20).",
+  "fix": "Delete the four GLBs and the avatar code path, or make the repository private (on some GitHub plans that also switches Pages off). The owner decides about history (8-20).",
   "effort": "S",
   "phase": "0 / release gate"
  },
@@ -139,7 +139,7 @@
    "src/world/militaryBase.js:614",
    "src/world/catalogue.js:234"
   ],
-  "evidence": "In the default load 30 library PNGs (8.03 MB, counted) arrive although the KTX2 twin of each arrives as well: asphalt, pavement_slab, kerb_stone, metal_galv, concrete_precast, brick_red, metal_painted, timber_bare, plaster_worn (3 each), bark (2), grass. loadTexture takes the twin only after shareCompressed(), which main.js calls for handhelds; catalogue.js loads the KTX2 everywhere. The phone load had none double. The comment in that file speaks of 23 PNGs and 6.2 MB; the count was 30.",
+  "evidence": "In the default load 30 library PNGs (8.03 MB, counted) arrive although the KTX2 twin of each arrives as well: asphalt, pavement_slab, kerb_stone, metal_galv, concrete_precast, brick_red, metal_painted, timber_bare, plaster_worn (3 each), bark (2), grass. loadTexture takes the twin only after shareCompressed(), which main.js calls for handhelds; catalogue.js loads the KTX2 everywhere. The phone load had none double. The comment in that file speaks of 23 PNGs and 6.2 MB; the count was 30, by name in double-textures.csv. That is the High preset, which Auto chose here. Session 6 counted 24 files (6.66 MB) on Balanced and Low, session 11 23 (6.24 MB) on Balanced: the preset explains most of the difference.",
   "how": "measured",
   "effect": "8 MB of the first load (counted), and about 42 MB of graphics memory for the uncompressed copies (estimate: width x height x 4 bytes with mip levels).",
   "fix": "Share the compressed loader on every device and give one texture object to both users. Compare the picture before and after.",
@@ -158,7 +158,7 @@
   ],
   "evidence": "Run in a scratch copy: 3 s, exit 1 with 396 failures, and still rewrites public/models/manifest.json from 136 assets to 95. Lost: all 24 buildings, all 10 trees, facade/bay_modern and ground_lobby, six props. It also puts the removed characters/hero back and overwrites props/tree_broadleaf.glb with an older, smaller one (132,592 -> 36,660 bytes).",
   "how": "ran",
-  "effect": "The documented way to add an asset empties the city for whoever follows it and commits. No player is hit today; it is P1 because the directive's asset work needs this tool.",
+  "effect": "The documented way to add an asset empties the city for whoever follows it and commits. The way round it until then: npm run ingest -- --only <folder> keeps the manifest (session 6 ran it). No player is hit today; it is P1 because the directive's asset work needs this tool.",
   "fix": "Refuse to write when anything failed; merge into the manifest instead of replacing it; walk only the kit folders.",
   "effort": "S",
   "phase": "0"
@@ -177,7 +177,7 @@
    "docs/FPS-MATRIX.md:13",
    ".github/workflows/pages.yml:34"
   ],
-  "evidence": "GitHub Pages, Vercel and Cloudflare Workers all serve the game. Pages is built with VITE_HOSTED=1 after npm test; the other two serve another bundle (index-EkMVp2PA.js, the same on both, against index-CA7eHPq1.js), which fits a plain npm run build: other default map, no hosted guards, no test step in either config. The release rule, the README and the ledger speak of one site. A push to main rebuilds all three by itself: commit a23e3a4 on main has a Vercel deployment named Production made by vercel[bot] (15:45:40Z), a green check \"Workers Builds: 3d-game\" and the Pages workflow. Only the Pages workflow runs the tests first.",
+  "evidence": "GitHub Pages, Vercel and Cloudflare Workers all serve the game. Pages is built with VITE_HOSTED=1 after npm test; the other two serve another bundle (index-EkMVp2PA.js, the same on both, against index-CA7eHPq1.js), which fits a plain npm run build: other default map, no hosted guards, no test step in either config. The release rule, the README and the ledger speak of one site. A push to main rebuilds all three by itself: commit a23e3a4 on main has a Vercel deployment named Production made by vercel[bot] (15:45:40Z), a green check \"Workers Builds: 3d-game\" and the Pages workflow. Only the Pages workflow runs the tests first. Pushes to other branches are published as well: 8-33, found by session 6 too (MISSED-1) and confirmed by the lead.",
   "how": "measured",
   "effect": "A release check on one site says nothing about the other two, and 8-01 is the result.",
   "fix": "Owner picks one public address. Close the others or build all from one script.",
@@ -340,7 +340,7 @@
    "src/main.js:590",
    "tools/offline-list.mjs:8"
   ],
-  "evidence": "cowboy.glb and navy_jacket.glb (9.4 MB: two wardrobe choices and ?statues) and textures/human (2.7 MB: only with ?person). All are in offline.json, 12.1 of its 74.8 MB. Also twice in dist: the Basis transcoder (js and wasm), tree_broadleaf.glb = tree_plane.glb, and shrub_blockout with both of its levels identical.",
+  "evidence": "cowboy.glb and navy_jacket.glb (9.4 MB: only with ?me=6, ?me=7 or ?statues) and textures/human (2.7 MB: only with ?person). All are in offline.json, 12.1 of its 74.8 MB. Also twice in dist: the Basis transcoder (js and wasm), tree_broadleaf.glb = tree_plane.glb, and shrub_blockout with both of its levels identical.",
   "how": "measured",
   "effect": "SAVE OFFLINE is a sixth larger than it needs to be.",
   "fix": "Drop the ?person figure and the two characters, or leave them out of offline-list.mjs.",

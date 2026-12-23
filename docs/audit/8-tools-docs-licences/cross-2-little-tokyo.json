@@ -27,7 +27,7 @@
   "id": "2-04",
   "verdict": "confirmed",
   "how": "measured",
-  "evidence": "Roofs 0-2 are 9.9, 11.1 and 7.9 m wide under 24 m signs. Roof 2: planned 38.4 m, so the sign is centred at 41.9 m; the building there is 49.2 m. Screens 6 and 7: planned 36.6 and 35.9, built 41.2 and 42.5 m.",
+  "evidence": "Checked against their final text (3f594ae). The roofs are 9.9, 11.1 and 7.9 m wide under 24 m signs. My first run agreed with their earlier claim that one sign is inside a wall (49.2 m); that was wrong for both of us: a street building reports H + roofTop as its height (tokyoTypes.js:1525), roof board included. By the storey formula (tokyoTypes.js:1445-1446) the roof there is at 39.2 m against 38.4 planned, and at 35.8 m for screens 6 and 7 against 36.6 and 35.9, so height is not the fault and the name runs through the roof board.",
   "severity": "P1",
   "note": "billboards.js:192 and 240 turn the sign by +angle while buildings turn by -angle; the blocks here stand at 1.7 degrees, so screens are 3.4 degrees off their wall. Small, but the same mistake as 2-15."
  },
