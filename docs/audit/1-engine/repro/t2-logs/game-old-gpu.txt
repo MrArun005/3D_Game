@@ -1,0 +1,25 @@
+77s WebGPU, software renderer; map whole bay; people true crowd true railway true bicycles true
+131s start built 0 {"programs":167,"buffers":1074,"geometries":485,"textures":157,"page":458} records 510, blocks 9 | since start: shader builds 252 (22530 ms), programs made 318, pipelines made 192
+131s    release step: none | whole frame, page thread: none
+319s lap 1 built 36 {"programs":184,"buffers":3631,"geometries":525,"textures":187,"page":842} records 1806, blocks 9 | since start: shader builds 340 (26556 ms), programs made 352, pipelines made 218
+319s    release step: 79 x, mean 1.16, 95% 3.0, worst 18.4 ms | whole frame, page thread: none
+records and uniform buffers of their own, lap 1 -> last, by owner:
+   Mesh / MeshBasicMaterial: records 1 -> 1, buffers 2 -> 2
+   not in the scene: Render Pipeline / RenderPipeline: records 1 -> 1, buffers 2 -> 2
+   not in the scene: Mesh / MeshStandardNodeMaterial: records 170 -> 170, buffers 340 -> 340
+   not in the scene: Mesh / kerb_granite: records 30 -> 30, buffers 60 -> 60
+   not in the scene: Mesh / MeshStandardMaterial: records 130 -> 130, buffers 260 -> 260
+   not in the scene: Mesh / MeshBasicMaterial: records 60 -> 60, buffers 120 -> 120
+   not in the scene: Mesh / tokyo_sign: records 6 -> 6, buffers 12 -> 12
+   not in the scene: lanes / MeshStandardNodeMaterial: records 6 -> 6, buffers 12 -> 12
+   not in the scene: LineSegments / LineBasicMaterial: records 6 -> 6, buffers 6 -> 6
+   not in the scene: tokyo / tokyo_facade_detail: records 6 -> 6, buffers 12 -> 12
+   not in the scene: parkedNear:pickup / street_paint: records 9 -> 9, buffers 18 -> 18
+   not in the scene: parkedNearDetail:pickup / street_car_parked: records 9 -> 9, buffers 18 -> 18
+330s before the drive built 45 {"programs":187,"buffers":4815,"geometries":1109,"textures":201,"page":930} records 2402, blocks 9 | since start: shader builds 364 (27098 ms), programs made 358, pipelines made 222
+330s    release step: 2 x, mean 0.00, 95% 0.0, worst 0.0 ms | whole frame, page thread: none
+647s drive, 200 frames of 4 m built 46 {"programs":188,"buffers":5238,"geometries":279,"textures":210,"page":943} records 2616, blocks 0 | since start: shader builds 378 (28662 ms), programs made 360, pipelines made 226
+647s    release step: 66 x, mean 1.75, 95% 8.7, worst 20.4 ms | whole frame, page thread: 53 x, mean 41.26, 95% 91.9, worst 112.0 ms
+648s moved on after losing the device; queue left 0
+648s errors and warnings:
+   1x run: THREE.KTX2Loader: Multiple active KTX2 loaders may cause performance issues. Use a single KTX2Loader instance, or call .dispose() on old instances.

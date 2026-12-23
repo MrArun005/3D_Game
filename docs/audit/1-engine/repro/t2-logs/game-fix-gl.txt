@@ -1,0 +1,41 @@
+78s WebGL2, software renderer; map whole bay; people true crowd true railway true bicycles true
+82s start built 0 {"programs":294,"buffers":1033,"geometries":322,"textures":221,"page":460} records 418, blocks 9 | since start: shader builds 542 (14822 ms), programs made 572, pipelines made 432
+82s    release step: none | whole frame, page thread: 3 x, mean 85.00, 95% 160.0, worst 160.0 ms
+308s lap 1 built 36 {"programs":304,"buffers":1127,"geometries":352,"textures":259,"page":631} records 462, blocks 9 | since start: shader builds 1498 (50504 ms), programs made 1464, pipelines made 1306
+308s    release step: 67 x, mean 0.61, 95% 1.2, worst 2.6 ms | whole frame, page thread: 76 x, mean 1242.25, 95% 18534.4, worst 23220.9 ms
+486s lap 2 built 72 {"programs":304,"buffers":1154,"geometries":363,"textures":259,"page":652} records 476, blocks 9 | since start: shader builds 2460 (75616 ms), programs made 2374, pipelines made 2198
+486s    release step: 55 x, mean 0.57, 95% 0.9, worst 2.9 ms | whole frame, page thread: 61 x, mean 1292.08, 95% 11710.1, worst 23430.6 ms
+713s lap 3 built 108 {"programs":354,"buffers":1415,"geometries":460,"textures":279,"page":673} records 594, blocks 9 | since start: shader builds 3578 (105916 ms), programs made 3426, pipelines made 3216
+713s    release step: 72 x, mean 0.53, 95% 0.8, worst 0.8 ms | whole frame, page thread: 80 x, mean 1229.25, 95% 11983.8, worst 29891.7 ms
+911s lap 4 built 144 {"programs":368,"buffers":1557,"geometries":498,"textures":280,"page":676} records 658, blocks 9 | since start: shader builds 4544 (132699 ms), programs made 4346, pipelines made 4116
+911s    release step: 63 x, mean 0.53, 95% 0.9, worst 1.4 ms | whole frame, page thread: 71 x, mean 1222.65, 95% 11543.6, worst 31494.2 ms
+1127s lap 5 built 180 {"programs":368,"buffers":1557,"geometries":498,"textures":280,"page":680} records 658, blocks 9 | since start: shader builds 5476 (159554 ms), programs made 5224, pipelines made 4982
+1127s    release step: 67 x, mean 0.55, 95% 1.1, worst 1.5 ms | whole frame, page thread: 76 x, mean 1222.66, 95% 13206.6, worst 31591.4 ms
+1329s lap 6 built 216 {"programs":368,"buffers":1559,"geometries":499,"textures":280,"page":682} records 659, blocks 9 | since start: shader builds 6412 (184120 ms), programs made 6116, pipelines made 5854
+1329s    release step: 59 x, mean 0.50, 95% 0.8, worst 1.4 ms | whole frame, page thread: 66 x, mean 1349.01, 95% 11086.7, worst 35597.6 ms
+records and uniform buffers of their own, lap 1 -> last, by owner:
+   halstead-raceway > Mesh / MeshStandardMaterial: records 0 -> 61, buffers 0 -> 125
+   a standing block: records 201 -> 228, buffers 511 -> 579
+   beach > balustrade / MeshStandardMaterial: records 0 -> 16, buffers 0 -> 48
+   Mesh > Mesh / MeshStandardMaterial: records 38 -> 45, buffers 76 -> 90
+   Group > Mesh / MeshStandardMaterial: records 33 -> 39, buffers 69 -> 81
+   tokyo_rail > rail_way / MeshStandardNodeMaterial: records 1 -> 7, buffers 2 -> 14
+   Mesh > Mesh / MeshStandardNodeMaterial: records 9 -> 14, buffers 18 -> 28
+   tokyo_rail > mill_rotor / MeshStandardNodeMaterial: records 0 -> 4, buffers 0 -> 8
+   tokyo_rail > mill_pod / MeshStandardNodeMaterial: records 0 -> 4, buffers 0 -> 8
+   forest-sakura-wood / MeshStandardNodeMaterial: records 1 -> 3, buffers 3 -> 9
+   forest-sakura-leaves / MeshStandardNodeMaterial: records 1 -> 3, buffers 3 -> 9
+   Mesh / MeshStandardMaterial: records 4 -> 6, buffers 12 -> 16
+1381s before the drive built 225 {"programs":532,"buffers":2236,"geometries":674,"textures":306,"page":672} records 922, blocks 9 | since start: shader builds 6760 (194585 ms), programs made 6444, pipelines made 6172
+1381s    release step: 2 x, mean 0.00, 95% 0.0, worst 0.0 ms | whole frame, page thread: 3 x, mean 10875.10, 95% 31346.0, worst 31346.0 ms
+1895s drive, 400 frames of 4 m built 235 {"programs":250,"buffers":1136,"geometries":433,"textures":310,"page":535} records 497, blocks 1 | since start: shader builds 7316 (211203 ms), programs made 7012, pipelines made 6698
+1895s    release step: 80 x, mean 0.43, 95% 0.8, worst 1.2 ms | whole frame, page thread: 408 x, mean 154.63, 95% 73.8, worst 8314.5 ms
+1896s moved on after losing the device; queue left 0
+1896s errors and warnings:
+   1x run: No available adapters.
+   3x run: [.WebGL-0x3b0c0035c800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+   1x run: THREE.KTX2Loader: Multiple active KTX2 loaders may cause performance issues. Use a single KTX2Loader instance, or call .dispose() on old instances.
+   1x run: [.WebGL-0x3b0c0035c800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+   1x after the device is lost: THREE.THREE.WebGPURenderer: WebGL Device Lost:
+
+Message: Unknown reason

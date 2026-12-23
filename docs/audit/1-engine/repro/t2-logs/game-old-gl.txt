@@ -1,0 +1,33 @@
+78s WebGL2, software renderer; map whole bay; people true crowd true railway true bicycles true
+82s start built 0 {"programs":296,"buffers":1033,"geometries":322,"textures":222,"page":460} records 418, blocks 9 | since start: shader builds 542 (14066 ms), programs made 576, pipelines made 434
+82s    release step: none | whole frame, page thread: 3 x, mean 100.67, 95% 146.5, worst 146.5 ms
+277s lap 1 built 36 {"programs":739,"buffers":3051,"geometries":346,"textures":260,"page":721} records 1229, blocks 9 | since start: shader builds 1496 (50283 ms), programs made 1462, pipelines made 1306
+277s    release step: 39 x, mean 0.24, 95% 1.1, worst 1.4 ms | whole frame, page thread: 46 x, mean 1984.87, 95% 21484.6, worst 23440.8 ms
+431s lap 2 built 72 {"programs":1165,"buffers":5044,"geometries":362,"textures":260,"page":890} records 2032, blocks 9 | since start: shader builds 2414 (73973 ms), programs made 2314, pipelines made 2156
+431s    release step: 38 x, mean 0.22, 95% 0.8, worst 0.8 ms | whole frame, page thread: 45 x, mean 1581.58, 95% 15808.3, worst 21420.1 ms
+records and uniform buffers of their own, lap 1 -> last, by owner:
+   not in the scene: Mesh / MeshStandardNodeMaterial: records 170 -> 340, buffers 390 -> 780
+   not in the scene: Mesh / MeshStandardMaterial: records 130 -> 260, buffers 330 -> 660
+   not in the scene: Mesh / MeshBasicMaterial: records 60 -> 120, buffers 180 -> 360
+   not in the scene: Mesh / wear_decal: records 30 -> 60, buffers 90 -> 180
+   not in the scene: Mesh / kerb_granite: records 30 -> 60, buffers 60 -> 120
+   not in the scene: parkedFar:wagon / street_car_far: records 13 -> 26, buffers 39 -> 78
+   not in the scene: parkedFar:hatch / street_car_far: records 13 -> 26, buffers 39 -> 78
+   not in the scene: parkedFar:pickup / street_car_far: records 13 -> 26, buffers 39 -> 78
+   not in the scene: parkedFar:van / street_car_far: records 13 -> 26, buffers 39 -> 78
+   not in the scene: Mesh / art_metal: records 17 -> 34, buffers 34 -> 68
+   not in the scene: Mesh / art_concrete: records 17 -> 34, buffers 34 -> 68
+   not in the scene: Mesh / MeshLambertMaterial: records 11 -> 22, buffers 33 -> 66
+486s before the drive built 81 {"programs":1361,"buffers":5897,"geometries":587,"textures":286,"page":888} records 2366, blocks 9 | since start: shader builds 2830 (86313 ms), programs made 2706, pipelines made 2544
+486s    release step: 3 x, mean 0.00, 95% 0.0, worst 0.0 ms | whole frame, page thread: 5 x, mean 6318.12, 95% 31029.4, worst 31029.4 ms
+1010s drive, 400 frames of 4 m built 91 {"programs":1649,"buffers":7143,"geometries":326,"textures":294,"page":932} records 2853, blocks 1 | since start: shader builds 3428 (106335 ms), programs made 3282, pipelines made 3116
+1010s    release step: 48 x, mean 0.29, 95% 0.8, worst 2.5 ms | whole frame, page thread: 409 x, mean 169.73, 95% 278.8, worst 5925.7 ms
+1013s moved on after losing the device; queue left 0
+1013s errors and warnings:
+   1x run: No available adapters.
+   3x run: [.WebGL-0x396400368800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+   1x run: THREE.KTX2Loader: Multiple active KTX2 loaders may cause performance issues. Use a single KTX2Loader instance, or call .dispose() on old instances.
+   1x run: [.WebGL-0x396400368800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+   1x after the device is lost: THREE.THREE.WebGPURenderer: WebGL Device Lost:
+
+Message: Unknown reason

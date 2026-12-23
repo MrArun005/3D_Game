@@ -1,0 +1,33 @@
+77s WebGPU, software renderer; map whole bay; people true crowd true railway true bicycles true
+130s start built 0 {"programs":167,"buffers":1074,"geometries":485,"textures":157,"page":458} records 510, blocks 9 | since start: shader builds 252 (21962 ms), programs made 318, pipelines made 192
+130s    release step: none | whole frame, page thread: none
+451s lap 1 built 36 {"programs":171,"buffers":1177,"geometries":528,"textures":188,"page":612} records 561, blocks 9 | since start: shader builds 340 (25754 ms), programs made 352, pipelines made 218
+451s    release step: 142 x, mean 1.45, 95% 5.5, worst 20.3 ms | whole frame, page thread: none
+730s lap 2 built 72 {"programs":200,"buffers":1539,"geometries":689,"textures":213,"page":633} records 740, blocks 9 | since start: shader builds 500 (32612 ms), programs made 432, pipelines made 298
+730s    release step: 139 x, mean 1.13, 95% 3.7, worst 10.4 ms | whole frame, page thread: none
+881s lap 3 built 108 {"programs":210,"buffers":1753,"geometries":765,"textures":214,"page":636} records 842, blocks 9 | since start: shader builds 602 (34278 ms), programs made 476, pipelines made 338
+881s    release step: 97 x, mean 0.82, 95% 2.2, worst 4.8 ms | whole frame, page thread: 12 x, mean 292.10, 95% 2512.8, worst 2512.8 ms
+1056s lap 4 built 144 {"programs":210,"buffers":1779,"geometries":773,"textures":216,"page":638} records 855, blocks 9 | since start: shader builds 680 (35321 ms), programs made 500, pipelines made 358
+1056s    release step: 124 x, mean 0.94, 95% 2.6, worst 7.6 ms | whole frame, page thread: 16 x, mean 244.89, 95% 2641.2, worst 2641.2 ms
+1181s lap 5 built 180 {"programs":210,"buffers":1805,"geometries":782,"textures":218,"page":639} records 868, blocks 9 | since start: shader builds 752 (36474 ms), programs made 524, pipelines made 378
+1181s    release step: 101 x, mean 0.80, 95% 1.7, worst 4.5 ms | whole frame, page thread: 20 x, mean 188.98, 95% 2397.4, worst 2397.4 ms
+records and uniform buffers of their own, lap 1 -> last, by owner:
+   beach > Mesh / MeshStandardMaterial: records 7 -> 77, buffers 14 -> 154
+   halstead-raceway > Mesh / MeshStandardMaterial: records 0 -> 61, buffers 0 -> 125
+   a standing block: records 301 -> 341, buffers 589 -> 667
+   beach > balustrade / MeshStandardMaterial: records 0 -> 16, buffers 0 -> 48
+   Group > Mesh / MeshStandardMaterial: records 33 -> 45, buffers 69 -> 93
+   tokyo_rail > rail_way / MeshStandardNodeMaterial: records 1 -> 11, buffers 2 -> 22
+   tokyo_rail > Mesh / MeshStandardNodeMaterial: records 0 -> 10, buffers 0 -> 20
+   riverside > Mesh / MeshStandardMaterial: records 30 -> 38, buffers 60 -> 76
+   Mesh > Mesh / MeshStandardMaterial: records 39 -> 45, buffers 78 -> 90
+   Mesh > Mesh / MeshStandardNodeMaterial: records 10 -> 14, buffers 20 -> 28
+   tokyo_rail > mill_rotor / MeshStandardNodeMaterial: records 0 -> 4, buffers 0 -> 8
+   tokyo_rail > mill_pod / MeshStandardNodeMaterial: records 0 -> 4, buffers 0 -> 8
+1189s before the drive built 189 {"programs":220,"buffers":2705,"geometries":1229,"textures":231,"page":724} records 1321, blocks 9 | since start: shader builds 786 (37318 ms), programs made 544, pipelines made 396
+1189s    release step: 2 x, mean 0.05, 95% 0.1, worst 0.1 ms | whole frame, page thread: none
+1410s drive, 200 frames of 4 m built 192 {"programs":209,"buffers":1314,"geometries":537,"textures":232,"page":428} records 616, blocks 1 | since start: shader builds 862 (39751 ms), programs made 624, pipelines made 450
+1410s    release step: 88 x, mean 0.65, 95% 1.2, worst 3.0 ms | whole frame, page thread: 198 x, mean 37.69, 95% 72.1, worst 932.1 ms
+1411s moved on after losing the device; queue left 0
+1411s errors and warnings:
+   1x run: THREE.KTX2Loader: Multiple active KTX2 loaders may cause performance issues. Use a single KTX2Loader instance, or call .dispose() on old instances.
