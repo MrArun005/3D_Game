@@ -28,11 +28,12 @@ All amounts are in one place: `updateEnv()` in `air/env.js`.
 
 ## Timing on the MacBook Air and the iPhone
 
-`http://<address>:4174/?airbench&nodrs&nofirst&quality=balanced`, then press a key or tap so that the game starts, stand where
+`http://<address>:4174/?airbench&nofirst&quality=balanced`, then press a key or tap so that the game starts, stand where
 you like and leave it alone. After 600 frames the world stands still and every option is timed three times over, in turn (forwards, then
 backwards, so that a machine getting warm hurts all alike). The result is a page of text to copy: median and 95 % of a
 whole frame in ms, `over` = more than `none`. By hand: `__airBench({ names: ['none', 'height', 'mix'], frames: 60 })`.
-- `quality=mobile` on the iPhone; it reaches the Mac at `http://<the Mac's name>.local:4174`. **WebGPU needs https or
+- Do not add `nodrs` or `res`: they draw 3840 px wide, which is not what anybody plays. The result names the pixels it drew.
+- `quality=mobile&px=1.8` on the iPhone (the size it starts at); it reaches the Mac at `http://<the Mac's name>.local:4174`. **WebGPU needs https or
   localhost**, so over plain http the phone runs WebGL2: say which `backend` the result names.
 - The time is from submitting the frame until the GPU says it has finished (WebGPU) or one pixel has been read back (WebGL).
 - Do it at noon and at 22 h (`&time=22`): shafts, cones and march do nothing for half of the day.

@@ -11,7 +11,7 @@ export class Cones {
     const g = new THREE.ConeGeometry(3.4, 7.2, 24, 1, true); g.translate(0, -3.6, 0);
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
     const rim = abs(dot(normalize(normalWorld), normalize(cameraPosition.sub(positionWorld)))), down = positionGeometry.y.div(-7.2), near = smoothstep(1.5, 7, cameraPosition.sub(positionWorld).length());
-    m.colorNode = vec3(1, 0.70, 0.40).mul(rim.pow(1.6)).mul(float(1).sub(down).pow(1.5)).mul(near).mul(U.night).mul(U.wet.mul(0.10).add(0.10));
+    m.colorNode = vec3(1, 0.70, 0.40).mul(rim.pow(1.6)).mul(float(1).sub(down).pow(1.5)).mul(near).mul(U.night).mul(U.wet.mul(0.30).add(0.35));
     this.mesh = new THREE.InstancedMesh(g, m, 256); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.name = 'air.cones'; this.scene = scene; scene.add(this.mesh); this.M = new THREE.Matrix4();
   }
   update() { const n = Math.min(256, lampsNear.length); for (let i = 0; i < n; i++) this.mesh.setMatrixAt(i, this.M.makeTranslation(lampsNear[i].x, lampsNear[i].y, lampsNear[i].z)); if (n) this.mesh.instanceMatrix.needsUpdate = true; this.mesh.count = U.night.value > 0.01 ? n : 0; }

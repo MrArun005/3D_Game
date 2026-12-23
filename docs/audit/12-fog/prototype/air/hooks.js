@@ -1,12 +1,14 @@
 /* What a benchmark or a picture script needs from the page: __air(name), __airHold(on), __airDraw(), __airBench(). */
 import { OPTIONS } from './air.js';
+/* The mountain belt has `fog: false` (world/surrounds.js:166), from the days when fog had eaten it. Far, solid things take part again; the sky does not. */
+const wakeBelts = (scene) => scene.traverse((o) => { const m = o.material; if (m && !Array.isArray(m) && m.fog === false && !m.transparent && m.depthWrite) { m.fog = true; m.needsUpdate = true; } });
 export function installAir({ name, material, grade, renderer, camera, airLights, updateEnv }) {
   const p = new URLSearchParams(location.search);
   /* ?airblind: no picture until the city stands. Without a GPU a frame takes 17 s, and the boot needs dozens. */
   const hooks = { held: false, frames: 0, blind: p.has('airblind'), before() {
     if (this.blind) return false;
     this.frames++;
-    if (material) updateEnv(airLights(), camera, 1, 1);
+    if (material) { updateEnv(airLights(), camera, 1, 1); if (this.frames % 60 === 8) wakeBelts(window.scene); }
     else if (this.frames === 8 && name !== 'none') grade.setAir(name);      // the shadow map exists only after the first pictures
     return true;
   } };

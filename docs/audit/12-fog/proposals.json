@@ -1,0 +1,126 @@
+[
+ {
+  "id": "12-P01",
+  "title": "Height fog in the colour of the sky, after the picture and before the bloom",
+  "answers": [
+   "12-01",
+   "12-02",
+   "12-04"
+  ],
+  "current": "No air. A plain fog was taken out on 2026-09-13 because it was one flat colour, paler than the sky, and swallowed the mountains.",
+  "limitation": "Nothing tells near from far beyond a street's length; the range looks as if it stood behind the last house.",
+  "solution": "Option 2 (`?air=height`): exponential fog that thins with height (scale 120 m), starts at 30 m, takes its colour from the same uniforms the sky is painted with, in the direction of each pixel. It replaces ?haze. One table by hour, next to KEYS in daylight.js. A setting \"Haze\" (off / light / full) that is off until the owner says yes.",
+  "quality": "Pictures harbour, mountain and sunset, option 2. In the Little Tokyo street hardly anything changes, which is intended.",
+  "cost": "0 passes, 1 depth read a pixel plus 1 in the bloom input, 0 textures, about 120 operations a pixel (counted by hand). Estimate 0.2 to 0.6 ms on an M2 at 2.6 MP; not measured.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "At the harbour and mountain cameras the summit of the snow range stays readable, the foot of the hills differs from the sky behind by no visible edge, and Little Tokyo at noon changes by less than 1 of 255 on average. No more than 0.7 ms on the owner's MacBook Air and iPhone 15 in ?airbench.",
+  "verify": "shots.mjs and measure.py of the prototype on the final code; ?airbench on both devices; the owner looks at the six pictures."
+ },
+ {
+  "id": "12-P02",
+  "title": "Light cones under the street lamps and shafts at a low sun",
+  "answers": [
+   "12-01",
+   "12-04"
+  ],
+  "current": "Street lamps have a halo and a pool on the road, nothing in between. A low sun behind a street throws no light into the air.",
+  "limitation": "Night and rain have no visible air where the light is.",
+  "solution": "Options 6a and 6c (`?air=mix` has both on top of 12-P01). Cones: one instanced mesh on the lamp heads the game already knows (headsByChunk), strength by rain. Shafts: a pass at a quarter of the width and height, skipped when the sun is out of the picture or high.",
+  "quality": "Pictures night, rain and sunset, options 6a, 6c and mix.",
+  "cost": "Cones: 1 instanced mesh (2 draws, both sides), 48 triangles a lamp. Shafts: 1 pass, 24 depth reads on a sixteenth of the pixels. Estimate 0.2 to 0.6 ms together on an M2; not measured.",
+  "complexity": "S",
+  "dependsOn": [
+   "12-P01"
+  ],
+  "accept": "Cones never cut hard through a wall or the lens; neon keeps at least 95 % of its colour (measure.py); no picture cost at noon.",
+  "verify": "The night, rain and sunset cameras; a drive past 20 lamps in the rain; ?airbench at 22 h and at 18.6 h."
+ },
+ {
+  "id": "12-P03",
+  "title": "Time all options on the real machines before choosing anything dearer",
+  "answers": [
+   "12-01"
+  ],
+  "current": "All costs here are counts and estimates: this machine has no GPU.",
+  "limitation": "The light volume and the tables may be cheap enough on an M2, or not; nobody knows.",
+  "solution": "Run ?airbench of the prototype on the MacBook Air M2 and the iPhone 15 (README.md, ten minutes each), noon and 22 h.",
+  "quality": "None by itself.",
+  "cost": "An hour of the owner's time at most.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "Two result pages for each device, with backend and pixels named.",
+  "verify": "The pages are put into docs/audit/12-fog/ as they are."
+ },
+ {
+  "id": "12-P04",
+  "title": "Scattering tables with their own sky, later and only as a whole",
+  "answers": [
+   "12-01",
+   "12-03"
+  ],
+  "current": "The sky is a painted picture by day and a formula at dusk.",
+  "limitation": "The painted sky cannot react to weather, height or a sun that moves; it has a seam.",
+  "solution": "Option 4b (`?air=tablesky`) as part of a new sky with clouds: air, sky and light from one source. Not under the painted sky (4): there the far range comes out whiter than the sky behind it.",
+  "quality": "The most convincing far range by day (harbour 4b), but the clouds go, the horizon turns pale, and the game's sun, which is held up at 11 degrees in the evening, needs its own height.",
+  "cost": "2 passes a frame of 53,504 pixels in all and 2 once, 3 reads a pixel, 0.57 MB. Estimate 0.3 to 0.8 ms on an M2; not measured.",
+  "complexity": "L",
+  "dependsOn": [
+   "12-P01",
+   "12-P03"
+  ],
+  "accept": "The owner prefers the new sky at all six cameras; clouds exist again; the environment map comes from the same sky.",
+  "verify": "The same six cameras plus one hour-by-hour strip of the sky."
+ },
+ {
+  "id": "12-P05",
+  "title": "Light volume for the desktop, only if the timing allows it",
+  "answers": [
+   "12-01"
+  ],
+  "current": "No light in the air that a wall can block.",
+  "limitation": "Cones do not know what stands in them; car lamps and signs light no air.",
+  "solution": "Option 5 (`?air=froxel`) as the top setting on WebGPU, height fog elsewhere. Needs smoothing over time and a list of lamps per region before it can ship.",
+  "quality": "Pictures night and rain, option 5.",
+  "cost": "2 compute dispatches, 921,600 cells, 14.7 MB; on WebGL 2 passes and about 30 million reads. Estimate 1.5 to 3 ms on an M2; not measured.",
+  "complexity": "L",
+  "dependsOn": [
+   "12-P01",
+   "12-P03"
+  ],
+  "accept": "Below 2 ms on the MacBook Air at 2.6 MP, no visible crawling while driving, off on phones.",
+  "verify": "?airbench at 22 h, a 30 s drive filmed at night."
+ },
+ {
+  "id": "12-P06",
+  "title": "Close the seam in the noon sky",
+  "answers": [
+   "12-03"
+  ],
+  "current": "Discs and clouds are cut at the edge of the canvas.",
+  "limitation": "A line in the sky.",
+  "solution": "In noiseWash and in the cloud loop of texDaySky paint whatever crosses an edge again one width further on.",
+  "quality": "The line is gone.",
+  "cost": "A few more discs once at boot; nothing a frame.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "First and last column of the sky canvas differ by no more than neighbouring columns elsewhere do.",
+  "verify": "A node test on the canvas columns, and the mountain camera."
+ },
+ {
+  "id": "12-P07",
+  "title": "Give the ?ssr mask the game camera",
+  "answers": [
+   "12-05"
+  ],
+  "current": "cameraWorldMatrix in a full-screen pass.",
+  "limitation": "The mask tilts with the camera.",
+  "solution": "A uniform holding camera.matrixWorld, as this prototype does (air/env.js, camWorld).",
+  "quality": "Reflections stay on the ground.",
+  "cost": "None.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "Looking 30 degrees down, the mask covers the road and no wall.",
+  "verify": "Draw the mask alone with ?ssr at two tilts."
+ }
+]
