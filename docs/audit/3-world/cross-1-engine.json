@@ -1,0 +1,106 @@
+[
+ {
+  "id": "1-01",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "node docs/audit/3-world/repro/cross-1-small.mjs: with the real fetchCached and a stand-in cache, loads after publishing A then B gave A A A A. Read: clearAssetCache has no caller; sw.js activate and checkVersion touch only hb-offline caches.",
+  "severity": "P1",
+  "note": "No way round it found. The repository here is a shallow clone, so how often these files change between releases cannot be told. It also affects slice 3: any fix to the plan or the kit would not reach returning players, so this comes before every 3-Pxx that changes data."
+ },
+ {
+  "id": "1-02",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "main.js:410 is a bare localStorage read at module level (read). node docs/audit/3-world/repro/cross-1-small.mjs: with a getter that throws, new ScreenPixels(), new Settings() and new Coach() all throw, because the default parameter is evaluated outside their try. The later ones were only suspected in 1-02.",
+  "severity": "P0",
+  "note": "Agree with P0 by the letter of the scale: such a player cannot start. Very few players are likely to be affected (estimate, no data). Fixing line 410 alone is not enough. The full boot was not repeated here."
+ },
+ {
+  "id": "1-03",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "node docs/audit/3-world/repro/cross-1-03-river.mjs [--hosted], counted within 120 m of the river spot (1716, 1576), car at the start (2354, 1408), 660 m away. Streamed round the car, 3x3 ring: nearest chunk 332 m away, walls 0, props 0, parked cars 0, and 15 stand-in buildings. Streamed round the player: walls 119, props 194 (214 compact), parked cars 52. 5x5 ring (High, Ultra) round the car: nearest chunk 76 m away, walls 3, props 62, parked 21, and 12 of the 15 stand-ins hidden. Same result on both maps apart from the props.",
+  "severity": "P1",
+  "note": "What a player sees at the river (from the code, not seen on screen): the water, the far road sheet, the riverside dressing (built whole at boot, riverside.js) and plain boxes with a facade picture for buildings. No lamps, kerb furniture, shop fronts or parked cars. Climbing out, they can walk through every building, because no wall is loaded. On High and Ultra it is a half-built edge: a few real pieces on one side. The fix branch only moves the player (onFoot.place), not the car, so its Swim button leads straight into this. Agree it should wait for 1-03."
+ },
+ {
+  "id": "1-04",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Counted again with grep: 94 top-level let lines, 68 distinct window assignments. The other counts were not repeated.",
+  "severity": "P1",
+  "note": "A structural finding. It reaches P1 only because the directive asks for module boundaries; no player notices it."
+ },
+ {
+  "id": "1-05",
+  "verdict": "partly",
+  "how": "read",
+  "evidence": "True: no version number, no storage listener anywhere in src (counted: 0), and buyCar spends the cash (jobs.persist) and then saves the garage in a second write (garage.js:124-128). But both writes run in the same turn with nothing awaited between them, so closing the tab cannot normally fall between them.",
+  "severity": "P1",
+  "note": "The several-writes part is a weak risk; the one real path is storage filling up between the two, where both failures are swallowed. Version and two-tab parts stand, and carry the grade through the directive."
+ },
+ {
+  "id": "1-06",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "node docs/audit/3-world/repro/cross-1-small.mjs: aimAssist bends the vector it is given (z 0 to 0.027), while the copy taken before, which is what weapon.fire gets, stays 0. Read: dx, dy, dz are const copies at main.js:1264; ax, ay, az start from them at 1295.",
+  "severity": "P2",
+  "note": "Real, but only for pad players, and nothing else about shooting breaks, so most players would not notice. On a phone with a pad attached the later touch branch does use the bent vector."
+ },
+ {
+  "id": "1-07",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "node docs/audit/3-world/repro/cross-1-small.mjs: one 10 m/s contact with a parked car through the real resolveObstacles sets hitTag, hitForce 10.00, impact 10.00 and hitAt; the two calls main.js makes then add 0.164 and 0.164.",
+  "severity": "P1",
+  "note": "Exact for contacts over 2.4 m/s. Between 1.8 and 2.4 only the first call counts. If a cruiser drives into you while you stand still, no tag is set and it is charged once."
+ },
+ {
+  "id": "1-08",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Counted again: 184 Math.random(), 130 performance.now() (they say 128), 54 setTimeout.",
+  "severity": "P1",
+  "note": "P1 only through the directive. For slice 3 it means chunk arrival can never be compared frame by frame; the scripts in repro/ replace the clock-driven part by hand."
+ },
+ {
+  "id": "1-09",
+  "verdict": "partly",
+  "how": "read",
+  "evidence": "WebGL half now shown from code: three's WebGLBackend.js does listen for webglcontextlost and calls renderer.onDeviceLost, which logs and sets _isDeviceLost; after that render returns at once (Renderer.js:1521). The game never hears of it: node docs/audit/3-world/repro/cross-1-small.mjs shows frameGate without a device never blocks and gives 0 notices.",
+  "severity": "P1",
+  "note": "So on WebGL, going by the code, the picture stops while the frame loop runs on: car, police and clocks keep moving behind it. That is worse than a plain stop. The statement that there is no listener is true of src, not of three. A better fix than a second listener: wrap renderer.onDeviceLost, which covers both backends. No real device loss was provoked."
+ },
+ {
+  "id": "1-10",
+  "verdict": "partly",
+  "how": "read",
+  "evidence": "package.json has ^0.185.1, the lock file and npm ci hold 0.185.1, and REVISION checks stand in localLights.js:43 and cityInstances.js:14. The caret on a 0.x version allows 0.185.x only.",
+  "severity": "P2",
+  "note": "The patches exist, but the title overstates it: no installed copy can drift to another minor version. It bites only on a deliberate upgrade, so P2."
+ },
+ {
+  "id": "contradictions",
+  "verdict": "cannot tell",
+  "how": "read",
+  "evidence": "None between slices 1 and 3. 1-03 and 3-02 add up: with the streamer on the player, 3-02 still leaves out furniture of roads whose middle is far away.",
+  "severity": "P2",
+  "note": "3-09 counts 32 PNG files, 8.6 MB, loaded outside the catalogue; the lead quotes 23 files, 6.2 MB for pbrTexture.js alone. Different sets: 3-09 also includes the other direct loaders."
+ },
+ {
+  "id": "missed",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "Same cause as 1-03: world.update also gets the parked car's velocity, so the look-ahead that builds chunks early does nothing on a bicycle or on foot (main.js:3905).",
+  "severity": "P2",
+  "note": "Fix it in the same change: pass the velocity of the body, bicycle or train as well as its position."
+ },
+ {
+  "id": "3-01 (own)",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "node docs/audit/3-world/repro/hosted-bridge.mjs --hosted: 136 of 150 edge samples open. The road deck itself is there and can be crossed.",
+  "severity": "P1",
+  "note": "Looked at against the shared scale: stays P1. The player can cross, nothing saved is lost, and driving off costs the job in hand, which the lead has ruled P1."
+ }
+]
