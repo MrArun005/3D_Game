@@ -315,7 +315,7 @@ export class RailPeople {
   }
   #dress(c, p) {
     if (p.kind === 'police') return c.wear(p.seed, false);
-    const staff = p.kind === 'staff', name = staff ? ['andre', 'emma', 'marcus', 'leo'][p.seed % 4] : ['raj', 'leo', 'omar'][p.seed % 3]; return c.dressAs(name, p.seed, uniform(name, p.seed, staff
+    const staff = p.kind === 'staff', name = staff ? ['andre', 'emma', 'marcus', 'leo'][p.seed % 4] : ['raj', 'leo', 'marcus'][p.seed % 3]; return c.dressAs(name, p.seed, uniform(name, p.seed, staff
       ? { topKind: 'shirt', top: '#2b4a7a', bottom: '#1c2230', shoeKind: 'leather', shoe: '#16181d', accent: '#c9a227', trim: '#c9a227', long: true, hat: 'policeCap' }
       : { topKind: 'plain', top: '#3a4650', bottom: '#2a3138', shoeKind: 'boots', shoe: '#1c1a18', long: true, gear: 'hivis' }));
   }

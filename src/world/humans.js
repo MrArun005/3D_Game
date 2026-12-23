@@ -45,7 +45,7 @@ import { NB, NJ, prepareClip, restPositions, samplePose, writePalette } from './
  */
 export const HUMAN_DIR = '/models/humans/';
 const _c = new THREE.Color();
-const NO = [0, 0], PLAIN = {}, MOST = [Infinity, 2310 * 3, 945 * 3];         // corners a person may cost at each level
+const NO = [0, 0], PLAIN = {}, MOST = [Infinity, 2380 * 3, 960 * 3];         // corners a person may cost at each level
 
 /** GLB mesh -> plain typed arrays in metres (EXT_mesh_quantization undone on the CPU once). */
 function unpack(mesh) {
@@ -295,6 +295,8 @@ export class HumanFleet {
     let spare = L.most - len(0) - len(1) - len(2) - len(3), hat = true, bag = true;
     if (spare < 0 && P[2] && !HATS.has(P[2].slice(5))) { hat = false; spare += len(2); }
     if (spare < 0 && P[3]) { bag = false; spare += len(3); }
+    if (spare < 0 && hair.startsWith('under:')) hair = 'under:crew';           // most of it is in the hat
+    if (spare + len(1) - (R[hair] ?? NO)[1] < 0 && hair.startsWith('under:')) hair = '';
     if (spare < 0 && hair.startsWith('hair:')) hair = fits(P[0].slice(5), 'crew') ? 'hair:crew' : 'hair:bob2';
     for (let k = 0; k < 4; k++) { const [at, len] = (k === 2 && !hat) || (k === 3 && !bag) ? NO : R[k === 1 ? hair : P[k]] ?? NO; L.base[n * 4 + k] = at - c; c += len; L.end[n * 4 + k] = c; }
     if (c > L.max) L.max = c;

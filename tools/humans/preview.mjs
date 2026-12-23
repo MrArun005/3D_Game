@@ -50,7 +50,7 @@ try {
     { body: 'emma', top: ['shirt', '#26375c'], bottom: ['cargo', '#1a2030'], shoes: ['boots', '#14161a'], trim: '#14161a', hat: 'policeCap', gear: 'policeKit', long: true, hair: ['ponytail', '#4a2f1c'] },
     { body: 'andre', top: ['shirt', '#20242b'], bottom: ['cargo', '#20242b'], shoes: ['boots', '#14161a'], trim: '#14161a', hat: 'helmet', gear: 'swatKit', long: true },
     { body: 'leo', top: ['shirt', '#2b4a7a'], bottom: ['plain', '#1c2230'], shoes: ['leather', '#16181d'], trim: '#c9a227', hat: 'policeCap', long: true },
-    { body: 'omar', top: ['plain', '#3a4650'], bottom: ['plain', '#2a3138'], shoes: ['boots', '#1c1a18'], gear: 'hivis', long: true }];
+    { body: 'raj', top: ['plain', '#3a4650'], bottom: ['plain', '#2a3138'], shoes: ['boots', '#1c1a18'], gear: 'hivis', long: true }];
   for (const [k, yaw] of [['front', -20], ['back', 160]]) shots[`work-${k}`] = { w: 1920, h: 800, who: WORK.map((wear, i) => ({ wear, z: (2 - i) * 1.05, yaw: yaw * D, clip: 'idle', t: .3 })), cam: [12, 1.6, 0], at: [0, .95, 0], fov: 9.6, r: 4, lod: 0 };
   // you, as the wardrobe leaves you: whole, face, hands, shoes
   const YOU = { body: 'leo', skin: '#ac6746', hair: ['short', '#241b1a'], top: ['jacket', '#116367'], bottom: ['plain', '#1a2435'], shoes: ['trainers', '#f1e8dc'], trim: '#f5a740', shirt: '#e4e0d6', long: true };

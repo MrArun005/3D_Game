@@ -130,7 +130,8 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   - Cost, counted in the game on Low (WebGL) at the same spots, before -> after: 687 -> 682
     draws behind the player, 632 -> 627 in front, 678 -> 674 in the street, 681 -> 677 walking;
     triangles the same or a little fewer (2.89M -> 2.88M). You: about 8.1k triangles, up to
-    8.5k for somebody with hat and bag within 11 m (was 7-8k). The corners are
+    8.6k for somebody with hat and bag within 11 m (was 7-8k). Ninety people, five of them
+    that near: 174,763 -> 175,398, all of the rise inside 11 m. The corners are
     8.6 MB of data texture in place of vertex buffers; ~85 ms once at load to cut the pieces.
   - Not done: folds that move with the limb, lips that move, collars past 34 m, a coat or a
     dress longer than the body it is drawn on. fps on a real GPU: not measured.
