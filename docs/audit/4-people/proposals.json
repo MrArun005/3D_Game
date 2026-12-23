@@ -12,14 +12,14 @@
    "4-28"
   ],
   "current": "crowd.js:344 turns a person half round whenever the next step is on tarmac, in a wall margin or past the leash. In a panic it asks about none of these.",
-  "limitation": "Run in the real city under node: carjacked driver flips 20 of 20 s; 28 of 43 people stick after a fright; 5 of 43 enter a building; going round something slides a foot 58 cm a step (counted, probe-eject, probe-crowd, probe-feet).",
-  "solution": "One steering step: try the heading, then small angles to each side, and take the first legal one. Somebody on an illegal spot walks to the nearest legal pavement first. Panic uses the same step at a run. When it ends, the leash moves to where they are. One reset(p) for spawn, companion, stepOut and eject.",
+  "limitation": "Run in the real city under node: carjacked driver flips 20 of 20 s; after a shot 45 of 121 people stick and 36 of 121 enter a building and are taken away (two sessions); every one of 12 people who shake in calm is a companion put into a wall margin; going round something slides a foot 58 cm a step (counted, probe-eject, probe-crowd, probe-feet).",
+  "solution": "One steering step: try the heading, then small angles to each side, and take the first legal one. Somebody on an illegal spot walks to the nearest legal pavement first. Panic uses the same step at a run. When it ends they walk to the nearest pavement and the leash moves there. A companion's spot is checked before use. One reset(p) for spawn, companion, stepOut and eject.",
   "quality": "Drivers run off the road, a frightened street empties along the pavement, people walk round you without skating.",
   "cost": "Frame: a few extra distance checks for people who are blocked, under 0.1 ms at 110 people (estimate, from the same checks made today). Memory and download: none.",
   "complexity": "M",
   "dependsOn": [],
   "accept": "In 3 minutes at 8 places with one fright: nobody flips twice within a second, nobody is inside a wall, an ejected driver is off tarmac within 6 s, and going round slides under 5 cm a step.",
-  "verify": "Run probe-eject.mjs, probe-crowd.mjs and probe-cross.mjs before and after; then keep them as tests."
+  "verify": "Run probe-eject.mjs, probe-crowd.mjs, probe-recheck.mjs (24 m, the size of a shot) and probe-cross.mjs before and after; then keep them as tests."
  },
  {
   "id": "4-P02",
@@ -29,14 +29,15 @@
   ],
   "current": "Waiting and crossing start within 7 m of the junction node (crowd.js:304).",
   "limitation": "219 of 221 junctions have no pavement that near; 0 crossings in 1,318 person-minutes (counted, probe-cross.mjs).",
-  "solution": "Take the two kerb ends of each painted crossing from the code that paints it. Some walkers get a crossing as their next goal, wait for their light, cross on the stripes and walk on along the other side. Traffic gives way to somebody on the stripes.",
+  "solution": "Take the two kerb ends of each painted crossing from the code that paints it. Some walkers get a crossing as their next goal, wait for their light, cross on the stripes and walk on along the other side. Cars brake for anybody in their path, on the stripes or not: traffic.js has no such check today.",
   "quality": "Groups wait at the kerb and cross on green; you have to stop for them.",
   "cost": "Frame: a signal lookup for each waiting person, under 0.1 ms (estimate). A list of kerb points, some tens of KB (estimate). No download, no draw.",
-  "complexity": "M",
+  "complexity": "L",
   "dependsOn": [
-   "4-P01"
+   "4-P01",
+   "5-01"
   ],
-  "accept": "At least one crossing a minute at the spawn junction with 110 people; none starts on red; no car drives through somebody on the stripes in 10 minutes.",
+  "accept": "At least one crossing a minute at the spawn junction with 110 people; none starts on red; no more cars stand still after 15 minutes than in the run of 5-01 without crossings; no car drives through somebody on the stripes in 10 minutes.",
   "verify": "probe-cross.mjs counts crossings; add the state of the light at each start and the nearest car."
  },
  {
@@ -49,12 +50,12 @@
   ],
   "current": "HumanMotion works out hipYaw; HumanPose applies it and plants feet; only the tests make a HumanPose. The fleet samples two clips and stops.",
   "limitation": "Diagonal walking slides 36 cm a step at 30 degrees and 54 at 45; a 5% size change adds 3 cm (counted, probe-poses, probe-feet). Feet have one ground height a body (read, crowd.js #write).",
-  "solution": "Move the hip warp into HumanFleet.#skin for everybody, and foot planting on two ground heights, lean and breathing for near people only. Pass the drawn size to HumanMotion. Point the tests at #skin and delete what is left of HumanPose.",
+  "solution": "Move the hip warp into HumanFleet.#skin for everybody, and foot planting on two ground heights, lean and breathing for near people only. Use the side-step clip above 1.45 m/s too. Pass the drawn size to HumanMotion. Point the tests at #skin and delete what is left of HumanPose.",
   "quality": "You strafe with a gun without skating; feet stand on kerbs and stairs; standing people breathe.",
   "cost": "Processor: about 1 us for each near person, 8 at most (estimate, from 2.3 us for a whole pose on this container). Memory, download, draws: none.",
   "complexity": "M",
   "dependsOn": [],
-  "accept": "Under 5 cm of slide a step at every angle at 1.2 m/s, and at sizes 0.95 and 1.05; soles within 2 cm of the ground on a kerb and on a stair.",
+  "accept": "Under 5 cm of slide a step at every angle at 1.2 and at 2.4 m/s, and at sizes 0.95 and 1.05; soles within 2 cm of the ground on a kerb and on a stair.",
   "verify": "probe-poses.mjs and probe-feet.mjs; a still on a kerb and on station stairs."
  },
  {
@@ -64,20 +65,21 @@
    "4-09"
   ],
   "current": "turn_l and turn_r clips are in motion.bin and HumanMotion can play them; every caller sends turn = 0.",
-  "limitation": "Read at six callers (list in 4-09).",
-  "solution": "Each caller sends its yaw rate. On the spot, the yaw follows the clip, not the other way round.",
+  "limitation": "Read at six callers (list in 4-09). With a yaw rate given, the clip plays only in the normal stand, not in guard, crouch, talk, listen, phone, aim or panic (run, probe-recheck.mjs).",
+  "solution": "Each caller sends its yaw rate. Drop the !L.stand condition (humanMotion.js:379): legs and hips take the turn clip, the upper body keeps the stand. On the spot, the yaw follows the clip, not the other way round.",
   "quality": "You, officers and the cast take small steps to turn, not a turntable.",
-  "cost": "Nothing measurable: a clip already loaded replaces the idle clip (estimate).",
-  "complexity": "S",
+  "cost": "One more clip sampled while somebody turns in such a stand, about 1 us each (estimate). Memory, download, draws: none.",
+  "complexity": "M",
   "dependsOn": [],
-  "accept": "A 90 degree turn on the spot shows turn_l or turn_r and a planted foot turns less than 15 degrees with the body.",
+  "accept": "In the normal stand, guard, crouch and talk, a 90 degree turn on the spot shows turn_l or turn_r and a planted foot turns less than 15 degrees with the body.",
   "verify": "A test on HumanMotion with a yaw rate, and a strip of eight stills."
  },
  {
   "id": "4-P05",
   "title": "A table of citizens under the crowd",
   "answers": [
-   "4-10"
+   "4-10",
+   "5-07"
   ],
   "current": "A person is a slot in an array with a seeded look. Past 200 m the slot is somebody else.",
   "limitation": "Read: no field for name, home, work, hour, relation or memory in crowd.js, streetPeople.js or looks.js.",
@@ -151,11 +153,12 @@
   "answers": [
    "4-18",
    "4-16",
-   "4-17"
+   "4-17",
+   "11-08"
   ],
   "current": "One fall and one way up; umbrella arm on or off; passengers cut between clips.",
   "limitation": "Read, and joint jumps of 41 cm in one frame for umbrella and passenger fall (counted, probe-poses.mjs).",
-  "solution": "Three more falls from the same free CMU library chosen by direction and speed, a limp laid over the walk, a flinch on the side that was hit, an eased weight on every hook, HumanMotion for lent rail bodies. Ragdoll later, near only.",
+  "solution": "Three more falls from the same free CMU library chosen by direction and speed, a limp laid over the walk, a flinch on the side that was hit, an eased weight on every hook, HumanMotion for lent rail bodies. Then, near only, the last part of a fall is handed to a ragdoll: fall.js ported to the new skeleton, as 11-08 asks.",
   "quality": "Ten people hit by a car fall ten ways; the wounded limp away.",
   "cost": "Download about 12 KB a clip (estimate: 626 KB for 53 clips, counted). Processor as today.",
   "complexity": "L",
@@ -199,5 +202,24 @@
   "dependsOn": [],
   "accept": "No request for civilian_suit.glb in a normal start; the build has no Kenney people; a hydrant stops after 20 s.",
   "verify": "List of requests at boot; test/names.test.js and the slice's tests pass."
+ },
+ {
+  "id": "4-P12",
+  "title": "Somebody comes when a person is hurt",
+  "answers": [
+   "4-30"
+  ],
+  "current": "A dead person lies for 45 s and is switched off; somebody knocked down gets up after 4.8 s (crowd.js:284). Only the police answer anything.",
+  "limitation": "No ambulance, paramedic or fire crew in src/ (searched by two sessions).",
+  "solution": "One incident list: where, what, since when. A death, or somebody down and badly hurt, calls one ambulance: a traffic car with its own route and siren, on the h-van body in its own paint. It stops at the kerb, two lent crowd bodies in uniform walk over, kneel, and take the person away; people nearby stop and look. A burning wreck or a broken hydrant calls a fire engine later, by the same list. The body stays until they have been or you are 200 m away. One incident at a time; none while you have three stars or more.",
+  "quality": "What you do has a visible result: a siren, a crew, a small crowd, then an empty street.",
+  "cost": "Two bodies from the fleet and one traffic slot: no new draw for people, 5 draws near for the van like any street car (counted from the fleet notes, not run). Triangles: under 12.4k near (documented ceiling). Processor under 0.05 ms (estimate). Download: none, the van is drawn in code; a kneeling clip about 12 KB (estimate). Fire engine: a new body, not costed.",
+  "complexity": "L",
+  "dependsOn": [
+   "4-P01",
+   "5-01"
+  ],
+  "accept": "In 10 of 10 deaths on a normal street an ambulance is there within 90 s, the crew reaches the person, and it leaves again; the body is not switched off in view. No car stays stuck behind it for more than 30 s after it left.",
+  "verify": "A node run with the real Traffic and Crowd at ten places, then a video of one."
  }
 ]

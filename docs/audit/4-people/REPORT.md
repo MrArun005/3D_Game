@@ -1,6 +1,7 @@
 # 4 People: bodies, faces, animation, crowd, habits
 
-43 files, all read whole. 219 tests of this slice run, all pass. 30 findings: no P0, 12 P1, 18 P2.
+43 files, all read whole. 219 tests of this slice run, all pass. 30 findings: no P0, 14 P1, 16 P2.
+Checked by session 5: 8 confirmed, 4 partly, none wrong; all its points accepted (`crosscheck` in `findings.json`).
 Numbers come from node scripts in this folder (`probe-*.mjs`) that run the game's own code in the real
 compact city. No frame rate was measured: this machine has no GPU. Code: a23e3a4. Proposals: `proposals.json`.
 
@@ -29,15 +30,17 @@ contradict each other, and nobody had watched them for longer than a few seconds
 
 1. **People get stuck shaking on the spot (4-01, 4-02, 4-05).** One rule turns a person round when the next
    step is not allowed. When both ways are not allowed they flip every frame for good. It happens to the driver
-   of every car you take on a normal road (20 s of 20), to 28 of 43 people after a fright, and to one or two
-   people in the first street with nothing going on. One small fix covers all three.
+   of every car you take on a normal road (20 s of 20), to about a third of those who run from a shot (45 of 121),
+   and to one or two people in the first street with nothing going on: the second of a pair, put into a wall.
 2. **Nobody crosses a road (4-04).** 1,318 person-minutes at eight places: no crossing. The rule needs a person
-   within 7 m of the middle of the junction, and 219 of 221 junctions have no pavement that near.
+   within 7 m of the middle of the junction, and 219 of 221 junctions have no pavement that near. Cars do not brake for people, so that comes with it,
+   after the traffic jams (5-01).
 3. **There is no person behind a pedestrian (4-10).** No name, home, work, day or memory, and the hour changes
    nothing. Directive section 7 needs a table of citizens underneath the crowd. The railway already works that way.
 4. **The foot and hip corrections are not in the game (4-07, 4-08, 4-09).** `HumanPose` does foot planting,
    leaning, breathing and turning the hips for diagonals. Only its tests use it. So aiming and moving on a
    diagonal slides 36-54 cm a step, feet ignore kerbs and stairs, and everybody pivots like a turntable.
+   The turn clips are also shut off in every stand but the normal one.
 5. **Faces are calm whatever happens (4-12).** They blink and their lips move with the words, but there is no
    fear, anger or pain, and the eyes never turn.
 
@@ -49,7 +52,7 @@ How far a planted foot moves over the ground in one step. Twelve bodies, the pos
 |---|---|
 | Straight, 0.8 to 6 m/s | 0.3 to 0.7 (worst body 1.4) |
 | Straight, 0.5 m/s | 1.0 |
-| Exactly sideways or backwards | 0.2 |
+| Exactly sideways or backwards, 1.2 m/s (sideways at 2.4: 72, by session 5) | 0.2 |
 | Same walk, body drawn 5% smaller or larger | 3.1 / 3.3 |
 | After a half-turn on the pavement | 14 to 22, one in ten 39 to 66 |
 | Going round a bench, or you | 58 (26 in the city run) |
@@ -69,11 +72,11 @@ street the blends are smooth: 10 cm at the most walking, stopping, running, and 
 | Finger articulation | partial | One hinge a hand (4-14) |
 | Foot and hand IK | partial | Hands: guns, habits, till, handlebars. Feet: pedals only (4-08) |
 | Natural locomotion blending | exists | `humanMotion.js`; straight walking is excellent. Diagonals broken (4-07) |
-| Turning, stopping, acceleration | partial | Start and stop yes; turn clips ship and are never asked for (4-09) |
+| Turning, stopping, acceleration | partial | Start and stop yes; turn clips ship, are never asked for, and are blocked in guard, crouch and talk (4-09) |
 | Contextual gestures | exists | 47 in `habits.js`, seven of talking, scenes in `streetActs.js` |
 | Vehicle entry and exit | partial | Door, sit, shut, starter in `takeCar.js`; hand not on the handle, no captured sit (4-24). Bicycles good |
 | Object interaction | partial | Till, shelves, benches. No phone, cup or door handle in a hand |
-| Combat and injury reactions | partial | Fists, guard, stagger, one fall; no limp, no direction, no ragdoll (4-18) |
+| Combat and injury reactions | partial | Fists, guard, stagger, one fall; no limp, no direction, no ragdoll (4-18, the same as 11-08) |
 | Clothing, hair, materials | exists | `cast.jpg`, `heads.jpg`; cloth does not fold with the limb, sleeve edge shows above the elbow on some |
 | Cinematic dialogue | partial | `storyCast.js`: bars, cuts, face light. Faces do not act |
 | No clipping, floating, sliding, pops | partial | Table above; 4-06, 4-07, 4-08, 4-15, 4-16, 4-17 |
@@ -100,7 +103,7 @@ street the blends are smooth: 10 cm at the most walking, stopping, running, and 
 | No LLM per person | exists | None is used |
 | Traffic interactions | partial | Road rage is good; drivers and walkers never meet at a crossing |
 | Civilian reactions | partial | As above |
-| Emergency responses | absent | Police only (4-30) |
+| Emergency responses | absent | Police only (4-30, 4-P12) |
 | Police coordination | exists | Outside this slice; officers' bodies and arms are here |
 | Persistent consequences | absent | Nothing about a person outlives the street |
 | Alive when you do nothing | partial | Up to 5 scenes and 10 people, only within 38 m, none with two stars |

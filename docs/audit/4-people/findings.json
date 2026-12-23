@@ -15,7 +15,8 @@
   "effect": "Every carjack ends with its driver trembling in the lane, walking in place, until you are 200 m away.",
   "fix": "Give anybody who starts on tarmac a target on the nearest pavement and walk them there first; flip only when the present spot is legal. Test: eject on a road, off it within 6 s.",
   "effort": "S",
-  "phase": "2: characters"
+  "phase": "2: characters",
+  "crosscheck": "Session 5: confirmed, 15 of 15. Its note is taken over: a fright (a raised gun within 9 m) makes the driver run, then the shaking returns."
  },
  {
   "id": "4-02",
@@ -27,28 +28,30 @@
    "src/game/crowd.js:345",
    "src/game/crowd.js:302"
   ],
-  "evidence": "In a panic the leash is 60 m and nothing else is checked; when it ends (5-8 s at 2.8 m/s, up to 22 m on) the 26 m leash, the tarmac rule and the wall rule apply again. Whoever is outside any of them flips every frame. hx/hz is not moved. probe-crowd.mjs, a fright of 40 m radius at three places: 12 of 12, 7 of 18 and 9 of 13 runners flipped on the spot for over a second, the longest 25 s of the 30 watched. Same for a person knocked onto the road who gets up (19.9 and 24.9 s of 25).",
+  "evidence": "In a panic the leash is 60 m and nothing else is checked; when it ends (5-8 s at 2.8 m/s, up to 22 m on) the 26 m leash, the tarmac rule and the wall rule apply again. Whoever is outside any of them flips every frame. hx/hz is not moved. probe-crowd.mjs, a fright of 40 m radius at three places: 12 of 12, 7 of 18 and 9 of 13 runners flipped on the spot for over a second, the longest 25 s of the 30 watched. Same for a person knocked onto the road who gets up (19.9 and 24.9 s of 25). That 40 m is larger than any fright in the game (shot 24 m, blast 34 m). At the 24 m of a shot (main.js:1330), ten places: 14 of 33 people who ran then shook over a second, 24.7 s at the longest; 13 of the 14 stood on the road at the end. Session 5, 24 other places: 31 of 88. Together 45 of 121, 37%.",
   "how": "ran",
-  "effect": "One gunshot, crash or raised gun leaves most of the street shaking about 14 degrees left and right every frame.",
-  "fix": "When panic ends set the anchor to where they are if it is pavement, else walk to the nearest pavement. Never turn more than once a second.",
+  "effect": "After one gunshot about a third of the people who ran shake on the spot, about 14 degrees left and right every frame, most of them standing on the road.",
+  "fix": "When panic ends, walk to the nearest pavement first (tarmac is the main cause), then set the anchor there. Moving the anchor alone does not cure it. Never turn more than once a second.",
   "effort": "S",
-  "phase": "2: characters"
+  "phase": "2: characters",
+  "crosscheck": "Session 5: partly. Accepted: \"most of the street\" was too strong, my fright was too large. Share, main cause and fix corrected. Rerun for the answer: probe-recheck.mjs."
  },
  {
   "id": "4-03",
-  "title": "People run through buildings in a panic and are then deleted in front of you",
+  "title": "People run through walls in a panic and are taken away behind them",
   "severity": "P1",
   "kind": "bug",
   "where": [
    "src/game/crowd.js:344",
    "src/game/crowd.js:256"
   ],
-  "evidence": "The panic branch of the step test is only fromHome > 60, so walls are not asked. Twice a second anybody found inside a wall is switched off. probe-crowd.mjs: at the Little Tokyo crossing 4 of 18 runners got inside a building and 11 of 18 were gone within 30 s; Kingsway 1 of 13 and 4 of 13.",
+  "evidence": "The panic branch of the step test is only fromHome > 60, so walls are not asked. Twice a second anybody found inside a wall is switched off. probe-crowd.mjs: at the Little Tokyo crossing 4 of 18 runners got inside a building and 11 of 18 were gone within 30 s; Kingsway 1 of 13 and 4 of 13. Of these 11 only 4 were seen inside, because the check removes people before my count. Again at a shot's 24 m, ten places: 18 of 33 gone, all 18 inside a wall at that moment, none in the open. Session 5: 18 of 88, the same way.",
   "how": "ran",
-  "effect": "A crowd running from you goes through shopfronts and vanishes.",
+  "effect": "People running from you go into house fronts and do not come back. They are behind the wall when they are switched off, so you see them pass through it, not vanish in the street.",
   "fix": "Test walls in panic too, slide along them, and choose the escape direction along the pavement.",
   "effort": "S",
-  "phase": "2: characters"
+  "phase": "2: characters",
+  "crosscheck": "Session 5: partly. Accepted: \"deleted in front of you\" was wrong; title and effect corrected. Rerun for the answer: probe-recheck.mjs."
  },
  {
   "id": "4-04",
@@ -58,14 +61,16 @@
   "where": [
    "src/game/crowd.js:304",
    "src/game/crowd.js:145",
-   "src/game/crowd.js:344"
+   "src/game/crowd.js:344",
+   "src/game/traffic.js:2007"
   ],
   "evidence": "Waiting and crossing need a person within 7 m of the junction NODE, the middle of the crossing. People are put down at least half the road + 8 m along the kerb from it and turn round at tarmac. Of 221 junctions in the compact city 2 have any pavement within 7 m of the middle (probe-cross.mjs). 110 people at 8 places for 90 s, 1318 person-minutes: 0 crossings. The code and CLAUDE.md say they cross in waves on green. Only streetActs.js (one late runner, within 38 m of you) ever crosses.",
   "how": "ran",
   "effect": "Pavements full of people who pace up and down one kerb; green men and zebra crossings nobody uses. Drivers never have to give way.",
-  "fix": "Take the kerb point of each approach from districtWorld's own crossings, not a radius round the node, and route people to it.",
+  "fix": "Take the kerb point of each approach from districtWorld's own crossings, not a radius round the node, and route people to it. Cars must brake for people as part of it: traffic.js never looks for a person in its path. Repair the traffic jams (5-01) first, or the extra stops add to them.",
   "effort": "M",
-  "phase": "3: living city"
+  "phase": "3: living city",
+  "crosscheck": "Session 5: confirmed. Accepted: needs cars that brake for people, and comes after 5-01. Read again: traffic.js uses the crowd for witnesses, frights, lines of fire and drivers who get out only."
  },
  {
   "id": "4-05",
@@ -73,15 +78,17 @@
   "severity": "P1",
   "kind": "bug",
   "where": [
+   "src/game/crowd.js:188",
    "src/game/crowd.js:344",
    "src/game/crowd.js:165"
   ],
-  "evidence": "Six of about 880 people (110 at 8 places) flipped every frame for more than a second in 90 calm seconds, together 8.9 minutes; all six stood in the 0.35 m margin of a wall, where every next step is \"in a wall\" whichever way it goes. Three of them at the Little Tokyo crossing and two at the spawn.",
+  "evidence": "Six of about 880 people (110 at 8 places) flipped every frame for more than a second in 90 calm seconds, together 8.9 minutes; all six stood in the 0.35 m margin of a wall, where every next step is \"in a wall\" whichever way it goes. Three of them at the Little Tokyo crossing and two at the spawn. Cause, found by session 5: crowd.js:188 puts the second person of a pair 0.7 m to the side and asks about neither wall nor road. Again at ten places: 12 people shook for over 5 of 20 calm seconds; all 12 were such a second person and all 12 stood in a wall margin.",
   "how": "ran",
   "effect": "The first street the player sees has one or two people vibrating against a wall.",
-  "fix": "Allow a step that takes them further out of the margin; same fix as 4-02.",
+  "fix": "Check the companion's spot like the first person's, or try the other side, or leave the companion out. Keep as a safety net: a step that leads out of the margin is allowed.",
   "effort": "S",
-  "phase": "2: characters"
+  "phase": "2: characters",
+  "crosscheck": "Session 5: confirmed, cause added. Accepted. Rerun for the answer: probe-recheck.mjs."
  },
  {
   "id": "4-06",
@@ -98,7 +105,8 @@
   "effect": "Whenever somebody makes way for you, right in front of you, they slide like on ice.",
   "fix": "Turn the yaw by a few degrees to go round (steering) instead of shifting; stop, use the turn clip, then walk.",
   "effort": "M",
-  "phase": "2: characters"
+  "phase": "2: characters",
+  "crosscheck": "Session 5: confirmed (55 cm by its measure, 58 by mine). Its note is right: side steps are rare, but happen next to you."
  },
  {
   "id": "4-07",
@@ -111,16 +119,17 @@
    "src/game/hero.js:63",
    "src/world/officerHuman.js:123"
   ],
-  "evidence": "HumanMotion works out hipYaw for diagonals and leaves the turning of the hips to HumanPose.#warp. Nothing in src/ makes a HumanPose; the fleet samples the two clips directly. Slide a step at 1.2 m/s: straight 0.3 cm, sideways 0.2, back 0.2, but 36 cm at 30 degrees off, 54 at 45, 19 at 60, 24 at 135 (probe-poses.mjs).",
+  "evidence": "HumanMotion works out hipYaw for diagonals and leaves the turning of the hips to HumanPose.#warp. Nothing in src/ makes a HumanPose; the fleet samples the two clips directly. Slide a step at 1.2 m/s: straight 0.3 cm, sideways 0.2, back 0.2, but 36 cm at 30 degrees off, 54 at 45, 19 at 60, 24 at 135 (probe-poses.mjs). Session 5: the hip turn cures it at 1.2 m/s, but exactly sideways at 2.4 m/s 72 cm falls only to 24, because the side-step clip serves only below 1.45 m/s (its cross4-feet.mjs, repeated here).",
   "how": "measured",
   "effect": "You with your sights up, and every officer coming round a car with a gun out, skate whenever they move on a diagonal.",
-  "fix": "Do the warp in HumanFleet.#skin (turn hips and legs, counter-turn the spine). About 20 lines.",
+  "fix": "Do the warp in HumanFleet.#skin (turn hips and legs, counter-turn the spine). About 20 lines. Use the side-step clip, played faster, above 1.45 m/s too.",
   "effort": "S",
-  "phase": "2: characters"
+  "phase": "2: characters",
+  "crosscheck": "Session 5: confirmed, with the remainder at 2.4 m/s. Accepted."
  },
  {
   "id": "4-08",
-  "title": "Foot planting, lean, breathing and look-at were written, are tested, and are not in the game",
+  "title": "Foot planting, lean and breathing were written, are tested, and are not in the game",
   "severity": "P1",
   "kind": "architecture",
   "where": [
@@ -129,12 +138,13 @@
    "test/humanMotion.test.js:214",
    "src/world/humans.js:240"
   ],
-  "evidence": "HumanPose (200 lines) is only constructed in test/humanMotion.test.js (lines 214, 266, 296, 316). The tests that say feet hold on the street and on a kerb therefore test code the game does not run. The live path sets the whole body to one ground height.",
+  "evidence": "HumanPose (200 lines) is only constructed in test/humanMotion.test.js (lines 214, 266, 296, 316). The tests that say feet hold on the street and on a kerb therefore test code the game does not run. The live path sets the whole body to one ground height. Turning the head is not missing: HumanFleet.setLook (humans.js:220) is live and used by streetPeople.js and railPeople.js.",
   "how": "read",
-  "effect": "Feet float or sink by up to a kerb (15 cm) on kerbs, stairs, ramps and slopes; people stand like boards between clips. The green tests hide it.",
+  "effect": "Feet float or sink by up to a kerb (15 cm) on kerbs, stairs, ramps and slopes. The green tests hide it.",
   "fix": "Move the wanted layers into the fleet (near people only) and point the tests at HumanFleet.#skin; delete the rest.",
   "effort": "M",
-  "phase": "2: characters"
+  "phase": "2: characters",
+  "crosscheck": "Session 5: partly. Accepted: look-at has its own live path, and standing people are captured clips with habits on top, not boards. Both taken out; the finding is foot planting on uneven ground."
  },
  {
   "id": "4-09",
@@ -142,17 +152,19 @@
   "severity": "P1",
   "kind": "missing",
   "where": [
+   "src/game/humanMotion.js:379",
    "src/game/humanMotion.js:378",
    "src/game/streetPeople.js:111",
    "src/game/hero.js:64",
    "src/world/officerHuman.js:123"
   ],
-  "evidence": "Captured turn_l and turn_r clips ship and HumanMotion can play them as far as the body has turned, but it needs input.turn. All six users pass 0 (also storePeople.js:30, railPeople.js:77, castPeople.js:30).",
-  "how": "read",
+  "evidence": "Captured turn_l and turn_r clips ship and HumanMotion can play them as far as the body has turned, but it needs input.turn. All six users pass 0 (also storePeople.js:30, railPeople.js:77, castPeople.js:30). And passing it is not enough: line 379 asks for a stand without a clip of its own (!L.stand). Run with 2 rad/s for 3 s: turn clip in 119 of 119 frames standing normally, in 0 of 119 in panic, crouch, talk, listen, phone, guard and aim. Officers stand in guard, and so do you with the sights up.",
+  "how": "ran",
   "effect": "You, officers, the cast and the crowd rotate like turntables with still feet.",
-  "fix": "Pass the yaw rate; it is one number a caller.",
-  "effort": "S",
-  "phase": "2: characters"
+  "fix": "Pass the yaw rate at the six callers, and let the turn clip drive the legs in the other stands too, with the stand kept for the upper body.",
+  "effort": "M",
+  "phase": "2: characters",
+  "crosscheck": "Session 5: partly. Accepted: the condition in line 379 must change as well. Effort S -> M. Rerun for the answer: probe-recheck.mjs."
  },
  {
   "id": "4-10",
@@ -169,7 +181,8 @@
   "effect": "Blocks most of directive section 7. Nobody can know you, go home, or be met twice.",
   "fix": "A Citizens table (seed -> look, name, temper, home door, work door, day plan, small event memory), a few thousand records moved by timetable; crowd slots only show whoever is near. crowdLook(body, seed) is deterministic already and railPeople.js already works as records with lent bodies: use that pattern.",
   "effort": "L",
-  "phase": "3: living city"
+  "phase": "3: living city",
+  "crosscheck": "Session 5: confirmed. Its 5-07 (story characters have no relationships) should use the same table."
  },
  {
   "id": "4-11",
@@ -184,7 +197,8 @@
   "effect": "The driver thrown out of every car is the same person in the same clothes, and somebody on the pavement disappears.",
   "fix": "Use stepOut() for the driver.",
   "effort": "S",
-  "phase": "2: characters"
+  "phase": "2: characters",
+  "crosscheck": "Session 5: confirmed, 15 of 15. While the crowd is still filling a free slot is used; if a scene holds slot 0 it is slot 1."
  },
  {
   "id": "4-12",
@@ -201,7 +215,8 @@
   "effect": "A person shouting at you or running for their life has the same calm face as one waiting for a bus (talk.jpg).",
   "fix": "Four or five offsets by region like the jaw (brow up/down, mouth corners, lids, squint) plus a gaze angle in the iris shading; two numbers a person, no draws.",
   "effort": "M",
-  "phase": "2: characters"
+  "phase": "2: characters",
+  "crosscheck": "Session 5: confirmed (read)."
  },
  {
   "id": "4-13",
@@ -286,19 +301,22 @@
  {
   "id": "4-18",
   "title": "Being hurt is one lean and one fall",
-  "severity": "P2",
+  "severity": "P1",
   "kind": "missing",
   "where": [
    "src/game/streetPeople.js:150",
    "src/world/officerHuman.js:125",
-   "src/game/hero.js:103"
+   "src/game/hero.js:103",
+   "src/game/fall.js:16",
+   "src/main.js:1966"
   ],
   "evidence": "Everybody hit by a car, bullet or fist who goes down plays fall_back; everybody gets up with getup_back. No limp, no hit by side or body part, no crawling, no ragdoll (fall.js serves only the old rig behind ?oldhero and the stand-in crowd).",
   "how": "read",
   "effect": "Ten people hit by a car fall in the same way at different moments.",
   "fix": "Two or three more CMU falls, choice by direction, a limp as a phase-locked lean, an active ragdoll near only.",
   "effort": "L",
-  "phase": "2: characters"
+  "phase": "2: characters",
+  "crosscheck": "One finding with 11-08, P1 by ruling of the audit lead. Count it once."
  },
  {
   "id": "4-19",
@@ -484,7 +502,7 @@
  {
   "id": "4-30",
   "title": "No ambulance, no fire engine, no body cleared away",
-  "severity": "P2",
+  "severity": "P1",
   "kind": "missing",
   "where": [
    "src/game/crowd.js:284"
@@ -494,6 +512,7 @@
   "effect": "Directive section 7 asks for emergency responses; a death leaves no trace.",
   "fix": "One ambulance as a traffic car with two lent bodies, sent to a dead or downed person; then a tape and a crowd.",
   "effort": "L",
-  "phase": "3: living city"
+  "phase": "3: living city",
+  "crosscheck": "Session 5: confirmed, P1. Accepted, ruling of the audit lead: directive section 7 asks for it by name. Answered by 4-P12."
  }
 ]
