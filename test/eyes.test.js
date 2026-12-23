@@ -9,7 +9,7 @@ const walker = () => { const m = new OnFoot({ add() {} }); m.character = { ready
 test('the eye is ahead of the head wherever the body carries it, and does not jolt', () => {
   const e = new Eyes(), j = new Float32Array(72), me = { x: 5, y: 1, z: 7, yaw: 0.8 }, put = (f, u) => { j[15] = me.x + Math.cos(me.yaw) * f; j[16] = me.y + u; j[17] = me.z - Math.sin(me.yaw) * f; };
   put(0.05, 1.55); let was = e.at(me, j, 1 / 60);
-  for (let i = 0; i < 120; i++) { put(0.05 + 0.25 * Math.min(1, i / 20), 1.55 + 0.05 * Math.sin(i * 0.4)); const at = e.at(me, j, 1 / 60), f = (at[0] - me.x) * Math.cos(me.yaw) - (at[2] - me.z) * Math.sin(me.yaw); assert.ok(f > 0.05 + 0.25 * Math.min(1, i / 20) + 0.07, `${f}`); assert.ok(Math.hypot(at[0] - was[0], at[1] - was[1], at[2] - was[2]) < 0.03); was = at; }
+  for (let i = 0; i < 120; i++) { put(0.05 + 0.25 * Math.min(1, i / 20), 1.55 + 0.05 * Math.sin(i * 0.4)); const at = e.at(me, j, 1 / 60), f = (at[0] - me.x) * Math.cos(me.yaw) - (at[2] - me.z) * Math.sin(me.yaw); assert.ok(f > 0.05 + 0.25 * Math.min(1, i / 20) + 0.02, `${f}`); assert.ok(Math.hypot(at[0] - was[0], at[1] - was[1], at[2] - was[2]) < 0.03); was = at; }
   j.fill(0); assert.ok(Math.abs(e.at(me, j, 9)[1] - 2.63) < 0.02, 'a body that is not there yet: a plain height');
 });
 test('first person: you face where you look, strafe and back up without turning, and look right up and down', () => {

@@ -2,10 +2,11 @@
  * First person: the lens where your eyes are, on foot and on a bicycle (2026-12-23;
  * Arun: "should be TPP and FPP both"). V changes over; the car's is its cockpit rig
  * (camera.js). The eye rides on the head the body really has, smoothed: half of the
- * step's bob stays, the jolt does not. The body is drawn as always; the lens is just
- * ahead of the face, so what you see of yourself is your hands, chest and feet.
+ * step's bob stays, the jolt does not. The head itself is not drawn while the lens
+ * is in it (humans.js `self`), so what you see of yourself is your hands, chest and feet.
+ * With the sights up the lens comes down to them.
  */
-const HEAD = 5, AHEAD = 0.13, ABOVE = 0.07, UP = { stand: 1.56, crouch: 1.05, sit: 1.15 };
+const HEAD = 5, AHEAD = 0.07, ABOVE = 0.07, SIGHTS = 0.13, UP = { stand: 1.56, crouch: 1.05, sit: 1.15 };
 export const FPP_NEAR = 0.07, PITCH = 1.25;
 
 export class Eyes {
@@ -24,7 +25,7 @@ export class Eyes {
     const k = this.fresh ? 1 : 1 - Math.exp(-dt * 11); this.fresh = false;
     this.f += (f - this.f) * k; this.u += (u - this.u) * k; this.s += (side * 0.5 - this.s) * k;
     const a = Math.max(this.f, f - 0.05) + AHEAD;                              // never behind your own face
-    return [me.x + c * a + s * this.s, me.y + this.u + ABOVE, me.z - s * a + c * this.s];
+    return [me.x + c * a + s * this.s, me.y + this.u + ABOVE - SIGHTS * (me.ads || 0), me.z - s * a + c * this.s];
   }
 }
 /** Point `camera` along yaw and pitch (positive looks down). */

@@ -393,7 +393,7 @@ export class OnFoot {
       }
       const swim = this.swimming && this.y < WATER_Y+.2;
       Object.assign(this.motion,{seat,sit:!!this.sit,vault,swim,fast:c.hold,land:this.land,
-        aim:this.ads,pitch:this.camPitch,look:this.camYaw,travel:Math.atan2(-this.vz,this.vx),armed:this.armed,raise:this.raise,crouch:this.crouch && this.isGrounded});
+        aim:this.first&&this.armed&&!(c.hold&&speed>4) ? Math.max(this.ads,0.85) : this.ads,pitch:this.camPitch,look:this.camYaw,travel:Math.atan2(-this.vz,this.vx),armed:this.armed,raise:this.raise,crouch:this.crouch && this.isGrounded});
       this.character.update(dt,x,this.y,z,yaw,this.backing ? -speed : speed,this.isGrounded,this.rollLean,this.pitchLean,this.motion);
     } else {
       this.group.visible = true;   // no rigged body right now (still loading after a K swap, or failed): the block figure stands in, never nothing
