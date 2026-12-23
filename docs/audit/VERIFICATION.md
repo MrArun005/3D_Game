@@ -41,6 +41,9 @@ Checked by the lead at a23e3a4 by reading the code, apart from the cross-check f
 | PNG second copies: 23, 29 or 30 files | settled | by preset: 23 (6.24 MB) on Balanced, 29 or 30 (7.60 to 8.03 MB) on High |
 | slice 8: 7 confirmed, 3 partly, none wrong | session 6, `cross-8-tools-docs-licences.json` | 8-02: the two characters load only with `?me=` or `?statues`; 8-09: `--only <name>` keeps all 136 |
 | MISSED-1 every branch push publishes a public preview | confirmed by the lead, **P0** | Cloudflare's check on 864974c names a preview address that answers 200 without a login; the Workers and Vercel production addresses still serve main's bundle. Vercel did the same until it was rate limited |
+| 3-25 | confirmed by session 11 on both backends (`repro/render.mjs`) | a green sign gives no green on the floor, wet floor falls from 42.6 to 29.1 of 255; behind it a second fault, 11-19, not checked by another slice |
+| clustered lamps on WebGL2 | fail with 8 and 48 lamps, no error (session 11); right on WebGPU | WebGL needs a table filled on the CPU |
+| 5-01, the 30 s respawn alone cures the jam | **wrong**, corrected by session 5 | if it waits until nobody looks, 18 and 33 of 36 cars still stood at two of five places; it is a safety net, the junction rules are the repair |
 
 **Rulings on duplicates:** every crowd fall uses one clip (11-08, 4-18) is one finding, P1. Saves without a version (1-05, 5-28, 11-10) is one finding, P1, owned by slice 1.
 
