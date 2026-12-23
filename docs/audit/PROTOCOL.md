@@ -23,3 +23,15 @@ The code under audit is `main` at a23e3a4 (what is live). Nothing is fixed here:
 3. `docs/audit/<slice>/REPORT.md`, 150 lines at most, plain words: how this part works and what depends on it; what exists, is partial, is broken, is missing
    against the directive's sections that touch it; the five things that matter most; where the directive or the notes are wrong; what could not be checked and why.
 Run `node docs/audit/check.mjs <slice>` until it passes. Commit and push as you go: a session that stops half way should leave what it had.
+
+## Added 2026-12-24 by the owner
+- **Pinned commit**: a23e3a499d14946fe640531d6e19a2651a273ee8. Line numbers and claims are about that commit. `docs/audit/inventory.mjs` lists every file in it.
+- **Proposals**: `docs/audit/<slice>/proposals.json`, one entry for every P0 and P1 finding (one may answer several) and for every improvement you suggest:
+  `{ id: "2-P01", title, answers: ["2-07"], current, limitation, solution, quality, cost, complexity: "S|M|L|XL", dependsOn: ["1-P03"], accept, verify }`:
+  what is there now; the limitation as verified (say how); the solution; the gain a player would notice; what it costs a frame, memory and download
+  (say `measured`, or `estimate` and from what); how hard; what must come first; when it is done, as a number or a yes/no; how somebody else checks that.
+- **Measured or not**: every number is labelled `real GPU` (nobody here has one), `software renderer`, `counted` (draws, triangles, bytes: these carry over) or `estimate`.
+  An estimate is never written as a measurement. No frame rate from here is evidence about a player's machine.
+- **Findings will be checked by somebody who did not write them.** Write each so that a stranger can repeat it. If you find another session's area contradicts yours, say so.
+- **Fog, licences**: find out and set out; the owner decides. A file that says MIT is not proof that the owner chose MIT: both were written by a Claude session.
+- Ambition is welcome (compute shaders, GPU-driven culling, probes, temporal upscaling, streaming), each with where it runs today, its fallback, and an honest cost.
