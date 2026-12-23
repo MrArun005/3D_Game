@@ -1,0 +1,23 @@
+{
+ "counter": "session 9 lib.mjs",
+ "how": "window",
+ "times": {
+  "module": 2698,
+  "firstChunk": 28484,
+  "playable": 29339
+ },
+ "rows": [
+  {
+   "what": "start",
+   "textures": 266,
+   "textureMiB": 429.2,
+   "targetsMiB": 36.8
+  },
+  {
+   "what": "three places",
+   "textures": 271,
+   "textureMiB": 432.9,
+   "targetsMiB": 36.8
+  }
+ ]
+}

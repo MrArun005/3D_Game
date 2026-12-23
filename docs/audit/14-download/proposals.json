@@ -28,7 +28,7 @@
   "current": "PNG and KTX2 both; baked Regent Street; 41 colour maps.",
   "limitation": "About 19 MB of 43 buys nothing.",
   "solution": "KTX2 for every device, the Regent generator in a worker, one colour map.",
-  "quality": "None lost: the same pictures and the same buildings.",
+  "quality": "Regent Street and the far buildings: none lost. Textures: five KTX2 sets are worse than the PNGs that computers see now and must be encoded again first (raw/twins.json, PLAN.md).",
   "cost": "18.8 MB less to fetch (measured: 9.83 + 8.97). 27 MB less GPU memory, measured. Costs 317 ms of processor for all of Regent Street, measured in node; a phone may need 4x (estimate), hence the worker.",
   "complexity": "M",
   "dependsOn": [
@@ -173,7 +173,7 @@
  },
  {
   "id": "14-P10",
-  "title": "Budgets that match what is shipped, counted on every build",
+  "title": "What is shipped, counted on every build",
   "answers": [
    "14-02",
    "14-06",
@@ -182,12 +182,12 @@
   ],
   "current": "One number, 25 MB, exceeded unnoticed; '~7 MB' and '~80 MB' in the table.",
   "limitation": "Nobody can tell whether a new asset fits.",
-  "solution": "Replace it by the table in REPORT.md and let boot.mjs and resident.mjs fail a build that breaks it.",
+  "solution": "Let boot.mjs and resident.mjs fail a build that breaks the budgets as they stand. New budgets are withdrawn: the owner keeps today's until real devices justify a change.",
   "quality": "See the table: what each line allows.",
   "cost": "About 2 minutes of CI a run (measured here: 35-60 s a visit).",
   "complexity": "M",
   "dependsOn": [],
-  "accept": "The owner has approved the numbers; a build 10% over fails.",
+  "accept": "A build 10% over fails.",
   "verify": "A build with a large file added on purpose."
  },
  {

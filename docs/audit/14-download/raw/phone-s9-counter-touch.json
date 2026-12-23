@@ -1,0 +1,23 @@
+{
+ "counter": "session 9 lib.mjs",
+ "how": "phone",
+ "times": {
+  "module": 2999,
+  "firstChunk": 26803,
+  "playable": 29406
+ },
+ "rows": [
+  {
+   "what": "start",
+   "textures": 265,
+   "textureMiB": 233.4,
+   "targetsMiB": 67.4
+  },
+  {
+   "what": "three places",
+   "textures": 270,
+   "textureMiB": 234.7,
+   "targetsMiB": 67.4
+  }
+ ]
+}

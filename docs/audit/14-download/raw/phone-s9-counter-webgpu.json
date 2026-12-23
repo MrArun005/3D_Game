@@ -1,0 +1,27 @@
+{
+ "counter": "session 9 lib.mjs",
+ "how": "phone",
+ "times": {
+  "module": 2032,
+  "firstChunk": 11701,
+  "playable": 13774
+ },
+ "rows": [
+  {
+   "what": "start",
+   "textures": 213,
+   "textureMiB": 219.2,
+   "targetsMiB": 79.4,
+   "backend": "WebGPU",
+   "canvas": "1962x917"
+  },
+  {
+   "what": "three places",
+   "textures": 219,
+   "textureMiB": 231.1,
+   "targetsMiB": 79.4,
+   "backend": "WebGPU",
+   "canvas": "1962x917"
+  }
+ ]
+}

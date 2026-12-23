@@ -86,10 +86,10 @@
    "src/world/forestMaterials.js:19",
    "src/world/militaryBase.js:614"
   ],
-  "evidence": "KTX2 sharing is switched on for touch screens only. On balanced 24 PNGs (6.66 MB) come beside their KTX2 twins at the spawn, 34 (9.83 MB) after the drive. Held on the card at the spawn: 490 MB, and 463 MB with the switch on for everybody (raw/resident-balanced.json, raw/resident-staged.json).",
+  "evidence": "KTX2 sharing is switched on for touch screens only. On balanced 24 PNGs (6.66 MB) come beside their KTX2 twins at the spawn, 34 (9.83 MB) after the drive. Held on the card at the spawn: 490 MB, and 463 MB with the switch on for everybody (raw/resident-balanced.json, raw/resident-staged.json). The twins are not all equal: normals of bark, brick_red, asphalt and kerb_stone and the colour of brick_red, asphalt and grass are visibly further from the PNG (raw/twins.json).",
   "how": "measured",
   "effect": "9.8 MB of the download and 27 MB of GPU memory buy nothing. militaryBase.js uses a plain TextureLoader, so it does so on phones too.",
-  "fix": "Share the KTX2 loader on every device; route militaryBase through loadTexture. The prototype does the first and no PNG twin was fetched.",
+  "fix": "Encode those five sets better first, then share the KTX2 loader on every device; route militaryBase through loadTexture. PLAN.md, S2 and S3.",
   "effort": "S",
   "phase": "Phase 6"
  },
@@ -105,7 +105,7 @@
    "src/world/facades.js:10",
    "docs/BUDGETS.md:13"
   ],
-  "evidence": "Held on the card at the spawn, balanced, 1280x720, counted from every texture made less every one freed, 25 s after the card went: 490 MB. 290 MB of it is 91 pictures painted on canvases and never compressed; all compressed files together are 33 MB; render targets and shadow maps 85 MB (more on a bigger window). High: 706 MB, 434 of it painted. Phone settings: 219 MB, 77 of it painted (raw/resident-*.json). BUDGETS.md says '~80 MB'.",
+  "evidence": "Held on the card at the spawn, balanced, 1280x720, counted from every texture made less every one freed, 25 s after the card went: 490 MB. 290 MB of it is 91 pictures painted on canvases and never compressed; all compressed files together are 33 MB; render targets and shadow maps 85 MB (more on a bigger window). High: 706 MB, 434 of it painted. Phone: 217 MB in an iPhone 15 context with touch, 59 of it painted, and 260 MB after eight places (raw/phone-iphone*.json). The Mobile preset in a window without touch keeps the computer's textures: 374 MB (raw/phone-desktop-window.json). BUDGETS.md says '~80 MB'.",
   "how": "measured",
   "effect": "22 MB of the 512 MB is left on Balanced, and High is over it. A better download plan alone buys no quality on a laptop: memory runs out first.",
   "fix": "Bake the painted sheets at build time to KTX2, or compress them on the device in a worker (14-P06).",
@@ -152,8 +152,8 @@
    "public/sw.js:45",
    "public/sw.js:56"
   ],
-  "evidence": "The page is answered first and the version is checked after it, while the page is already asking for models that are answered from the old cache. By reading; not reproduced on its own (14-01 hides it).",
-  "how": "suspected",
+  "evidence": "The page is answered first and the version is checked after it, while the page is already asking for models that are answered from the old cache. Found by reading; session 1 then reproduced it with the real sw.js: 58 to 60 of the first 60 files are old on the first visit after a deploy (VERIFICATION.md on audit/base).",
+  "how": "measured",
   "effect": "One visit after each release may run new code with old models and textures.",
   "fix": "Name files by their content (14-P08): a new page then can only ask for new files.",
   "effort": "M",
@@ -184,7 +184,7 @@
    "src/world/ultraTextures.js:12",
    "src/main.js:1792"
   ],
-  "evidence": "scripts/swap-test.mjs, three r185, software adapters, WebGL2 and WebGPU: a larger picture put into a live texture fails, but dispose() first and then filling works on both; inside a render bundle WebGPU also needs group.needsUpdate. The prototype swapped 87 textures under the running game with no page error (raw/swap-test.json, raw/staged-phone4g.json).",
+  "evidence": "scripts/swap-test.mjs, three r185, software adapters, WebGL2 and WebGPU: a larger picture put into a live texture fails, but dispose() first and then filling works on both; inside a render bundle WebGPU also needs group.needsUpdate. The prototype swapped 87 textures under the running game with no page error (raw/swap-test.json, raw/staged-phone4g.json). Session 1 adds: on WebGPU every clone of the texture and every bundle that wears it must be renewed. Never tried in the whole game on WebGPU.",
   "how": "measured",
   "effect": "The belief makes Ultra hold the loading card for 150 MB and rules out small-first loading.",
   "fix": "Correct the comment; use the recipe (14-P03).",
@@ -211,7 +211,7 @@
  {
   "id": "14-13",
   "title": "Ultra asks for 150.6 MB before the first frame and is kept by nobody",
-  "severity": "P1",
+  "severity": "P2",
   "kind": "performance",
   "where": [
    "src/main.js:1795",
@@ -244,7 +244,7 @@
  {
   "id": "14-15",
   "title": "GitHub Pages' traffic allowance is about 2,300 first visits a month",
-  "severity": "P1",
+  "severity": "P2",
   "kind": "architecture",
   "where": [
    ".github/workflows/pages.yml:46"

@@ -7,7 +7,7 @@ Commit a23e3a4, built as `pages.yml` builds it. Measured 23 December 2026. Nothi
 ## The five things that matter most
 
 1. **The first download is 38 MB, not 25, and almost nothing comes later.** 32 MB are in when the loading card goes. Ten minutes and 13.5 km through the whole bay add 4.8 MB. Every new surface is paid for by everybody at the start. That is what blocks quality, not the number 25.
-2. **About 19 MB of it buys nothing.** 9.0 MB is Regent Street in baked form, which the game can still build itself in 0.32 s (node). 9.8 MB is 34 textures fetched as PNG beside the same ones as KTX2, on every desktop.
+2. **About 19 MB of it buys nothing.** 9.0 MB is Regent Street in baked form, which the game can still build itself in 0.32 s (node). 9.8 MB is 34 textures fetched as PNG beside the same ones as KTX2, on every desktop. Five of those KTX2 sets are visibly worse than their PNGs and must be encoded again first (`PLAN.md`).
 3. **Small first, sharp later works.** The prototype had 6.0 MB in when the card went instead of 32 MB. On 4G the card went after 19-20 s instead of 29-30 s, and the car moved after 22-24 s instead of 32-33 s. It then swapped 87 textures under the running game without a page error. The comment that says three.js cannot do this is wrong.
 4. **After the download, GPU memory is the wall.** The game holds 490 MB of textures at the spawn on Balanced and 706 MB on High. The budget is 512 MB, and BUDGETS.md says about 80 are used. 290 MB of the 490 is painted on canvases by the game itself and never compressed. A better download alone would run into this at once.
 5. **Returning players never get a new city (P1, the same fault as 1-01).** A second cache with a fixed name keeps the old asset list, district file and street models, and nothing empties it. Three visits after a pretend deploy still ran the old list. Every plan below needs this fixed first, and so does the next release.
@@ -46,11 +46,14 @@ Some 17 s of each row is this machine's processor. On 100 Mbit and up **no downl
 
 | Preset | All | Painted, unpacked | Render targets, shadows | Compressed files | PNG, WebP unpacked | Rest |
 |---|---|---|---|---|---|---|
-| Phone | 219 MB | 77 | 52 | 40 | 28 | 22 |
+| Phone (iPhone 15 screen, touch) | 217 MB | 59 | 71 | 37 | 28 | 22 |
+| Phone, after eight places | 260 MB | 85 | 71 | 45 | 35 | 24 |
 | Balanced | 490 MB | 290 | 85 | 33 | 60 | 22 |
 | Balanced, prototype | 463 MB | 290 | 85 | 38 | 28 | 22 |
 | High | 706 MB | 434 | 134 | 42 | 72 | 24 |
 | Ultra | 1,711 MB | 411 | 690 | 555 | 31 | 24 |
+
+**The phone, agreed with session 9:** about 240 MB at the start and 255 to 260 after travelling (iPhone 15 screen with touch, WebGL2; by session 9's counter on WebGPU 230, and 242 after three places). The 483 to 490 of session 9 were MiB in a window without touch, which keeps the computer's large painted sheets (`main.js:380` halves them on touch only) and its PNGs. My first 219 had touch settings but the wrong screen. The table's 217 was taken 25 s after the card, before everything had arrived. All of it is Chromium pretending to be a phone, not Safari (`raw/phone-*.json`).
 
 Counted 25 s after the card went. The figure still grows as things arrive: an earlier Balanced run on a busier machine had 413 MB at the same moment.
 
@@ -61,7 +64,7 @@ Counted 25 s after the card went. The figure still grows as things arrive: an ea
 | Way | Verdict | Why |
 |---|---|---|
 | Small first, swap up | **Do; prototyped** | 99 textures at 128 px are one file of 1.09 MB (all sharp: 11.8). WebGPU needs `dispose()`, fill, then `needsUpdate` on the chunk's bundle; tested on both backends |
-| Drop what is wasted | **Do; prototyped** | 18.8 MB, no picture lost |
+| Drop what is wasted | **Do; prototyped** | 18.8 MB; no picture lost once five sets are encoded better |
 | A pack a district | Do next | the only way that lets quality grow with the map. 6 MB comes down in 5 s on 4G (estimate), 120 m of road |
 | Fetch along the road | Part of the packs | the streamer already knows the way ahead. One or two chunks ahead is too short on 4G; 40 s is enough |
 | Packs the player chooses | Do after memory | Ultra as it is: 150.6 MB before the first frame. A pack of the 14 smaller sets: 34 MB for 4 times the texels a metre |
@@ -82,7 +85,9 @@ Counted 25 s after the card went. The figure still grows as things arrive: an ea
 
 **Hosting.** Pages: a site of at most 1 GB, 100 GB of traffic a month (soft), deploys within 10 minutes ([GitHub](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)). No limit per file is given there. At 42.8 MB a visit that is about 2,300 first visits a month, at 23 MB about 4,300, with Ultra about 520 (estimates). Cloudflare serves static files free, with no limit on requests ([Cloudflare, 12 November 2026](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)), 25 MB a file ([limits](https://developers.cloudflare.com/pages/platform/limits)). An account and a move are the owner's decision.
 
-## Budgets in place of one number (proposed; each needs the owner's yes)
+## Budgets in place of one number (background only)
+
+The owner decided on 24 December 2026 to keep today's budgets until real devices justify a change. What to do within them is in `PLAN.md`.
 
 | Budget | Today | Proposed | What it allows |
 |---|---|---|---|
@@ -90,7 +95,7 @@ Counted 25 s after the card went. The figure still grows as things arrive: an ea
 | First visit, all told | 42.8 MB real | **25 MB** (the old number, now true) | what is there today, complete; the prototype ended at 23.3 with phone settings |
 | Each district, on the way | none | **6 MB** | 8 new material sets at 512 px, one at 2048 and 2 bodies. Eight districts: 33 -> about 105 sets |
 | A pack the player chooses | 155 MB (Ultra) | **35 MB** "Sharp surfaces"; Ultra stays 155 | 14 sets at 2048 |
-| Textures on the card, phone | none | **256 MB** | 219 held today; after 14-P06 room for about 90 sets at 512 |
+| Textures on the card, phone | none | **256 MB** | 217 held at the spawn, 260 after eight places; after 14-P06 room for about 90 sets at 512 |
 | ... laptop with a shared GPU | 512 MB | **512 MB, unchanged** | 22 MB free today = 20 sets at 512; after 14-P06 about 240 MB = 225 sets, or 19 at 2048 |
 | ... High / Ultra | 512 MB / 1.5 GB | unchanged | High is over today (706) and comes to about 380 after 14-P06; Ultra is over as counted here with its render targets |
 | Browser storage | none | **100 MB** by itself, 400 MB with packs | base, eight districts (48 MB), and one release's leftovers |
