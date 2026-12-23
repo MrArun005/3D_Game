@@ -21,8 +21,8 @@ export const FIST = {
   wind: 0.22, windHard: 0.31,      // press to contact, seconds
   chain: 0.13, chainHard: 0.42,    // contact to when the next may start
   keep: 0.6,                       // how long after that the combination is still alive
-  see: 2.1, side: 1.25,            // who you turn to: metres, and radians off the camera
-  gap: 0.92, step: 3.4, stepT: 0.7, // where the step in stops, its top speed, and the most it can add (metres)
+  see: 2.3, side: 1.25,            // who you turn to: metres, and radians off the camera
+  gap: 0.92, step: 5.2, stepT: 1.1, // where the step in stops, its top speed, and the most it can add (metres)
   body: 0.32, off: 0.5,            // a body's radius, and how far off your fist's line it may be (radians)
   up: 5,                           // the hands stay up this long after the last punch, given or taken
   blocked: 0.18, front: 1.2,       // the share of a punch that gets through a guard, and how far round it covers

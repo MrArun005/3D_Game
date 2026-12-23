@@ -19,6 +19,7 @@ import { groundHeightAt } from '../world/metrics.js';
 
 const COUNT = 320;   // Phase 4: 320 downtown; spawn radius keeps them where the camera is
 const SPAWN_MIN = 22, SPAWN_MAX = 150, DESPAWN = 200;
+const WALK_R = 70;      // on foot three in four are put down this close: with 80 people over 150 m there was nobody within 15 m of you
 
 const SKIN = [0xf0c8a0, 0xd9a173, 0xa8724a, 0x7a4f33, 0x5a3a26];
 const WEAR = [0x2b3444, 0x6a3f38, 0x2f5d4a, 0x7a6a48, 0x4a3f5e, 0x8a3a3a, 0x35485e, 0xa8a29a,
@@ -150,7 +151,7 @@ export class Crowd {
       let x = ax + ux * L * t - uz * off;
       let z = az + uz * L * t + ux * off;
       const d = Math.hypot(x - car.x, z - car.z);
-      if (d < SPAWN_MIN || d > SPAWN_MAX) continue;
+      if (d < SPAWN_MIN || d > SPAWN_MAX || (car.onFoot && d > WALK_R && this.rand() < 0.75)) continue;
       /* Offsetting from one road's centreline is not enough. Halstead Bay's
          roads run 14-44m wide and overlap freely at junctions and where they
          run in parallel, so a correct pavement offset from road A regularly

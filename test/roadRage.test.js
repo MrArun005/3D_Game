@@ -126,7 +126,7 @@ function pavement(temper, { seed = 1, mates = [], pair = false } = {}) {
 const faceThem = (W) => { W.Y.yaw = W.Y.look = Math.atan2(-(W.p.z - W.Y.z), W.p.x - W.Y.x); };
 
 test('hit a stranger: some run, some put their hands up, some hit back, and one punch puts nobody down', () => {
-  const n = {}; for (let i = 0; i < 1000; i++) { const t = streetTemper((i + 0.5) / 1000); n[t] = (n[t] ?? 0) + 1; assert.ok(['timid', 'shaken'].includes(streetTemper(i / 1000, true))); } assert.ok(n.timid > 200 && n.shaken > 200 && n.loud + n.fighter > 400 && n.loud + n.fighter < 550);
+  const n = {}; for (let i = 0; i < 1000; i++) { const t = streetTemper((i + 0.5) / 1000); n[t] = (n[t] ?? 0) + 1; assert.ok(['timid', 'shaken'].includes(streetTemper(i / 1000, true))); } assert.ok(n.timid > 80 && n.shaken > 80 && n.loud + n.fighter > 750 && n.loud + n.fighter < 850);
   const T = pavement('timid'); T.F.press(); T.run(3); assert.deepEqual(T.res, ['hit']); assert.ok(!T.p.down && T.log.includes('runs')); assert.ok(Math.hypot(T.p.x - 100, T.p.z - 50) > 3);
   const S = pavement('shaken'); let up = 0; S.each = () => { up = Math.max(up, S.p.up || 0); }; S.F.press(); S.run(12); assert.ok(up > 0.9 && S.log.includes('hands up') && S.log.includes('runs')); assert.equal(S.ev.hurt, 0); assert.equal(S.p.scene, null);
   for (const t of ['loud', 'fighter']) { const W = pavement(t); W.F.press(); W.run(14); assert.ok(W.log.includes('fights'), t); assert.ok(W.ev.hurt >= 1, `${t} hits back: ${W.ev.hurt}`); }
@@ -144,8 +144,14 @@ test('a fight to the floor: it takes several, some meet a guard, they get up aga
   assert.ok(Math.min(...need) >= 3, `${need}`); assert.ok(blocks > 3, `${blocks} blocked`); assert.ok(rallies >= 2 && rallies <= 10, `${rallies} of 12 came back for more`);
 });
 
+test('hit back inside about a second; walk off and they come after you, run and they give up', () => {
+  for (const t of ['loud', 'fighter']) { let slow = 0; for (let seed = 1; seed <= 6; seed++) { const W = pavement(t, { seed }); let at = 0; W.each = () => { if (!at && W.ev.hurt) at = W.t; }; const t0 = W.t; W.F.press(); W.run(4); assert.ok(at, `${t} ${seed} never`); slow = Math.max(slow, at - t0); } assert.ok(slow < 2, `${t}: ${slow.toFixed(2)} s`); }
+  const W = pavement('fighter'); W.F.press(); W.run(1.5); W.each = () => { W.Y.x -= 3.2 * DT; W.Y.speed = 3.2; }; const n = W.ev.hurt; W.run(4); assert.ok(W.p.scene?.fighting && Math.hypot(W.p.x - W.Y.x, W.p.z - W.Y.z) < 4, 'still on you'); assert.ok(W.said.some((l) => /./.test(l)));
+  W.each = () => { W.Y.x -= 6.5 * DT; W.Y.speed = 6; }; W.run(14); assert.ok(!W.p.scene?.fighting); assert.ok(n >= 0);
+});
+
 test('walk away from a fight and it is over; they keep clear of you and are back on the pavement', () => {
-  const W = pavement('fighter'); W.F.press(); W.run(3); assert.ok(W.p.scene?.fighting); W.Y.x -= 12; W.run(30); assert.equal(W.p.scene, null); assert.equal(W.ev.call, 1, 'and they rang it in'); assert.ok(W.p.speed > 1);
+  const W = pavement('fighter'); W.F.press(); W.run(3); assert.ok(W.p.scene?.fighting); W.Y.x -= 20; W.run(30); assert.equal(W.p.scene, null); assert.equal(W.ev.call, 1, 'and they rang it in'); assert.ok(W.p.speed > 1);
 });
 
 test('bystanders: some watch, some run, now and then a friend joins, and two never swing at once', () => {

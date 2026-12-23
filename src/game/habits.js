@@ -76,6 +76,10 @@ export const HABITS = {
   are_you_mad: { s: [1.9, 2.5], w: 0, slow: 1.1, R: { at: [5, 0.06, 0.1, 0.17], f: [-0.45, 0.7, -0.5], p: [-0.1, 0, -1], pole: [0.1, -0.8, 1], rub: [0.018, 0.018, 0, 1.7], curl: 0.8 }, body: { nod: [[0.3, 0.08]], lean: [[0.3, 0.07], [0.75, 0.06]], tilt: [[0.35, 0.1]] } },
   calm_down: { s: [2, 2.8], w: 0, walk: true, both: true, R: { at: [3, 0.42, -0.1, 0.2], f: [0.95, 0.3, 0], p: [0.25, -1, 0], pole: [-0.5, -1, 0.7], rub: [0, 0.03, 0, 1.2], curl: 0.15 }, body: { nod: [[0.3, -0.08], [0.6, 0.02]] } },
   wave_off: { s: [1.3, 1.7], w: 0, walk: true, R: { at: [3, 0.4, 0.12, 0.34], f: [0.6, 0.4, 0.6], p: [0.4, -1, 0], pole: [-0.4, -1, 0.7], rub: [0.05, 0.03, 0.05, 1.8], curl: 0.3 }, body: { look: [[0.5, 0.35]], nod: [[0.4, -0.1]] } },
+  /* The street's small scenes (game/streetActs.js). */
+  handshake: { fit: true, s: [2, 2.5], w: 0, R: { at: [3, 0.42, -0.14, 0.02], f: [1, 0, -0.1], p: [0, 0, -1], pole: [-0.6, -1, 0.4], rub: [0, 0.022, 0, 1.6], curl: 0.6 }, body: { nod: [[0.3, -0.1], [0.45, 0.02], [0.6, -0.08]], lean: [[0.3, 0.1], [0.75, 0.08]] } },
+  hug: { fit: true, s: [2.4, 3], w: 0, both: true, R: { at: [3, 0.36, 0.06, 0.15], f: [0.75, 0.2, -0.6], p: [-0.5, 0, -0.85], pole: [-0.2, -0.5, 1], curl: 0.4 }, body: { lean: [[0.35, 0.14], [0.75, 0.12]], look: [[0.35, 0.35], [0.75, 0.3]], tilt: [[0.35, 0.08], [0.75, 0.08]] } },
+  take_photo: { fit: true, s: [3, 4.2], w: 0, slow: 1.1, both: true, R: { at: [3, 0.32, 0.24, 0.07], f: [0.15, 1, -0.25], p: [0, 0, -1], pole: [-0.2, -1, 0.6], curl: 0.9 }, body: { nod: [[0.3, 0.06], [0.75, 0.04]], lean: [[0.3, -0.05], [0.75, -0.05]] } },
   /* Hands that go with words (game/speech.js picks): low, elbows by the ribs, wrists straight, palms half up, and the two never in step. */
   say_open: { fit: true, s: [2.4, 3.3], w: 0, walk: true, R: [{ till: 0.5, at: [3, 0.295, -0.1, 0.21], f: [0.9, 0.2, -0.25], p: [0, 0.75, -0.65], pole: [-0.8, -1, 0.45], rub: [0.01, 0.014, 0, 1.2], curl: 0.45 }, { till: 1, at: [3, 0.325, -0.07, 0.3], f: [0.9, 0.15, 0.2], p: [-0.1, 0.95, -0.3], pole: [-0.8, -1, 0.45], rub: [0.01, 0.012, 0, 1.1], curl: 0.3 }], body: { tilt: [[0.35, 0.06], [0.75, 0.04]], nod: [[0.4, 0.05], [0.6, -0.04]] } },
   say_both: { fit: true, s: [2.7, 3.4], w: 0, walk: true, R: [{ till: 0.55, at: [3, 0.285, -0.11, 0.21], f: [0.9, 0.2, -0.1], p: [0, 0.75, -0.65], pole: [-0.8, -1, 0.5], rub: [0.008, 0.014, 0, 1.3], curl: 0.45 }, { till: 1, at: [3, 0.305, -0.08, 0.31], f: [0.85, 0.15, 0.3], p: [-0.1, 0.95, -0.2], pole: [-0.8, -1, 0.5], curl: 0.3 }],
@@ -141,7 +145,7 @@ export class Habits {
     this.rand = mulberry32((seed * 7841 + 13) | 0);
     this.lefty = this.rand() < 0.11;
     this.name = null; this.last = null; this.t = 0; this.T = 1; this.k = 0; this.over = false;
-    this.wait = 2 + this.rand() * 12;
+    this.wait = 1 + this.rand() * 8;
     this.twist = 0; this.rise = RISE; this.fall = FALL; this.seen = 0;
     this.way = Array.from({ length: 6 }, () => new Quaternion());      // the turn each arm joint was on its way to, last frame
     this.touch = [new Vector3(), new Vector3()];               // where each hand is meant to land, body frame: for tools and tests
@@ -160,7 +164,7 @@ export class Habits {
   /** Something else came up: the hand comes away from wherever it is. */
   stop() { this.over = true; }
   /** At once, for a teleport or somebody new in this body. */
-  clear() { this.name = null; this.wait = 2 + this.rand() * 12; }
+  clear() { this.name = null; this.wait = 1 + this.rand() * 8; }
 
   /**
    * Once a frame. `can`: nothing else has the arms; `moving`: walking; `env` { rain, cold }.
@@ -171,7 +175,7 @@ export class Habits {
       this.t += dt;
       if (!can || (moving && !HABITS[this.name].walk)) this.over = true;
       if (this.over) this.k -= dt / 0.28;
-      if (this.t >= this.T || this.k <= 0) { this.name = null; this.wait = moving ? 18 + this.rand() * 45 : 4 + this.rand() * 11; }
+      if (this.t >= this.T || this.k <= 0) { this.name = null; this.wait = moving ? 9 + this.rand() * 24 : 3 + this.rand() * 7; }
       return this.name !== null;
     }
     if (can && (this.wait -= dt) <= 0) this.start(this.pick(moving, env));

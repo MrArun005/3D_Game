@@ -108,6 +108,7 @@ import { StreetPeople } from './game/streetPeople.js';
 import { Helicopter } from './game/helicopter.js';
 import { OnFoot, makeSolver } from './game/onfoot.js';
 import { Bikes } from './game/bikes.js';
+import { StreetActs } from './game/streetActs.js';
 import { RoadRage, nearestOn } from './game/roadRage.js';
 import { TakeCar } from './game/takeCar.js';
 import { Fists, GUARD_VIEW } from './game/fists.js';
@@ -672,14 +673,14 @@ function hurtYou(full, x, z) {
 }
 /** RoadRage's hands in the game: what a scene may do to it. */
 const _rageCars = [], _rageYou = {};
-function startRage(bodies) {
+function startRage() {
   if (new URLSearchParams(location.search).has('norage')) return;
   const dark = assets.mat.parked.clone(); dark.color.setHex(0x17181b); dark.metalness = 0; dark.roughness = 0.9;
   const me = () => (onFoot.active ? onFoot : car), box = (o, hl, hw, you = false) => _rageCars.push({ x: o.x, z: o.z, yaw: o.yaw, hl, hw, you });
   rage = new RoadRage({ crowd, traffic, dark,
     say: (line, s) => {
       const at = s.p ?? s.v, y = me(); if (!at || Math.hypot(at.x - y.x, at.z - y.z) > 24) return;
-      const woman = s.i >= 0 && bodies.fleet.variants[bodies.fleet.variant[bodies.ids[s.i]]]?.sex === 'f';
+      const B = crowd.bodies, woman = s.i >= 0 && B?.fleet.variants[B.fleet.variant[B.ids[s.i]]]?.sex === 'f';
       caption(s.kind === 'car' ? 'DRIVER' : 'PASSER-BY', line); chatter?.person?.(line, { woman, angry: s.temper !== 'shaken' && s.temper !== 'peace' });
     },
     honk: (x, z) => traffic.honk?.(x, z),
@@ -697,6 +698,14 @@ function startRage(bodies) {
       return _rageCars;
     } });
   window._rage = rage;
+  /* What the street does by itself, and about you (game/streetActs.js). A caption only when it is close enough to be said to you. */
+  let heard = 0;
+  if (!new URLSearchParams(location.search).has('noacts')) window._acts = acts = new StreetActs({ crowd, things: () => world?.things, seed: 7, thud: (x, z) => { if (Math.hypot(x - me().x, z - me().z) < 20) audio.thud?.(4); },
+    fight: () => rage.scenes.some((s) => s.kind === 'brawl'), cars: (x, z) => traffic.cars.filter((v) => v.live && Math.abs(v.x - x) < 24 && Math.abs(v.z - z) < 24),
+    onSay: (line, { p, i, angry }) => {
+      const y = me(), now = performance.now(); if (!DIFF.pedVoices && !angry && now - heard < 9000) return; if (Math.hypot(p.x - y.x, p.z - y.z) > (angry ? 14 : 8) || now - heard < 3500 || rage.busy) return; heard = now;
+      const B = crowd.bodies; caption('PASSER-BY', line); chatter?.person?.(line, { woman: B?.fleet.variants[B.fleet.variant[B.ids[i]]]?.sex === 'f', angry });
+    } });
 }
 function inBox(b, x, z) { const c = Math.cos(b.angle), s = Math.sin(b.angle), dx = x - b.x, dz = z - b.z; return Math.abs(dx * c + dz * s) < b.hw + 0.35 && Math.abs(dz * c - dx * s) < b.hd + 0.35; }
 function updateRage(dt) {
@@ -704,7 +713,7 @@ function updateRage(dt) {
   const w = onFoot.active, o = w ? onFoot : car, Y = _rageYou;
   Y.x = o.x; Y.z = o.z; Y.yaw = o.yaw; Y.onFoot = w; Y.speed = w ? Math.hypot(onFoot.vx, onFoot.vz) : Math.abs(car.fwdSpeed || 0);
   Y.gun = held === 'gun' && (aiming || (onFoot.ads || 0) > 0.3 || performance.now() - lastFiredAt < 900); Y.look = w ? onFoot.camYaw : undefined; Y.stars = traffic.wanted; Y.fists = w && fists.up;
-  rage.update(dt, Y);
+  rage.update(dt, Y); acts?.update(dt, Y);
 }
 
 function onShot(gap, landed = null, damage = 26, from = null, kind = 'pistol') {
@@ -923,7 +932,7 @@ function onDeath() {
 /* The stores, once a frame (game/robbery.js). */
 const _me = {};
 const rideTrail = new RideTrail();           // what a train ride does to a chase (game/railPolice.js)
-let bathers = null, bikes = null, rage = null;                              // the people you run into, and what they do about it (game/roadRage.js)
+let bathers = null, bikes = null, rage = null, acts = null;                              // the people you run into, and what they do about it (game/roadRage.js)
 let railShot = false;                         // a shot from the railway's own police, which does reach you below ground
 const hands = new Hands();                    // in the till: your feet stay where they are (game/grab.js)
 let nextUp = null, storyRing = null;          // the next story, out in the street (game/nextStory.js)
@@ -1936,6 +1945,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
     /* Real bodies, captured movement (game/streetPeople.js). They take over
        when they are in and compiled; the built figures stand in until then,
        and stay if the files never come. `?figures` keeps them. */
+    startRage();                                             // from the first second: whoever you hit before the bodies are in answers all the same
     if (params.has('figures')) crowd.startCast();
     else {
       const bodies = new StreetPeople(scene, crowd.people.length, { shadows: true, officers: 18 + (rail ? 40 : 0) });   // eight police, three in a store, you; six of the story's (castPeople.js); and the railway's (world/railPeople.js)
@@ -1945,7 +1955,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
           useHumanOfficers(cast);
           if (rail?.frame) rail.people = new RailPeople(rail, cast);
           robbery?.useBodies(shop.make, shop.free, (n) => { const more = rail?.people?.lend(Math.max(0, n - 2)) ?? 0; shop.grow(3 + more); return Math.min(n, 2 + more); });      // two customers of the shop's own, the others on bodies the railway has to spare
-          startRage(bodies); bikes?.street(crowd); if (beach) bathers = new BeachPeople(crowd, beach.people, beach.hide);
+          bikes?.street(crowd); if (beach) bathers = new BeachPeople(crowd, beach.people, beach.hide);
           if (!params.has('oldhero')) onFoot.character.become(new Hero(cast, 0));
         })
         .catch((e) => { console.warn('street people', e.message); bodies.dispose(); crowd.startCast(); });
@@ -3088,7 +3098,8 @@ canvas.addEventListener('click', () => {
   grabPointer();
 });
 addEventListener('mousedown', (e) => {
-  if (document.pointerLockElement !== canvas || e.button !== 0 || photo.on) return;
+  /* A fist needs no pointer: the browser may have refused it, and the click that asks for it back used to be a punch nobody threw. */
+  if ((document.pointerLockElement !== canvas && !(e.target === canvas && !TOUCH && held === 'fists' && onFoot.active)) || e.button !== 0 || photo.on) return;
   firing = clicked = true;
 });
 addEventListener('mouseup', (e) => { if (e.button === 0) firing = false; if (e.button === 2) aiming = false; });
