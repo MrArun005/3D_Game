@@ -33,6 +33,7 @@ Licence files stay as they are until ownership, contributor agreements and third
 | T2 memory leak | 9 | `review/09-leak` | `districtWorld.js`, `cityInstances.js`, chunk retirement | 3 | 1 | open |
 | T3 true counters | priority | `review/00-counters` | `ui/stats.js`, `photo.js`, `commands.js`, one line of `main.js` | 13 | 9 | open |
 | T4 benchmark suite for the M2 and iPhone 15 | priority | `audit/13-hardware-suite` at 79f1fd1 | its own folder | 13 | 11 | ready for the owner; check open |
+| T12 haze: all options on real devices | owner's decision | `audit/12-fog` at 9c3e207, then the suite | prototypes only | 12, 13 | lead | prototype side ready; the suite needs a series run after T3 |
 
 ## Wave 2 (starts when wave 1 is integrated)
 | Task | Batch item | Files | Who | Needs |
