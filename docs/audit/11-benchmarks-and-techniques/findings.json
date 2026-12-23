@@ -35,7 +35,7 @@
  },
  {
   "id": "11-03",
-  "title": "Wet roads mirror the sky map, not the street",
+  "title": "The wet road mirrors the sky map, not the street",
   "severity": "P1",
   "kind": "visual",
   "where": [
@@ -44,7 +44,7 @@
    "src/main.js:400",
    "src/core/grade.js:392"
   ],
-  "evidence": "Rain changes the roughness, environment strength and bump of the tarmac. The environment is one map for the whole city. Screen-space reflections exist but only with ?ssr in the address, on no preset.",
+  "evidence": "Little Tokyo's tarmac is made wet after dark (rain itself needs ?rain, main.js:174). Wetness changes the roughness, environment strength and bump. The environment is one map for the whole city. Screen-space reflections exist but only with ?ssr in the address, on no preset.",
   "how": "read",
   "effect": "The signature picture of the city, neon lying on wet tarmac, is missing in normal play.",
   "fix": "Known sign rectangles reflected in the road shader; baked local probes; screen-space reflections on High once they can be cleaned over time.",
@@ -70,19 +70,20 @@
  },
  {
   "id": "11-05",
-  "title": "Two to six real lamps at night, against a written budget of 48",
+  "title": "Two to six street lamps at night, against a written budget of 48",
   "severity": "P1",
   "kind": "visual",
   "where": [
    "src/core/quality.js:72",
    "src/core/quality.js:110",
    "src/game/lighting.js:26",
+   "src/world/raceTrack.js:550",
    "docs/BUDGETS.md:15"
   ],
-  "evidence": "lights is 2 on balanced, 4 on medium, 6 on high; the pool lends them to the nearest lamp heads. docs/BUDGETS.md plans 48 clustered lights. Everything else glows as a sprite or a painted pool.",
+  "evidence": "lights is 2 on balanced, 4 on medium, 6 on high; the pool lends them to the nearest lamp heads. Headlamps, the police beacon and flashes are extra. Eight more real spots stand on the raceway and are paid for everywhere (6-03). docs/BUDGETS.md plans 48 clustered lights. Everything else glows as a sprite or a painted pool.",
   "how": "read",
   "effect": "A night street full of signs is not lit by them; lamps change as you move.",
-  "fix": "Clustered lights: compute on WebGPU, a table made on the CPU for WebGL, starting from core/localLights.js.",
+  "fix": "Switch the raceway spots off away from it, then clustered lights: compute on WebGPU, a table made on the CPU for WebGL, starting from core/localLights.js.",
   "effort": "M",
   "phase": "rendering"
  },
@@ -130,9 +131,9 @@
    "src/game/streetCast.js:1",
    "src/main.js:1966"
   ],
-  "evidence": "A person who goes down plays fall_back. fall.js is a joint ragdoll, used only by StreetCast, which main starts with ?figures or when the captured people fail to load.",
+  "evidence": "A person who goes down plays fall_back, turned at once so as to fall away from a moving hit; officers, clerks, passengers and you play the same clip. fall.js is a joint ragdoll, used only by StreetCast, which main starts with ?figures or when the captured people fail to load.",
   "how": "read",
-  "effect": "Hit from the left, the front or by a car, people fall backwards alike; hits lack weight.",
+  "effect": "Whatever hits them, people snap round and fall backwards alike; hits lack weight.",
   "fix": "Flinch and first fall by direction and force, then hand the pose to the ragdoll, ported to the new skeleton.",
   "effort": "M",
   "phase": "characters"
@@ -190,18 +191,18 @@
  },
  {
   "id": "11-12",
-  "title": "Desktops load the texture library as PNG though compressed twins ship",
-  "severity": "P1",
+  "title": "Computers fetch 23 textures twice, the second time uncompressed",
+  "severity": "P2",
   "kind": "performance",
   "where": [
-   "src/core/pbrTexture.js:30",
+   "src/core/pbrTexture.js:28",
    "src/main.js:413",
-   "src/world/catalogue.js:194"
+   "src/world/catalogue.js:242"
   ],
-  "evidence": "Counted from the files: 99 PNGs, 23.6 MB, all 512 x 512; public/textures/ktx2 holds 11.8 MB. Only a handheld is given the compressed loader. On the card, by calculation: about 138 MB against about 35 MB.",
-  "how": "read",
-  "effect": "Longer first load, main-thread decoding, four times the texture memory on integrated GPUs that share it.",
-  "fix": "Use the compressed twins on every preset after a check by eye of the normal maps; re-encode the ones that suffer.",
+  "evidence": "Corrected after slice 3 (3-09). A headless desktop boot on Medium fetched 87 KTX2 files (9.82 MB) and 23 PNGs (6.24 MB); all 23 are surfaces already fetched as KTX2. The catalogue uses KTX2 everywhere; loadTexture is given that loader on handhelds only. The first version wrongly said the whole library came as PNG.",
+  "how": "measured",
+  "effect": "6.2 MB more to fetch at the start and about 32 MB of card memory (estimate).",
+  "fix": "Give loadTexture the compressed loader everywhere and share the texture object, after a check by eye.",
   "effort": "S",
   "phase": "performance"
  },
@@ -223,17 +224,19 @@
  },
  {
   "id": "11-14",
-  "title": "Every car has the same wheelbase and wheel size in the physics",
+  "title": "The garage's sports cars and trucks share one wheelbase; all cars share track and wheel size",
   "severity": "P2",
   "kind": "architecture",
   "where": [
    "src/vehicle/config.js:1",
-   "src/vehicle/config.js:5"
+   "src/vehicle/config.js:5",
+   "src/vehicle/config.js:390",
+   "src/vehicle/dynamics.js:206"
   ],
-  "evidence": "WHEELBASE 2.72 and WHEEL_R 0.345 are module constants used for all profiles.",
-  "how": "read",
-  "effect": "A van and a coupe differ in power and grip but turn about the same skeleton.",
-  "fix": "Make both, and the track, part of the profile; pin present cars by the existing handling tests.",
+  "evidence": "Corrected after slice 6 (6-10). Asked getVehicleProfile for each car: eight street profiles carry their own a and b (2.52 to 3.00 m, two of them front-driven); RIVA, BRACKEN, DRAYMAN and MORROW use 2.72. Track and WHEEL_R are constants for all. The first version wrongly said every car shares the wheelbase.",
+  "how": "ran",
+  "effect": "The cars a player chooses for feel turn about the same skeleton. The driving aids level them further (6-09).",
+  "fix": "Wheelbase, track and wheel radius in every profile; aids by car, as 6-09 proposes.",
   "effort": "M",
   "phase": "driving"
  },
@@ -279,7 +282,7 @@
    "docs/BUDGETS.md:59",
    "src/core/quality.js:110"
   ],
-  "evidence": "It speaks of 48 clustered lights and of all textures compressed in the shipped build. The code has at most 6 lent lamps, and PNGs on desktop.",
+  "evidence": "It speaks of 48 clustered lights and of all textures compressed in the shipped build. The code has at most 6 lent lamps, and desktops still fetch 23 PNGs.",
   "how": "read",
   "effect": "Decisions about cost rest on wrong numbers.",
   "fix": "Correct it with counted figures once 11-05 and 11-12 are decided.",

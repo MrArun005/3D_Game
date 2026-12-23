@@ -1,6 +1,6 @@
 # Techniques that could carry Nightfall Drive further
 
-Audit slice 11, part B. three.js r185 (0.185.1) as installed in `node_modules`. Written 2026-12-24 (IST).
+Audit slice 11, part B. three.js r185 (0.185.1) as installed in `node_modules`. Written 2026-12-23 (IST).
 
 **Cost labels.** `measured by others` has a link and names the machine. `estimate` says from what. Nobody has measured any of this in this game, and this machine has no GPU.
 Where I found no trustworthy number, it says so.
@@ -39,7 +39,7 @@ What follows:
 | 5 | Temporal AA and upscaling | large, always | L | **prototype first of all** |
 | 6 | Screen-space reflections | medium, on High | M | prototype, after 5 |
 | 7 | Screen-space indirect light | small | S | wait |
-| 8 | Compressed and streamed textures | medium | S / L | **compress now**; streaming wait |
+| 8 | Compressed and streamed textures | small: mostly done already | S / L | **remove the second copies**; streaming wait |
 | 9 | Virtual textures | none | XL | no |
 | 10 | Meshlets | none | XL | no |
 | 11 | Impostors | medium | M | prototype |
@@ -73,7 +73,7 @@ What follows:
 - **In three r185:** yes, `examples/jsm/tsl/lighting/ClusteredLightsNode.js`: up to 1,024 lights, 32-pixel tiles, 24 slices, 64 lights a cell. **Point lights without shadows only** (`:218`): headlamps, which are spots, stay outside it. It fills its cells with compute, so WebGPU.
 - **On WebGL:** build the same table on the CPU and pass it as a texture. The game already packs its lights into one table (`src/core/localLights.js:8`), so this is a step, not a rewrite. It could serve both.
 - **Cost.** `measured by others`: 1,024 lights, 50 to 80 fps looping over all of them, 240 (screen limit) with clusters, on an RTX 4090 ([three.js forum](https://discourse.threejs.org/t/clustered-rendering-on-webgpu/81042)). `estimate` here: what matters is lights per pixel. A lane with 48 lights, four or five reaching any pixel, should cost near what the present six do; dense corners more.
-- **For this game.** Two to six lamps are lent out today (`src/core/quality.js:72`). With 48 to 64, each lit sign, lamp and shopfront can light its own pavement. `docs/BUDGETS.md` already allows for 48.
+- **For this game.** Two to six street lamps are lent out today (`src/core/quality.js:72`), and eight raceway floodlights burn in every material of every game wherever you are (`src/world/raceTrack.js:550`, slice 6): clusters would skip those, once spots are supported; until then they should be switched off. With 48 to 64, each lit sign, lamp and shopfront can light its own pavement. `docs/BUDGETS.md` already allows for 48.
 - **Effort** M. **Verdict: prototype, then ship** on Medium and up.
 
 ## 4. Light probes and baked indirect light
@@ -115,12 +115,13 @@ What follows:
 
 ## 8. Compressed and streamed textures
 
-- **In three r185:** `KTX2Loader`, already used for phones and ULTRA.
+- **In three r185:** `KTX2Loader`, already used by the catalogue on every machine (`src/world/catalogue.js:242`), by the people and by ULTRA.
 - **Where:** the loader picks a format each device has. Works on WebGL and WebGPU.
-- **Cost.** `counted`: the library is 99 PNGs, 23.6 MB to fetch; the compressed twins already in `public/textures/ktx2/` are 11.8 MB. On the card, `estimate` from sizes and format: about 138 MB against 35 MB. Decoding moves off the main thread.
-- **For this game.** The phone path (`src/core/pbrTexture.js:18`) switched on for everybody. The twins use the smaller, rougher encoding: compare normal maps by eye first, and re-encode those in the better one if needed.
-- **Streaming mips by distance** needs textures that can change size without breaking bundles; three does not rebuild one whose size changes. Effort L, and with 35 MB there is no need.
-- **Effort** S. **Verdict: compress now; streaming wait.**
+- **Cost.** `counted` in a headless desktop boot on Medium: 87 compressed files (9.8 MB) and 23 PNGs (6.2 MB). Every one of the 23 is a second copy of a compressed file already fetched. On the card, `estimate` from size and format: about 32 MB for the PNG copies.
+- **For this game.** A few files load through `src/core/pbrTexture.js:28`, which is given the compressed loader on handhelds only (`src/main.js:413`). Give it to everybody, and share the texture object, not just the file. Look at road and brick side by side first.
+- *Corrected:* the first version said desktops load the whole library as PNG. That was wrong; see `contradictions.json`.
+- **Streaming mips by distance** needs textures that can change size without breaking bundles; three does not rebuild one whose size changes. Effort L, and with a library this small there is no need.
+- **Effort** S. **Verdict: remove the second copies; streaming wait.**
 
 ## 9. Virtual textures
 
@@ -204,7 +205,7 @@ What follows:
 4. **Clustered lighting** (3): a night street lit by its own signs.
 5. **Procedural reactions** (17): what happens to a body when you touch it.
 
-Beside them, two chores that should simply be done: compressed textures for everybody (8), and canvas painting in a worker (14).
+Beside them, two chores that should simply be done: no texture loaded twice (8), and canvas painting in a worker (14).
 
 **In what order.** GPU timestamps on the owner's laptop come first: Chrome and Safari give them, and without them every cost above stays an estimate. Then 16 and 8, which depend on nothing. Then 4 and 3. The prototype of 5 runs beside them.
 

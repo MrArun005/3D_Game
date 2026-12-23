@@ -1,0 +1,328 @@
+[
+ {
+  "yours": "11-01",
+  "theirs": "3-06",
+  "relation": "same",
+  "right": "both",
+  "where": [
+   "src/core/quality.js:78",
+   "src/core/quality.js:188"
+  ],
+  "how": "read",
+  "note": "Same facts, same severity (P1). Theirs also names FXAA as a one-pass stopgap, which suits Low better than SMAA."
+ },
+ {
+  "yours": "11-02",
+  "theirs": "3-06",
+  "relation": "overlaps",
+  "right": "both",
+  "where": [
+   "src/core/grade.js:265",
+   "src/world/humanLook.js:57"
+  ],
+  "how": "read",
+  "note": "Theirs says vertex-moved things need a previous position. Mine adds a second obstacle: a velocity target makes three refresh every object each frame (node_modules/three/src/materials/nodes/manager/NodeMaterialObserver.js:166), which eats into what render bundles save. Merge into one item."
+ },
+ {
+  "yours": "11-03",
+  "theirs": "3-05",
+  "relation": "same",
+  "right": "both",
+  "where": [
+   "src/main.js:400",
+   "src/main.js:2026",
+   "src/main.js:3885"
+  ],
+  "how": "read",
+  "note": "Same severity. The fixes differ in order: theirs turns ?ssr on for High after measuring; mine puts signs worked out in the road shader and probes first, because SSR here reaches 13 m and cannot see signs above the picture, and it is noisy without a denoiser (src/core/grade.js:392). The two fit together."
+ },
+ {
+  "yours": "11-03",
+  "theirs": "3-11",
+  "relation": "contradicts",
+  "right": "theirs",
+  "where": [
+   "src/main.js:174",
+   "src/main.js:3866"
+  ],
+  "how": "read",
+  "note": "My first version spoke of rain changing the road as if players saw it. Rain needs ?rain. Only Little Tokyo is made wet after dark (main.js:3891). Corrected in my files."
+ },
+ {
+  "yours": "11-04",
+  "theirs": "3-07",
+  "relation": "same",
+  "right": "both",
+  "where": [
+   "src/core/sky.js:176",
+   "src/main.js:3813"
+  ],
+  "how": "read",
+  "note": "Same severity. Their first step (sky visibility baked into vertex colour at chunk build) is cheaper than my 3D grid and should be tried first. The grid is needed for people, cars and coloured light. Theirs also notes that sunset still reflects the noon sky, which I missed."
+ },
+ {
+  "yours": "11-05",
+  "theirs": "6-03",
+  "relation": "contradicts",
+  "right": "theirs",
+  "where": [
+   "src/world/raceTrack.js:550",
+   "src/main.js:2048"
+  ],
+  "how": "read",
+  "note": "I called the lent lamps the only real ones at night. Eight raceway SpotLights are created in every district game as well and nothing hides them. True for street light: 2 to 6. Corrected; switching the eight off should come before any clustered lighting."
+ },
+ {
+  "yours": "11-06",
+  "theirs": "5-08",
+  "relation": "same",
+  "right": "both",
+  "where": [
+   "src/game/chatter.js:219",
+   "src/game/radio.js:98"
+  ],
+  "how": "read",
+  "note": "Same severity. There is no sound file under public/ or assets/ (searched)."
+ },
+ {
+  "yours": "11-06",
+  "theirs": "4-13",
+  "relation": "overlaps",
+  "right": "both",
+  "where": [
+   "src/game/streetPeople.js:170",
+   "src/world/officerHuman.js:123"
+  ],
+  "how": "read",
+  "note": "They add that you, officers and passengers never open their mouths."
+ },
+ {
+  "yours": "11-07",
+  "theirs": "4-12",
+  "relation": "same",
+  "right": "both",
+  "where": [
+   "src/world/humans.js:222",
+   "src/world/humanLook.js:105"
+  ],
+  "how": "read",
+  "note": "Same severity. Their list is fuller: the eyeball never turns either. Their fix (four or five offsets for everybody near) is smaller than mine (eight to twelve for six people) and is the better first step."
+ },
+ {
+  "yours": "11-08",
+  "theirs": "4-18",
+  "relation": "same",
+  "right": "both on the fault",
+  "where": [
+   "src/game/streetPeople.js:150",
+   "src/world/officerHuman.js:125"
+  ],
+  "how": "read",
+  "note": "The severity differs: P1 mine, P2 theirs. I keep P1: by the shared scale most players would notice it, in every fight and crash. Their text also corrects mine: the body is turned to fall away from a moving hit (streetPeople.js:148)."
+ },
+ {
+  "yours": "11-08",
+  "theirs": "4-18 (where the ragdoll runs)",
+  "relation": "contradicts",
+  "right": "mine",
+  "where": [
+   "src/game/streetCast.js:1",
+   "src/main.js:1954",
+   "src/main.js:1966",
+   "src/game/character.js:464"
+  ],
+  "how": "read",
+  "note": "4-18 says fall.js also serves the old rig behind ?oldhero. Its only importer is streetCast.js, started by ?figures or a failed load. The old rig plays the clip \"hit\" when it dies. Their own 4-20 says the same as mine."
+ },
+ {
+  "yours": "11-09",
+  "theirs": "4-10",
+  "relation": "same",
+  "right": "both",
+  "where": [
+   "src/game/crowd.js:21",
+   "src/game/crowd.js:131"
+  ],
+  "how": "read",
+  "note": "Same severity. Theirs plans a few thousand records, mine forty regulars. Start with forty in their table; the table is the right shape for both. They also show that the hour changes nothing: 03:00 is as full as 17:00."
+ },
+ {
+  "yours": "COMPARISON 8 (people wait for the green man)",
+  "theirs": "4-04",
+  "relation": "contradicts",
+  "right": "theirs",
+  "where": [
+   "src/game/crowd.js:304"
+  ],
+  "how": "ran",
+  "note": "Own experiment, not their probe: for all 221 junctions the crowd uses, the nearest point with roadDepth of 0.5 or more on a 0.5 m grid. 2 are within the 7 m the code needs; the median is 13.8 m. The code for waiting and crossing is there and almost never runs. Corrected."
+ },
+ {
+  "yours": "COMPARISON 7 (feet fitted to the ground)",
+  "theirs": "4-08",
+  "relation": "contradicts",
+  "right": "theirs",
+  "where": [
+   "src/game/humanMotion.js:441",
+   "src/game/humanMotion.js:583",
+   "src/game/streetPeople.js:164"
+  ],
+  "how": "read",
+  "note": "HumanPose is constructed only in test/humanMotion.test.js. The game passes one height a body to setPose. Corrected."
+ },
+ {
+  "yours": "11-10",
+  "theirs": "1-05",
+  "relation": "same",
+  "right": "both",
+  "where": [
+   "src/game/storyMissions.js:257",
+   "src/game/garage.js:302",
+   "src/game/jobs.js:202"
+  ],
+  "how": "read",
+  "note": "Same severity. They count about 30 keys, I count 25 beginning hb. and two beginning halstead_, plus some that add a suffix: the same thing counted two ways. Theirs is the stronger finding (two tabs, one purchase in several writes, rubbish tried in 16 keys). Keep 1-05."
+ },
+ {
+  "yours": "11-10",
+  "theirs": "5-28",
+  "relation": "same",
+  "right": "both on the fault",
+  "where": [
+   "src/game/garage.js:133"
+  ],
+  "how": "read",
+  "note": "They grade it P2. I side with 1-05 at P1: it stands in the way of checkpoints (5-05) and of a city that remembers, and the directive asks for both."
+ },
+ {
+  "yours": "11-11",
+  "theirs": "5-08",
+  "relation": "overlaps",
+  "right": "both",
+  "where": [
+   "src/game/audio.js:57",
+   "src/game/audio.js:270"
+  ],
+  "how": "read",
+  "note": "They cover missing reverb inside a finding on voices. Mine adds no occlusion, no limiter and the rays. Keep acoustics as an item of its own: it needs no recordings and can come first."
+ },
+ {
+  "yours": "11-11",
+  "theirs": "5-24",
+  "relation": "overlaps",
+  "right": "theirs adds a fact",
+  "where": [
+   "src/game/audio.js:324"
+  ],
+  "how": "read",
+  "note": "A tunnel sound is already made and never called. Wire it before writing anything new."
+ },
+ {
+  "yours": "11-12",
+  "theirs": "3-09",
+  "relation": "contradicts",
+  "right": "theirs",
+  "where": [
+   "src/world/catalogue.js:242",
+   "src/core/pbrTexture.js:28",
+   "src/main.js:413"
+  ],
+  "how": "measured",
+  "note": "I said desktops load the whole library as PNG (23.6 MB). Wrong. A headless desktop boot on Medium fetched 87 KTX2 files (9.82 MB) and 23 PNGs (6.24 MB), every one a second copy. Their 32 files and 8.6 MB count every caller; my 23 are what one start fetches. Rewritten and lowered from P1 to P2."
+ },
+ {
+  "yours": "11-13",
+  "theirs": "5-05",
+  "relation": "same",
+  "right": "both",
+  "where": [
+   "src/game/storyMissions.js:366"
+  ],
+  "how": "read",
+  "note": "Same severity. Theirs was run, mine only read: keep theirs."
+ },
+ {
+  "yours": "11-14",
+  "theirs": "6-10",
+  "relation": "contradicts",
+  "right": "theirs",
+  "where": [
+   "src/vehicle/config.js:390",
+   "src/vehicle/dynamics.js:127",
+   "src/vehicle/dynamics.js:206"
+  ],
+  "how": "ran",
+  "note": "I said every car shares wheelbase and wheel size. Eight street profiles have their own wheelbase, 2.52 to 3.00 m (asked getVehicleProfile for each). Track and wheel size are shared, as 6-10 says. The drawn sports cars and trucks do share 2.72 m, which neither of us had said. Corrected."
+ },
+ {
+  "yours": "11-14",
+  "theirs": "6-09",
+  "relation": "overlaps",
+  "right": "theirs",
+  "where": [
+   "src/vehicle/config.js:460",
+   "src/vehicle/config.js:462"
+  ],
+  "how": "read",
+  "note": "Why cars feel alike: they measured that the driving aids level the slide in 16 of 17 cars. That matters more than the wheelbase, so aids by car come first."
+ },
+ {
+  "yours": "11-16",
+  "theirs": "5-26",
+  "relation": "same",
+  "right": "both",
+  "where": [
+   "src/game/damage.js:217",
+   "src/game/damage.js:267"
+  ],
+  "how": "read",
+  "note": "Same severity. Theirs also covers the fire and blast code that can never run (damage.js:5)."
+ },
+ {
+  "yours": "11-17",
+  "theirs": "3-24",
+  "relation": "overlaps",
+  "right": "both",
+  "where": [
+   "docs/BUDGETS.md:15",
+   "docs/BUDGETS.md:59"
+  ],
+  "how": "read",
+  "note": "Different pages with the same fault: notes that describe another build. One clean-up task."
+ },
+ {
+  "yours": "COMPARISON 18 (slices of 2 ms)",
+  "theirs": "3-03",
+  "relation": "contradicts",
+  "right": "theirs",
+  "where": [
+   "src/world/districtWorld.js:719",
+   "src/core/budgets.js:15"
+  ],
+  "how": "read",
+  "note": "2 ms is the intention. They ran the generator: 265 of 693 building frames took over 4 ms, the worst 58 ms, on this container. I did not repeat the run. Sentence corrected."
+ },
+ {
+  "yours": "11-15",
+  "theirs": "none",
+  "relation": "no counterpart",
+  "right": "not checked by another slice",
+  "where": [
+   "src/game/camera.js:249"
+  ],
+  "how": "read",
+  "note": "6-25 is about the film camera, not the chase camera. 11-15 still needs somebody to check it."
+ },
+ {
+  "yours": "11-18",
+  "theirs": "none",
+  "relation": "no counterpart",
+  "right": "not checked by another slice",
+  "where": [
+   "public/_headers:1",
+   "vercel.json:1"
+  ],
+  "how": "read",
+  "note": "Nobody else looked at the isolation headers."
+ }
+]

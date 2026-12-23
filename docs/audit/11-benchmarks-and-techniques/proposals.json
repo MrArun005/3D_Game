@@ -41,7 +41,7 @@
    "11-03"
   ],
   "current": "The road mirrors one sky map.",
-  "limitation": "Read: envMapIntensity and roughness are all that rain changes.",
+  "limitation": "Read: roughness, bump and environment strength are all that wetness changes.",
   "solution": "The nearest 8 to 16 sign rectangles in a small table; the road shader adds their stretched reflection by roughness, dimmed by puddle noise.",
   "quality": "Long colours under the neon, moving as you drive, WebGL included.",
   "cost": "estimate: 0.3 to 0.8 ms on an integrated GPU with the road over a third of the screen; no draws.",
@@ -49,7 +49,7 @@
   "dependsOn": [
    "11-P01"
   ],
-  "accept": "At night in the rain, eight signs show in the road at the little-tokyo camera, and the pass costs under 1 ms on the owner's laptop.",
+  "accept": "At night on the wet road, eight signs show in the road at the little-tokyo camera, and the pass costs under 1 ms on the owner's laptop.",
   "verify": "Screenshot before and after from the named camera; GPU table."
  },
  {
@@ -77,7 +77,7 @@
   "answers": [
    "11-05"
   ],
-  "current": "2, 4 or 6 lent lamps.",
+  "current": "2, 4 or 6 lent lamps, and eight raceway spots that are always on.",
   "limitation": "Read: three's node takes point lights without shadows only and needs compute.",
   "solution": "ClusteredLightsNode on WebGPU; for WebGL the same table filled on the CPU, growing out of core/localLights.js. Headlamps stay as they are.",
   "quality": "A night street lit by its own shops and lamps, without lamps switching over.",
@@ -86,7 +86,7 @@
   "dependsOn": [
    "11-P01"
   ],
-  "accept": "48 lamps on High and 16 on Balanced, no slower than today by more than 1 ms at the spawn at 21:00.",
+  "accept": "The raceway spots cost nothing away from it; 48 lamps on High and 16 on Balanced, no slower than today by more than 1 ms at the spawn at 21:00.",
   "verify": "GPU table at the same camera; count of lights in the overlay."
  },
  {
@@ -192,15 +192,15 @@
  },
  {
   "id": "11-P12",
-  "title": "Compressed textures for everybody",
+  "title": "No texture fetched twice",
   "answers": [
    "11-12"
   ],
-  "current": "PNG on desktop, compressed on phones.",
-  "limitation": "Counted from the shipped files.",
-  "solution": "Give the compressed loader to every preset; PNG if it fails; better encoding for the normal maps that show it.",
-  "quality": "A shorter first load.",
-  "cost": "counted: 11.8 MB in place of 23.6 to fetch. estimate: 35 MB in place of 138 on the card. No draws.",
+  "current": "Compressed files on every machine, and 23 PNG second copies on desktop.",
+  "limitation": "Counted in a headless boot on Medium.",
+  "solution": "Give loadTexture the compressed loader on every preset and one shared texture per file; PNG if it fails.",
+  "quality": "A slightly shorter first load.",
+  "cost": "counted: 6.2 MB less to fetch. estimate: about 32 MB less on the card. No draws.",
   "complexity": "S",
   "dependsOn": [],
   "accept": "No PNG of the library is requested on desktop, and road, brick and paint pass a check by eye at 1 m.",
@@ -228,14 +228,14 @@
   "answers": [
    "11-14"
   ],
-  "current": "One wheelbase and wheel for all.",
-  "limitation": "Read in config.js.",
+  "current": "One track and wheel for all, one wheelbase for the cars drawn for the garage.",
+  "limitation": "Asked the profiles in node.",
   "solution": "Wheelbase, track and wheel radius in the profile; small road bumps feed suspension, pad and sound together.",
-  "quality": "A van feels like a van.",
+  "quality": "A truck feels like a truck beside a sports car.",
   "cost": "estimate: nothing measurable.",
   "complexity": "M",
   "dependsOn": [],
-  "accept": "Turning circles of van and coupe differ by at least 15%; the digits of untouched cars do not move.",
+  "accept": "Turning circles of BRACKEN and RIVA differ by at least 10%; the digits of untouched cars do not move.",
   "verify": "tools/sim/handling.mjs."
  },
  {
