@@ -27,6 +27,10 @@ Checked by the lead at a23e3a4 by reading the code, apart from the cross-check f
 | 1-03 at the river, 660 m from the car, within 120 m | counted (session 3) | round the car: 0 walls, 0 props, 15 stand-in buildings you can walk through; round the player: 119 walls, about 200 props, 52 parked cars |
 | 6-03, 6-09, 6-28 | session 6 agrees and rewrote them | order for 6-09: profiles first, then the traction cut for each car; the aids do hold back a car once it is set up to slide |
 | 11-14 every car has the same wheelbase | partly (session 6) | true for the nine garage cars; the eight street cars set their own (`dynamics.js:127`). Wheel size stands |
+| 11-12 | withdrawn by session 11, down to P2 | its own request log: 87 KTX2 files and 23 PNG second copies (6.24 MB) on a desktop boot |
+| slice 11 against the others | `contradictions.json`: 8 contradictions, the other slice right in 7 | 4-18 is the exception: the ragdoll's only importer is `streetCast.js` |
+
+**Rulings on duplicates:** every crowd fall uses one clip (11-08, 4-18) is one finding, P1. Saves without a version (1-05, 5-28, 11-10) is one finding, P1, owned by slice 1.
 
 **Ruling on severity:** restarting the one job in hand after an arrest, a death or a reload (5-05) is P1 for every slice: money and finished jobs stay. P0 is for losing something already saved, or not being able to go on.
 
