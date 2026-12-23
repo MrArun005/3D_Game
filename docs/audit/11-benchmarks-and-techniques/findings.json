@@ -235,8 +235,8 @@
   ],
   "evidence": "Corrected after slice 6 (6-10). Asked getVehicleProfile for each car: eight street profiles carry their own a and b (2.52 to 3.00 m, two of them front-driven); the nine sports cars and trucks drawn for the garage all use 2.72. Track and WHEEL_R are constants for all. The first version wrongly said every car shares the wheelbase.",
   "how": "ran",
-  "effect": "The cars a player chooses for feel turn about the same skeleton. The larger cause of sameness is the driving aids, not the wheelbase (6-09, 6-P08).",
-  "fix": "Wheelbase, track and wheel radius in every profile; aids by car, as 6-09 proposes.",
+  "effect": "The cars a player chooses for feel turn about the same skeleton. Wheelbase alone moves the slide by only a few degrees; the larger cause of sameness is that the profiles hardly differ in rear grip, weight split and torque (6-09, measured; I ran its script again with the same result). The driving aids are not the cause.",
+  "fix": "Follow 6-09 first: rear grip, weight split, torque and springs by car, then its aids. Track and wheel radius after that.",
   "effort": "M",
   "phase": "driving"
  },

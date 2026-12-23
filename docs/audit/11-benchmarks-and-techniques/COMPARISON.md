@@ -28,7 +28,7 @@ No technique replaces that. What can be had is the same *impression* in a smalle
 | 8 | Crowd and civilians | Watch Dogs 2 / RDR2 | large | nobody exists before or after you |
 | 9 | Traffic | GTA V | medium | cars go nowhere in particular |
 | 10 | Police | GTA V | small to medium | pursuit cars do not think as a team |
-| 11 | Driving feel | Forza Horizon 5 | medium | cars slide alike: the driving aids level them |
+| 11 | Driving feel | Forza Horizon 5 | medium | cars slide alike: their profiles hardly differ |
 | 12 | Damage | GTA V | medium | dents, but nothing comes off or fails |
 | 13 | Camera | Forza Horizon 5 / RDR2 | small | it can clip a wall for a moment |
 | 14 | Combat | RDR2 | medium | hits lack weight |
@@ -55,7 +55,7 @@ One phrase a cell, with its mark. **D** the developer's own word, **A** analysis
 | 8 Civilians | some fight back when provoked [A][cp15] | density set by a slider on PC [A][gtaw] | up to 80 pages of script each [D][vul] | over 700 reaction rules, with moods [A][civ] | no source found | reactions good; random, no memory (`src/game/crowd.js:21`) |
 | 9 Traffic | flees danger; changes lane round obstacles [A][cp15], [D][cp20] | far cars are moving lights on real roads [A][gta2] | no source found | drivers react by type of vehicle [A][civ] | no source found | lanes, gaps, lights, sirens; no destinations (`src/game/traffic.js:2007`) |
 | 10 Police | chases on foot and by car, radio chatter [D][cp20] | wanted level in stars [G] | no source found | try to arrest you; can be sent after others [A][wdw], [D][wdq] | not applicable | witnesses, flanks, roadblocks, arrest (`src/game/policeAi.js:211`) |
-| 11 Driving feel | brakes, engine and gearbox reworked in 1.5 [A][cp15] | took after racing games, away from "boat-like" [A][gtaw] | not applicable (horses) | full control within five minutes; each style differs [D][guay] | suspension rebuilt; brakes bite gradually [D][jal] | full tyre model with strong aids (`src/vehicle/config.js:460`) |
+| 11 Driving feel | brakes, engine and gearbox reworked in 1.5 [A][cp15] | took after racing games, away from "boat-like" [A][gtaw] | not applicable (horses) | full control within five minutes; each style differs [D][guay] | suspension rebuilt; brakes bite gradually [D][jal] | full tyre model; 16 of 17 cars slide 3 to 5 degrees on power with or without aids (`src/vehicle/config.js:360`) |
 | 12 Damage | tyres can be shot; cars vary in durability [D][cp20] | no source found | not applicable (cars) | collisions between players simulated and blended [D][veh] | no source found | your car dents; nothing comes off (`src/game/damage.js:246`) |
 | 13 Camera | first person on foot; both views in vehicle combat [D][80], [D][cp20] | camera-direction motion blur, depth of field [A][gta3] | letterboxed scenes [A][rdrw] | no source found | no source found | own rig, first and third person (`src/game/camera.js:249`) |
 | 14 Combat | fighting from a moving vehicle [D][cp20] | aim down sights or run and gun [D][hook] | gunplay revised for feel and speed [A][rdrw] | cover chosen by reading the surroundings [D][wdc] | not applicable | recoil, spread, police in cover (`src/game/shooting.js:43`) |
@@ -269,11 +269,11 @@ Waiting for the green man and crossing are written but almost never happen: it n
 
 **Here today.** A proper model at 120 steps a second: slip curves (`src/vehicle/dynamics.js:23`), friction ellipse (`src/vehicle/dynamics.js:356`), four-ray suspension, flats and rain (`src/vehicle/dynamics.js:218`), an assist layer. All cars share one track and wheel size (`src/vehicle/config.js:5`, `src/vehicle/dynamics.js:206`). Eight street cars have a profile with their own wheelbase (`src/vehicle/config.js:390`); the drawn sports cars and trucks share 2.72 m (`src/vehicle/config.js:1`).
 
-**Gap.** Difference between cars, and what reaches the hands: kerb, seam, manhole, understeer that you hear first.
+**Gap.** Difference between cars, which lies in their profiles and not in the driving aids (slice 6, 6-09; run again here: with every aid off, 16 of 17 still slide only 3 to 5 degrees on power), and what reaches the hands: kerb, seam, manhole, understeer that you hear first.
 
 **Noticed most.** The first corner after changing car.
 
-**Can be had.** Wheelbase, track, wheel radius, drive and strength of the driving aids for every car; a road surface with small bumps fed to suspension, pad and sound together.
+**Can be had.** Profiles that really differ: rear grip, weight split, torque and springs first, then for each car the point where the aids step in, then track and wheel radius; a road surface with small bumps fed to suspension, pad and sound together.
 **Cannot be had.** Hundreds of licensed, measured cars; not wanted either.
 
 ## 12. Damage

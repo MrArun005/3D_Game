@@ -224,19 +224,19 @@
  },
  {
   "id": "11-P14",
-  "title": "Cars with their own skeleton",
+  "title": "Cars with profiles of their own",
   "answers": [
    "11-14"
   ],
   "current": "One track and wheel for all, one wheelbase for the cars drawn for the garage.",
   "limitation": "Asked the profiles in node.",
-  "solution": "Wheelbase, track and wheel radius in the profile; small road bumps feed suspension, pad and sound together.",
+  "solution": "With 6-P08, in this order: rear grip, weight split, torque and springs by car; then traction cut and slide limit by car, or they hide the change; then track and wheel radius. The aids are not turned down for everybody. Small road bumps feed suspension, pad and sound together.",
   "quality": "A truck feels like a truck beside a sports car.",
   "cost": "estimate: nothing measurable.",
   "complexity": "M",
   "dependsOn": [],
-  "accept": "Turning circles of BRACKEN and RIVA differ by at least 10%; the digits of untouched cars do not move.",
-  "verify": "tools/sim/handling.mjs."
+  "accept": "The table of 6-P08 is met; the digits of untouched cars do not move.",
+  "verify": "repro/cars.mjs and repro/aids.mjs of slice 6; tools/sim/handling.mjs."
  },
  {
   "id": "11-P15",

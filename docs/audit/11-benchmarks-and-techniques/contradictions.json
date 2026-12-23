@@ -260,11 +260,11 @@
   "relation": "overlaps",
   "right": "theirs",
   "where": [
-   "src/vehicle/config.js:460",
-   "src/vehicle/config.js:462"
+   "src/vehicle/config.js:360",
+   "src/vehicle/config.js:388"
   ],
-  "how": "read",
-  "note": "Why cars feel alike: they measured that the driving aids level the slide in 16 of 17 cars. That matters more than the wheelbase, so aids by car come first."
+  "how": "ran",
+  "note": "Why cars feel alike: the profiles hardly differ. I had copied their first version, which blamed the driving aids; they corrected it and so do I. Ran their aids.mjs again: with no aid at all 16 of 17 cars slide 3 to 5 degrees on power. The aids matter once a car is set up to slide, so profiles come first."
  },
  {
   "yours": "11-16",
