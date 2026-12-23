@@ -170,7 +170,7 @@ test('CommandEngine supports /quality and /perf commands', () => {
     setQuality: (q) => { qualitySet = q; },
     stats: {
       samples: [{ ms: 14.5 }, { ms: 15.2 }, { ms: 14.8 }],
-      snapshot: { draws: 420, bundledDraws: 80, tris: 1.1e6, bundledTris: 0.2e6 },
+      snapshot: { draws: 500, replayedDraws: 80, tris: 1.3e6, replayedTris: 0.2e6 },
     },
     world: { chunks: { size: 9 } },
     renderer: { getPixelRatio: () => 0.61 },

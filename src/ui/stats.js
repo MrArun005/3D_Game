@@ -25,8 +25,82 @@ const BUDGET = {
 
 const PERF = typeof location !== 'undefined' && new URLSearchParams(location.search).has('perf');
 
+/**
+ * Make `renderer.info.render` tell the truth on WebGPU. three r185 counts a draw
+ * when it is issued, and a chunk's draws are issued once, into its render bundle;
+ * every later frame, and every shadow pass, only replays the bundle and counts
+ * nothing. So each bundle's own draws are noted while it is recorded and added
+ * each time it is replayed. WebGL cannot record (no beginBundle): the chunks are
+ * ordinary draws there, already counted, and this does nothing.
+ * WebGPU also has no call for mipmaps: three draws a triangle for each level of
+ * a texture it refreshes, and does not count those either. Here they count.
+ * Install before the first frame: a bundle recorded earlier has no note.
+ * Returns the frame's replayed share, or null on WebGL. Nothing is allocated
+ * per frame, only once per bundle.
+ */
+export function countReplays(renderer) {
+  const backend = renderer?.backend, info = renderer?.info;
+  if (typeof backend?.beginBundle !== 'function') return null;
+  if (backend.__replays) return backend.__replays;
+  const share = backend.__replays = { draws: 0, tris: 0 }, notes = new WeakMap();
+  const update = info.update, reset = info.reset, finish = backend.finishBundle, add = backend.addBundle;
+  info.update = function (object, count, instances) {
+    const before = this.render.triangles;
+    update.call(this, object, count, instances);
+    // null inside a nested pass (core/renderer.js patchNestedRenderInBundle), so a shadow map drawn while a chunk is recorded stays out of its note
+    const bundle = renderer._currentRenderBundle;
+    if (!bundle) return;
+    let n = notes.get(bundle);
+    if (!n) notes.set(bundle, n = { draws: 0, tris: 0, newDraws: 0, newTris: 0, fresh: false });
+    n.newDraws++; n.newTris += this.render.triangles - before;
+  };
+  info.reset = function () { share.draws = share.tris = 0; reset.call(this); };
+  backend.finishBundle = function (context, bundle) {
+    finish.call(this, context, bundle);
+    const n = notes.get(bundle);
+    if (n) { n.draws = n.newDraws; n.tris = n.newTris; n.newDraws = n.newTris = 0; n.fresh = true; }
+  };
+  const pictures = backend.textureUtils, levels = pictures?._generateMipmaps;
+  if (typeof levels === 'function') pictures._generateMipmaps = function (texture, encoder) {
+    levels.call(this, texture, encoder);
+    const n = (texture.mipLevelCount - 1) * texture.depthOrArrayLayers;
+    info.render.drawCalls += n; info.render.triangles += n;
+  };
+  backend.addBundle = function (context, bundle) {
+    add.call(this, context, bundle);
+    const n = notes.get(bundle);
+    if (!n) return;
+    if (n.fresh) { n.fresh = false; return; }      // recorded just now: three has counted it
+    info.render.drawCalls += n.draws; info.render.triangles += n.tris;
+    share.draws += n.draws; share.tris += n.tris;
+  };
+  return share;
+}
+
+/**
+ * three r185 books every compressed texture as ONE byte (Info.js
+ * _getTextureMemorySize), so its texture sum leaves the KTX2 library out. Book
+ * the bytes that are uploaded instead: the levels the file brings.
+ */
+export function sizeCompressed(info) {
+  if (!info?.memoryMap || info.__sized) return;
+  info.__sized = true;
+  const create = info.createTexture;
+  const mend = (texture) => {
+    if (!texture.isCompressedTexture || info.memoryMap.get(texture) !== 1) return;
+    let bytes = 0;
+    for (const level of texture.mipmaps ?? []) bytes += level.data?.byteLength ?? 0;
+    if (!bytes) return;
+    info.memoryMap.set(texture, bytes); info.memory.texturesSize += bytes - 1; info.memory.total += bytes - 1;      // destroyTexture() takes away what the map holds
+  };
+  info.createTexture = function (texture) { create.call(this, texture); mend(texture); };
+  for (const texture of info.memoryMap.keys()) mend(texture);
+}
+
 export class Stats {
-  constructor() {
+  constructor(renderer = null) {
+    this.replays = countReplays(renderer);
+    sizeCompressed(renderer?.info);
     this.on = false;
     this.samples = [];          // rolling 600 frames
     this.spikeLog = [];         // recorded spikes
@@ -48,7 +122,7 @@ export class Stats {
     this.chunkTotals = [];      // whole-chunk build cost, last ten, for photo.line()
     this.worstStepMs = 0;       // longest single un-yielded generator step of any chunk since load
     this.el = null;
-    this.snapshot = { draws: 0, tris: 0, bundledDraws: 0, bundledTris: 0 };
+    this.snapshot = { draws: 0, tris: 0, replayedDraws: 0, replayedTris: 0, textureMB: 0 };
 
     if (typeof window !== 'undefined') {
       /* The paste-back report. Plain text, one call, everything a stall
@@ -126,6 +200,11 @@ export class Stats {
   }
 
   /**
+   * THE count: everything else (F3, photo mode, /perf, the banner) reads the
+   * snapshot this writes. `draws` and `tris` are the whole frame on both
+   * backends, replayed chunks included; `replayed*` is the part of it that came
+   * out of bundles. Never add the two.
+   *
    * Read `renderer.info` AFTER grade.render() -- the counters accumulate
    * across every pass in the frame (the renderer's own animation pump resets
    * them once per rAF), and since Tier 1.1 the pipeline render IS the frame:
@@ -138,10 +217,13 @@ export class Stats {
        `calls`. Prefer it where it exists so the budget still means something. */
     const r = renderer.info.render;
     this.snapshot.draws = r.drawCalls ?? r.calls;
-    this.snapshot.tris = renderer.info.render.triangles;
+    this.snapshot.tris = r.triangles;
+    this.snapshot.replayedDraws = this.replays?.draws ?? 0;
+    this.snapshot.replayedTris = this.replays?.tris ?? 0;
     this.snapshot.programs = renderer.info.programs ? renderer.info.programs.length : 0;
     this.snapshot.geometries = renderer.info.memory.geometries;
     this.snapshot.textures = renderer.info.memory.textures;
+    this.snapshot.textureMB = (renderer.info.memory.texturesSize ?? 0) / 1048576;   // size, format and levels of every texture and render target, as asked for; not what the chip really holds
   }
 
   update(dt, world, renderer, framePhases = null, ctx = null) {
@@ -241,13 +323,6 @@ export class Stats {
       }
     }
 
-    // Every 10th frame, overlay or not: photo.line() reads these too
-    if (world?.bundleStats && (this.frameIndex % 10) === 0) {
-      const b = world.bundleStats();
-      this.snapshot.bundledDraws = b.draws;
-      this.snapshot.bundledTris = b.tris;
-    }
-
     if (!this.on) return;
 
     // Statistical percentiles (computed only when F3 overlay is visible)
@@ -261,7 +336,6 @@ export class Stats {
     this.worstCause = worstSample?.cause || 'normal';
 
     const live = world && world.chunks ? world.chunks.size : 0;
-    const texMB = this.snapshot.textures * 0.35; // rough: most are 1024^2 RGBA
     const isLite = world?.isLite ?? (world?.radius === 1);
     const chunkBudget = isLite ? 9 : BUDGET.chunks;
 
@@ -278,11 +352,10 @@ export class Stats {
     out += row('frame 99th', p99, 24, ' ms', (v) => v.toFixed(1));
     out += row('frame worst', worst, 33.3, ' ms', (v) => v.toFixed(1));
     out += `  worst cause: ${this.worstCause}\n`;
-    // counted draws + what the chunk bundles replay: the number the budget is about
-    out += row('draw calls', this.snapshot.draws + this.snapshot.bundledDraws, BUDGET.draws);
-    out += row('triangles', (this.snapshot.tris + this.snapshot.bundledTris) / 1e6, BUDGET.tris / 1e6, ' M', (v) => v.toFixed(2));
-    out += `  of which bundled ${String(this.snapshot.bundledDraws).padStart(5)} draws / ${(this.snapshot.bundledTris / 1e6).toFixed(2)} M\n`;
-    out += row('texture mem', texMB, BUDGET.textureMB, ' MB');
+    out += row('draw calls', this.snapshot.draws, BUDGET.draws);
+    out += row('triangles', this.snapshot.tris / 1e6, BUDGET.tris / 1e6, ' M', (v) => v.toFixed(2));
+    out += `  of which replayed ${String(this.snapshot.replayedDraws).padStart(4)} draws / ${(this.snapshot.replayedTris / 1e6).toFixed(2)} M\n`;
+    out += row('texture mem', this.snapshot.textureMB, BUDGET.textureMB, ' MB');
     out += row('live chunks', live, chunkBudget);
     out += row('chunk build', this.worstChunkMs, BUDGET.chunkBuildMs, ' ms', (v) => v.toFixed(1));
     out += row('chunk step', this.worstStepMs, BUDGET.chunkBuildMs, ' ms', (v) => v.toFixed(1));   // longest un-yielded generator step
