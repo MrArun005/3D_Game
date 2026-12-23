@@ -47,4 +47,4 @@ Licence files stay as they are until ownership, contributor agreements and third
 | T11 quarantine unclear assets | 10 | `public/models`, manifest, ledger, build | 8 | T5 |
 
 ## Next, not started
-Startup waste (14-P02), texture residency (14-P06), garbage from `nearbyBuildings` (9-06), shader permutations: investigated in the audit, planned as batch 2. Item 11 of the batch waits for its own approval.
+Proposed batch 2, not approved: startup waste, double textures and texture memory, planned as S0 to S8 in `audit/14-download`, `PLAN.md` (4093b79; needs T1, T2, T3, T5, T8). Five compressed textures are worse than their PNGs and must be encoded again before the PNGs go. Also garbage from `nearbyBuildings` (9-06) and shader permutations, not planned yet. "Small textures first" needs its own yes: some seconds of softness. Item 11 of the batch waits for its own approval.
