@@ -2,7 +2,11 @@
 
 43 files, all read whole. 219 tests of this slice run, all pass. 30 findings: no P0, 12 P1, 18 P2.
 Numbers come from node scripts in this folder (`probe-*.mjs`) that run the game's own code in the real
-compact city. No frame rate was measured: this machine has no GPU.
+compact city. No frame rate was measured: this machine has no GPU. Code: a23e3a4. Proposals: `proposals.json`.
+
+**What kind of number:** slides, jumps, crossings, stuck people, triangles are `counted` (same result on any machine).
+Microseconds a person are timed on this container's processor and do not carry over to a player's.
+Pictures are from the `software renderer`. Nothing here is from a `real GPU`; costs of proposals are `estimate`.
 
 ## How it works
 

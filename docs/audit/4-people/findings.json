@@ -309,7 +309,7 @@
    "src/world/humans.js:240",
    "src/world/humans.js:270"
   ],
-  "evidence": "Level of detail changes triangles (7.1-8.1k, 2.1-2.5k, 0.9-1.0k by the shipped file) but not work: clips, hooks and 36 bones are computed every frame for a person at 150 m as for one at 2 m. About 2.3 us a pose and 0.2 us of HumanMotion on this processor, so some 0.8 ms at 320 people. Fine today; the brake on more people. Everybody out of the view and out of the shadow set is skipped already.",
+  "evidence": "Level of detail changes triangles (7.1-8.1k, 2.1-2.5k, 0.9-1.0k by the shipped file) but not work: clips, hooks and 36 bones are computed every frame for a person at 150 m as for one at 2 m. Triangles are counted. Time: about 2.3 us a pose and 0.2-0.3 us of HumanMotion, timed in node on this container's processor (does not carry over to a player's); some 0.8 ms at 320 people is an estimate from that. Fine today; the brake on more people. Everybody out of the view and out of the shadow set is skipped already.",
   "how": "measured",
   "effect": "Little today. It limits a crowd of thousands and the slower phones.",
   "fix": "Pose far people every third frame, staggered; skip fingers and helpers past 34 m.",

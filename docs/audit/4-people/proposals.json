@@ -1,0 +1,203 @@
+[
+ {
+  "id": "4-P01",
+  "title": "Walking rules that always have a way out",
+  "answers": [
+   "4-01",
+   "4-02",
+   "4-03",
+   "4-05",
+   "4-06",
+   "4-25",
+   "4-28"
+  ],
+  "current": "crowd.js:344 turns a person half round whenever the next step is on tarmac, in a wall margin or past the leash. In a panic it asks about none of these.",
+  "limitation": "Run in the real city under node: carjacked driver flips 20 of 20 s; 28 of 43 people stick after a fright; 5 of 43 enter a building; going round something slides a foot 58 cm a step (counted, probe-eject, probe-crowd, probe-feet).",
+  "solution": "One steering step: try the heading, then small angles to each side, and take the first legal one. Somebody on an illegal spot walks to the nearest legal pavement first. Panic uses the same step at a run. When it ends, the leash moves to where they are. One reset(p) for spawn, companion, stepOut and eject.",
+  "quality": "Drivers run off the road, a frightened street empties along the pavement, people walk round you without skating.",
+  "cost": "Frame: a few extra distance checks for people who are blocked, under 0.1 ms at 110 people (estimate, from the same checks made today). Memory and download: none.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "In 3 minutes at 8 places with one fright: nobody flips twice within a second, nobody is inside a wall, an ejected driver is off tarmac within 6 s, and going round slides under 5 cm a step.",
+  "verify": "Run probe-eject.mjs, probe-crowd.mjs and probe-cross.mjs before and after; then keep them as tests."
+ },
+ {
+  "id": "4-P02",
+  "title": "People use the crossings",
+  "answers": [
+   "4-04"
+  ],
+  "current": "Waiting and crossing start within 7 m of the junction node (crowd.js:304).",
+  "limitation": "219 of 221 junctions have no pavement that near; 0 crossings in 1,318 person-minutes (counted, probe-cross.mjs).",
+  "solution": "Take the two kerb ends of each painted crossing from the code that paints it. Some walkers get a crossing as their next goal, wait for their light, cross on the stripes and walk on along the other side. Traffic gives way to somebody on the stripes.",
+  "quality": "Groups wait at the kerb and cross on green; you have to stop for them.",
+  "cost": "Frame: a signal lookup for each waiting person, under 0.1 ms (estimate). A list of kerb points, some tens of KB (estimate). No download, no draw.",
+  "complexity": "M",
+  "dependsOn": [
+   "4-P01"
+  ],
+  "accept": "At least one crossing a minute at the spawn junction with 110 people; none starts on red; no car drives through somebody on the stripes in 10 minutes.",
+  "verify": "probe-cross.mjs counts crossings; add the state of the light at each start and the nearest car."
+ },
+ {
+  "id": "4-P03",
+  "title": "Hips, feet and lean in the pose the game really draws",
+  "answers": [
+   "4-07",
+   "4-08",
+   "4-15"
+  ],
+  "current": "HumanMotion works out hipYaw; HumanPose applies it and plants feet; only the tests make a HumanPose. The fleet samples two clips and stops.",
+  "limitation": "Diagonal walking slides 36 cm a step at 30 degrees and 54 at 45; a 5% size change adds 3 cm (counted, probe-poses, probe-feet). Feet have one ground height a body (read, crowd.js #write).",
+  "solution": "Move the hip warp into HumanFleet.#skin for everybody, and foot planting on two ground heights, lean and breathing for near people only. Pass the drawn size to HumanMotion. Point the tests at #skin and delete what is left of HumanPose.",
+  "quality": "You strafe with a gun without skating; feet stand on kerbs and stairs; standing people breathe.",
+  "cost": "Processor: about 1 us for each near person, 8 at most (estimate, from 2.3 us for a whole pose on this container). Memory, download, draws: none.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "Under 5 cm of slide a step at every angle at 1.2 m/s, and at sizes 0.95 and 1.05; soles within 2 cm of the ground on a kerb and on a stair.",
+  "verify": "probe-poses.mjs and probe-feet.mjs; a still on a kerb and on station stairs."
+ },
+ {
+  "id": "4-P04",
+  "title": "People step round when they turn",
+  "answers": [
+   "4-09"
+  ],
+  "current": "turn_l and turn_r clips are in motion.bin and HumanMotion can play them; every caller sends turn = 0.",
+  "limitation": "Read at six callers (list in 4-09).",
+  "solution": "Each caller sends its yaw rate. On the spot, the yaw follows the clip, not the other way round.",
+  "quality": "You, officers and the cast take small steps to turn, not a turntable.",
+  "cost": "Nothing measurable: a clip already loaded replaces the idle clip (estimate).",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "A 90 degree turn on the spot shows turn_l or turn_r and a planted foot turns less than 15 degrees with the body.",
+  "verify": "A test on HumanMotion with a yaw rate, and a strip of eight stills."
+ },
+ {
+  "id": "4-P05",
+  "title": "A table of citizens under the crowd",
+  "answers": [
+   "4-10"
+  ],
+  "current": "A person is a slot in an array with a seeded look. Past 200 m the slot is somebody else.",
+  "limitation": "Read: no field for name, home, work, hour, relation or memory in crowd.js, streetPeople.js or looks.js.",
+  "solution": "A seeded table of about 3,000: name, look seed, temper, home door, work door, day plan, two or three relations, a ring of eight remembered events. Three rates: far people are a place worked out from the hour; the same quarter as you moves along the pavement graph once a second; near ones get a crowd slot and full behaviour. Choices by a small utility score over needs. The railway already keeps records and lends bodies.",
+  "quality": "The same baker opens each morning; streets fill at eight and empty at night; somebody you hit yesterday runs from you.",
+  "cost": "Memory about 0.5 MB (estimate, 3,000 x 160 bytes). Processor about 0.2 ms with staggered updates (estimate, not tried). Save: only people with memories, under 50 KB (estimate). No download, no draw.",
+  "complexity": "XL",
+  "dependsOn": [
+   "4-P01",
+   "4-P02"
+  ],
+  "accept": "Follow one citizen for a game day: home, work, home, at the planned hours. Leave and return: same person, same clothes. At 03:00 the pavements hold under a fifth of 17:00.",
+  "verify": "A node run of 24 game hours that prints one citizen's day and the head count an hour."
+ },
+ {
+  "id": "4-P06",
+  "title": "The driver is not always the same pedestrian",
+  "answers": [
+   "4-11"
+  ],
+  "current": "eject() takes the first free slot, else slot 0.",
+  "limitation": "With 80 of 80 people live it took slot 0 three times of three, from 54 to 100 m away (counted, probe-eject.mjs).",
+  "solution": "Use stepOut() with the driver already seen behind the wheel (body and look seed) and no one within 45 m or in view.",
+  "quality": "The person you saw driving is the one who gets out, and nobody disappears.",
+  "cost": "None.",
+  "complexity": "S",
+  "dependsOn": [
+   "4-P01"
+  ],
+  "accept": "Ten carjacks give at least five different bodies and no live pedestrian in view is moved.",
+  "verify": "probe-eject.mjs in a loop of ten."
+ },
+ {
+  "id": "4-P07",
+  "title": "Faces that feel something, eyes that look",
+  "answers": [
+   "4-12",
+   "4-13"
+  ],
+  "current": "Jaw, lips and lids move in the vertex stage (humanLook.js). Brows are painted, eyes are fixed, officers and you never speak.",
+  "limitation": "Seen in stills from the software renderer (talk.jpg, mouth.jpg) and read: setMouth has one caller.",
+  "solution": "Region offsets as for the jaw: brow up and down, mouth corners, lids, cheek. Five named faces: calm, glad, angry, afraid, hurt, eased in 0.2 s and set by what the person is doing. A gaze angle that shifts the iris, with small jumps, aimed at you or at whoever they speak to. Speaker for officers and the player.",
+  "quality": "A driver who shouts looks angry; somebody running looks scared; people meet your eye.",
+  "cost": "Near people only (8). Two packed numbers a person. Vertex work about a tenth more on the near level (estimate). Works on WebGPU and WebGL2 alike. No draw, no download.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "Strangers shown five stills name four of the five faces; the iris points within 5 degrees of its target; no lip or lid tears on any of the twelve bodies.",
+  "verify": "A new sheet in tools/humans/preview.mjs: twelve bodies by five faces."
+ },
+ {
+  "id": "4-P08",
+  "title": "Hands with a thumb and a finger that points",
+  "answers": [
+   "4-14"
+  ],
+  "current": "One hinge a hand for all fingers.",
+  "limitation": "Read: humanSkeleton.js:23 and humans.js:246.",
+  "solution": "Near level: thumb, index and the other three, two joints each (12 bones for 2), new weights in tools/humans/pack.mjs, eight named grips: open, relaxed, fist, trigger, wheel, phone, point, cup. Far levels keep the hinge.",
+  "quality": "A trigger finger, a phone held, a door handle gripped.",
+  "cost": "Pose texture row 36 -> 46 bones, about 28% larger (counted from the layout, NB = 36). Download some tens of KB of weights (estimate).",
+  "complexity": "L",
+  "dependsOn": [
+   "4-P07"
+  ],
+  "accept": "Eight grips on twelve bodies with no finger through another or through the prop.",
+  "verify": "A preview sheet of hands; tools/sense/motion.mjs measures depth."
+ },
+ {
+  "id": "4-P09",
+  "title": "Hits, falls and limps that differ",
+  "answers": [
+   "4-18",
+   "4-16",
+   "4-17"
+  ],
+  "current": "One fall and one way up; umbrella arm on or off; passengers cut between clips.",
+  "limitation": "Read, and joint jumps of 41 cm in one frame for umbrella and passenger fall (counted, probe-poses.mjs).",
+  "solution": "Three more falls from the same free CMU library chosen by direction and speed, a limp laid over the walk, a flinch on the side that was hit, an eased weight on every hook, HumanMotion for lent rail bodies. Ragdoll later, near only.",
+  "quality": "Ten people hit by a car fall ten ways; the wounded limp away.",
+  "cost": "Download about 12 KB a clip (estimate: 626 KB for 53 clips, counted). Processor as today.",
+  "complexity": "L",
+  "dependsOn": [],
+  "accept": "No joint moves more than 20 cm in a frame in any change of state; four falls seen from four directions.",
+  "verify": "probe-poses.mjs extended to every pair of states."
+ },
+ {
+  "id": "4-P10",
+  "title": "Far people cost less thought",
+  "answers": [
+   "4-19"
+  ],
+  "current": "Every drawn person is posed every frame at every distance.",
+  "limitation": "About 2.3 us a pose and 0.2-0.3 us of motion on this container's processor; triangles by level counted from humans.glb.",
+  "solution": "Pose people past 34 m every third frame in turn, at whole-body clips without hooks. For thousands: clips baked in a texture and sampled in the vertex stage past 60 m, which runs on WebGL2 too; a compute pass is only worth it on WebGPU and needs this as its fallback.",
+  "quality": "Room for two or three times the people at the same cost; no visible change.",
+  "cost": "Saves about half of pose time at 160 people (estimate). Baked clips: about 1-3 MB of texture (estimate).",
+  "complexity": "M",
+  "dependsOn": [
+   "4-P03"
+  ],
+  "accept": "Half the poses a frame at 160 people, and no visible stutter in a video at 40 m.",
+  "verify": "Count calls of #skin in fleet.stats before and after; a real GPU for the frame."
+ },
+ {
+  "id": "4-P11",
+  "title": "One set of people in the program",
+  "answers": [
+   "4-20",
+   "4-21",
+   "4-22",
+   "4-23"
+  ],
+  "current": "Five generations of people code, an unused castPeople.js, a second hydrant system, paper at world 0,0.",
+  "limitation": "Read, and run for hydrants and paper (after 10 minutes the jet still runs; papers within 80 m of 0,0, city from x 1509).",
+  "solution": "Keep the fleet and figure.js. Load the old rig only when the fleet fails. Delete people.js, human.js, castPeople.js and streetLife.js's hydrants; recentre the paper or delete it.",
+  "quality": "A slightly quicker start; no fountains that never stop.",
+  "cost": "Saves the fetch of civilian_suit.glb and some script (size not counted here).",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "No request for civilian_suit.glb in a normal start; the build has no Kenney people; a hydrant stops after 20 s.",
+  "verify": "List of requests at boot; test/names.test.js and the slice's tests pass."
+ }
+]
