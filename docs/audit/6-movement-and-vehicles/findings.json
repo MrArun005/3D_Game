@@ -1,0 +1,451 @@
+[
+ {
+  "id": "6-01",
+  "title": "Nitrous takes any car to about 400 km/h in three and a half seconds",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/game/garage.js:334",
+   "src/game/garage.js:332",
+   "src/game/garage.js:339"
+  ],
+  "evidence": "garage.update adds 26 m/s of speed a second straight to car.vx and car.vz, once a drawn frame, past the engine, gears and tyres. Same sum put into the real physics from 100 km/h at 60 frames: van 114 -> 394, RIVA SIX 142 -> 398, KESTREL 156 -> 402 (without -> with, after 3.5 s). A full gauge lasts 3.4 s and is back in 12.",
+  "how": "measured",
+  "effect": "The van is as fast as the race car. Police, races and every difference between cars stop mattering for whoever owns it ($3,000).",
+  "fix": "Make it a torque multiplier inside stepVehicle, so grip, gear and drag still limit it.",
+  "effort": "S",
+  "phase": "4"
+ },
+ {
+  "id": "6-02",
+  "title": "On any pavement the car body is drawn 15 cm too low, over its own wheels",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/main.js:3462",
+   "src/world/metrics.js:65",
+   "src/vehicle/dynamics.js:688"
+  ],
+  "evidence": "The car group is put at district.elevationAt, which leaves the kerb out. The physics stands on groundHeightAt, which has it (KERB_H 0.15), and heave is counted from that. Compared at 4,791 pavement points of the real district: 0.15 m apart at every one. The wheels are placed from the physics, so only the shell sinks. car-table.mjs gives the low cars 0.13 m of clearance, so their floor goes under the slab.",
+  "how": "measured",
+  "effect": "Mount a kerb and the body drops onto the tyres and into the paving instead of rising. Not seen in a browser.",
+  "fix": "Use groundHeightAt(renderX, renderZ, car.y - 0.6) for the group, the same call the physics makes.",
+  "effort": "S",
+  "phase": "4"
+ },
+ {
+  "id": "6-03",
+  "title": "Eight raceway floodlights are switched on in every game, wherever you are",
+  "severity": "P1",
+  "kind": "performance",
+  "where": [
+   "src/world/raceTrack.js:550",
+   "src/main.js:2048"
+  ],
+  "evidence": "buildRaceTrack runs in every district game, not only in race mode. It adds eight real SpotLights at intensity 40 which nothing hides, dims by day or removes. three counts every visible light in every lit material, whatever its reach. The code round LightPool (main.js:2200) knows this rule and pays to keep its own count fixed.",
+  "how": "read",
+  "effect": "Every lit pixel in Little Tokyo pays for eight lamps over a kilometre away. The cost in milliseconds was not measured: there is no GPU here.",
+  "fix": "Light the circuit with baked pools and glowing heads as the streets do, or build the lamps only in race mode. Measure before and after on a real GPU.",
+  "effort": "S",
+  "phase": "6"
+ },
+ {
+  "id": "6-04",
+  "title": "Nothing on the raceway is solid",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/world/raceTrack.js:218",
+   "src/world/raceTrack.js:502",
+   "src/world/raceTrack.js:509",
+   "src/world/raceTrack.js:615"
+  ],
+  "evidence": "raceTrack.js makes rails, a pit wall, a 180 m garage building, a grandstand and pylons as meshes only. In the built city, 3,960 points 7 to 16 m either side of the centre line were tested against nearbyBuildings: none has a solid.",
+  "how": "ran",
+  "effect": "You drive through the Armco, the pit wall and the garages, at the one place built for fast driving. Off the track only the drag of rough ground slows you.",
+  "fix": "Push boxes for rails, pit wall, garages, stand and pylons into the lists the car already reads.",
+  "effort": "M",
+  "phase": "4"
+ },
+ {
+  "id": "6-05",
+  "title": "Damage does not change how a car drives until it is nearly a wreck",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/game/damage.js:330",
+   "src/game/damage.js:424",
+   "src/game/damage.js:5"
+  ],
+  "evidence": "Engine power never falls under 88 per cent. RIVA SIX at full damage with round tyres: 0-100 in 4.64 s for 4.32, same grip. Tyres start to go flat only from 0.62 damage. No pull to one side, no brake, steering, suspension or gearbox fault. FIRE_AT is Infinity, so the fire, fuse and blast code can never run. One flat front tyre: still 215 km/h, 1.27 g for 1.45, and 33 m of drift in 40 s with no hands. All four flat: 188 km/h.",
+  "how": "measured",
+  "effect": "The directive asks for progressive damage. Today a crash costs looks and money and almost nothing else.",
+  "fix": "Steps by zone, from the contact point the collider already gives: front left bends the steering, front the radiator and power, rear the axle. Keep it milder on easy.",
+  "effort": "M",
+  "phase": "4"
+ },
+ {
+  "id": "6-06",
+  "title": "A car you hit does not move",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/vehicle/collision.js:198",
+   "src/vehicle/collision.js:220",
+   "src/vehicle/collision.js:223"
+  ],
+  "evidence": "resolveObstacles puts all of the push on the player. A traffic car only loses speed along its path, a parked car nothing at all. A parked car hit side on at 60, 150, 224, 300 and 400 km/h: you stop dead each time and it stays where it was.",
+  "how": "measured",
+  "effect": "A van at 200 and a tap at 20 look the same from the other car. This is the largest gap in collision feedback: sparks, hit-stop, sound and rumble are all there already.",
+  "fix": "Give struck cars a short free body (push, spin, friction, then back to the path or stay as a wreck), with both masses in the impulse.",
+  "effort": "L",
+  "phase": "4"
+ },
+ {
+  "id": "6-07",
+  "title": "The tank cannot hurt or push traffic, and leaves it squashed for good",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/game/tank.js:286",
+   "src/game/tank.js:288",
+   "src/game/tank.js:311",
+   "src/game/tank.js:314"
+  ],
+  "evidence": "Shells and tracks write car.vx, car.vz, car.health and car.explode. traffic.js reads none of them: its health is vhp and main.js damageVehicle. The mesh is scaled to 0.35 of its height and nothing in traffic.js sets it back. Run in node: after the tank had driven over it, the car had the same place, speed 8 and no vhp, at height 0.35.",
+  "how": "ran",
+  "effect": "A tank shell does nothing to a car. A car driven over goes on driving, flat, and the same flat body is used again when it returns elsewhere.",
+  "fix": "Route both through damageVehicle, and reset the scale where a car is given its new life (traffic.js:881).",
+  "effort": "S",
+  "phase": "4"
+ },
+ {
+  "id": "6-08",
+  "title": "The tank drives through parked cars",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/game/tank.js:155"
+  ],
+  "evidence": "It resolves against buildings only and never asks for nearbyParked. In node it went from 0 to 108 m through a parked car at 20 m, which stayed as it was. It also uses the hull points of a car, and takes no pitch from the ground.",
+  "how": "ran",
+  "effect": "Parked rows are air to a 55 ton tank.",
+  "fix": "Crush parked cars as street cars are crushed once 6-07 is fixed, and give it a hull of its own.",
+  "effort": "M",
+  "phase": "4"
+ },
+ {
+  "id": "6-09",
+  "title": "The driving aids flatten the cars: only one of 17 slides on power or lift-off",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/vehicle/config.js:460",
+   "src/vehicle/config.js:462",
+   "src/vehicle/dynamics.js:623",
+   "src/vehicle/config.js:360"
+  ],
+  "evidence": "Table in REPORT.md. Speed, braking and grip differ well. Full lock and full power at 30 km/h gives 3 to 5 degrees of slide in all 17 cars, lift-off at 100 gives 1 to 4, except MORROW V8 with 12. The handbrake gives 37 to 61 in all of them. RIVA, LUMEN, RS SIX and S8 sit within 0.5 s, 1.7 m of braking and 0.07 g at 80. S8 V8 is built on the tail-happy muscle profile and slides 4 degrees.",
+  "how": "measured",
+  "effect": "You feel faster and slower, hardly rear or front drive, light or heavy tail. Four of the nine garage cars are one car.",
+  "fix": "Keep the model. Set betaMax and esc by car, as MORROW V8 already does with betaMax, and pull the four apart in weight, tail grip and gearing.",
+  "effort": "M",
+  "phase": "4"
+ },
+ {
+  "id": "6-10",
+  "title": "All cars share one collision hull, track and wheel size",
+  "severity": "P2",
+  "kind": "architecture",
+  "where": [
+   "src/vehicle/collision.js:14",
+   "src/vehicle/collision.js:97",
+   "src/vehicle/collision.js:164",
+   "src/vehicle/dynamics.js:206"
+  ],
+  "evidence": "The hull reaches 2.67 m ahead of the centre for a 3.98 m hatchback and a 5.22 m pick-up. RIVA SIX stops 0.44 m short of a wall by the nose point; from the measured bodies the hatch has about 0.6 m of air and the pick-up 0.1. The sides are 1.30 m from the middle for bodies about 1.0 to 1.1 m wide each way. Real tracks run 1.46 to 1.63 m and tyres 0.31 to 0.39 m.",
+  "how": "measured",
+  "effect": "Small cars stop in the air before a wall and cannot use gaps they fit through.",
+  "fix": "Take the points from the body spec that car-table.mjs already measures.",
+  "effort": "M",
+  "phase": "4"
+ },
+ {
+  "id": "6-11",
+  "title": "Hitting another car is charged twice",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/main.js:4195",
+   "src/main.js:4201",
+   "src/vehicle/collision.js:208"
+  ],
+  "evidence": "When you drive into a car, collision.js sets hitTag, hitForce and hitAt in the same contact. main.js then calls damageModel.hit once for hitTag and once more for hitAt. A wall sets only hitAt and is charged once.",
+  "how": "read",
+  "effect": "A crash with a car costs twice a crash with a wall at the same speed.",
+  "fix": "Clear hitAt once the first call has been made.",
+  "effort": "S",
+  "phase": "4"
+ },
+ {
+  "id": "6-12",
+  "title": "Cars still drive through the bicycle ramps",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/main.js:1396",
+   "src/game/bikes.js:29"
+  ],
+  "evidence": "The ramps are hung on the bicycle park solids, which only footSolid asks for (main.js:1415). The car is given getObstacles: parked cars and traffic. The old note is right. Parked bicycles are toppled by a car but do not slow it.",
+  "how": "read",
+  "effect": "A solid wooden kicker is air to a car and a wall to your feet.",
+  "fix": "Add ramps to getObstacles, or let the car ride them: the height function exists.",
+  "effort": "S",
+  "phase": "4"
+ },
+ {
+  "id": "6-13",
+  "title": "Police officers on foot are still not solid",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/main.js:1415",
+   "src/game/crowd.js:211",
+   "src/game/traffic.js:1020"
+  ],
+  "evidence": "footSolid asks for parked cars, traffic.bodies (cruisers and cars), your own car, bicycles, ramps and crowd people. No list holds an officer. The old note is right.",
+  "how": "read",
+  "effect": "You walk through the person arresting you, while everybody else on the street blocks you.",
+  "fix": "Give officers the same small circle as crowd people, by floor (c.deck).",
+  "effort": "S",
+  "phase": "4"
+ },
+ {
+  "id": "6-14",
+  "title": "The Halstead Mile starts with the car 76 degrees off the road",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/game/scenicRoute.js:41",
+   "src/main.js:797"
+  ],
+  "evidence": "startYaw is atan2(dz, dx). The car convention is atan2(-dz, dx). It returns -38 degrees where the first leg lies at +38. The race traffic is given the same heading. Only with ?fullmap.",
+  "how": "ran",
+  "effect": "The race begins facing the buildings.",
+  "fix": "Negate dz, and pin it with a test.",
+  "effort": "S",
+  "phase": "4"
+ },
+ {
+  "id": "6-15",
+  "title": "Jump height and running depend a little on the frame rate",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/game/onfoot.js:324",
+   "src/game/onfoot.js:240"
+  ],
+  "evidence": "The foot model steps once a drawn frame. Jump height: 0.735 m at 20 frames a second, 0.780 at 30, 0.825 at 60, 0.848 at 120. Distance run in 1.5 s: 9.00 against 8.86 m. The car runs on a fixed 1/120 s step: after 9 s of the same inputs it is within 1.4 m over 169 m at 30 and at 120. Tank and helicopter agree to 0.4 m.",
+  "how": "measured",
+  "effect": "A ledge you clear on a fast machine can be missed on a slow phone. Small, but the directive asks for the same game at every rate.",
+  "fix": "Step the foot model at 1/120 s like the car.",
+  "effort": "M",
+  "phase": "4"
+ },
+ {
+  "id": "6-16",
+  "title": "Falling never hurts",
+  "severity": "P2",
+  "kind": "missing",
+  "where": [
+   "src/game/onfoot.js:326"
+  ],
+  "evidence": "Landing sets a land amount for the animation and the sound and nothing else; no code in main.js or onfoot.js takes health for it. A 30 m fall was run: you stand up. The helicopter has an impact value but no damage of its own from a crash either (6-18).",
+  "how": "ran",
+  "effect": "Roofs, decks and the helicopter door carry no risk.",
+  "fix": "Take health from about 9 m/s of landing speed, death near 18; less on easy.",
+  "effort": "S",
+  "phase": "4"
+ },
+ {
+  "id": "6-17",
+  "title": "Vaulting works over three kinds of parked car and nothing else",
+  "severity": "P2",
+  "kind": "missing",
+  "where": [
+   "src/game/traversal.js:9",
+   "src/game/onfoot.js:247"
+  ],
+  "evidence": "vaultPath takes only the tag parked and seven body names. Of the parked cars built in the compact city, 430 of 1,128 could be vaulted from at least one side: sedans, hatchbacks and estates. SUVs, vans, pick-ups, cars you left, fences, benches, barriers and low walls are refused, though footThings.js knows their tops. There is no mantling except out of water.",
+  "how": "ran",
+  "effect": "Space in front of a fence is a hop on the spot. Chases on foot have one move.",
+  "fix": "Drive it from the height of the solid: under 1.1 m vault, under 1.9 m mantle.",
+  "effort": "M",
+  "phase": "4"
+ },
+ {
+  "id": "6-18",
+  "title": "The helicopter bounces along the map axes, not off the wall, and cannot be damaged",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/game/flight.js:393",
+   "src/game/flight.js:398",
+   "src/game/flight.js:379"
+  ],
+  "evidence": "On contact it reverses vx or vz of the world although the push is along the turned wall. Against a wall at 45 degrees, 37.9 m/s straight on became -11.4 straight back, with no slide. It tests only the height of a box, never baseY, so a parapet high on a deck also blocks the air under it. impact is set and never costs health.",
+  "how": "ran",
+  "effect": "Glancing a tower throws you back the way you came; hitting it at full speed costs nothing.",
+  "fix": "Reflect along the push direction, honour baseY, and take damage by closing speed.",
+  "effort": "S",
+  "phase": "4"
+ },
+ {
+  "id": "6-19",
+  "title": "The kick you should see from nitrous never shows",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/game/camera.js:459",
+   "src/main.js:3901"
+  ],
+  "evidence": "Both read car.nosActive. Nothing sets it: only garage.nosActive exists. So the wider lens and the stronger speed effect are always off.",
+  "how": "read",
+  "effect": "The biggest push in the game has no camera feedback.",
+  "fix": "Set car.nosActive from the garage when 6-01 is fixed.",
+  "effort": "S",
+  "phase": "4"
+ },
+ {
+  "id": "6-20",
+  "title": "/weather says heavy rain and changes nothing",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/game/commands.js:190",
+   "src/main.js:3900"
+  ],
+  "evidence": "The command only sets the drops on the lens. main.js sets the same value again every frame, so it is gone on the next one. No rain, no wet road, no grip change.",
+  "how": "read",
+  "effect": "A command that reports success and does nothing.",
+  "fix": "Call the weather object, or drop the command.",
+  "effort": "S",
+  "phase": "4"
+ },
+ {
+  "id": "6-21",
+  "title": "Free cars, repair, nitrous and stars from the chat box; only cash is locked",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/game/commands.js:202",
+   "src/game/commands.js:98",
+   "src/game/commands.js:111",
+   "src/game/commands.js:223",
+   "src/game/commands.js:80"
+  ],
+  "evidence": "/cash asks for ?debug. /nos gives the $3,000 item and saves it, /repair heals car and player, /car switches to any car of the edition, /wanted sets stars. None of them asks. /quality also refuses balanced, which is a preset.",
+  "how": "read",
+  "effect": "Prices, damage and police mean nothing to anybody who types a slash.",
+  "fix": "Put them all behind the same check as /cash. Owner to decide which stay open.",
+  "effort": "S",
+  "phase": "4"
+ },
+ {
+  "id": "6-22",
+  "title": "Exhaust sparks and drift smoke stay at street level when you are on a deck",
+  "severity": "P2",
+  "kind": "visual",
+  "where": [
+   "src/vehicle/vfx.js:309",
+   "src/vehicle/vfx.js:359"
+  ],
+  "evidence": "Both pools hang on the scene and write a fixed height: 0.38 and 0.22 m. The expressway is at 9.4 m. How many appear also depends on the frame rate: one roll per particle per frame.",
+  "how": "read",
+  "effect": "Drift on a bridge or the expressway and there is no smoke; it rises from the road below.",
+  "fix": "Add the ground height under the car, and spawn by time.",
+  "effort": "S",
+  "phase": "4"
+ },
+ {
+  "id": "6-23",
+  "title": "Every car has the same cabin",
+  "severity": "P2",
+  "kind": "visual",
+  "where": [
+   "src/vehicle/cabin.js:113",
+   "src/vehicle/cabin.js:261"
+  ],
+  "evidence": "buildCabin makes one shell of about 11,000 triangles, cut to the roof line of the body, with one trim colour as the difference. The centre map does not move and the mirror shows nothing. A worn car is 29,900 to 37,100 triangles and 38 to 49 draws, inside its budget.",
+  "how": "read",
+  "effect": "From the seat a van, a pick-up and a sports car are the same place. The directive names interiors.",
+  "fix": "Three dashboards (sports, everyday, van and truck), one live screen. Pay with trim that cannot be seen from the seat.",
+  "effort": "L",
+  "phase": "4"
+ },
+ {
+  "id": "6-24",
+  "title": "Cruisers carry the name of a real state: KARNATAKA POLICE",
+  "severity": "P2",
+  "kind": "visual",
+  "where": [
+   "src/vehicle/livery.js:25",
+   "src/game/traffic.js:249"
+  ],
+  "evidence": "The door lettering on the police cars is drawn from this sheet, and leftCars.js uses it too.",
+  "how": "read",
+  "effect": "It breaks the fiction of Halstead Bay and puts a real police force on a car that shoots at you.",
+  "fix": "HALSTEAD BAY POLICE.",
+  "effort": "S",
+  "phase": "4"
+ },
+ {
+  "id": "6-25",
+  "title": "Film mode puts the lens under the deck on raised roads",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/game/cinematic.js:64",
+   "src/game/cinematic.js:33"
+  ],
+  "evidence": "The shots use fixed world heights of 0.6 to 1.9 m and never read the height of the car.",
+  "how": "read",
+  "effect": "On the 9.4 m expressway or a bridge the film looks at the car from below the road.",
+  "fix": "Add car ground height to each shot.",
+  "effort": "S",
+  "phase": "4"
+ },
+ {
+  "id": "6-26",
+  "title": "The robot drives, and comments describe, a car the game no longer has",
+  "severity": "P2",
+  "kind": "test",
+  "where": [
+   "tools/robot.mjs:116",
+   "src/vehicle/config.js:409",
+   "src/vehicle/config.js:427"
+  ],
+  "evidence": "getVehicleProfile('muscle') falls through to street, so the robot drives a plain street car. The comments call muscle the default body; the default is riva-6. The gt3_race and muscle names can never be returned.",
+  "how": "ran",
+  "effect": "Handling changes to the default car are not covered by the robot, and the comments mislead.",
+  "fix": "Use the default garage body in the robot; let an unknown name throw in tests.",
+  "effort": "S",
+  "phase": "0"
+ },
+ {
+  "id": "6-27",
+  "title": "The old overhead metro is still imported",
+  "severity": "P2",
+  "kind": "duplicate",
+  "where": [
+   "src/world/metro.js:1",
+   "src/main.js:1995"
+  ],
+  "evidence": "It runs only with ?metro. The railway in tokyoRail.js replaced it.",
+  "how": "read",
+  "effect": "261 lines in the first download that no player sees, and its train model is one the notes say is not ours to pass on.",
+  "fix": "Delete the module, the switch and the model file.",
+  "effort": "S",
+  "phase": "0"
+ }
+]

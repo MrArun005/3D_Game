@@ -1,0 +1,62 @@
+path,lines,read,what it does (one line),state,worst finding id
+src/game/autopilot.js,231,read,drives the car by itself for the film and the tour; old grid route is dead with a district,partial,
+src/game/bikes.js,62,read,the one door main.js uses for bicycles; owns ramps and riders,partial,6-12
+src/game/cinematic.js,116,read,film shots round the car,broken,6-25
+src/game/commands.js,313,read,slash commands in the chat,partial,6-21
+src/game/cycling.js,228,read,getting on and off and thrown off a bicycle and its keys,sound,
+src/game/cyclists.js,130,read,up to five street riders,sound,
+src/game/daylight.js,65,read,light of the day by hour as a table,sound,
+src/game/featureTour.js,445,read,scripted 63 s tour of the game,sound,
+src/game/flight.js,448,read,the helicopter you fly,partial,6-18
+src/game/focus.js,77,read,slow motion bar,sound,
+src/game/helicopter.js,248,read,police helicopter and its searchlight,sound,
+src/game/leftCars.js,129,read,the last two cars you left stay where they are,sound,
+src/game/lighting.js,320,read,pool of street lamps and head lamps with a fixed light count,sound,
+src/game/navigation.js,226,read,route on the road graph from node to node,partial,
+src/game/onfoot.js,524,read,walking running jumping climbing swimming and the foot camera,partial,6-15
+src/game/photo.js,221,read,photo mode and preset cameras,sound,
+src/game/recorder.js,64,read,records the canvas to a file,sound,
+src/game/scenicRoute.js,83,read,waypoints of the Halstead Mile,broken,6-14
+src/game/stunts.js,45,read,names and scores bicycle tricks,sound,
+src/game/swim.js,90,read,lays the body in the water,sound,
+src/game/tank.js,344,read,the tank you drive,broken,6-07
+src/game/titleShots.js,30,read,camera moves behind the title,sound,
+src/game/tracers.js,84,read,moving streaks of bullets,sound,
+src/game/traversal.js,41,read,vault over a parked car,partial,6-17
+src/game/vehicle.js,134,read,base class for car tank and helicopter,sound,
+src/game/video.js,63,read,video angles and capture helper,sound,
+src/vehicle/bicycle.js,210,read,bicycle physics; pure,sound,
+src/vehicle/bikeSpecs.js,103,read,sizes of three bicycles,sound,
+src/vehicle/bodies.js,412,read,builds drawn cars from shapes in slices,sound,
+src/vehicle/bodyShapes.js,363,read,lines and cuts of each body,sound,
+src/vehicle/bodySpecs.js,43,read,sizes of each body,sound,
+src/vehicle/cabin.js,291,read,cabin shell and the seat view,partial,6-23
+src/vehicle/carLook.js,103,read,paint and glass reflections,sound,
+src/vehicle/carRig.js,59,read,spins and steers wheels and hinges doors,sound,
+src/vehicle/collision.js,239,read,hull points against boxes and circles,partial,6-06
+src/vehicle/config.js,481,read,engine tyre spring and assist numbers and all car profiles,partial,6-09
+src/vehicle/coupes.js,106,read,two coupe bodies,sound,
+src/vehicle/dynamics.js,694,read,engine driveline tyres and suspension at 1/120 s,sound,6-10
+src/vehicle/livery.js,35,read,lettering on cruisers,partial,6-24
+src/vehicle/model.js,513,read,old lofted car; still the hidden frame under every body,partial,
+src/vehicle/sedans.js,178,read,the built saloon bodies,sound,
+src/vehicle/skin.js,317,read,sweeps one skin and cuts gaps and lamps into it,sound,
+src/vehicle/streetArt.js,124,read,one sheet for plates lamps grilles and lines,sound,
+src/vehicle/trafficDoor.js,122,read,cuts a door out of a street car,sound,
+src/vehicle/vfx.js,452,read,flames sparks smoke neon and speed lines,partial,6-22
+src/world/bikeModel.js,346,read,instanced bicycle model,sound,
+src/world/bikePark.js,147,read,where about 450 bicycles stand,sound,
+src/world/bikeRamps.js,66,read,five ramps for bicycles,partial,6-12
+src/world/metro.js,261,read,old overhead metro behind ?metro,dead,6-27
+src/world/raceTrack.js,668,read,the raceway island and its road segments,broken,6-03
+src/world/railCars.js,256,read,train and metro cars,sound,
+src/world/railLand.js,182,read,country beside the line,sound,
+src/world/railLook.js,188,read,materials and sheet of the cars,sound,
+src/world/railMesh.js,155,read,mesh builder for the railway,sound,
+src/world/railParts.js,99,skimmed,station furniture,sound,
+src/world/railPlaces.js,88,read,floors walls and platform edges,sound,
+src/world/railPlan.js,143,read,where stations and stairs lie,sound,
+src/world/railRoute.js,137,read,the two lines as curves,sound,
+src/world/railSiteLook.js,165,skimmed,materials and signs of the stations,sound,
+src/world/railStations.js,268,read,station buildings,sound,
+src/world/railWay.js,282,skimmed,viaduct track and cutting,sound,
