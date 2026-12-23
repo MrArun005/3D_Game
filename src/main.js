@@ -137,6 +137,7 @@ import { tokyoBoardMesh } from './world/tokyoSigns.js';
 import { setGlareNight } from './world/glare.js';
 import { setWindowNight, setSignNight } from './world/signs.js';
 import { FarTraffic } from './world/farTraffic.js';
+import { playerNow } from './game/player.js';
 import { HeadlightStreaks, setStreakNight } from './world/streaks.js';
 let streaks = null;   // anamorphic headlight streak pool, built on the first frame that needs it
 import { glow } from './core/additive.js';
@@ -825,7 +826,7 @@ function startCircuitRace() {
   car.vz = 0;
   car.speed = 0;
   car.fwdSpeed = 0;
-  world?.update?.(car.x, car.z);
+  if (!onFoot.active) world?.update?.(car.x, car.z);      // on foot the blocks stay round you (game/player.js)
   spawnSnap = true;
   raceCircuit.startCircuitRace(car);
 }
@@ -2409,7 +2410,7 @@ commands = new CommandEngine({
     car.vx = 0;
     car.vz = 0;
     car.yaw = yaw;
-    world.update(x, z);
+    if (!onFoot.active) world.update(x, z);
     spawnSnap = true;
   },
   switchCar: (carId) => {
@@ -2569,7 +2570,7 @@ async function startFilm({ record = true, bench = false } = {}) {
   const start = ROUTE[0], next = ROUTE[Math.min(2, ROUTE.length - 1)];
   car.x = start[0]; car.z = start[1];
   car.yaw = Math.atan2(-(next[1] - start[1]), next[0] - start[0]);
-  world.update(car.x, car.z);
+  if (!onFoot.active) world.update(car.x, car.z);
 
   const pilot = new Autopilot(ROUTE, { cruise: 26 });
   /* The benchmark rides the normal chase camera: the film's flyby stands
@@ -3761,7 +3762,8 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   if (water) water.update(dt);
   if (birds) birds.update(dt, onFoot.active ? onFoot.x : car.x, onFoot.active ? onFoot.z : car.z, onFoot.active ? (onFoot.speed || 0) : Math.abs(car.speed || 0));
 
-  dome.position.set(currentVehicle.x, 0, currentVehicle.z);
+  const you = playerNow(onFoot, currentVehicle, rail);      // the sky, the rain and the city go with you, not with the car you left
+  dome.position.set(you.x, 0, you.z);
 
   const seated = !storyCast?.on && !onFoot.active && !photo.on && !film?.shots && !idleCamShown && !titleOn && (!activeVehicle || activeVehicle === carVehicle) && chase.inside(car);
   seatView(hero, seated, car);   // the cabin instead of the driver, the glass and the old trim, only while the lens is in there
@@ -3802,7 +3804,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     if (!document.getElementById('idlecam-style')) { const st = document.createElement('style'); st.id = 'idlecam-style'; st.textContent = '#hud,#cluster,#minimap,#dials,#readout,#wanted,#crosshair,#stats,#gameplay-prompt-bar{transition:opacity .6s}.idlecam #hud,.idlecam #cluster,.idlecam #minimap,.idlecam #dials,.idlecam #readout,.idlecam #wanted,.idlecam #crosshair,.idlecam #stats,.idlecam #gameplay-prompt-bar{opacity:0 !important}'; document.head.appendChild(st); }
     document.body.classList.toggle('idlecam', idleCam);
   }
-  clock.update(dt, { sun, hemi, scene, grade, lightPool, heroLights: beamPool, weatherSystem: weather, assets, player: currentVehicle, dome, stars, sunSprite, sunRaySprite });
+  clock.update(dt, { sun, hemi, scene, grade, lightPool, heroLights: beamPool, weatherSystem: weather, assets, player: you, dome, stars, sunSprite, sunRaySprite });
   haze?.update(sun, hemi, 1 - (clock.nightK ?? 0));
   /* The night environment (sky.js): swapped with hysteresis so dusk does not
      flicker it, and once it is the night map the glow may be seen -- clock.js
@@ -3857,7 +3859,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     }
   }
   // Little Tokyo's windows, neon and kanban come up with the night (tokyo.js emissive attribute)
-  { const hr = clock.hour; const nk = hr >= 20.5 || hr < 5.2 ? 1 : hr >= 18 ? (hr - 18) / 2.5 : hr < 7.2 ? (7.2 - hr) / 2 : 0; setTokyoNight(nk); setGlareNight(nk); setStreakNight(nk); bikes?.night(nk); setWindowNight(nk); setSignNight(nk); if (heli) heli.night = nk; farTraffic?.update(dt, currentVehicle.x, currentVehicle.z, (world.radius + 0.5) * 256, nk); }
+  { const hr = clock.hour; const nk = hr >= 20.5 || hr < 5.2 ? 1 : hr >= 18 ? (hr - 18) / 2.5 : hr < 7.2 ? (7.2 - hr) / 2 : 0; setTokyoNight(nk); setGlareNight(nk); setStreakNight(nk); bikes?.night(nk); setWindowNight(nk); setSignNight(nk); if (heli) heli.night = nk; farTraffic?.update(dt, you.x, you.z, (world.radius + 0.5) * 256, nk); }
   if (weather) {
     // rain only at night (the clock's thresholds), in spells on the normal cycle, all night with ?night
     const nightNow = clock.hour >= 20.5 || clock.hour < 5.2;
@@ -3865,7 +3867,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
        bad"). ?rain brings the night spells back; __rain() still forces it. */
     weather.setEnabled(!rail?.hidden && (rainForce ?? (RAIN_ON && nightNow && (!DAY || rainSpell(now / 1000)))));
     weather.roofs = rail?.roofs(camera.position.x, camera.position.z) ?? null;      // dry under the stations' roofs and in the trains, wet beyond them
-    weather.update(camera, currentVehicle, dt); car.wet = weather.amount ?? 1; traffic.wet = car.wet; if (crowd) crowd.rain = car.wet; if (crowd?.bodies) { const e = crowd.bodies.env, me = onFoot.character?.human; e.cold = clock.hour < 6.5 || clock.hour > 21; if (me) me.env = e; } grade.setWet?.(car.wet);   // ?ssr: wet-street reflections follow the rain
+    weather.update(camera, you, dt); car.wet = weather.amount ?? 1; traffic.wet = car.wet; if (crowd) crowd.rain = car.wet; if (crowd?.bodies) { const e = crowd.bodies.env, me = onFoot.character?.human; e.cold = clock.hour < 6.5 || clock.hour > 21; if (me) me.env = e; } grade.setWet?.(car.wet);   // ?ssr: wet-street reflections follow the rain
     if (Math.abs((weather.amount ?? 1) - (rainHeard ?? -1)) > 0.05) { rainHeard = weather.amount; audio.setRain(rainHeard); }
     // the road LOOKS wet: uniforms only, no recompile. Dry must stay the day
     // contract (matte, bump 0.28) — writing a half-wet gloss at wet=0 is what
@@ -3900,10 +3902,10 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   grade.setDrops(DAY ? 0 : chase.mode >= 2 ? 1.2 : 0.68);
   const speedRatio = Math.min(1, (Math.abs(car.fwdSpeed || 0) / 42)) * (car.nosActive ? 1.35 : 0.85);
   grade.setSpeed?.(speedRatio);
-  const streamX = photo?.on ? camera.position.x : currentVehicle.x;
-  const streamZ = photo?.on ? camera.position.z : currentVehicle.z;
-  const streamVx = photo?.on ? 0 : (currentVehicle.vx || 0);
-  const streamVz = photo?.on ? 0 : (currentVehicle.vz || 0);
+  const streamX = photo?.on ? camera.position.x : you.x;
+  const streamZ = photo?.on ? camera.position.z : you.z;
+  const streamVx = photo?.on ? 0 : (you.vx || 0);
+  const streamVz = photo?.on ? 0 : (you.vz || 0);
   closet.preview(camera);
   mark('stream-start');
   world.update(streamX, streamZ, streamVx, streamVz);
