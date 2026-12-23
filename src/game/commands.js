@@ -1,3 +1,4 @@
+import { saves } from '../core/saves.js';
 import { RACE_CAR, RACE_NAME, carName, inGarage } from './garage.js';
 
 /**
@@ -102,7 +103,7 @@ export class CommandEngine {
           // its state writes instead so the cheat also survives a reload.
           this.ctx.garage.hasNos = true;
           this.ctx.garage.nosGauge = 1.0;
-          try { localStorage.setItem('hb.has_nos', 'true'); } catch { /* private mode */ }
+          try { saves.setItem('hb.has_nos', 'true'); } catch { /* private mode */ }
           chat.post('SYSTEM', '🚀 Nitrous Oxide (NOS) installed. Hold SHIFT to boost.');
         }
         break;

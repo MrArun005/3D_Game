@@ -1,3 +1,4 @@
+import { saves } from '../src/core/saves.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { StoryManager, STORY_MISSIONS } from '../src/game/storyMissions.js';
@@ -212,21 +213,21 @@ test('Jobs grants one-time $50,000 test funds to player and persists flag', () =
     globalThis.location = { search: '' };
     const jobs0 = new Jobs(mockMission, mockTraffic, mockHud, mockDistrict);
     assert.equal(jobs0.cash, 0, 'a fresh player starts with nothing');
-    assert.equal(store['hb.grant_50k'], undefined, 'the test-funds flag is not touched outside ?debug');
+    assert.equal(saves.getItem('hb.grant_50k'), null, 'the test-funds flag is not touched outside ?debug');
 
     // Corrupt saves read as NaN before; now they fall back to 0
-    store['hb.cash'] = 'garbage'; store['hb.jobs'] = 'NaN';
+    delete store['hb.save']; store['hb.cash'] = 'garbage'; store['hb.jobs'] = 'NaN';
     const jobsBad = new Jobs(mockMission, mockTraffic, mockHud, mockDistrict);
     assert.equal(jobsBad.cash, 0);
     assert.equal(jobsBad.done, 0);
-    delete store['hb.cash']; delete store['hb.jobs'];
+    for (const k in store) delete store[k];
 
     // ?debug, first initialization: grants $50,000
     globalThis.location = { search: '?debug' };
     const jobs1 = new Jobs(mockMission, mockTraffic, mockHud, mockDistrict);
     assert.equal(jobs1.cash, 50000, 'First debug startup should grant $50,000 test funds');
-    assert.equal(store['hb.grant_50k'], '1', 'Should set one-time grant flag');
-    assert.equal(store['hb.cash'], '50000', 'Should persist $50,000 cash balance');
+    assert.equal(JSON.parse(store['hb.save']).data['hb.grant_50k'], '1', 'Should set one-time grant flag');
+    assert.equal(JSON.parse(store['hb.save']).data['hb.cash'], 50000, 'Should persist $50,000 cash balance');
 
     // Second initialization: does not double grant
     const jobs2 = new Jobs(mockMission, mockTraffic, mockHud, mockDistrict);

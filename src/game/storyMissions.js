@@ -1,3 +1,4 @@
+import { saves } from '../core/saves.js';
 import { remapMission } from '../world/playArea.js';
 import { opensAfter, resolve } from './campaign.js';
 import { Improv } from './improv.js';
@@ -158,7 +159,7 @@ export class StoryManager {
     this.stepIdx = 0;
     if (traffic) traffic.onOfficerDown = (x, z) => this.onOfficerDown(x, z);   // every way an officer goes down counts, not only a bullet
     this.robbery = null; // game/robbery.js, set by main when the city has its stores
-    try { this.done = new Set(JSON.parse(localStorage.getItem('hb.story') || '[]')); } catch { this.done = new Set(); }
+    try { this.done = new Set(JSON.parse(saves.getItem('hb.story') || '[]')); } catch { this.done = new Set(); }
     this.area = null;    // the compact city (world/playArea.js), set by useArea
     this.nodes = null;
     /* The guided first job (game/firstTrain.js), and where a player is in it:
@@ -168,7 +169,7 @@ export class StoryManager {
     /* The campaign (game/campaign.js) and its voice (game/dialogue.js), both set by main. */
     this.improv = new Improv(); this.cast = null;                            // what they say about how you do it (game/improv.js), and them in person (game/storyCast.js, set by main)
     this.chapters = []; this.talk = null; this.idle = 0; this.rung = new Set();
-    try { this.place = JSON.parse(localStorage.getItem('hb.first') || 'null') ?? {}; } catch { this.place = {}; }
+    try { this.place = JSON.parse(saves.getItem('hb.first') || 'null') ?? {}; } catch { this.place = {}; }
   }
 
   /** The jobs the phone lists: of the campaign those done, those open, and the first one there is. What is done goes last. */
@@ -187,7 +188,7 @@ export class StoryManager {
   get #offered() { return !!this.first && this.playable(this.first) && !this.place.off && !this.done.has(this.first.id) && (this.place.step !== undefined || this.done.size === 0); }
   /** The first job is about to walk up to this player by itself (update). */
   get firstDue() { return this.guide && this.#offered; }
-  #keep(o) { this.place = { ...this.place, ...o }; try { localStorage.setItem('hb.first', JSON.stringify(this.place)); } catch { /* private mode */ } }
+  #keep(o) { this.place = { ...this.place, ...o }; try { saves.setItem('hb.first', JSON.stringify(this.place)); } catch { /* private mode */ } }
   #at(key) { return this.active.steps.findIndex((s) => s.key === key); }
   /** Go to a step of the guided job without the 'done' fanfare. */
   #goto(key, car) { this.stepIdx = this.#at(key); this.#advanceStep(car); }
@@ -254,7 +255,7 @@ export class StoryManager {
         }
       }
       this.done.add(this.active.id); if (!this.active.guided) this.improv.finish(this.active.id);
-      try { localStorage.setItem('hb.story', JSON.stringify([...this.done])); } catch { /* private mode */ }
+      try { saves.setItem('hb.story', JSON.stringify([...this.done])); } catch { /* private mode */ }
       this.garage.addCash(reward, 'MISSION PASSED');
       if (this.active.guided) this.#keep({ step: undefined });
       const next = this.all.filter((m) => (opensAfter(m).includes(this.active.id) || m.id === this.active.next) && this.playable(m)); if (next.length) this.unlocked = next.map((m) => m.title).join(' OR ');

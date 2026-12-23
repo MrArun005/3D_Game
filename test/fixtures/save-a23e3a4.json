@@ -1,0 +1,57 @@
+{
+ "made": "by the build of a23e3a4, played in a browser (tools/saves-check.mjs)",
+ "keys": {
+  "halstead_safehouses": "[]",
+  "hb.has_nos": "true",
+  "hb.story": "[\"first_train\",\"crew_1\",\"crew_2\"]",
+  "hb.clock": "16.851",
+  "hb.look": "{\"file\":\"kestrel-r\",\"paint\":16755222}",
+  "hb.grant_50k": "1",
+  "hb.tune_stage": "2",
+  "halstead_reputation": "35",
+  "hb.arsenal": "{\"kind\":\"sniper\",\"ammo\":5,\"mags\":{\"pistol\":12,\"smg\":30,\"rifle\":0,\"shotgun\":0,\"sniper\":5},\"reserve\":{\"pistol\":48,\"smg\":30,\"rifle\":0,\"shotgun\":0,\"sniper\":5},\"grenades\":3,\"armour\":1}",
+  "hb.settings": "{\"invert\":true,\"sens\":1.4,\"volume\":0.5,\"story\":true,\"follow\":true,\"first\":false}",
+  "hb.body": "kestrel-r",
+  "hb.garage": "[\"riva-6\",\"kestrel-r\",\"lumen-t\",\"alpine-rs\",\"alpine-s\",\"vela-gt\",\"bracken\",\"drayman\",\"morrow-v8\"]",
+  "hb.coach": "{\"used\":{\"ride\":0,\"run\":0,\"guns\":0,\"map\":0,\"phone\":2},\"seen\":{\"ride\":0.6666666666666666,\"run\":0,\"guns\":0,\"map\":0.6666666666666666,\"phone\":0.6666666666666666}}",
+  "hb.cash": "97134"
+ },
+ "holds": {
+  "cash": 97134,
+  "jobs": 0,
+  "owned": [
+   "alpine-rs",
+   "alpine-s",
+   "bracken",
+   "drayman",
+   "kestrel-r",
+   "lumen-t",
+   "morrow-v8",
+   "riva-6",
+   "vela-gt"
+  ],
+  "fitted": "kestrel-r",
+  "stage": 2,
+  "nos": true,
+  "reputation": 35,
+  "safehouses": [],
+  "gun": "sniper",
+  "rounds": 5
+ },
+ "phone": [
+  "HEISTS | HEISTS TUNING SERVICES INTEL",
+  "THE CREW III: NIGHT SHIFT | THE CREW III: NIGHT SHIFT Two stores, one run. No going home between them. +$9,000 START HEIST",
+  "START HEIST | +$9,000 START HEIST",
+  "THE CREW IV: KOBAYASHI GOLD | THE CREW IV: KOBAYASHI GOLD Locked. First: THE CREW III: NIGHT SHIFT +$30,000 LOCKED",
+  "Locked. First: THE CREW III: NIGHT SHIFT | THE CREW IV: KOBAYASHI GOLD Locked. First: THE CREW III: NIGHT SHIFT +$30,000 LOCKED",
+  "Locked. First: THE CREW IV: KOBAYASHI GOLD | ACT I: GOOD BONES Locked. First: THE CREW IV: KOBAYASHI GOLD +$12,000 LOCKED",
+  "HEIST I: THE HARBOUR JEWEL | HEIST I: THE HARBOUR JEWEL Steal the rare coupe from the docks +$7,500 START HEIST",
+  "START HEIST | +$7,500 START HEIST",
+  "HEIST II: SCHNEIDER'S WEAPONS RAID | HEIST II: SCHNEIDER'S WEAPONS RAID Ambush military convoy outside gun shop +$20,000 START HEIST",
+  "START HEIST | +$20,000 START HEIST",
+  "HEIST III: KINGSWAY FEDERAL VAULT | HEIST III: KINGSWAY FEDERAL VAULT The Grand Score: Crack the downtown vault +$60,000 START HEIST",
+  "START HEIST | +$60,000 START HEIST",
+  "THE CREW I: FIRST TILL · DONE | THE CREW I: FIRST TILL · DONE Mika wants to see if you have the nerve. One corner store, one till. +$1,500 PLAY AGAIN",
+  "THE CREW II: LAST ORDERS · DONE | THE CREW II: LAST ORDERS · DONE Harbour Liquor pays the wrong people. The clerk may not be polite about it. +$4,000 PLAY"
+ ]
+}

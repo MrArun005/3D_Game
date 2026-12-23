@@ -1,3 +1,4 @@
+import { saves } from '../src/core/saves.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { street, Chase } from '../tools/sim/police.mjs';
@@ -97,7 +98,7 @@ test('without the railway or the shops the story still has a way through, or say
   const g = make(plain); g.s.done.add('camp_2'); play(g, 'camp_3'); assert.ok(g.s.done.has('camp_3')); g.s.robbery = null; g.s.done.add('camp_1'); g.s.done.delete('camp_2'); assert.equal(g.s.startMission('camp_2', g.me), false);
 });
 test('failing: arrested, too late, the car wrecked. The job is over, the talk stops, nothing is lost, and it starts again after a reload', () => {
-  const g = make(); for (const id of ['crew_4', 'camp_1']) g.s.done.add(id); saved['hb.story'] = JSON.stringify([...g.s.done]);
+  const g = make(); for (const id of ['crew_4', 'camp_1']) g.s.done.add(id); saves.setItem('hb.story', JSON.stringify([...g.s.done]));
   g.s.startMission('camp_2', g.me); g.tick(15); assert.ok(g.s.talk.line); assert.equal(g.s.fail(true), false); assert.equal(g.s.active, null); assert.equal(g.s.talk.line, null); g.tick(70); assert.match(g.heard.at(-1), /It's glue/); assert.equal(g.bank.length, 0);
   assert.equal(g.s.fail(), true, 'nothing left to fail');
   const h = make(jobs, false); assert.deepEqual(open(h), ['camp_2']); assert.ok(h.s.startMission('camp_2', h.me)); Object.assign(h.me, h.step().target); h.tick(2); h.s.onTake(292, 500); h.tick(2); assert.equal(h.step().within, 150); h.tick(400); assert.match(h.mission.label, /1:(50|49)$/); h.tick(1200); assert.equal(h.s.active, null); assert.ok(h.said.some((x) => /TOO LATE/.test(x)));

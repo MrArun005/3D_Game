@@ -1,3 +1,4 @@
+import { saves } from '../core/saves.js';
 import * as THREE from 'three';
 import { groundHeightAt } from '../world/metrics.js';
 
@@ -109,7 +110,7 @@ export class Modes {
     this.boards.length = 0;
     if (this.active) {
       let best = 0;
-      try { best = +(localStorage.getItem('hb.best.' + this.active) || 0); if (this.score > best) { best = this.score; localStorage.setItem('hb.best.' + this.active, String(best)); } } catch { /* private mode */ }
+      try { best = +(saves.getItem('hb.best.' + this.active) || 0); if (this.score > best) { best = this.score; saves.setItem('hb.best.' + this.active, String(best)); } } catch { /* private mode */ }
       this.hud.flash?.(`${this.active.toUpperCase()} OVER · ${this.score} pts · rank ${rank(this.score, this.active)}${best === this.score ? ' · NEW BEST' : ` · best ${best}`}`);
     }
     if (this.hud.jobLine && /^(RANGE|HOLD OUT)/.test(this.hud.jobLine)) this.hud.setJob?.(null);   // only if the mode line is what is up

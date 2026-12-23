@@ -1,3 +1,4 @@
+import { saves } from '../core/saves.js';
 import { RACE_CAR, RACE_CLASS, RACE_NAME } from './garage.js';
 import * as THREE from 'three';
 import {
@@ -59,7 +60,7 @@ export class RaceCircuit {
 
     // Load persistent best lap from storage
     try {
-      const stored = localStorage.getItem('hb.track_best_lap');
+      const stored = saves.getItem('hb.track_best_lap');
       if (stored) this.bestLapTime = parseFloat(stored);
     } catch {
       /* private browsing */
@@ -258,7 +259,7 @@ export class RaceCircuit {
     if (isBest) {
       this.bestLapTime = lapTime;
       try {
-        localStorage.setItem('hb.track_best_lap', String(lapTime.toFixed(2)));
+        saves.setItem('hb.track_best_lap', String(lapTime.toFixed(2)));
       } catch {
         /* private mode */
       }

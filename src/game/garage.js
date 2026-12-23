@@ -1,3 +1,4 @@
+import { saves } from '../core/saves.js';
 import { sedans } from '../vehicle/sedans.js';
 import { street } from '../vehicle/bodySpecs.js';
 import { loadHeroSkin, buildHeroKit, wearKit, freeKit,  DEFAULT_BODY, isGone, modern, OLD_FLEET } from '../world/vendorCars.js';
@@ -83,10 +84,10 @@ export class Garage {
     /* The default body and premier race cars are owned by default for instant track readiness.
        Parsed under a guard: a corrupt hb.garage threw inside the district init and the city never loaded. */
     let owned = [DEFAULT_BODY];
-    try { const v = JSON.parse(localStorage.getItem('hb.garage') || 'null'); if (Array.isArray(v)) owned = v.map(modern); } catch { /* corrupt or private mode */ }
+    try { const v = JSON.parse(saves.getItem('hb.garage') || 'null'); if (Array.isArray(v)) owned = v.map(modern); } catch { /* corrupt or private mode */ }
     const gone = owned.filter((id) => !inGarage(id));   // an old save's: the driver gets a real car (DEFAULT_BODY below)
     this.owned = new Set([...owned.filter((id) => !gone.includes(id)),...Object.keys(sedans)]);
-    this.fitted = modern(localStorage.getItem('hb.body')) || DEFAULT_BODY;   // ONE default: vendorCars.DEFAULT_BODY
+    this.fitted = modern(saves.getItem('hb.body')) || DEFAULT_BODY;   // ONE default: vendorCars.DEFAULT_BODY
     if (!inGarage(this.fitted)) this.fitted = DEFAULT_BODY;
     if (gone.length) {                                                 // and their money back, once: the save is rewritten first
       this.#save();
@@ -103,8 +104,8 @@ export class Garage {
     }
 
     // Performance & NOS Tuning
-    this.stage = Number(localStorage.getItem('hb.tune_stage') || 1);
-    this.hasNos = localStorage.getItem('hb.has_nos') === 'true';
+    this.stage = Number(saves.getItem('hb.tune_stage') || 1);
+    this.hasNos = saves.getItem('hb.has_nos') === 'true';
     this.nosGauge = 1.0;
     this.nosActive = false;
   }
@@ -247,7 +248,7 @@ export class Garage {
     const w = this.hero.userData.worn; if (w?.file !== this.fitted || !this.damage?.parts) return;
     this.dressed = true;
     try {
-      const v = JSON.parse(localStorage.getItem('hb.look') || 'null'); if (v?.file !== this.fitted || !w.kit.finish) return;
+      const v = JSON.parse(saves.getItem('hb.look') || 'null'); if (v?.file !== this.fitted || !w.kit.finish) return;
       if (Number.isInteger(v.paint)) this.damage.setPaint(v.paint); if (v.plate) w.kit.plate?.set(v.plate);
     } catch { /* corrupt or private mode */ }
   }
@@ -302,10 +303,10 @@ export class Garage {
 
   #save() {
     try {
-      localStorage.setItem('hb.body', this.fitted);
+      saves.setItem('hb.body', this.fitted);
       const k = this.hero?.userData?.worn?.kit;                        // a car taken in the street keeps its own colour and plate over a reload
-      if (k?.finish && this.damage?.basePaint) localStorage.setItem('hb.look', JSON.stringify({ file: this.fitted, paint: this.damage.basePaint.getHex(), plate: k.plate?.text }));
-      localStorage.setItem('hb.garage', JSON.stringify([...this.owned]));
+      if (k?.finish && this.damage?.basePaint) saves.setItem('hb.look', JSON.stringify({ file: this.fitted, paint: this.damage.basePaint.getHex(), plate: k.plate?.text }));
+      saves.setItem('hb.garage', JSON.stringify([...this.owned]));
     } catch { /* private mode */ }
   }
 
@@ -365,7 +366,7 @@ export class Garage {
     }
     this.hasNos = true;
     this.nosGauge = 1.0;
-    localStorage.setItem('hb.has_nos', 'true');
+    saves.setItem('hb.has_nos', 'true');
     this.hud.flash('NITROUS OXIDE INSTALLED! HOLD SHIFT TO BOOST');
     return true;
   }
@@ -382,7 +383,7 @@ export class Garage {
       return false;
     }
     this.stage++;
-    localStorage.setItem('hb.tune_stage', String(this.stage));
+    saves.setItem('hb.tune_stage', String(this.stage));
     this.hud.flash(`STAGE ${this.stage} TURBO TUNE INSTALLED!`);
     return true;
   }
