@@ -31,16 +31,17 @@ Licence files stay as they are until ownership, contributor agreements and third
 |---|---|---|---|---|---|---|
 | T0 no public previews | 1 | `review/batch-1` | `tools/preview-guard.mjs`, `vite.config.js`, `vercel.json` | lead | 7 | done, check open |
 | T1 release waits for the owner; CI runs the built game | 1, 2 | `review/01-release` | `.github/`, `tools/smoke*`, tests | 7 | 8 | made (f0847ac, WebGPU play check included), waits for the owner's yes in session 7 to upload, then the check. Its own figures: 12 of 12 new tests, six planted faults caught, on WebGL; on WebGPU the sound build passes 3 of 3 alone and two faults are caught. The workflows have never run on GitHub; 8 of 14 release gates have no check yet (list at the end), so every release is blocked |
-| T2 memory leak | 9 | `review/09-leak` at fff1668 | `core/drawRecords.js` (new), `districtWorld.js`, `glare.js`, `forest.js`, one word in `main.js` | 3 | 1 | made and uploaded, being checked. Its own figures (counted, software renderer, Low, whole bay, people off, 144 blocks): page memory WebGPU 470 to 474 MB, unrepaired 874 to 2,916; WebGL 506 to 513, unrepaired 652 to 1,376. Buffers step up once, then level. Open for the check: people, bicycles and railway on, first-visit pictures, the cost of releasing. Nobody has run it on a real GPU |
+| T2 memory leak | 9 | `review/09-leak` at fff1668 | `core/drawRecords.js` (new), `districtWorld.js`, `glare.js`, `forest.js`, one word in `main.js` | 3 | 1 | **in `review/batch-1` (5fdf56e)**: passed session 1's check with named limits (`check-09-leak.md`), 1,179 of 1,179 tests after merging. Whole bay with people, bicycles, traffic and railway on, counted, software renderer, Low: WebGL page memory 631 to 682 MB over 216 blocks and level; WebGPU 612 to 639 over 180, buffers still +1.5% a lap. Costs about 0.3 ms a frame on WebGL while blocks go. Owed, with T8: the rule at `forgetDraws`, and a test of three's private parts it relies on. Not run on a real GPU, a phone or above Low |
 | T3 true counters | priority | `review/00-counters` | `ui/stats.js`, `photo.js`, `commands.js`, two places in `main.js` | 13 | 9 | made (0f0d45c), waits for the owner's yes in session 13 to upload, then the check. Its own figures: within 0.1% on draws and triangles in three views on both backends; texture memory 0.5% low on WebGL, 2.8% low on WebGPU |
 | T4 benchmark suite for the M2 and iPhone 15 | priority | `audit/13-hardware-suite` at c2bc409 | its own folder | 13 | 11 | ready for the owner; check open |
 | T12 haze: all options on real devices | owner's decision | `audit/12-fog` at 9c3e207, then the suite | prototypes only | 12, 13 | lead | ready for the owner at c2bc409 (`start.command haze`); not run on a real Mac or iPhone |
 
-## Wave 2 (starts when wave 1 is integrated)
+## Wave 2 (each starts when what it needs is in `review/batch-1`)
+Started 24 December, 03:40 IST: T6, T7, T8, T9. T6 goes before T5, because T5 waits for T1 and T6 does not touch its files.
 | Task | Batch item | Files | Who | Needs |
 |---|---|---|---|---|
 | T5 returning players get the whole new game | 3 | `assetCache.js`, `sw.js`, `district.js`, `catalogue.js` | 1 | T1 |
-| T6 start without storage; versioned saves | 4 | new save module and its writers | 1 | T5 |
+| T6 start without storage; versioned saves | 4 | new save module and its writers | 1 | |
 | T7 a race that ends and can be won | 5 | `raceCircuit.js`, `main.js` | 5 | |
 | T8 streaming round the player | 6 | `main.js` streaming call, `districtWorld.js` | 3 | T2 |
 | T9 car body on its wheels | 7 | `main.js` car pose | 6 | |
