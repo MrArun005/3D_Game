@@ -113,7 +113,7 @@ export function humanMaterial(people, maps, geo, { bones, detail, shadow = false
     vTint.assign(vec4(mix(own, select(slot.greaterThan(4.5), trim, tinted), step(u, -.5)), t3.z));
     vUv.assign(mix(vec2(t3.y, t3.z), vec2(0, 0), kit));
     // the occlusion was baked under the hair they came with: under any other it is a dark patch on the forehead
-    const other = (!shadow || detail) ? cell(int(FACE)).w.mul(select(reg.equal(REG.skin), 1, 0)).mul(step(abs(rest.z), .13)).mul(smoothstep(-.17, -.1, rest.y.sub(cell(int(FACE)).y))).toVar() : float(0);
+    const other = (!shadow || detail) ? cell(int(FACE)).w.min(1).mul(select(reg.equal(REG.skin), 1, 0)).mul(step(abs(rest.z), .13)).mul(smoothstep(-.17, -.1, rest.y.sub(cell(int(FACE)).y))).toVar() : float(0);
     if (!shadow || detail) vTint.w.assign(mix(vTint.w, other, kit.oneMinus()));
     vMat.assign(vec4(reg, mix(t1.w, max(t1.w, .88), other), float(row), select(reg.equal(REG.hair).and(u.lessThan(-.5)), 1, 0)));
     return turn(P).mul(look.y).add(root.xyz);
@@ -306,10 +306,13 @@ export function humanMaterial(people, maps, geo, { bones, detail, shadow = false
         // the scalp the atlas paints for one haircut is wrong for any other: clear it, then draw this one
         const ear = step(1.1, abs(q.z)).mul(step(q.y, .35)), line = hairline(q).toVar();
         const scalp = smoothstep(-.03, .1, line.add(mx_noise_float(vec3(q.z.mul(11), q.x.mul(11), q.y.mul(8))).mul(.09))).mul(face).mul(ear.oneMinus()).toVar(), mode = S2.w;
-        const clear = smoothstep(-.42, -.1, line).mul(face).mul(ear.oneMinus()).mul(smoothstep(.022, .036, dy).max(smoothstep(.55, .3, q.x))).mul(G.w);
-        c.assign(mix(c, G.xyz, clear));
+        const side = smoothstep(.05, .06, az).mul(smoothstep(-.06, -.03, dy)), clear = max(max(smoothstep(-.42, -.1, line), max(smoothstep(.021, .031, dy), side)), smoothstep(.2, 0, q.x).mul(smoothstep(-1.75, -1.35, q.y))).mul(face).mul(ear.oneMinus()).mul(smoothstep(.021, .031, dy).max(smoothstep(.55, .3, q.x)).max(side)).mul(G.w);
+        c.assign(mix(c, G.xyz, max(clear, step(1.5, F.w).mul(smoothstep(.0055, .0085, dy)).mul(face).mul(step(.2, q.x)))));
         const grain = mx_noise_float(p.mul(620)).mul(smoothstep(.0022, .0008, px)).toVar(), H = tint(2).mul(.5);
         c.assign(c.mul(T));
+        // leo's fringe is painted into his right brow: under other hair both brows are drawn again
+        const bt = clamp(az.sub(.013).div(.038), 0, 1), arch = sin(bt.mul(bt.mul(.45).add(.55)).mul(3.1416)).mul(.0042).add(.0108).sub(bt.mul(.001)), bw = mix(float(.0031), float(.0011), bt.mul(bt)), strand = sin(p.z.mul(5200).add(dy.mul(3400).mul(sign(p.z)))).mul(.25).add(.8);
+        c.assign(mix(c, H.mul(.55), smoothstep(1.25, .45, abs(dy.sub(arch)).div(bw)).mul(smoothstep(.0105, .017, az)).mul(smoothstep(.053, .047, az)).mul(step(1.5, F.w)).mul(step(.5, q.x)).mul(strand).mul(.82)));
         c.assign(mix(c, H.mul(.62), scalp.mul(select(mode.lessThan(.5), 0, select(mode.lessThan(1.5), .8, float(.6).add(grain.mul(.5)))))));
         // blood in the cheeks, the nose and the ears; a beard's shadow
         const cheek = bump(az, .043, .014).mul(bump(dy, -.036, .015)).add(bump(az, 0, .011).mul(bump(dy, -.043, .012)).mul(.8)).mul(step(.3, q.x)).add(ear.mul(.45).mul(step(-.9, q.y))).mul(face); c.mulAssign(mix(vec3(1), vec3(1.1, .87, .84), cheek.mul(.75)));

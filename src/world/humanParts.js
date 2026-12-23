@@ -92,6 +92,15 @@ export function hairOf(m, at, under = false) {
   const hair = isReg(m, REG.hair), { c, h } = at.skull, y = (v) => (m.pos[v * 3 + 1] - c[1]) / h[1];
   return cut(m, (a, b, d) => hair(a) && (!under || Math.max(y(a), y(b), y(d)) < 0.42), (g, i) => toBox(g, i, at.skull), { anchor: ANCHOR.skull });
 }
+/** The back of `from`'s head and neck on somebody whose own was cut away under their hair (leo: open behind the ears, and seen as soon as he wears another's). */
+function napeOf(from, a, to, b) {
+  const q = (v) => [(from.pos[v * 3] - a.skull.c[0]) / a.skull.h[0], (from.pos[v * 3 + 1] - a.skull.c[1]) / a.skull.h[1], from.pos[v * 3 + 2] / a.skull.h[2]], skin = isReg(from, REG.skin);
+  let cheek = 0, best = 9; for (let i = 0; i < to.n; i++) if (to.look[i * 4] === REG.skin) { const d = Math.hypot((to.pos[i * 3] - b.skull.c[0]) / b.skull.h[0] - 0.25, (to.pos[i * 3 + 1] - b.skull.c[1]) / b.skull.h[1] + 0.7, to.pos[i * 3 + 2] / b.skull.h[2] - 0.8); if (d < best) { best = d; cheek = i; } }
+  return cut(from, (...t) => t.every((v) => { const [x, y, z] = q(v); return skin(v) && x < 0.02 && y < 0.35 && y > -1.5 && Math.abs(z) < 1.02; }), (g, i) => {
+    toBox(g, i, a.skull); const out = g.pos[i * 3 + 1] > -0.75 ? -0.005 : 0.0015; for (let k = 0; k < 3; k++) g.pos[i * 3 + k] = g.pos[i * 3 + k] * b.skull.h[k] + b.skull.c[k] + g.nrm[i * 3 + k] * out;      // inside the hair, over the neck
+    g.uv[i * 2] = to.uv[cheek * 2]; g.uv[i * 2 + 1] = to.uv[cheek * 2 + 1]; g.look[i * 4 + 1] = 235;
+  });
+}
 /** The skull's own skin above the hairline, pushed out `mm` and called hair: a crew cut, or what lies flat under a bun. */
 export function shellOf(m, at, mm, under = false) {
   const { c, h } = at.skull, q = (v) => [(m.pos[v * 3] - c[0]) / h[0], (m.pos[v * 3 + 1] - c[1]) / h[1], m.pos[v * 3 + 2] / h[2]];
@@ -277,10 +286,11 @@ const knot = (l) => piece(new THREE.SphereGeometry(1, [14, 8, 5][l], [9, 5, 3][l
  */
 export function buildParts(people, lods, at) {
   const out = {}, put = (name, make) => { out[name] = [0, 1, 2].map((l) => { const p = make(l); return p.anchors ? p : tagged(p); }); };
-  people.forEach((p, v) => put('body:' + p.name, (l) => bodyOf(lods[l][v])));
   const who = (n) => people.findIndex((p) => p.name === n);
+  const a = Math.max(0, who('andre'));
+  people.forEach((p, v) => put('body:' + p.name, (l) => (l < 2 && p.name === 'leo' ? join([bodyOf(lods[l][v]), napeOf(lods[l][a], at[a], lods[l][v], at[v])]) : bodyOf(lods[l][v]))));
   for (const [style, name] of Object.entries(HAIR_FROM)) { const v = who(name); if (v < 0) continue; put('hair:' + style, (l) => hairOf(lods[l][v], at[v])); put('under:' + style, (l) => hairOf(lods[l][v], at[v], true)); }
-  const a = Math.max(0, who('andre')), shell = (l, mm, under = false) => (l === 2 ? farShell(mm, under) : shellOf(lods[l][a], at[a], mm, under));
+  const shell = (l, mm, under = false) => (l === 2 ? farShell(mm, under) : shellOf(lods[l][a], at[a], mm, under));
   put('hair:crew', (l) => shell(l, 9)); put('under:crew', (l) => shell(l, 7, true));
   put('hair:bun', (l) => joinTagged([shell(l, 15), knot(l)].map(tagged))); put('under:bun', (l) => joinTagged([shell(l, 12, true), knot(l)].map(tagged)));
   for (const [name, make] of Object.entries(MAKERS)) put((HEADWEAR.has(name) ? 'head:' : 'gear:') + name, (l) => { const list = make(l); return list.length ? joinTagged(list.map(tagged)) : tagged(Object.assign(blank(0), { index: new Uint32Array(0) })); });

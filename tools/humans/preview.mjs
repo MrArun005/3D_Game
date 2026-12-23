@@ -44,6 +44,14 @@ try {
   // the cast of the story (src/world/looks.js), and passers-by out of the first seeds
   const CASTED = ['mika', 'teddy', 'oda', 'pip', 'vale', 'strake'];
   for (const [k, yaw] of [['front', -20], ['back', 160]]) shots[`cast-${k}`] = { w: 1920, h: 800, who: CASTED.map((wear, i) => ({ wear, z: (2.5 - i) * 1.0, yaw: yaw * D, clip: 'idle', t: .3 })), cam: [18, 1.5, 0], at: [0, .93, 0], fov: 7.2, r: 4, lod: 0 };
+  // you, as the wardrobe leaves you: whole, face, hands, shoes
+  const YOU = { body: 'leo', skin: '#ac6746', hair: ['short', '#241b1a'], top: ['jacket', '#116367'], bottom: ['plain', '#1a2435'], shoes: ['trainers', '#f1e8dc'], trim: '#f5a740', shirt: '#e4e0d6', long: true };
+  const you = (yaws, o) => ({ w: 1600, h: 900, r: 2, lod: 0, who: yaws.map((y, i) => ({ wear: YOU, z: (i - (yaws.length - 1) / 2) * (o.gap ?? 1), yaw: y * D, clip: o.clip ?? 'idle', t: .3 + i * .22 })), ...o });
+  shots['you-whole'] = you([-20, 70, 180, -110], { cam: [9, 1.5, 0], at: [0, .92, 0], fov: 13 });
+  shots['you-walk'] = you([-20, 70, 180, -110], { cam: [9, 1.5, 0], at: [0, .92, 0], fov: 13, clip: 'walk' });
+  shots['you-face'] = you([-15, 80, -150], { cam: [4, 1.68, 0], at: [0, 1.63, 0], fov: 6.4, gap: .3 });
+  shots['you-hands'] = you([-30, 90], { cam: [4, 1.1, 0], at: [0, .85, 0], fov: 7.5, gap: .5 });
+  shots['you-feet'] = you([-30, 60, 180], { cam: [4, .8, 0], at: [0, .1, 0], fov: 6.5, gap: .38 });
   shots['cast-bust'] = { w: 1920, h: 760, who: CASTED.map((wear, i) => ({ wear, z: (2.5 - i) * .62, yaw: -22 * D, clip: 'idle', t: .3 })), cam: [9, 1.7, 0], at: [0, 1.4, 0], fov: 7.6, r: 3, lod: 0 };
   for (const l of [0, 1, 2]) for (const n of [0, 1]) shots[`seeds-${l}-${n}`] = { w: 1920, h: 1000, who: Array.from({ length: 24 }, (_, i) => ({ v: i + n * 5, seed: 1 + i + n * 24, x: i < 12 ? 0 : -2.2, z: ((i % 12) - 5.5) * .82 + (i < 12 ? 0 : .4), yaw: (n ? 160 : -20) * D, clip: 'idle', t: .2 * i })), cam: [16, 4.4, 0], at: [-.9, .85, .1], fov: 9.4, r: 6, lod: l };
   const sheets = Object.entries(shots).filter(([k, v]) => v && only.test(k));

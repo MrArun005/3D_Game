@@ -194,7 +194,7 @@ export class HumanFleet {
     _c.set(W.trim ?? '#8d9196'); put(STYLE + 2, _c.r, _c.g, _c.b, !piece ? 0 : style === 'crew' ? 2 : W.thin > .25 ? 0 : 1);
     put(STYLE + 3, Math.max(0, drawnShoe), (seed * .6180339887) % 1, long && a.hemY > long ? long : 0, 0);
     put(SIZES, a.wristZ, a.ankleY, a.shoulderZ, a.hipY); put(SIZES + 1, crop ? long : a.hemY < a.hipY - .2 ? a.hipY - .03 : a.hemY, a.sleeveZ, a.collarY, a.footZ);
-    put(FACE, ...a.eye, W.hairStyle === crowdLook(who.name, 0).hairStyle ? 0 : 1); put(FACE + 1, ...f); put(SKIN, ...own, style === 'painted' ? 0 : 1);
+    put(FACE, ...a.eye, W.hairStyle === crowdLook(who.name, 0).hairStyle ? 0 : who.name === 'leo' ? 2 : 1); put(FACE + 1, ...f); put(SKIN, ...own, style === 'painted' ? 0 : 1);
   }
 
   /**

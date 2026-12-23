@@ -12,7 +12,7 @@ import { Habits, HABIT_NAMES, handsFree } from './habits.js';
  */
 const BODY = ['leo', 'emma', 'marcus', 'amara', 'marcus', 'andre'];       // streetStyle.js STYLES, in order
 const CUT = [                                                              // and how each is cut; the colours are the wardrobe's
-  { topKind: 'jacket' }, { topKind: 'jacket' }, { topKind: 'shirt', shoeKind: 'leather' }, { topKind: 'hoodie', gear: 'hood' }, { topKind: 'suit', bottomKind: 'tailored', shoeKind: 'leather' }, { topKind: 'print', hairStyle: 'crew' },
+  { topKind: 'jacket', hairStyle: 'short' }, { topKind: 'jacket' }, { topKind: 'shirt', shoeKind: 'leather' }, { topKind: 'hoodie', gear: 'hood' }, { topKind: 'suit', bottomKind: 'tailored', shoeKind: 'leather' }, { topKind: 'print', hairStyle: 'crew' },
 ];
 export class Hero extends HumanOfficer {
   /** From the wardrobe: { body, jacket, pants, hair, shoes }. */
