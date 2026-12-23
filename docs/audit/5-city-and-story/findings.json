@@ -1,0 +1,507 @@
+[
+ {
+  "id": "5-01",
+  "title": "Traffic locks up for good near a player who stays put",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/game/traffic.js:2007",
+   "src/game/traffic.js:2038",
+   "src/game/traffic.js:2085",
+   "src/game/traffic.js:1446"
+  ],
+  "evidence": "The real Traffic was run in node on the compact city for 15 minutes with the player beside the road, in the road, and in three other places. With 18 cars, 12 to 16 stood still for over 45 s at the end in all five; with 24 cars, all 24. The longest stood 898 s. The first pair to stop is two cars face to face or crossing at a junction: the straight test in #leaderLimit does not ask which way the other car points, so each is the other's leader, both get a limit of 0, and nothing breaks the tie (a stuck car only sounds its horn). A player circling 200 m away broke it up, because cars despawn 320 m from the player.",
+  "how": "measured",
+  "effect": "Stand, shop or fight in one part of town for five to ten minutes and the streets around fill with cars that never move again. It fails the directive's \"the city must feel alive even when the player does nothing\".",
+  "fix": "Give right of way at a junction (one car yields by a fixed rule), ignore cars that point the other way unless they are in this car's path, and respawn a car out of sight after 30 s without moving. Keep the 15-minute run as a test.",
+  "effort": "M",
+  "phase": 3
+ },
+ {
+  "id": "5-02",
+  "title": "The raceway race cannot be won: the player is always 6th of 6",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/game/raceCircuit.js:369",
+   "src/game/raceCircuit.js:384",
+   "src/game/raceCircuit.js:285"
+  ],
+  "evidence": "Player and rivals are scored on different counts. The player gets 1,000 for each of 22 checkpoints a lap; a rival gets 1,000 for each of 176 path points a lap, while a lap is worth only 100,000. Simulated over three laps at a constant 30, 37, 45, 60 and 80 m/s: place 6 and $2,000 every time. At 80 m/s the race was over while every rival was still on lap 2.",
+  "how": "ran",
+  "effect": "The race card promises a $12,000 purse that nobody can win, and the place shown on the HUD is wrong for the whole race.",
+  "fix": "Score both by the same distance along the track (lap plus arc length). Test it: a player twice as fast must finish first.",
+  "effort": "S",
+  "phase": 4
+ },
+ {
+  "id": "5-03",
+  "title": "One raceway race switches the story off until the page is reloaded",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/game/raceCircuit.js:281",
+   "src/main.js:963",
+   "src/game/nextStory.js:53"
+  ],
+  "evidence": "After the flag the state stays \"finished\"; only endRace() sets \"idle\", and the only caller is the start of the next race. main.js counts the player as free only when the state is \"idle\". Run: ten minutes after the flag, back in the city, the state is still \"finished\"; after driving off the track in lap 1 it is still \"racing\". A comment at main.js:3273 already says it never returns to \"idle\".",
+  "how": "ran",
+  "effect": "After a race, finished or abandoned, the gold story ring, the S on the map, the first job, the calls and the story scenes stop for the session. Jobs still start from the phone.",
+  "fix": "End the race a few seconds after the flag, when the player leaves the raceway, and on arrest or death.",
+  "effort": "S",
+  "phase": 5
+ },
+ {
+  "id": "5-04",
+  "title": "THE CREW I can begin at an empty till, with no word about it",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/game/robbery.js:198",
+   "src/game/storyMissions.js:244",
+   "src/game/storyMissions.js:22",
+   "src/game/robbery.js:151"
+  ],
+  "evidence": "The shop is restocked when the rob step begins, but not while you are inside it. Step 1 is \"walk into the shop\", so you are always inside when step 2 begins. Run with the real Stores and Robbery on a till emptied just before: step \"ROB BAY MART\", till $0, unchanged after two minutes inside; it filled only after more than 300 s outside.",
+  "how": "ran",
+  "effect": "Whoever robbed BAY MART in the last five minutes (the first job robs the same shop, and so does a retry after an arrest) stands at an empty till and is told nothing. It looks like a broken mission.",
+  "fix": "Restock when the mission starts and when its \"enter\" step begins. If the till is empty, say so.",
+  "effort": "S",
+  "phase": 5
+ },
+ {
+  "id": "5-05",
+  "title": "Every story job except the first starts over after an arrest, a death or a reload",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/game/storyMissions.js:367",
+   "src/game/storyMissions.js:257",
+   "src/game/storyMissions.js:161"
+  ],
+  "evidence": "fail() abandons any job that is not the guided one, and hb.story holds only the ids of finished jobs. Run: start crew_1, move to step 3, build a new StoryManager from the save: no active job. The guided first job is the only one with a saved step and a way back.",
+  "how": "ran",
+  "effect": "Late in a long job, one arrest or a closed tab means playing it from the first step. The directive asks for reliable checkpoints and recoverable failures.",
+  "fix": "Save job id and step for every job, mark which steps are checkpoints, and offer \"try again from here\". The guided job's retry() is the pattern to copy.",
+  "effort": "M",
+  "phase": 5
+ },
+ {
+  "id": "5-06",
+  "title": "The one story choice is made for the player by the street ring",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/game/nextStory.js:16",
+   "src/game/campaign.js:194",
+   "src/game/campaign.js:208"
+  ],
+  "evidence": "nextStory() returns the first open job in list order, so after camp_8 it always offers camp_9a. Stopping in the ring starts it, and finishing it closes camp_9b for good. Played through in node by following the offers: camp_8, camp_9a, camp_10, and camp_9b ends as closed. camp_9b is offered only on the phone.",
+  "how": "ran",
+  "effect": "A player who follows the ring never learns there was a choice, and the other half of the third act stays unseen.",
+  "fix": "At a fork, show both jobs by name (two rings or a two-line question) and start neither by standing still.",
+  "effort": "M",
+  "phase": 5
+ },
+ {
+  "id": "5-07",
+  "title": "There are no dialogue choices, no other ways to do a job, and no relationships that change anything",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/game/dialogue.js:1",
+   "src/game/campaign.js:220",
+   "src/game/improv.js:1"
+  ],
+  "evidence": "Dialogue is a one-way queue of lines. The only branch is which of two jobs you do; it changes steps, lines and one fight in camp_10 and camp_11. Memory of the player is one remark at the next call (hb.memo). Steps are fixed: go there, rob, hold, shoot N, lose the police.",
+  "how": "read",
+  "effect": "Section 9 of the directive (meaningful branching, dialogue choices, several approaches, relationships) is mostly not there yet.",
+  "fix": "Add one choice line type to the dialogue queue and a small table of who thinks what of you; build one job with two real approaches before adding more jobs.",
+  "effort": "L",
+  "phase": 5
+ },
+ {
+  "id": "5-08",
+  "title": "All speech is the browser's robot voice, and all sound is synthesised",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/game/radio.js:96",
+   "src/game/chatter.js:215",
+   "src/game/audio.js:67",
+   "src/game/audio.js:271"
+  ],
+  "evidence": "speechSynthesis is called in radio.js and chatter.js and speaks for the police, the street, the radio and the story cast. public/ holds no audio file of any format. The engine is a loop computed at start-up and shared by every car, with pitch and level changed. There is no ConvolverNode; the only echo is a 190 ms delay on gunshots. Sources are panned left and right only.",
+  "how": "read",
+  "effect": "Voices differ by computer and are missing on some. No engine recordings, no room or tunnel reverb and no voice performances, all of which section 9 asks for. In-game text does not mention the limit.",
+  "fix": "Record or find CC0 engine loops and a few key effects, make two or three impulse responses in code for tunnel, street and hall, and keep browser speech as an option with its limits written down.",
+  "effort": "L",
+  "phase": 5
+ },
+ {
+  "id": "5-09",
+  "title": "A phone story started during a G job loses its marker when the job runs out",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/game/storyMissions.js:212",
+   "src/game/jobs.js:206",
+   "src/game/mission.js:153"
+  ],
+  "evidence": "startMission() does not look at Jobs, and both share one Mission object. Run: take a courier job, start race_1, let the courier time out. jobs.fail() calls mission.stop(): the story is still active, but its marker is hidden and mission.active is false.",
+  "how": "ran",
+  "effect": "The story goes on with nothing on the road to show where, until the next step or a restart.",
+  "fix": "One owner for the marker: starting a story ends the job, and stop() only acts for whoever placed the route.",
+  "effort": "S",
+  "phase": 5
+ },
+ {
+  "id": "5-10",
+  "title": "A full magazine of the shotgun does not put an officer down",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/game/weapon.js:276",
+   "src/game/weapons.js:55",
+   "src/main.js:1341"
+  ],
+  "evidence": "fire() rolls 8 pellets but returns one hit, and main.js applies spec.damage (15) once. An officer has 100 hp: 7 body hits, and the magazine holds 6. From the tables, with every shot hitting the body: shotgun 7.7 s with a reload, pistol 0.66 s, SMG 0.38 s, rifle 0.23 s, sniper 1.15 s.",
+  "how": "measured",
+  "effect": "The gun that sounds and looks strongest is by far the weakest.",
+  "fix": "Count the pellets that hit each target and apply damage per pellet, falling with distance.",
+  "effort": "S",
+  "phase": 4
+ },
+ {
+  "id": "5-11",
+  "title": "Any peer in a room can restart your run and put bad numbers in your scene",
+  "severity": "P1",
+  "kind": "security",
+  "where": [
+   "src/game/multiplayer.js:53",
+   "src/game/multiplayer.js:59",
+   "src/main.js:617",
+   "src/game/multiplayer.js:114"
+  ],
+  "evidence": "Car packets are spread into the buffer unchecked ({ t: now, ...data }), so a peer can send its own t, NaN or huge positions. Race messages go straight to mission.start or mission.stop with no check of who sent them or whether a race is on. Chat is checked for type and length, but nothing limits its rate on arrival. Every new peer id makes a car with no cap. The six-character room name is the only secret.",
+  "how": "read",
+  "effect": "One hostile or broken client can spoil a room. It cannot reach the save or run code by these paths.",
+  "fix": "Check every field (finite, inside the map), ignore a sender's t, accept race messages only in the right state, limit rate and peer count.",
+  "effort": "M",
+  "phase": 6
+ },
+ {
+  "id": "5-12",
+  "title": "Players in one room do not share traffic, police or people",
+  "severity": "P2",
+  "kind": "docs",
+  "where": [
+   "src/game/multiplayer.js:13",
+   "src/game/multiplayer.js:138"
+  ],
+  "evidence": "The header says these stay \"local and identical because they are already derived from the same district file and the same clock\". Only x, y, z, yaw, steer and brake are sent; there is no shared clock, traffic spawns round each player, and police follow the local wanted level.",
+  "how": "read",
+  "effect": "Two friends see different cars, and one can be chased by police the other cannot see. The comment would mislead whoever builds on it.",
+  "fix": "Correct the comment now. Decide in the expansion phase whether shared police is wanted.",
+  "effort": "S",
+  "phase": 7
+ },
+ {
+  "id": "5-13",
+  "title": "A checkpoint run after a fare or courier job makes you stop at every ring",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/game/mission.js:86",
+   "src/game/mission.js:196"
+  ],
+  "evidence": "start() does not reset requireStop or isStory. Run: route a fare, then start(): driving through the first ring at 20 m/s leaves the index at 0. Started from the phone during a story, the run never counts a ring at all (isStory stays true) and takes the story's marker.",
+  "how": "ran",
+  "effect": "A timed run that ignores you at speed, or never moves on.",
+  "fix": "Reset both flags in start(), and refuse or end the story in __startRun.",
+  "effort": "S",
+  "phase": 4
+ },
+ {
+  "id": "5-14",
+  "title": "The checkpoint run shows a cash reward that is never paid",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/game/mission.js:206",
+   "src/ui/hud.js:955"
+  ],
+  "evidence": "The banner is called with 500 or 250 and prints it as +$; nothing on that path adds cash. The best time (hb.best) is also kept across courses that are drawn at random each time.",
+  "how": "read",
+  "effect": "The player is told they earned money and did not, and the record compares different routes.",
+  "fix": "Pay it or leave it out; keep the best time per seed, or use a fixed set of courses.",
+  "effort": "S",
+  "phase": 4
+ },
+ {
+  "id": "5-15",
+  "title": "Finished heists can be played again for full pay",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/game/storyMissions.js:212",
+   "src/game/storyMissions.js:258",
+   "src/ui/phone.js:174"
+  ],
+  "evidence": "startMission() checks the lock but not \"done\", and the phone offers PLAY AGAIN with the full amount. Run: heist_3 ($60,000), camp_11 ($75,000) and race_1 ($15,000) all start again when done.",
+  "how": "ran",
+  "effect": "Money has no meaning once one short job repeats. race_1 is five markers with no clock and no rivals.",
+  "fix": "Pay a small part on a replay.",
+  "effort": "S",
+  "phase": 4
+ },
+ {
+  "id": "5-16",
+  "title": "Money and progress lead nowhere in the normal game",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/main.js:2015",
+   "src/game/garage.js:28",
+   "src/game/reputation.js:12"
+  ],
+  "evidence": "Following the offers pays $384,500 in all. The six built cars cost $0; the dearest of the other street cars is $4,200, tuning $4,000 and $8,000, nitrous $3,000. Reputation, perks and safehouses are only created with ?rpg in the address.",
+  "how": "ran",
+  "effect": "After a few jobs there is nothing to save for, and the progression code that exists is hidden. Section 8 asks for player progression.",
+  "fix": "Decide: finish the reputation system and switch it on, or delete it. Give the best cars a price.",
+  "effort": "M",
+  "phase": 4
+ },
+ {
+  "id": "5-17",
+  "title": "Two of the three safehouses are outside the compact city",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/game/reputation.js:23",
+   "src/game/reputation.js:250"
+  ],
+  "evidence": "Tested against the play area: Steelgate and Penthouse are outside, Marina Cove is inside. The message on entering says \"HEAT CLEARED\" even when the heat stayed, at three stars or when seen in the last 5 s. Only with ?rpg.",
+  "how": "ran",
+  "effect": "With ?rpg, a player can pay for a refuge that cannot be reached.",
+  "fix": "Move them the way hospitals and police stations were moved (COMPACT_PLACES), and say what really happened.",
+  "effort": "S",
+  "phase": 4
+ },
+ {
+  "id": "5-18",
+  "title": "Dents do not show on bridges",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/game/damage.js:249",
+   "src/game/damage.js:341"
+  ],
+  "evidence": "The contact point is always put at world height 0.78 m, not above the road under the car. Run on a stand-in hull with a 12 m/s hit: 119 vertex coordinates moved at road height 0, 35 at the raceway's 1.2 m, none on a 7.6 m deck. Smoke uses the same fixed world heights.",
+  "how": "ran",
+  "effect": "Crashes on bridges leave the body untouched, and on the raceway mark it less; smoke starts below the car.",
+  "fix": "Add the car's own height to both.",
+  "effort": "S",
+  "phase": 4
+ },
+ {
+  "id": "5-19",
+  "title": "A called tank or helicopter is put off the road",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/game/dispatch.js:166"
+  ],
+  "evidence": "The street drop looks for tarmacDepth > 1.8. That distance is negative on tarmac and positive off it, so it picks points at least 1.8 m off the road. Tried from 64 junctions of the compact city: a point off the tarmac was chosen every time.",
+  "how": "ran",
+  "effect": "The vehicle tends to arrive on pavement, or against a building, which this search does not check.",
+  "fix": "Ask for less than -1.8 and check for buildings.",
+  "effort": "S",
+  "phase": 4
+ },
+ {
+  "id": "5-20",
+  "title": "Some people can be shot through walls",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/main.js:1285",
+   "src/main.js:1288",
+   "src/main.js:1290"
+  ],
+  "evidence": "Targets behind the nearest wall are removed from the list first; roadblock officers, shop staff and customers, and marksmen are added after that and are never checked, and weapon.fire() knows no walls.",
+  "how": "read",
+  "effect": "A round at a shop wall can kill the clerk behind it; roadblock officers can be hit through a building.",
+  "fix": "Add all targets first, then remove those behind the wall.",
+  "effort": "S",
+  "phase": 4
+ },
+ {
+  "id": "5-21",
+  "title": "Aim assist on a gamepad does nothing, and marks ignore spread",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/main.js:1294",
+   "src/game/weapon.js:310",
+   "src/main.js:1324"
+  ],
+  "evidence": "The assist bends _triggerDir, but ax, ay, az are copied from dx, dy, dz, so the pad's shot uses the unbent aim; only the touch branch reads the result. Tracer, bullet mark and sparks follow the straight aim, not the pellet that was rolled.",
+  "how": "read",
+  "effect": "Shooting with a pad is harder than intended, and a spray of bullets marks one spot.",
+  "fix": "Use the returned direction, and give back the end point of each round.",
+  "effort": "S",
+  "phase": 4
+ },
+ {
+  "id": "5-22",
+  "title": "Thrown grenades pass through walls",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/game/grenade.js:39",
+   "src/game/grenade.js:126"
+  ],
+  "evidence": "stepBody() is given only the ground height; nothing tests buildings, cars or furniture on the way.",
+  "how": "read",
+  "effect": "A grenade thrown at a wall lands behind it.",
+  "fix": "Use the building test the bullets use and bounce off the face.",
+  "effort": "S",
+  "phase": 4
+ },
+ {
+  "id": "5-23",
+  "title": "1,040 lines of race and wager code run nowhere",
+  "severity": "P2",
+  "kind": "duplicate",
+  "where": [
+   "src/game/versus.js:1",
+   "src/game/wager.js:1"
+  ],
+  "evidence": "Only their own tests import them. Both do head-to-head racing, next to three more race systems that are live: the raceway, the Halstead Mile and the G job.",
+  "how": "ran",
+  "effect": "Tested code that no player reaches, and five answers to one question.",
+  "fix": "Choose one race system; wire these in or remove them (they stay in git).",
+  "effort": "M",
+  "phase": 0
+ },
+ {
+  "id": "5-24",
+  "title": "26 sounds were made and nothing calls them",
+  "severity": "P2",
+  "kind": "missing",
+  "where": [
+   "src/game/audio.js:324",
+   "src/game/sfx.js:341"
+  ],
+  "evidence": "A search of src/ for each name in the sound bank finds no caller for: skid, brakeSqueal, handbrake, suspension, bottomOut, starter, blowOff, backfire, engineKnock, radiator, dragMetal, propBreak, jump, passBy, casing, weaponSwitch, countdown, raceStart, finish, mapOpen, mapClose, hover, shipHorn, crane, railPass, tunnel. Some have a stand-in elsewhere (ignition for starter, tyre noise for skid).",
+  "how": "ran",
+  "effect": "No brake squeal, no thud when the suspension bottoms out and no change under a bridge, although the work is done.",
+  "fix": "Wire the driving ones and the tunnel bed first, listen to them, and delete the rest.",
+  "effort": "S",
+  "phase": 4
+ },
+ {
+  "id": "5-25",
+  "title": "The long gun sounds like a pistol",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/game/audio.js:258",
+   "src/game/audio.js:280"
+  ],
+  "evidence": "The table of gun voices has pistol, smg, rifle and shotgun; anything else falls back to the pistol, and the sniper is not in it.",
+  "how": "read",
+  "effect": "The heaviest shot in the game has the lightest sound.",
+  "fix": "Add a sniper voice.",
+  "effort": "S",
+  "phase": 4
+ },
+ {
+  "id": "5-26",
+  "title": "The fire and explosion code can never run",
+  "severity": "P2",
+  "kind": "architecture",
+  "where": [
+   "src/game/damage.js:5",
+   "src/game/damage.js:370",
+   "src/game/damage.js:217",
+   "src/game/damage.js:267"
+  ],
+  "evidence": "FIRE_AT is Infinity, on the owner's order, so the fuse, the blast and the critical state are unreachable. The class also has two repair() methods; the second replaces the first.",
+  "how": "read",
+  "effect": "Damage has no last stage: the car cannot be destroyed. Whoever edits the first repair() changes nothing.",
+  "fix": "Delete the first repair(). Ask the owner whether the blast should return; if not, remove it.",
+  "effort": "S",
+  "phase": 4
+ },
+ {
+  "id": "5-27",
+  "title": "Old jobs are bare markers beside the written story",
+  "severity": "P2",
+  "kind": "missing",
+  "where": [
+   "src/game/storyMissions.js:54",
+   "src/game/storyMissions.js:93",
+   "src/game/storyMissions.js:119",
+   "src/game/storyMissions.js:132"
+  ],
+  "evidence": "heist_1 to 3, bounty_1, standoff_1 and race_1 have no call, lines or scene, and name things that are not there (a van, an enforcer, a street race). They are offered after the campaign ends. race_1 cannot be lost and pays $15,000.",
+  "how": "read",
+  "effect": "The game gets weaker after its ending. The directive asks to move beyond repetitive markers.",
+  "fix": "Rewrite them in the campaign's form, or take them off the list.",
+  "effort": "M",
+  "phase": 5
+ },
+ {
+  "id": "5-28",
+  "title": "The save is some 20 separate keys with no version",
+  "severity": "P2",
+  "kind": "architecture",
+  "where": [
+   "src/game/garage.js:133",
+   "src/game/storyMissions.js:257",
+   "src/game/reputation.js:115"
+  ],
+  "evidence": "Each system reads and writes its own localStorage keys (hb.story, hb.cash, hb.garage, hb.arsenal, halstead_reputation and so on). There is no version, no export and no single place to reset. Wanted level, position, the active job and money not yet banked are not saved.",
+  "how": "ran",
+  "effect": "A change of format has to be handled in each file, and progress is lost with the browser's data.",
+  "fix": "One save module with a version and a migration step; the checkpoints of 5-05 belong in it.",
+  "effort": "M",
+  "phase": 0
+ },
+ {
+  "id": "5-29",
+  "title": "Music does not follow the action",
+  "severity": "P2",
+  "kind": "missing",
+  "where": [
+   "src/game/radio.js:55",
+   "src/game/summitMusic.js:1"
+  ],
+  "evidence": "There are six generated radio stations and one score for the mountain road. No code changes music with the wanted level, a job's step or a fight.",
+  "how": "read",
+  "effect": "Chases and endings have no musical shape; section 9 asks for dynamic music.",
+  "fix": "Start with one chase layer driven by the wanted level when the radio is off.",
+  "effort": "M",
+  "phase": 5
+ },
+ {
+  "id": "5-30",
+  "title": "Tests check the parts, not a race, a jam or a retry",
+  "severity": "P2",
+  "kind": "test",
+  "where": [
+   "test/raceTrack.test.js:123",
+   "test/londonVehicles.test.js:294",
+   "test/crewStory.test.js:12",
+   "test/dispatch.test.js:1"
+  ],
+  "evidence": "All 1,173 tests pass while 5-01 to 5-04 are true. The crew test replaces the shop with a stub whose restock() does nothing, so the empty till cannot show. The raceway test reaches the flag by teleporting the player through all 66 checkpoints in 6.6 s, before the rivals have moved far, so first place comes out. The longest traffic test found lasts 90 s; the jams took 1 to 10 minutes to begin.",
+  "how": "ran",
+  "effect": "Faults that stop play get through a green run.",
+  "fix": "Add the small node runs used for this audit: race standings, 15 minutes of traffic, each job failed and retried with the real shop.",
+  "effort": "M",
+  "phase": 0
+ }
+]

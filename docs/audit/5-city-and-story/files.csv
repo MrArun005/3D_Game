@@ -1,0 +1,41 @@
+path,lines,read,what it does (one line),state,worst finding id
+src/game/audio.js,754,read,sound engine and mixer: engine loops; guns; trains; volume,partial,5-08
+src/game/bikeSound.js,38,read,sounds of the bicycle,sound,
+src/game/campaign.js,284,read,the eleven campaign jobs as data and the rule that resolves a branch,partial,5-06
+src/game/damage.js,505,read,car damage: dents; tyres; smoke; dead fire code,partial,5-18
+src/game/dialogue.js,53,read,queue of spoken lines with hold and drop,partial,5-07
+src/game/difficulty.js,110,read,easy and hard numbers for police and heat,sound,
+src/game/dispatch.js,187,read,calls a tank or a helicopter to the player,broken,5-19
+src/game/ears.js,30,read,footsteps and street noise from where the player stands,sound,
+src/game/engine-samples.js,98,read,computes the engine loops at start-up,sound,5-08
+src/game/firstTrain.js,63,read,the guided first job with saved steps and retries,sound,
+src/game/fists.js,108,read,the player's side of a fist fight,sound,
+src/game/garage.js,390,read,cars owned and worn; repair; tuning; cash,partial,5-16
+src/game/grenade.js,150,read,thrown grenades and blast falloff,partial,5-22
+src/game/improv.js,173,read,remarks of the crew on how you play,sound,
+src/game/intel.js,215,read,scanner overlay; only with ?rpg,partial,5-16
+src/game/jobs.js,240,read,G jobs: courier; fare; getaway; street race,partial,5-09
+src/game/mission.js,233,read,the ring marker and the checkpoint run,broken,5-13
+src/game/modes.js,177,read,shooting range and hold-out,sound,
+src/game/multiplayer.js,219,read,peer-to-peer rooms: cars; race signals; chat,partial,5-11
+src/game/nextStory.js,78,read,the gold ring that offers the next job,partial,5-06
+src/game/policeAi.js,556,read,police rules: weapons; aim; cover; search; arrest,sound,
+src/game/raceCircuit.js,407,read,three-lap race at the raceway,broken,5-02
+src/game/radio.js,149,read,six generated stations; DJ and news voice,partial,5-08
+src/game/railPolice.js,92,read,police on platforms and what a train ride does to a chase,sound,
+src/game/reputation.js,286,read,reputation; perks; safehouses; only with ?rpg,partial,5-16
+src/game/roadRage.js,546,read,drivers and walkers who answer back,sound,
+src/game/roadblock.js,161,read,roadblocks and spike strips from three stars,sound,5-20
+src/game/robbery.js,388,read,shop hold-ups: clerk; till; loot,partial,5-04
+src/game/sfx.js,348,read,bank of synthesised effects and district beds,partial,5-24
+src/game/shooting.js,262,read,spread; recoil; sights; marks; aim assist,partial,5-21
+src/game/skill.js,126,read,near miss and drift scoring,sound,
+src/game/speech.js,97,read,mouth shapes and hand movements from text,sound,
+src/game/storyCast.js,152,read,the cast in the street and their scenes,sound,
+src/game/storyMissions.js,509,read,job list and the manager that runs every story job,partial,5-04
+src/game/summitMusic.js,52,read,generated score for the mountain road,sound,5-29
+src/game/traffic.js,2090,read,civilian cars; cruisers; officers; street-race rivals,broken,5-01
+src/game/versus.js,667,read,head-to-head race rules; not wired,dead,5-23
+src/game/wager.js,373,read,wager race rules; not wired,dead,5-23
+src/game/weapon.js,349,read,firing; reload; muzzle; tracer,partial,5-10
+src/game/weapons.js,221,read,gun table and models,partial,5-10
