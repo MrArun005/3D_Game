@@ -2,6 +2,9 @@
 
 Audited: main a23e3a4. 173 files, all read whole: 168 test files, the workflow, package.json, three issue forms.
 Findings: 24 (7 P0, 7 P1, 10 P2). Machine: 4 cores, node 22, no GPU, so no frame rate here is a player's.
+Labels: draws, triangles, textures, bytes, tests and lines are `counted`; boot, picture and memory figures come from a
+`software renderer`; nothing is from a `real GPU`; guesses say `estimate`. Proposals: `proposals.json`. To repeat the
+experiments: `repro/` (faults planted, coverage, picture and memory probes).
 
 ## How it works
 
@@ -80,7 +83,7 @@ None failed, was skipped or changed between the runs. Two runs cannot rule out a
 - Kept stable by: seeded `Math.random` from page start, the virtual clock of `record-virtual.mjs`, fixed hour, no
   rain, streaming finished, 16 steps, title card and HUD hidden, traffic and crowd off (scenes with people apart).
 - Limit: 0.5% of pixels off by more than 24 levels, and no cell of the 12x8 grid over 5%. Measured between two
-  runs: 0.17%. The limit is a first guess: set it from ten runs, and prove it by planting faults.
+  runs: 0.17%. The limit is an `estimate`: set it from ten runs, and prove it by planting faults.
 - On red: old, new and difference pictures as an artifact. Only the owner accepts a new reference.
 - About 1.5 to 3 minutes a picture: split over jobs, three on each push, all before a release.
 

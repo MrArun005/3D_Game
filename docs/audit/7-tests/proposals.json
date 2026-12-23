@@ -1,0 +1,216 @@
+[
+ {
+  "id": "7-P01",
+  "title": "A release waits for the owner",
+  "answers": [
+   "7-01",
+   "7-10"
+  ],
+  "current": "One workflow tests, builds and publishes on every push to main.",
+  "limitation": "Read in pages.yml; ran: 27 runs, 26 published (counted); GitHub reports main as not protected. The environment's settings could not be read.",
+  "solution": "ci.yml for every branch with read rights only and a last job 'gates' that is red for failed, skipped or cancelled jobs. release.yml started by hand, deploying the artifact of a green commit through the environment github-pages. Owner sets: required reviewer, no administrator bypass, main only, branch protection requiring 'gates'.",
+  "quality": "No broken version appears without the owner's yes.",
+  "cost": "Nothing in the game: no frame time, memory or download (counted: no shipped file changes). CI time about 3 minutes for tests (measured here, 4 cores).",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "A push to main publishes nothing; a release run stops at 'waiting for review' until the owner approves.",
+  "verify": "Push a harmless commit to main and see no deploy; start a release and see it wait; ask for one from a red commit and see it refused."
+ },
+ {
+  "id": "7-P02",
+  "title": "The built game is opened and played on every push",
+  "answers": [
+   "7-02",
+   "7-03"
+  ],
+  "current": "Node tests of the parts; tools/smoke-boot.mjs and tools/webgpu-check.mjs run by hand.",
+  "limitation": "Ran: six faults planted in main.js survived the 26 test files that mention it (repro/faults.json). Boot 94 s and WebGPU check 0 errors, both software renderer.",
+  "solution": "playwright as a dev dependency. Job 1: boot with ?webgl. Job 2: webgpu-check. Job 3: real key presses: drive 50 m, get out, walk, get in, open the map, take a job, fire a shot, save and reload; assert state through ?debug hooks, zero page errors, no failed request.",
+  "quality": "A black screen or dead controls is found before players meet it.",
+  "cost": "Nothing in the game: no frame time, memory or download (counted: no shipped file changes). CI: about 2 minutes a job (measured for the first two, software renderer); the third 5 minutes (estimate from the first).",
+  "complexity": "M",
+  "dependsOn": [
+   "7-P01"
+  ],
+  "accept": "All six main.js faults in repro/faults.json turn CI red.",
+  "verify": "Run repro/mutate.mjs's faults through the browser jobs one at a time."
+ },
+ {
+  "id": "7-P03",
+  "title": "Performance scenes with counted limits",
+  "answers": [
+   "7-04"
+  ],
+  "current": "Budgets in BUDGETS.md; node tests hold the triangles of parts.",
+  "limitation": "Measured, software renderer: the same view gave 659 draws, 3.27M triangles, 383 geometries, 223 textures in both of two runs (counted). At least 46 MB fetched before ready, local server without compression (counted), against 25 MB.",
+  "solution": "tools/gate-perf.mjs: ten scenes, two presets, virtual clock and seeded dice; compare with budget and stored baseline. Frame times by ?bench on the owner's named reference machine, as a result file.",
+  "quality": "Frame rate and loading do not get worse unseen.",
+  "cost": "Nothing in the game: no frame time, memory or download (counted: no shipped file changes). CI: about 3 minutes a scene (measured, two at once, software renderer), so split over jobs.",
+  "complexity": "M",
+  "dependsOn": [
+   "7-P02"
+  ],
+  "accept": "Red when a scene exceeds 1,400 draws, 4.0M triangles, 512 MB of textures, 25 MB of download, or its baseline by 3%.",
+  "verify": "Add 300 meshes to a scene in a branch: red. Two runs without a change: the same counts."
+ },
+ {
+  "id": "7-P04",
+  "title": "Pictures compared with approved ones",
+  "answers": [
+   "7-05"
+  ],
+  "current": "tools/framediff.mjs and record-virtual.mjs, used by hand.",
+  "limitation": "Measured, software renderer: 0.17% of pixels differ by more than 24 levels between two separate runs of kingsway-corner at 640x360. Sensitivity to real faults not tried.",
+  "solution": "tools/gate-visual.mjs: 12 photo presets, pinned browser and image, seeded, virtual clock, HUD hidden, moving people off; whole-picture and per-cell limits; differences kept as an artifact; the owner accepts references.",
+  "quality": "Broken materials, missing lights and black surfaces are caught.",
+  "cost": "Nothing in the game: no frame time, memory or download (counted: no shipped file changes). CI: about 1.5 to 3 minutes a picture (measured, software renderer). References about 5 MB in the repository (estimate: 12 PNGs at 640x360).",
+  "complexity": "M",
+  "dependsOn": [
+   "7-P02"
+  ],
+  "accept": "Ten runs without a change all green; six planted visual faults (light off, texture missing, fog doubled, roof removed, wheels missing, sky black) all red.",
+  "verify": "Repeat both lists on another machine with the same container image."
+ },
+ {
+  "id": "7-P05",
+  "title": "Memory over laps",
+  "answers": [
+   "7-06"
+  ],
+  "current": "Counters in the F3 overlay only.",
+  "limitation": "Measured, software renderer, four round trips: heap 76 to 84 MB, textures 246 to 253, geometries 312 to 346 at the same place (counted). Too short to judge.",
+  "solution": "tools/gate-memory.mjs: 2 warm-up and 20 measured laps over six places by car, foot and train; wait for the full ring; collect garbage; read heap, geometries, textures, programs. Plus 60 minutes of play on the reference machine before a release.",
+  "quality": "No slowdown or crash after an hour.",
+  "cost": "Nothing in the game: no frame time, memory or download (counted: no shipped file changes). CI: about 60 minutes at night (estimate from about 70 s a round trip here).",
+  "complexity": "M",
+  "dependsOn": [
+   "7-P02"
+  ],
+  "accept": "Slope of the last ten laps under 0.5% a lap for each counter.",
+  "verify": "Plant a leak of one geometry per chunk built: red. Without it: green three nights running."
+ },
+ {
+  "id": "7-P06",
+  "title": "One home for saves, and saves from past releases as tests",
+  "answers": [
+   "7-07"
+  ],
+  "current": "About 28 keys read and written in many files; one of them has a version.",
+  "limitation": "Ran: 7 keys renamed on reading; hb.arsenal, hb.jobs, halstead_safehouses and hb.tune_stage were not caught by 17 test files (150 tests).",
+  "solution": "src/core/save.js owning every key, with a version number and upgrade steps, old keys still read. test/saves/*.json: one whole save per past release, plus broken, empty, full and blocked storage.",
+  "quality": "Nobody loses guns, houses or tuning in an update.",
+  "cost": "No frame cost, a few KB of code (estimate).",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "Each key renamed on reading turns a test red (all of them, not three of seven); every old save loads with the same money, jobs, cars, guns, houses and tuning.",
+  "verify": "Rename each key in turn with repro/mutate.mjs."
+ },
+ {
+  "id": "7-P07",
+  "title": "Missions played in the real game",
+  "answers": [
+   "7-08"
+  ],
+  "current": "Every job runs through StoryManager in node with the player placed on targets.",
+  "limitation": "Ran: with story.update removed from main.js the 26 test files that mention it stay green.",
+  "solution": "tools/gate-missions.mjs: per job warp to 30 m before each target, finish with real keys, check the step, the pay, hb.story and the next offer; also arrest, death and reload.",
+  "quality": "Every story can be finished.",
+  "cost": "Nothing in the game: no frame time, memory or download (counted: no shipped file changes). CI: about 5 minutes a job (estimate from boot and step times here); three on each push, all before a release.",
+  "complexity": "L",
+  "dependsOn": [
+   "7-P02"
+  ],
+  "accept": "Every job of the campaign, crew and first-train stories passes on the build to be released.",
+  "verify": "Remove one fact from firstFacts() in main.js: the job that needs it is red."
+ },
+ {
+  "id": "7-P08",
+  "title": "Behaviour tests in place of tests of main.js's wording",
+  "answers": [
+   "7-09"
+  ],
+  "current": "Ten files, 13 tests match the text of main.js.",
+  "limitation": "Ran: two harmless edits turned them red.",
+  "solution": "Before the split, move the input actions, headlight rig, quality wiring and look handling into modules and test those; delete the patterns one by one as each is covered.",
+  "quality": "None directly; the split of main.js becomes safe.",
+  "cost": "Nothing in the game: no frame time, memory or download (counted: no shipped file changes). ",
+  "complexity": "M",
+  "dependsOn": [
+   "7-P02"
+  ],
+  "accept": "No test reads main.js as text except names and parses, which read all of src.",
+  "verify": "grep the test folder for main.js; repeat the two harmless edits in repro/faults.json: green."
+ },
+ {
+  "id": "7-P09",
+  "title": "The asset check counts again",
+  "answers": [
+   "7-11"
+  ],
+  "current": "npm run ingest:check exists and fails.",
+  "limitation": "Ran: exit 1, 396 assets fail (counted).",
+  "solution": "A list of today's failures in the repository; CI is red for a failure not on it and for an entry that no longer fails.",
+  "quality": "New models stay within budget.",
+  "cost": "Nothing in the game: no frame time, memory or download (counted: no shipped file changes). CI: about 1 second (measured).",
+  "complexity": "M",
+  "dependsOn": [
+   "7-P01"
+  ],
+  "accept": "Green today with the list; red for one new asset over budget.",
+  "verify": "Add an asset 10% over its triangle budget in a branch."
+ },
+ {
+  "id": "7-P10",
+  "title": "A licence for every shipped file",
+  "answers": [
+   "7-12"
+  ],
+  "current": "A hand-written rm line in the workflow and THIRD_PARTY.md.",
+  "limitation": "Read: no test or CI step looks at licences.",
+  "solution": "assets/licences.json with pattern, source, licence, evidence and 'may ship'; a check over the built folder. Which licences are acceptable is the owner's decision.",
+  "quality": "None in play; no public file without rights.",
+  "cost": "Nothing in the game: no frame time, memory or download (counted: no shipped file changes). ",
+  "complexity": "M",
+  "dependsOn": [
+   "7-P01"
+  ],
+  "accept": "Every file of the built folder matches one row that may ship.",
+  "verify": "Leave models/avatar in the build: red."
+ },
+ {
+  "id": "7-P11",
+  "title": "Results from people that a release can read",
+  "answers": [
+   "7-13"
+  ],
+  "current": "Nothing is recorded.",
+  "limitation": "Read: no such file in the repository's slice, no supported browser list.",
+  "solution": "docs/release/<version>.json, one entry per gate with commit, person, date, device and result; read by release.yml. A written list of supported browsers and reference machines comes first, and is the owner's to decide.",
+  "quality": "Phones and other browsers are really tried.",
+  "cost": "Nothing in the game: no frame time, memory or download (counted: no shipped file changes). People's time: about half a day a release (estimate, not measured).",
+  "complexity": "S",
+  "dependsOn": [
+   "7-P01"
+  ],
+  "accept": "A missing entry, a result other than pass, or another commit stops the release.",
+  "verify": "Remove one entry and start a release: refused."
+ },
+ {
+  "id": "7-P12",
+  "title": "Tests for what is never loaded",
+  "answers": [
+   "7-14"
+  ],
+  "current": "246 of 280 files loaded by the suite.",
+  "limitation": "Measured: 74.0% of lines, counting the 34 others as zero (counted).",
+  "solution": "Node tests for phone.js (buying, starting jobs) and roadblock.js; browser scenes for water, sky and billboards; coverage printed in CI and not allowed to fall by more than a point.",
+  "quality": "Fewer broken shops, phones and roadblocks.",
+  "cost": "Nothing in the game: no frame time, memory or download (counted: no shipped file changes). CI: coverage took about 7 minutes for the slowest of three parts here, with other work running (measured); nightly.",
+  "complexity": "M",
+  "dependsOn": [
+   "7-P02"
+  ],
+  "accept": "phone.js and roadblock.js over 60% of lines; no more than 25 files never loaded.",
+  "verify": "repro/coverage.mjs on a fresh run."
+ }
+]

@@ -1,0 +1,8 @@
+// Joins lcov files <dir>/cov/p0..p2.lcov (node --test --experimental-test-coverage --test-coverage-include='src/**' --test-reporter=lcov), run from the repository root: node coverage.mjs <dir>
+import fs from 'node:fs'; const S=process.argv[2]; const F={};
+for (const p of [0,1,2]) { let f; for (const l of fs.readFileSync(`${S}/cov/p${p}.lcov`,'utf8').split('\n')) { if (l.startsWith('SF:')) { f=l.slice(3).replace(process.cwd()+'/',''); F[f]??={l:{},fn:{}}; } else if (l.startsWith('DA:')) { const [n,c]=l.slice(3).split(',').map(Number); F[f].l[n]=Math.max(F[f].l[n]||0,c); } else if (l.startsWith('FNDA:')) { const i=l.indexOf(','); F[f].fn[l.slice(i+1)]=Math.max(F[f].fn[l.slice(i+1)]||0,+l.slice(5,i)); } } }
+const all=fs.readdirSync('src',{recursive:true}).filter(f=>f.endsWith('.js')).map(f=>'src/'+f); let T=0,C=0,ZL=0; const rows=[];
+for (const f of all) { const n=fs.readFileSync(f,'utf8').split('\n').length; const c=F[f]; if (!c) { ZL+=n; rows.push([f,n,0,true]); T+=n; continue; } const k=Object.values(c.l), h=k.filter(Boolean).length; T+=k.length; C+=h; rows.push([f,k.length,h/k.length,false,Object.values(c.fn).filter(x=>!x).length,Object.keys(c.fn).length]); }
+console.log('files',all.length,'loaded',rows.filter(r=>!r[3]).length,'never loaded',rows.filter(r=>r[3]).length,'lines',ZL,'overall',(100*C/T).toFixed(1),'of loaded',(100*C/(T-ZL)).toFixed(1));
+console.log('NEVER'); for (const r of rows.filter(r=>r[3]).sort((a,b)=>b[1]-a[1])) console.log(r[1],r[0]);
+console.log('LOW'); for (const r of rows.filter(r=>!r[3]&&r[2]<0.6).sort((a,b)=>b[1]*(1-b[2])-a[1]*(1-a[2]))) console.log((r[2]*100).toFixed(0)+'%',r[1],r[0]);

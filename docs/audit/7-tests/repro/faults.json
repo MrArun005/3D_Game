@@ -1,0 +1,630 @@
+[
+ {
+  "name": "main: police/traffic never update",
+  "file": "src/main.js",
+  "from": "  traffic.update(quarry, dt, worldTime);",
+  "to": "  if (false) traffic.update(quarry, dt, worldTime);",
+  "tests": [
+   "actions",
+   "bridges",
+   "contact",
+   "controls",
+   "dialogue",
+   "ears",
+   "findTheStory",
+   "firstTrain",
+   "get_out_freeze",
+   "handling-gta",
+   "input",
+   "landmarks",
+   "light-states",
+   "londonVehicles",
+   "menu",
+   "names",
+   "parses",
+   "phoneKit",
+   "playArea",
+   "policeAi",
+   "publicShop",
+   "quality",
+   "ultra",
+   "vehicleDynamics",
+   "versus",
+   "wager"
+  ]
+ },
+ {
+  "name": "main: story missions never tick",
+  "file": "src/main.js",
+  "from": "story.update(playerTarget, dt, w);",
+  "to": "",
+  "tests": [
+   "actions",
+   "bridges",
+   "contact",
+   "controls",
+   "dialogue",
+   "ears",
+   "findTheStory",
+   "firstTrain",
+   "get_out_freeze",
+   "handling-gta",
+   "input",
+   "landmarks",
+   "light-states",
+   "londonVehicles",
+   "menu",
+   "names",
+   "parses",
+   "phoneKit",
+   "playArea",
+   "policeAi",
+   "publicShop",
+   "quality",
+   "ultra",
+   "vehicleDynamics",
+   "versus",
+   "wager"
+  ]
+ },
+ {
+  "name": "main: jobs never tick",
+  "file": "src/main.js",
+  "from": "if (jobs) jobs.update(playerTarget, dt);",
+  "to": "",
+  "tests": [
+   "actions",
+   "bridges",
+   "contact",
+   "controls",
+   "dialogue",
+   "ears",
+   "findTheStory",
+   "firstTrain",
+   "get_out_freeze",
+   "handling-gta",
+   "input",
+   "landmarks",
+   "light-states",
+   "londonVehicles",
+   "menu",
+   "names",
+   "parses",
+   "phoneKit",
+   "playArea",
+   "policeAi",
+   "publicShop",
+   "quality",
+   "ultra",
+   "vehicleDynamics",
+   "versus",
+   "wager"
+  ]
+ },
+ {
+  "name": "main: arsenal never saved",
+  "file": "src/main.js",
+  "from": "function saveArsenal() {",
+  "to": "function saveArsenal() { return;",
+  "tests": [
+   "actions",
+   "bridges",
+   "contact",
+   "controls",
+   "dialogue",
+   "ears",
+   "findTheStory",
+   "firstTrain",
+   "get_out_freeze",
+   "handling-gta",
+   "input",
+   "landmarks",
+   "light-states",
+   "londonVehicles",
+   "menu",
+   "names",
+   "parses",
+   "phoneKit",
+   "playArea",
+   "policeAi",
+   "publicShop",
+   "quality",
+   "ultra",
+   "vehicleDynamics",
+   "versus",
+   "wager"
+  ]
+ },
+ {
+  "name": "main: frame throws at once",
+  "file": "src/main.js",
+  "from": "function frameBody() {",
+  "to": "function frameBody() { throw new Error('dead');",
+  "tests": [
+   "actions",
+   "bridges",
+   "contact",
+   "controls",
+   "dialogue",
+   "ears",
+   "findTheStory",
+   "firstTrain",
+   "get_out_freeze",
+   "handling-gta",
+   "input",
+   "landmarks",
+   "light-states",
+   "londonVehicles",
+   "menu",
+   "names",
+   "parses",
+   "phoneKit",
+   "playArea",
+   "policeAi",
+   "publicShop",
+   "quality",
+   "ultra",
+   "vehicleDynamics",
+   "versus",
+   "wager"
+  ]
+ },
+ {
+  "name": "main: the picture is never drawn",
+  "file": "src/main.js",
+  "from": "  grade.render(renderer, now / 1000);",
+  "to": "",
+  "tests": [
+   "actions",
+   "bridges",
+   "contact",
+   "controls",
+   "dialogue",
+   "ears",
+   "findTheStory",
+   "firstTrain",
+   "get_out_freeze",
+   "handling-gta",
+   "input",
+   "landmarks",
+   "light-states",
+   "londonVehicles",
+   "menu",
+   "names",
+   "parses",
+   "phoneKit",
+   "playArea",
+   "policeAi",
+   "publicShop",
+   "quality",
+   "ultra",
+   "vehicleDynamics",
+   "versus",
+   "wager"
+  ]
+ },
+ {
+  "name": "main: harmless rename of the ULTRA line",
+  "file": "src/main.js",
+  "from": "if (ULTRA && !enableUltra(",
+  "to": "if (quality.name === 'ultra' && !enableUltra(",
+  "tests": [
+   "actions",
+   "bridges",
+   "contact",
+   "controls",
+   "dialogue",
+   "ears",
+   "findTheStory",
+   "firstTrain",
+   "get_out_freeze",
+   "handling-gta",
+   "input",
+   "landmarks",
+   "light-states",
+   "londonVehicles",
+   "menu",
+   "names",
+   "parses",
+   "phoneKit",
+   "playArea",
+   "policeAi",
+   "publicShop",
+   "quality",
+   "ultra",
+   "vehicleDynamics",
+   "versus",
+   "wager"
+  ]
+ },
+ {
+  "name": "main: harmless respacing in onInputAction",
+  "file": "src/main.js",
+  "from": "const onInputAction = (action) => {\n  idleT = 0;",
+  "to": "const onInputAction = (action) => {\n\n  idleT = 0;",
+  "tests": [
+   "actions",
+   "bridges",
+   "contact",
+   "controls",
+   "dialogue",
+   "ears",
+   "findTheStory",
+   "firstTrain",
+   "get_out_freeze",
+   "handling-gta",
+   "input",
+   "landmarks",
+   "light-states",
+   "londonVehicles",
+   "menu",
+   "names",
+   "parses",
+   "phoneKit",
+   "playArea",
+   "policeAi",
+   "publicShop",
+   "quality",
+   "ultra",
+   "vehicleDynamics",
+   "versus",
+   "wager"
+  ]
+ },
+ {
+  "name": "stats: samples sorted every frame with F3 closed",
+  "file": "src/ui/stats.js",
+  "from": "    this.sessionFrames++;",
+  "to": "    this.sessionFrames++; this.samples.sort((a, b) => a.ms - b.ms);",
+  "tests": [
+   "stability_fixes"
+  ]
+ },
+ {
+  "name": "stats: slice().sort() each frame with F3 closed",
+  "file": "src/ui/stats.js",
+  "from": "    this.sessionFrames++;",
+  "to": "    this.sessionFrames++; this._x = [...this.samples].sort((a, b) => a.ms - b.ms);",
+  "tests": [
+   "stability_fixes"
+  ]
+ },
+ {
+  "name": "crossing: stop line painted 12 m inside the junction",
+  "file": "src/world/districtWorld.js",
+  "from": "const stopBack = jh + 1.2 + ZEBRA_DEPTH + 1.6;",
+  "to": "const stopBack = jh - 12;",
+  "tests": [
+   "markings",
+   "inspect",
+   "district",
+   "tokyo",
+   "street-look",
+   "signals"
+  ]
+ },
+ {
+  "name": "alloc: 100 arrays+objects a frame in crowd.update",
+  "file": "src/game/crowd.js",
+  "from": "  update(car, dt, onHit) {",
+  "to": "  update(car, dt, onHit) {\n    this._junk = Array.from({ length: 5000 }, (_, i) => ({ i, a: [i] }));",
+  "tests": [
+   "allocations"
+  ]
+ },
+ {
+  "name": "farTraffic: phantoms stand still",
+  "file": "src/world/farTraffic.js",
+  "from": "this.s[i] += this.speed[i] * dt;",
+  "to": "",
+  "tests": [
+   "farTraffic"
+  ]
+ },
+ {
+  "name": "farTraffic: phantoms drive backwards",
+  "file": "src/world/farTraffic.js",
+  "from": "this.s[i] += this.speed[i] * dt;",
+  "to": "this.s[i] -= this.speed[i] * dt;",
+  "tests": [
+   "farTraffic"
+  ]
+ },
+ {
+  "name": "renderScale: every player at 0.1 pixels",
+  "file": "src/core/renderer.js",
+  "from": "return 3840 / Math.max(1,w,h);",
+  "to": "return 0.1;",
+  "tests": [
+   "performance_quality",
+   "quality",
+   "screenPixels",
+   "phoneKit",
+   "ultra"
+  ]
+ },
+ {
+  "name": "save: hb.arsenal renamed (every player's guns lost)",
+  "file": "src/main.js",
+  "from": "localStorage.getItem('hb.arsenal')",
+  "to": "localStorage.getItem('hb.arsenal2')",
+  "tests": [
+   "challenges",
+   "gameplay_fixes",
+   "publicShop",
+   "playArea",
+   "findTheStory",
+   "campaign",
+   "crewStory",
+   "menu",
+   "quality",
+   "startArms",
+   "officer-weapons",
+   "handling-gta",
+   "chop-shop",
+   "jobs-race",
+   "jobText",
+   "intel_reputation",
+   "streetCars"
+  ]
+ },
+ {
+  "name": "save: hb.jobs key renamed on read",
+  "file": "src/game/jobs.js",
+  "from": "localStorage.getItem('hb.jobs')",
+  "to": "localStorage.getItem('hb.jobs2')",
+  "tests": [
+   "challenges",
+   "gameplay_fixes",
+   "publicShop",
+   "playArea",
+   "findTheStory",
+   "campaign",
+   "crewStory",
+   "menu",
+   "quality",
+   "startArms",
+   "officer-weapons",
+   "handling-gta",
+   "chop-shop",
+   "jobs-race",
+   "jobText",
+   "intel_reputation",
+   "streetCars"
+  ]
+ },
+ {
+  "name": "save: hb.cash key renamed on read (money gone)",
+  "file": "src/game/jobs.js",
+  "from": "localStorage.getItem('hb.cash')",
+  "to": "localStorage.getItem('hb.cash2')",
+  "tests": [
+   "challenges",
+   "gameplay_fixes",
+   "publicShop",
+   "playArea",
+   "findTheStory",
+   "campaign",
+   "crewStory",
+   "menu",
+   "quality",
+   "startArms",
+   "officer-weapons",
+   "handling-gta",
+   "chop-shop",
+   "jobs-race",
+   "jobText",
+   "intel_reputation",
+   "streetCars"
+  ]
+ },
+ {
+  "name": "save: hb.garage key renamed on read (cars gone)",
+  "file": "src/game/garage.js",
+  "from": "localStorage.getItem('hb.garage')",
+  "to": "localStorage.getItem('hb.garage2')",
+  "tests": [
+   "challenges",
+   "gameplay_fixes",
+   "publicShop",
+   "playArea",
+   "findTheStory",
+   "campaign",
+   "crewStory",
+   "menu",
+   "quality",
+   "startArms",
+   "officer-weapons",
+   "handling-gta",
+   "chop-shop",
+   "jobs-race",
+   "jobText",
+   "intel_reputation",
+   "streetCars"
+  ]
+ },
+ {
+  "name": "save: hb.story key renamed on read (progress gone)",
+  "file": "src/game/storyMissions.js",
+  "from": "localStorage.getItem('hb.story')",
+  "to": "localStorage.getItem('hb.story2')",
+  "tests": [
+   "challenges",
+   "gameplay_fixes",
+   "publicShop",
+   "playArea",
+   "findTheStory",
+   "campaign",
+   "crewStory",
+   "menu",
+   "quality",
+   "startArms",
+   "officer-weapons",
+   "handling-gta",
+   "chop-shop",
+   "jobs-race",
+   "jobText",
+   "intel_reputation",
+   "streetCars"
+  ]
+ },
+ {
+  "name": "save: safehouses key renamed on read",
+  "file": "src/game/reputation.js",
+  "from": "localStorage.getItem('halstead_safehouses')",
+  "to": "localStorage.getItem('halstead_safehouses2')",
+  "tests": [
+   "challenges",
+   "gameplay_fixes",
+   "publicShop",
+   "playArea",
+   "findTheStory",
+   "campaign",
+   "crewStory",
+   "menu",
+   "quality",
+   "startArms",
+   "officer-weapons",
+   "handling-gta",
+   "chop-shop",
+   "jobs-race",
+   "jobText",
+   "intel_reputation",
+   "streetCars"
+  ]
+ },
+ {
+  "name": "save: tuning stage key renamed on read",
+  "file": "src/game/garage.js",
+  "from": "localStorage.getItem('hb.tune_stage')",
+  "to": "localStorage.getItem('hb.tune_stage2')",
+  "tests": [
+   "challenges",
+   "gameplay_fixes",
+   "publicShop",
+   "playArea",
+   "findTheStory",
+   "campaign",
+   "crewStory",
+   "menu",
+   "quality",
+   "startArms",
+   "officer-weapons",
+   "handling-gta",
+   "chop-shop",
+   "jobs-race",
+   "jobText",
+   "intel_reputation",
+   "streetCars"
+  ]
+ },
+ {
+  "name": "play: brakes a third as strong",
+  "file": "src/vehicle/config.js",
+  "from": "brakeMax: 10500, handbrake",
+  "to": "brakeMax: 3500, handbrake",
+  "tests": [
+   "handling",
+   "handling-gta",
+   "vehicle",
+   "vehicleDynamics"
+  ]
+ },
+ {
+  "name": "play: police arrest only at 0.5 m",
+  "file": "src/game/policeAi.js",
+  "from": "gap < 6.5 && playerSpeed",
+  "to": "gap < 0.5 && playerSpeed",
+  "tests": [
+   "policeAi",
+   "policeArrest"
+  ]
+ },
+ {
+  "name": "play: everybody runs at walking pace",
+  "file": "src/game/onfoot.js",
+  "from": "const RUN = 6.0;",
+  "to": "const RUN = 3.2;",
+  "tests": [
+   "character_movement",
+   "findTheStory",
+   "robot"
+  ]
+ },
+ {
+  "name": "play: robbed money kept when you die",
+  "file": "src/game/robbery.js",
+  "from": "; this.loot = 0; }",
+  "to": "; }",
+  "tests": [
+   "robbery"
+  ]
+ },
+ {
+  "name": "play: water is never wet",
+  "file": "src/world/district.js",
+  "from": "  inWater(x, z) {",
+  "to": "  inWater(x, z) { return false;",
+  "tests": [
+   "district",
+   "swim",
+   "spans"
+  ]
+ },
+ {
+  "name": "play: lights green for both roads",
+  "file": "src/world/signals.js",
+  "from": "if (axis !== greenAxis) return 'red';",
+  "to": "",
+  "tests": [
+   "signals",
+   "district",
+   "traffic-crossings"
+  ]
+ },
+ {
+  "name": "play: stars never drain once hidden",
+  "file": "src/game/policeAi.js",
+  "from": "? 0.35 : 0;",
+  "to": "? 0 : 0;",
+  "tests": [
+   "policeAi",
+   "policeArrest"
+  ]
+ },
+ {
+  "name": "play: water is never wet",
+  "file": "src/world/district.js",
+  "from": "  inWater(x, z) {",
+  "to": "  inWater(x, z) { return false;",
+  "tests": [
+   "waterEdge",
+   "robot",
+   "compactStreaming"
+  ]
+ },
+ {
+  "name": "brickRow: rendered houses drawn in brick, no plaster",
+  "file": "src/world/buildings/brickRow.js",
+  "from": "const key = rendered ? 'plaster' : 'brick';",
+  "to": "const key = 'brick';",
+  "tests": [
+   "building-brickRow"
+  ]
+ },
+ {
+  "name": "garage: spendCash takes nothing",
+  "file": "src/game/garage.js",
+  "from": "  spendCash(",
+  "to": "  spendCash() { return true; }\n  _old(",
+  "tests": [
+   "dispatch",
+   "gameplay_fixes",
+   "chop-shop",
+   "publicShop",
+   "garageText",
+   "intel_reputation",
+   "stability_fixes"
+  ]
+ }
+]
