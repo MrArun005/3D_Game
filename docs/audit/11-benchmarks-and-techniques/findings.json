@@ -1,0 +1,305 @@
+[
+ {
+  "id": "11-01",
+  "title": "Balanced, the preset Auto gives integrated GPUs, has no anti-aliasing at all",
+  "severity": "P1",
+  "kind": "visual",
+  "where": [
+   "src/core/quality.js:72",
+   "src/core/quality.js:188",
+   "src/core/grade.js:268"
+  ],
+  "evidence": "The balanced preset sets msaa: false and aa: false; Auto picks it when the GPU is taken for integrated. sceneTargets then asks for samples: 0 and no SMAA pass is added. Low and mobile are the same.",
+  "how": "read",
+  "effect": "Wires, railings, kerbs and window grids crawl while driving, on the commonest kind of laptop.",
+  "fix": "SMAA on Balanced as a stopgap; temporal anti-aliasing with upscaling if the prototype holds.",
+  "effort": "L",
+  "phase": "rendering"
+ },
+ {
+  "id": "11-02",
+  "title": "There are no motion vectors, so no temporal method can work",
+  "severity": "P1",
+  "kind": "architecture",
+  "where": [
+   "src/core/grade.js:265",
+   "src/world/humanLook.js:57",
+   "src/world/bikeModel.js:257"
+  ],
+  "evidence": "The scene pass has output, emissive and, on request, normal: no velocity. People and bicycles move in positionNode. three r185 then assigns positionLocal only (node_modules/three/src/materials/nodes/NodeMaterial.js:804) and positionPrevious stays the raw geometry (nodes/accessors/Position.js:54), so their vectors would be wrong. With a velocity target the material observer refreshes every object every frame (materials/nodes/manager/NodeMaterialObserver.js:166), which costs part of what render bundles save.",
+  "how": "read",
+  "effect": "Blocks steady edges, clean reflections, clean ambient light and per-object motion blur.",
+  "fix": "Camera motion from depth for the static city; vectors only for movers, each with its previous pose; a mask for rain, glass and screens.",
+  "effort": "L",
+  "phase": "rendering"
+ },
+ {
+  "id": "11-03",
+  "title": "Wet roads mirror the sky map, not the street",
+  "severity": "P1",
+  "kind": "visual",
+  "where": [
+   "src/main.js:3885",
+   "src/world/textures.js:343",
+   "src/main.js:400",
+   "src/core/grade.js:392"
+  ],
+  "evidence": "Rain changes the roughness, environment strength and bump of the tarmac. The environment is one map for the whole city. Screen-space reflections exist but only with ?ssr in the address, on no preset.",
+  "how": "read",
+  "effect": "The signature picture of the city, neon lying on wet tarmac, is missing in normal play.",
+  "fix": "Known sign rectangles reflected in the road shader; baked local probes; screen-space reflections on High once they can be cleaned over time.",
+  "effort": "L",
+  "phase": "rendering"
+ },
+ {
+  "id": "11-04",
+  "title": "No indirect or local light anywhere",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/core/sky.js:58",
+   "src/core/sky.js:176",
+   "src/main.js:3886"
+  ],
+  "evidence": "Two environment maps (noon, night) serve every place. A search of src/ finds no light probe, lightmap or cube camera. A comment beside the night tarmac says only six lights are lights and raises the stone colour to stand in for the rest.",
+  "how": "read",
+  "effect": "Shade under the viaduct, a lane and an open quay are lit alike; shopfronts do not colour the pavement.",
+  "fix": "A baked, coarse 3D grid of sky visibility, bounce and night signs, plus 20 to 40 baked reflection cubes.",
+  "effort": "L",
+  "phase": "rendering"
+ },
+ {
+  "id": "11-05",
+  "title": "Two to six real lamps at night, against a written budget of 48",
+  "severity": "P1",
+  "kind": "visual",
+  "where": [
+   "src/core/quality.js:72",
+   "src/core/quality.js:110",
+   "src/game/lighting.js:26",
+   "docs/BUDGETS.md:15"
+  ],
+  "evidence": "lights is 2 on balanced, 4 on medium, 6 on high; the pool lends them to the nearest lamp heads. docs/BUDGETS.md plans 48 clustered lights. Everything else glows as a sprite or a painted pool.",
+  "how": "read",
+  "effect": "A night street full of signs is not lit by them; lamps change as you move.",
+  "fix": "Clustered lights: compute on WebGPU, a table made on the CPU for WebGL, starting from core/localLights.js.",
+  "effort": "M",
+  "phase": "rendering"
+ },
+ {
+  "id": "11-06",
+  "title": "All speech is the browser reading text aloud",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/game/chatter.js:219",
+   "src/game/radio.js:98",
+   "src/game/speech.js:50"
+  ],
+  "evidence": "Lines go to SpeechSynthesisUtterance. The voice depends on the computer and may be absent. The mouth follows the letters of the text on its own clock, not the sound.",
+  "how": "read",
+  "effect": "The widest gap of all to the benchmark games, heard in the first line of the story.",
+  "fix": "Recorded voices for the campaign, mouth tracks worked out offline from the recordings.",
+  "effort": "L",
+  "phase": "characters"
+ },
+ {
+  "id": "11-07",
+  "title": "Faces have a blink and two mouth controls, no expression",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/world/humans.js:222",
+   "src/world/humans.js:281"
+  ],
+  "evidence": "setMouth takes open and round; the only other moving part of a face is the blink. No brow, lid or smile control exists in the fleet data.",
+  "how": "read",
+  "effect": "Story scenes hold a close shot on a face that shows nothing.",
+  "fix": "Eight to twelve face shapes for the six story people, near level only.",
+  "effort": "L",
+  "phase": "characters"
+ },
+ {
+  "id": "11-08",
+  "title": "Every fall in the crowd is the same clip; the ragdoll is only for the fallback",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/game/streetPeople.js:150",
+   "src/game/fall.js:16",
+   "src/game/streetCast.js:1",
+   "src/main.js:1966"
+  ],
+  "evidence": "A person who goes down plays fall_back. fall.js is a joint ragdoll, used only by StreetCast, which main starts with ?figures or when the captured people fail to load.",
+  "how": "read",
+  "effect": "Hit from the left, the front or by a car, people fall backwards alike; hits lack weight.",
+  "fix": "Flinch and first fall by direction and force, then hand the pose to the ragdoll, ported to the new skeleton.",
+  "effort": "M",
+  "phase": "characters"
+ },
+ {
+  "id": "11-09",
+  "title": "People have no existence outside 200 metres",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/game/crowd.js:21",
+   "src/game/crowd.js:131"
+  ],
+  "evidence": "Slots are filled at random on edges 22 to 150 m away and cleared beyond 200 m. A person has no home, plan, name or memory.",
+  "how": "read",
+  "effect": "Nobody can be met twice; what you did to somebody is gone round the corner.",
+  "fix": "Forty regulars with a timetable, simulated as data everywhere and given a body near the player; attractors for strangers.",
+  "effort": "L",
+  "phase": "world"
+ },
+ {
+  "id": "11-10",
+  "title": "The save is about 25 loose keys with no version",
+  "severity": "P1",
+  "kind": "architecture",
+  "where": [
+   "src/game/storyMissions.js:257",
+   "src/game/garage.js:305",
+   "src/game/jobs.js:202",
+   "src/main.js:1108"
+  ],
+  "evidence": "Counted: 25 different hb. names in src/, in 52 calls to localStorage across many files. None carries a version, there is no backup or export, and world changes are not kept.",
+  "how": "read",
+  "effect": "A change of format or one cleared key loses part of a player's progress; the world cannot remember.",
+  "fix": "One versioned save with migration, a second copy, an export, and a fading diary of events.",
+  "effort": "M",
+  "phase": "persistence"
+ },
+ {
+  "id": "11-11",
+  "title": "Sound has no space: no reverb, no occlusion, no limiter",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/game/audio.js:57",
+   "src/game/audio.js:270",
+   "src/game/audio.js:386"
+  ],
+  "evidence": "The master gain goes straight to the destination. A search of src/ finds no convolver, compressor or 3D panner. Position is left and right; the one echo is a fixed 190 ms delay for guns.",
+  "how": "read",
+  "effect": "Tunnel, lane and quay sound alike; loud moments can clip.",
+  "fix": "Buses and a limiter; eight rays for enclosure; two reverbs cross-faded; low-pass behind buildings.",
+  "effort": "M",
+  "phase": "audio"
+ },
+ {
+  "id": "11-12",
+  "title": "Desktops load the texture library as PNG though compressed twins ship",
+  "severity": "P1",
+  "kind": "performance",
+  "where": [
+   "src/core/pbrTexture.js:30",
+   "src/main.js:413",
+   "src/world/catalogue.js:194"
+  ],
+  "evidence": "Counted from the files: 99 PNGs, 23.6 MB, all 512 x 512; public/textures/ktx2 holds 11.8 MB. Only a handheld is given the compressed loader. On the card, by calculation: about 138 MB against about 35 MB.",
+  "how": "read",
+  "effect": "Longer first load, main-thread decoding, four times the texture memory on integrated GPUs that share it.",
+  "fix": "Use the compressed twins on every preset after a check by eye of the normal maps; re-encode the ones that suffer.",
+  "effort": "S",
+  "phase": "performance"
+ },
+ {
+  "id": "11-13",
+  "title": "Only the first job has checkpoints",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/game/storyMissions.js:366",
+   "src/game/storyMissions.js:190"
+  ],
+  "evidence": "fail() abandons any job that is not guided, and FIRST TRAIN OUT is the guided one; the kept place (hb.first) is for it alone.",
+  "how": "read",
+  "effect": "One mistake late in a campaign job sends the player back to its start.",
+  "fix": "Keep step, takings and car for every job; retry from the last safe step.",
+  "effort": "M",
+  "phase": "missions"
+ },
+ {
+  "id": "11-14",
+  "title": "Every car has the same wheelbase and wheel size in the physics",
+  "severity": "P2",
+  "kind": "architecture",
+  "where": [
+   "src/vehicle/config.js:1",
+   "src/vehicle/config.js:5"
+  ],
+  "evidence": "WHEELBASE 2.72 and WHEEL_R 0.345 are module constants used for all profiles.",
+  "how": "read",
+  "effect": "A van and a coupe differ in power and grip but turn about the same skeleton.",
+  "fix": "Make both, and the track, part of the profile; pin present cars by the existing handling tests.",
+  "effort": "M",
+  "phase": "driving"
+ },
+ {
+  "id": "11-15",
+  "title": "The chase camera steps through boxes and can end inside a wall",
+  "severity": "P2",
+  "kind": "visual",
+  "where": [
+   "src/game/camera.js:249",
+   "src/game/camera.js:257"
+  ],
+  "evidence": "Three shortening steps are tested as points against building boxes; the comment accepts that the camera clips through the wall for a moment at the limit.",
+  "how": "read",
+  "effect": "A chase in a lane can show the inside of a building.",
+  "fix": "A swept sphere from the car to the lens, with a slide.",
+  "effort": "S",
+  "phase": "camera"
+ },
+ {
+  "id": "11-16",
+  "title": "Damage has two repair() methods; the first can never run",
+  "severity": "P2",
+  "kind": "duplicate",
+  "where": [
+   "src/game/damage.js:217",
+   "src/game/damage.js:267"
+  ],
+  "evidence": "Both are in class Damage; in JavaScript the later one replaces the earlier. The surviving one resets everything the lost one did.",
+  "how": "read",
+  "effect": "None for the player; an edit to the first copy would silently do nothing.",
+  "fix": "Delete the first.",
+  "effort": "S",
+  "phase": "cleanup"
+ },
+ {
+  "id": "11-17",
+  "title": "docs/BUDGETS.md describes a build that does not exist",
+  "severity": "P2",
+  "kind": "docs",
+  "where": [
+   "docs/BUDGETS.md:15",
+   "docs/BUDGETS.md:59",
+   "src/core/quality.js:110"
+  ],
+  "evidence": "It speaks of 48 clustered lights and of all textures compressed in the shipped build. The code has at most 6 lent lamps, and PNGs on desktop.",
+  "how": "read",
+  "effect": "Decisions about cost rest on wrong numbers.",
+  "fix": "Correct it with counted figures once 11-05 and 11-12 are decided.",
+  "effort": "S",
+  "phase": "docs"
+ },
+ {
+  "id": "11-18",
+  "title": "The hosting closes off shared memory",
+  "severity": "P2",
+  "kind": "architecture",
+  "where": [
+   "public/_headers:1",
+   "vercel.json:1"
+  ],
+  "evidence": "Neither file sets the two isolation headers, and GitHub Pages cannot send custom ones (github.com/orgs/community/discussions/13309).",
+  "how": "read",
+  "effect": "WebAssembly threads and SharedArrayBuffer are unavailable. Nothing in the game needs them today.",
+  "fix": "Plan workers around transferred buffers; revisit only if something measured needs threads.",
+  "effort": "S",
+  "phase": "architecture"
+ }
+]

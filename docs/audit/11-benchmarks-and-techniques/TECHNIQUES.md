@@ -19,7 +19,7 @@ Current releases that day: Chrome 159, Firefox 162, Safari 27.3 (Mac and iPhone)
 | OffscreenCanvas | 69 | 69 | 16.4 | 105 |
 | OPFS | 86 | 109 | 15.2 | 111 |
 | SharedArrayBuffer (needs page isolation) | 68 | 89 | 15.2 | 79 |
-| WebAssembly SIMD / threads | 91 / 74 | same | 16.4 / 15.2 | 89 / 79 |
+| WebAssembly SIMD / threads | 91 / 74 | 91 / 88 | 16.4 / 15.2 | 89 / 79 |
 | Convolution, HRTF panning | all | all | all | all |
 
 What follows:
@@ -62,7 +62,7 @@ What follows:
 
 ## 2. Compute culling with indirect draws
 
-- **In three r185:** indirect drawing is there (`node_modules/three/src/renderers/webgpu/WebGPUBackend.js:1598`), one call per entry since browsers have no multi-draw. The game already holds a dormant path waiting for it (`src/world/catalogue.js:191`). At present only an [experimental Chrome flag](https://web3dsurvey.com/webgpu/features/chromium-experimental-multi-draw-indirect) offers it.
+- **In three r185:** indirect drawing is there (`node_modules/three/src/renderers/webgpu/WebGPUBackend.js:1850`), one call per entry since browsers have no multi-draw. The game already holds a dormant path waiting for it (`src/world/catalogue.js:191`). At present only an [experimental Chrome flag](https://web3dsurvey.com/webgpu/features/chromium-experimental-multi-draw-indirect) offers it.
 - **On WebGL:** none. Today's CPU culling stays.
 - **Cost.** `measured by others`, native engine, not a browser: 50,000 instances, submit 48 to 2.3 ms ([ParadiseEngine](https://github.com/ParadiseEngine/ParadiseEngine/pull/464)). Another team measured about 25% less preparation at 22,400 instances, a loss in ordinary scenes, and did not adopt it ([render-engine](https://github.com/moritzbrantner/render-engine/pull/76)).
 - **For this game.** The city is replayed from render bundles, whole 256 m chunks at a time (`src/world/districtWorld.js:731`), so preparing it is already cheap. What culling by building could save is *triangles* behind you and behind walls. The notes give about 3 to 4 million a frame; how many are hidden is not known.
@@ -212,3 +212,4 @@ Beside them, two chores that should simply be done: compressed textures for ever
 - No GPU here: nothing was timed, and none of three's temporal, clustered or reflection nodes was run in this game.
 - No published timings found for three's TRAA, TAAU, SSR or SSGI on a laptop GPU.
 - Firefox: the compatibility data has no entry for several optional WebGPU features (such as texture compression). "No" there may mean "not recorded"; ask the device at run time.
+- Links to github.com pages other than this project are refused from this container, so I could not re-open them at the end. The FSR 2 and XeGTAO tables were read from the raw files; the ParadiseEngine, render-engine, nanite-webgpu and coi-serviceworker lines rest on search extracts.

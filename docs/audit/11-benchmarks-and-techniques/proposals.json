@@ -1,0 +1,276 @@
+[
+ {
+  "id": "11-P01",
+  "title": "GPU time on the owner's own laptop",
+  "answers": [
+   "11-02"
+  ],
+  "current": "Draws and triangles are counted; nobody has GPU times.",
+  "limitation": "Every cost here is an estimate (read; this machine has no GPU).",
+  "solution": "A ?gpu overlay that reads timestamp queries for each pass, with a copy button. Chrome 121 and Safari 26 have them; Firefox does not.",
+  "quality": "None directly; every choice below rests on it.",
+  "cost": "estimate: under 0.1 ms, only when asked for.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "A table of milliseconds per pass for three named places on one real laptop: yes/no.",
+  "verify": "Open ?gpu at the same places twice; totals within 10%."
+ },
+ {
+  "id": "11-P02",
+  "title": "Temporal anti-aliasing with upscaling, as a prototype in one street",
+  "answers": [
+   "11-01",
+   "11-02"
+  ],
+  "current": "MSAA on Medium and High, nothing on Balanced, no motion vectors.",
+  "limitation": "Read in grade.js and quality.js; three obstacles are set out in TECHNIQUES.md section 5.",
+  "solution": "TAAUNode of r185: camera motion from depth for the city, a small velocity pass for movers with last frame's pose, a mask for rain and glass. SMAA on Balanced until it is decided.",
+  "quality": "Steady wires, rails and windows while driving.",
+  "cost": "estimate: 2 to 4 ms at 2.6 MP on an M2 from AMD's FSR 2 table, against about 4.6 ms saved by drawing 1.15 MP, from the notes' 3.2 ms per MP. Two extra full-size targets, about 40 MB.",
+  "complexity": "XL",
+  "dependsOn": [
+   "11-P01"
+  ],
+  "accept": "On the owner's laptop the frame is no slower than Balanced today, and no trails are seen behind people and cars at 50 km/h: yes/no.",
+  "verify": "Same drive recorded both ways; GPU table; frames compared side by side."
+ },
+ {
+  "id": "11-P03",
+  "title": "Signs reflected in the wet road by calculation",
+  "answers": [
+   "11-03"
+  ],
+  "current": "The road mirrors one sky map.",
+  "limitation": "Read: envMapIntensity and roughness are all that rain changes.",
+  "solution": "The nearest 8 to 16 sign rectangles in a small table; the road shader adds their stretched reflection by roughness, dimmed by puddle noise.",
+  "quality": "Long colours under the neon, moving as you drive, WebGL included.",
+  "cost": "estimate: 0.3 to 0.8 ms on an integrated GPU with the road over a third of the screen; no draws.",
+  "complexity": "M",
+  "dependsOn": [
+   "11-P01"
+  ],
+  "accept": "At night in the rain, eight signs show in the road at the little-tokyo camera, and the pass costs under 1 ms on the owner's laptop.",
+  "verify": "Screenshot before and after from the named camera; GPU table."
+ },
+ {
+  "id": "11-P04",
+  "title": "Baked light grid and reflection cubes",
+  "answers": [
+   "11-04",
+   "11-03"
+  ],
+  "current": "Two environment maps for the whole city.",
+  "limitation": "Read: no probe or lightmap in src/; the probe grid of r185 works with the old WebGL renderer only.",
+  "solution": "A node tool casts rays through the built plan and writes sky visibility first, then bounce and night signs, into 3D textures; 20 to 40 small cubes at corners. Files carry a hash of the plan.",
+  "quality": "Shade and colour that belong to the place, at every hour.",
+  "cost": "estimate: under 1 ms at 2.6 MP; 6 to 12 MB on the card; 2 to 6 MB to fetch.",
+  "complexity": "L",
+  "dependsOn": [
+   "11-P01"
+  ],
+  "accept": "Under the viaduct at noon the pavement is at least 40% darker than the open street, no leak brighter than 5% through a wall at ten checked places, under 1 ms.",
+  "verify": "Read pixel values at fixed cameras; run the leak check in node."
+ },
+ {
+  "id": "11-P05",
+  "title": "Clustered lamps",
+  "answers": [
+   "11-05"
+  ],
+  "current": "2, 4 or 6 lent lamps.",
+  "limitation": "Read: three's node takes point lights without shadows only and needs compute.",
+  "solution": "ClusteredLightsNode on WebGPU; for WebGL the same table filled on the CPU, growing out of core/localLights.js. Headlamps stay as they are.",
+  "quality": "A night street lit by its own shops and lamps, without lamps switching over.",
+  "cost": "estimate: near today's cost with four or five lights reaching a pixel; more at dense corners. No draws.",
+  "complexity": "L",
+  "dependsOn": [
+   "11-P01"
+  ],
+  "accept": "48 lamps on High and 16 on Balanced, no slower than today by more than 1 ms at the spawn at 21:00.",
+  "verify": "GPU table at the same camera; count of lights in the overlay."
+ },
+ {
+  "id": "11-P06",
+  "title": "Recorded voices with a mouth that follows them",
+  "answers": [
+   "11-06"
+  ],
+  "current": "Browser speech; mouth from letters.",
+  "limitation": "Read: the voice call and the mouth do not know of each other.",
+  "solution": "Record the campaign with willing speakers who sign a release; work out mouth shapes offline; ship compressed speech and a small track a line. Browser speech stays as the last resort.",
+  "quality": "Characters become people.",
+  "cost": "estimate: 40 minutes of speech at 32 kbit/s is about 10 MB, fetched by job.",
+  "complexity": "L",
+  "dependsOn": [],
+  "accept": "Every campaign line has a recording and a written release; mouth within 80 ms of the sound on ten checked lines.",
+  "verify": "List lines without a file by script; watch ten lines at half speed."
+ },
+ {
+  "id": "11-P07",
+  "title": "Expressions for the six story people",
+  "answers": [
+   "11-07"
+  ],
+  "current": "A blink, open, round.",
+  "limitation": "Read in humans.js.",
+  "solution": "Eight to twelve offsets for brows, lids and mouth corners at the near level, set by mood in the script.",
+  "quality": "Scenes hold a close shot.",
+  "cost": "estimate: under 1 MB, no draws; only people within 11 m.",
+  "complexity": "L",
+  "dependsOn": [
+   "11-P06"
+  ],
+  "accept": "Five people name the mood of six stills correctly at least four times in six.",
+  "verify": "Show the stills without the text."
+ },
+ {
+  "id": "11-P08",
+  "title": "Falls and flinches that answer the blow",
+  "answers": [
+   "11-08"
+  ],
+  "current": "One clip for every fall.",
+  "limitation": "Read: the ragdoll in fall.js is reached by the fallback only.",
+  "solution": "Direction and force choose the first movement; after about 0.2 s the pose passes to the ragdoll, at most four at once; then the get-up clip.",
+  "quality": "Weight in fights, shots and crashes.",
+  "cost": "estimate: under 0.2 ms of CPU for four bodies; no download.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "Blows from four sides give four different falls, no hand or foot more than 5 cm under the ground.",
+  "verify": "tools/sense/motion.mjs style check in node, then by eye."
+ },
+ {
+  "id": "11-P09",
+  "title": "Regulars with a day of their own, and one table of reactions",
+  "answers": [
+   "11-09"
+  ],
+  "current": "Random people between 22 and 200 m.",
+  "limitation": "Read in crowd.js.",
+  "solution": "Forty people as data with home, work and habits, advanced once a second anywhere; a body when near. Stalls, benches and crossings as attractors. Reactions gathered into one table.",
+  "quality": "Meeting somebody twice, where it makes sense.",
+  "cost": "estimate: under 0.1 ms; no draws, since they take places in the present crowd.",
+  "complexity": "L",
+  "dependsOn": [
+   "11-P10"
+  ],
+  "accept": "The same named person is found at the same place at the same hour on three days, and at another at another hour.",
+  "verify": "A node test that advances three days."
+ },
+ {
+  "id": "11-P10",
+  "title": "One save, versioned, that remembers the city",
+  "answers": [
+   "11-10",
+   "11-13"
+  ],
+  "current": "About 25 keys; a checkpoint in the first job only.",
+  "limitation": "Counted in src/.",
+  "solution": "One record with a version and migrations, two copies, export and import; steps of every job; a diary of events by place and person that fades.",
+  "quality": "No lost progress; a robbed shop knows you.",
+  "cost": "estimate: under 50 KB, written off the frame.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "Old saves load without loss; a kill at any moment loses under 30 s; every job resumes at its last safe step.",
+  "verify": "Node tests with saved old keys and a cut-off write."
+ },
+ {
+  "id": "11-P11",
+  "title": "Acoustics",
+  "answers": [
+   "11-11"
+  ],
+  "current": "Left, right and one echo.",
+  "limitation": "Read in audio.js; nobody has listened, by the notes.",
+  "solution": "Limiter and buses; eight rays and one upwards four times a second; two reverbs made in code; low-pass behind buildings; HRTF for two or three sources.",
+  "quality": "Entering a tunnel is heard.",
+  "cost": "estimate: 2 to 4% of one laptop core for two reverbs of up to 1.5 s; one short one on phones. No download.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "Reverb energy under the viaduct is at least 6 dB above the open quay, no peak over 0 dBFS in the loudest scene, and the owner has listened and says yes.",
+  "verify": "tools/audio-audit.mjs with the two places, then ears."
+ },
+ {
+  "id": "11-P12",
+  "title": "Compressed textures for everybody",
+  "answers": [
+   "11-12"
+  ],
+  "current": "PNG on desktop, compressed on phones.",
+  "limitation": "Counted from the shipped files.",
+  "solution": "Give the compressed loader to every preset; PNG if it fails; better encoding for the normal maps that show it.",
+  "quality": "A shorter first load.",
+  "cost": "counted: 11.8 MB in place of 23.6 to fetch. estimate: 35 MB in place of 138 on the card. No draws.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "No PNG of the library is requested on desktop, and road, brick and paint pass a check by eye at 1 m.",
+  "verify": "Network list in a headless boot; paired pictures."
+ },
+ {
+  "id": "11-P13",
+  "title": "Canvas painting and chunk plans in workers",
+  "answers": [
+   "11-18"
+  ],
+  "current": "One worker, for merging geometry.",
+  "limitation": "Counted: 59 places in src/ create a canvas; chunk building is sliced to 2 ms on the main thread.",
+  "solution": "Paint the big sheets on an OffscreenCanvas in a worker; plan placements there; hand both over by transfer. No shared memory needed.",
+  "quality": "A shorter boot and fewer hitches at speed.",
+  "cost": "estimate: moves work off the main thread; one more worker, about 10 MB.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "The longest main-thread task while driving 1 km is under 16 ms in the software run, and the sheets are the same pixels as before.",
+  "verify": "Performance trace in the same headless run; compare hashes of the sheets."
+ },
+ {
+  "id": "11-P14",
+  "title": "Cars with their own skeleton",
+  "answers": [
+   "11-14"
+  ],
+  "current": "One wheelbase and wheel for all.",
+  "limitation": "Read in config.js.",
+  "solution": "Wheelbase, track and wheel radius in the profile; small road bumps feed suspension, pad and sound together.",
+  "quality": "A van feels like a van.",
+  "cost": "estimate: nothing measurable.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "Turning circles of van and coupe differ by at least 15%; the digits of untouched cars do not move.",
+  "verify": "tools/sim/handling.mjs."
+ },
+ {
+  "id": "11-P15",
+  "title": "Swept chase camera",
+  "answers": [
+   "11-15"
+  ],
+  "current": "Three point tests.",
+  "limitation": "Read in camera.js.",
+  "solution": "Sweep a 0.3 m sphere against the same boxes, slide along the face, ease back out.",
+  "quality": "No inside of a wall in a chase.",
+  "cost": "estimate: under 0.05 ms.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "0 frames inside a box over the robot's drive.",
+  "verify": "Add the check to tools/robot.mjs."
+ },
+ {
+  "id": "11-P16",
+  "title": "Cleanup: the lost repair() and the stale budget page",
+  "answers": [
+   "11-16",
+   "11-17"
+  ],
+  "current": "A dead method; a page that describes another build.",
+  "limitation": "Read.",
+  "solution": "Delete the first repair(); rewrite the page from counted figures.",
+  "quality": "None.",
+  "cost": "nothing.",
+  "complexity": "S",
+  "dependsOn": [
+   "11-P12"
+  ],
+  "accept": "One repair() in damage.js; every number in the page has a source.",
+  "verify": "grep; read the page."
+ }
+]
