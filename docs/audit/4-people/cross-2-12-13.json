@@ -1,0 +1,26 @@
+[
+ {
+  "id": "2-31",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Own count, not limited to the paint material: every flat triangle just above the road in 75 built chunks. Little Tokyo: 204 approaches, 202 with a stop line, 0 with a quarter or more of the crossing strip painted (a zebra is about 40%), most 17%. Whole compact city: 0 of 593, so it is not only Tokyo. 0 flat triangles within 14 m of the middle of the scramble. Seen from above in the running game (cross-2-12.jpg, top left, software renderer): stop lines, arrows, bare tarmac. Commit 93028eb read: it takes out the approach stripes and both diagonals; its message gives no reason.",
+  "severity": "P1",
+  "note": "One sentence of the effect is wrong: people do not cross open tarmac, they do not cross at all (4-04: 0 crossings in 1,318 person-minutes). Repair the two together, or a painted scramble stays empty. The comment \"even on unpainted crossings\" left in districtWorld.js:1447 suggests the removal was meant, so the owner has to say. My own 4-04 and 4-P02 spoke of painted crossings; corrected. My count leaves out instanced meshes; the picture covers those at the scramble only. Repeat: node docs/audit/4-people/probe-paint.mjs (about 1 min)."
+ },
+ {
+  "id": "12-01",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Read: createScene sets no fog, the hills are a Lambert material with vertex colours, nothing depends on distance; the one distance effect, core/haze.js, is off without ?haze (main.js:384). Ran the built game on the default map, quality low, five own cameras (cross-2-12.jpg, software renderer). From 45 m above Little Tokyo at noon the hills stand in full olive and brown with a hard edge behind a paler city; at 19:18 they are a near-black band under a pink sky, and black at the end of the avenue.",
+  "severity": "P1",
+  "note": "It is no oversight: the owner had fog taken out on 2026-09-13 (renderer.js:394, d7837c3) and later asked for scattering and fog in the directive, so this is a decision, not a bug. From the street of the default map it is a small thing: at noon the hills are a thin strip at the end of the avenue. It is large from height, at the water and on the full map. ?haze lifts the foot of the hills by day and leaves the ridge dark at sunset, as slice 12 says. P1 because the directive names it, not because everybody sees it at the start."
+ },
+ {
+  "id": "13-01",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Own build of a23e3a4's game code, booted in a 1440 x 860 window, canvas read back. No flag: 1440 x 860. With nodrs, nodrs&res=0.5, res=0.5, res=2, bench, and quality=low&nodrs: 3840 x 2293 every time. That is 7.1 times the pixels of the game as played there. renderScale (renderer.js:67-73) works out a budget and then returns 3840 / long edge; nobody reads the value of res.",
+  "severity": "P1",
+  "note": "P1 because it spoils the measurement the frame-rate decisions wait for; players never meet it. Two limits: \"a 4K picture that no player gets\" is too wide, since ULTRA, and a 4K screen with a separate graphics card, do get 3,840. And a phone is not affected: nodrs&res=0.5&mobile gave 1973 x 912, its own ladder, so there the flags do nothing at all. CLAUDE.md contradicts itself on ?res (one note says 3,840, an older one says N pixels per CSS pixel). Repeat: docs/audit/4-people/probe-canvas.mjs."
+ }
+]

@@ -66,8 +66,8 @@
   ],
   "evidence": "Waiting and crossing need a person within 7 m of the junction NODE, the middle of the crossing. People are put down at least half the road + 8 m along the kerb from it and turn round at tarmac. Of 221 junctions in the compact city 2 have any pavement within 7 m of the middle (probe-cross.mjs). 110 people at 8 places for 90 s, 1318 person-minutes: 0 crossings. The code and CLAUDE.md say they cross in waves on green. Only streetActs.js (one late runner, within 38 m of you) ever crosses.",
   "how": "ran",
-  "effect": "Pavements full of people who pace up and down one kerb; green men and zebra crossings nobody uses. Drivers never have to give way.",
-  "fix": "Take the kerb point of each approach from districtWorld's own crossings, not a radius round the node, and route people to it. Cars must brake for people as part of it: traffic.js never looks for a person in its path. Repair the traffic jams (5-01) first, or the extra stops add to them.",
+  "effect": "Pavements full of people who pace up and down one kerb; green men nobody waits for (no crossing is painted either, 2-31). Drivers never have to give way.",
+  "fix": "Take the kerb point of each approach from the strip in front of each stop line (districtWorld.js:1447), where the zebra was, not a radius round the node, and route people to it. Cars must brake for people as part of it: traffic.js never looks for a person in its path. Repair the traffic jams (5-01) first, or the extra stops add to them.",
   "effort": "M",
   "phase": "3: living city",
   "crosscheck": "Session 5: confirmed. Accepted: needs cars that brake for people, and comes after 5-01. Read again: traffic.js uses the crowd for witnesses, frights, lines of fire and drivers who get out only."

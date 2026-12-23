@@ -1,0 +1,10 @@
+// Canvas size by address, from a build in <here>/dist13: npx vite build --outDir <here>/dist13 . Needs Playwright (preinstalled). About 1 min.
+import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import {createRequire} from 'node:module';
+const {chromium}=createRequire('/opt/node22/lib/node_modules/')('playwright');const D=new URL('./dist13/',import.meta.url).pathname,TY={'.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.wasm':'application/wasm'};
+const srv=http.createServer((q,r)=>{let p=path.join(D,decodeURIComponent(new URL(q.url,'http://x').pathname));if(p.endsWith('/'))p+='index.html';if(!p.startsWith(D)||!fs.existsSync(p)){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':TY[path.extname(p)]??'application/octet-stream'});fs.createReadStream(p).pipe(r);}).listen(0);await new Promise(r=>srv.on('listening',r));const port=srv.address().port;
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const one=async(q,vp,o={})=>{const c=await b.newContext({viewport:vp,serviceWorkers:'block',...o});const p=await c.newPage();try{await p.goto(`http://localhost:${port}/?webgl&${q}`,{waitUntil:'commit'});await p.waitForFunction(()=>window.__quality&&document.querySelector('canvas')?.width>300,null,{timeout:80000,polling:200});await p.waitForTimeout(1500);console.log(q||'(nothing)',JSON.stringify(vp),o.hasTouch?'touch':'',await p.evaluate(()=>{const c=[...document.querySelectorAll('canvas')].sort((a,b)=>b.width*b.height-a.width*a.height)[0];return c.width+' x '+c.height+' '+window.__quality.name}));}catch(e){console.log(q,'failed',e.message.split('\n')[0]);}await c.close();};
+const V={width:1440,height:860};
+for(const q of ['quality=balanced','quality=balanced&nodrs','quality=balanced&nodrs&res=0.5','quality=balanced&res=0.5','quality=balanced&res=2','quality=balanced&bench','quality=low&nodrs'])await one(q,V);
+await one('nodrs&res=0.5&mobile',{width:844,height:390},{hasTouch:true,isMobile:true,deviceScaleFactor:3});
+await b.close();srv.close();process.exit(0);
