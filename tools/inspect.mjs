@@ -339,7 +339,7 @@ async function assets() {
 
 const only = [];
 for (const [s, f] of Object.entries({ props, buildings, parked, spawns, stores, doors, rail, targets, markers, assets })) if (on(s)) only.push([s, f]);
-const t0 = performance.now(), w = await bootWorld({ full: flag('full') || flag('hosted'), landmarks: !flag('hosted') }), booted = performance.now() - t0;
+const t0 = performance.now(), w = await bootWorld({ full: flag('full') || flag('hosted'), landmarks: flag('hosted') ? 'bridge' : true }), booted = performance.now() - t0;
 for (const [, f] of only) await f(w);
 for (const r of rows.values()) {
   console.log(`\n${r.kind}: ${r.checked.size} checked, ${r.failed.size} failed`);

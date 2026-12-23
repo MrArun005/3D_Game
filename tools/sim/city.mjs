@@ -91,7 +91,7 @@ async function propCatalogue() {
  * else the compact city. `onChunk(key, group, world)` sees each chunk's drawn
  * meshes before they are thrown away.
  */
-export async function buildCity({ full = false, onChunk = null, quiet = true } = {}) {
+export async function buildCity({ full = false, onChunk = null, quiet = true, hosted = false, near = null } = {})      /* hosted: the landmarks the public edition has; near: (x, z) => only these blocks */ {
   const say = { info: console.info, warn: console.warn };
   if (quiet) { console.info = () => {}; console.warn = () => {}; }
   try {
@@ -106,9 +106,9 @@ export async function buildCity({ full = false, onChunk = null, quiet = true } =
     const scene = new THREE.Scene(), assets = createAssets(), catalogue = await propCatalogue();
     let rail = null;
     const world = new DistrictWorld(scene, assets, district, { day: true, catalogue,
-      keep: district.wall ? (x, z) => district.wall.probe(x, z).d < 128 || !!rail?.nearLine(x, z, 140) : null });
+      keep: near ?? (district.wall ? (x, z) => district.wall.probe(x, z).d < 128 || !!rail?.nearLine(x, z, 140) : null) });
     await 0; await 0;
-    const landmarks = new Landmarks(scene, district, world);
+    const landmarks = new Landmarks(scene, district, world, { bridgeOnly: hosted });
     const showroom = new Showroom(scene, district, world, CATALOGUE.filter((c) => c.file in sedans));
     const base = new MilitaryBase(scene, district, world);
     const stores = new Stores(scene, district, world);

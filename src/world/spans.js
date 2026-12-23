@@ -478,6 +478,9 @@ export function buildSpan(seg, district, opts = {}) {
        UNDER the edge is at another level and keeps the parapet over it.
        Sampled every metre; the open stretches come back as intervals. */
     const ivs = [];
+    /* Nothing on the lift bridge's own deck: a street that leaves it at a slant had
+       its first 7 m of wall standing in there, end on to the traffic (2026-12-24). */
+    const onLift = (t) => { const [qx, , qz] = pt(t, uOff, 0); return overLiftDeck(district, qx, qz); };
     /* On whole metres of the segment, so two chunks ask at the same places. A
        run begins half a metre before the first metre that needs it. */
     for (const [da, db] of low ? decked.map(([a, b]) => [Math.max(tLo, a - 2), Math.min(tHi, b + 2)]).flatMap((r) => (cut ? without(r, [cut]) : [r])) : decked) {
@@ -485,9 +488,9 @@ export function buildSpan(seg, district, opts = {}) {
       for (let t = da; ; t = Math.min(db, Math.floor(t + 1 + 1e-6))) {
         const [px, , pz] = pt(t, uOff, 0);
         // water right outside the kerb is never a junction, whatever road ends round the corner
-        const ok = open1(t) || (need(t) && !junctionAt(district, seg, px, pz, edgeY(side, t)));
-        if (ok && open === null) open = Math.max(da, t - 0.5);
-        if ((!ok || t >= db) && open !== null) { if (t - open > 0.5) ivs.push([open, t]); open = null; }
+        const ok = !onLift(t) && (open1(t) || (need(t) && !junctionAt(district, seg, px, pz, edgeY(side, t))));
+        if (ok && open === null) { open = Math.max(da, t - 0.5); while (open < t && onLift(open)) open += 0.1; }
+        if ((!ok || t >= db) && open !== null) { let end = t; while (end > open && onLift(end)) end -= 0.1; if (end - open > 0.5) ivs.push([open, end]); open = null; }
         if (t >= db) break;
       }
     }
@@ -720,6 +723,14 @@ export function fence(push, p0, p1, rails = 2, deep = 0, more = false, pitch = P
  * The predicate stays because the caller still needs it: districtWorld must
  * not dress a bridge world/liftBridge.js has already built.
  */
+/** Is (x, z) on the lift bridge's twin deck? It has its own parapets and lands on both banks. */
+export function overLiftDeck(D, x, z) {
+  const s = D?.liftSystem;
+  if (!s) return false;
+  const vx = s.b[0] - s.a[0], vz = s.b[1] - s.a[1], L = Math.hypot(vx, vz), t = ((x - s.a[0]) * vx + (z - s.a[1]) * vz) / L;
+  return t > 0 && t < L && Math.abs((x - s.a[0]) * vz - (z - s.a[1]) * vx) / L < s.width / 2;
+}
+
 /** [t0, t1] of `seg` that runs beside the lift bridge's own deck, or null when it is none of its roads. */
 export function liftStretch(seg, district) {
   const sys = district?.liftSystem;

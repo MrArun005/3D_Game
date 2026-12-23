@@ -1,0 +1,101 @@
+/* The lift bridge in the public edition (audit 3-01, 3-10): it is there, once,
+   with its walls, and the car, the walker and the Halstead Mile get over it.
+   Everything goes through what the city itself hands the player (nearbyBuildings,
+   groundHeightAt), not through boxes built beside it. */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { buildCity } from '../tools/sim/city.mjs';
+import { Walker, Driver, depthIn } from '../tools/robot.mjs';
+const { Navigation } = await import('../src/game/navigation.js');
+const { drivingLine } = await import('../src/game/scenicRoute.js');
+
+const near = (x, z) => x > 1500 && x < 2500 && z > 1900 && z < 3000;
+const asked = [], { FileLoader } = await import('three'), own = FileLoader.prototype.load;
+FileLoader.prototype.load = function (url, ...a) { if (/landmark|vendor|characters/.test(url)) asked.push(url); return own.call(this, url, ...a); };
+const city = await buildCity({ full: true, hosted: true, near }), D = city.district, S = D.liftSystem;
+const L = Math.hypot(S.b[0] - S.a[0], S.b[1] - S.a[1]), ux = (S.b[0] - S.a[0]) / L, uz = (S.b[1] - S.a[1]) / L, half = S.width / 2;
+const at = (t, o) => [S.a[0] + ux * t - uz * o, S.a[1] + uz * t + ux * o], tOf = (x, z) => (x - S.a[0]) * ux + (z - S.a[1]) * uz, oOf = (x, z) => -(x - S.a[0]) * uz + (z - S.a[1]) * ux;
+const [g0, g1, skew] = S.gaps[0], inGap = (t, side, pad = 0) => t > g0 + skew * side - pad && t < g1 + skew * side + pad;
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
+test('main.js gives the public edition the bridge, and the bridge alone', () => {
+  assert.match(readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), /landmarks = RACE_MODE \? null : new Landmarks\([^;]*bridgeOnly: HOSTED/);
+  assert.equal(city.landmarks.picks.length, 0); assert.equal(city.landmarks.placed.length, 0); assert.deepEqual(asked, [], 'no model file is asked for');
+});
+
+test('one bridge in either edition, in four draws', async () => {
+  const { Landmarks } = await import('../src/world/landmarks.js'), THREE = city.THREE;
+  for (const bridgeOnly of [true, false]) {
+    const scene = new THREE.Scene(), world = {}; const info = console.info; console.info = () => {};
+    try { new Landmarks(scene, { liftSystem: S, blocks: [] }, world, { bridgeOnly, list: [] }); } finally { console.info = info; }
+    const names = scene.children.map((c) => c.name), steel = names.filter((n) => /lift/i.test(n));
+    assert.deepEqual(steel.sort(), ['liftbridge_concrete', 'liftbridge_dark', 'liftbridge_emit', 'liftbridge_metal']);
+    if (bridgeOnly) assert.equal(names.length, 4, names.join());
+    assert.ok(world.extraSolids.length > 80 && world.heroLightsByChunk.get('landmarks').length > 5);
+  }
+});
+
+test('walls: at most 11 of 150 places along the edge are open, and each is DOCK ROAD\'s', () => {
+  let open = 0, n = 0;
+  for (let t = 5; t < L - 5; t += 5) for (const side of [-1, 1]) {
+    let hit = false; for (let o = half - 14; o < half + 3 && !hit; o += 0.5) { const [x, z] = at(t, side * o); hit = city.world.nearbyBuildings(x, z).some((b) => depthIn(b, x, z) > -0.8); }
+    n++; if (!hit) { open++; assert.ok(inGap(t, side, 1), `open at ${t} m, side ${side}`); }
+  }
+  assert.equal(n, 150); assert.ok(open > 0 && open <= 11, `${open} open`);
+});
+
+test('nothing but the bridge\'s own walls stands on its deck', () => {
+  // (its walls' inner face is 0.53 m in from the edge; DOCK ROAD's pavement rail ends 0.45 m past that, clear of both carriageways)
+  for (const b of new Set([...city.world.solidsByChunk.values()].flat())) {
+    if (b.landmark) continue;
+    const c = Math.cos(b.angle), s = Math.sin(b.angle);
+    for (const [u, v] of [[-1, -1], [-1, 1], [1, -1], [1, 1], [0, 0]]) { const x = b.x + c * b.hw * u - s * b.hd * v, z = b.z + s * b.hw * u + c * b.hd * v; assert.ok(!(tOf(x, z) > 2 && tOf(x, z) < L - 2 && Math.abs(oOf(x, z)) < half - 1.05), `a box ${tOf(x, z).toFixed(1)} m along, ${oOf(x, z).toFixed(1)} across`); }
+  }
+});
+
+/** Hold a line with the real car; what it reports, how far it came. */
+const drive = (pts, kmh, seconds) => {
+  const d = new Driver(city), c = d.car, v = kmh / 3.6; d.put(pts[0][0], pts[0][1], Math.atan2(-(pts[1][1] - pts[0][1]), pts[1][0] - pts[0][0])); let i = 1, wrong = null;
+  for (let f = 0; f < seconds * 60 && i < pts.length && !wrong; f++) {
+    while (i < pts.length && Math.hypot(pts[i][0] - c.x, pts[i][1] - c.z) < 9) i++;
+    if (i === pts.length) break;
+    const e = wrap(Math.atan2(-(pts[i][1] - c.z), pts[i][0] - c.x) - c.yaw), s = Math.hypot(c.vx, c.vz);
+    wrong = d.step({ throttle: s < v ? 0.7 : 0, brake: s > v + 3 ? 0.5 : 0, steer: Math.max(-1, Math.min(1, e * 2)) });
+  }
+  return { left: pts.length - i, wrong, x: c.x, z: c.z };
+};
+const line = (o, t0, t1) => { const n = Math.ceil(Math.abs(t1 - t0) / 12), p = []; for (let i = 0; i <= n; i++) p.push(at(t0 + (t1 - t0) * i / n, o)); return p; };
+
+test('the car goes over it in every lane, both ways, slow and fast', () => {
+  for (const o of [-19, -14, -6, 0, 6, 14, 19]) for (const way of [0, 1]) for (const kmh of [30, 90]) {
+    const r = drive(way ? line(o, L - 4, 4) : line(o, 4, L - 4), kmh, 70); assert.deepEqual([r.left, r.wrong], [0, null], `lane ${o}, way ${way}, ${kmh} km/h: ${JSON.stringify(r)}`);
+  }
+});
+
+test('and does not leave it sideways', () => {
+  for (const side of [-1, 1]) for (let t = 12; t < L - 30; t += 14) for (const kmh of [30, 90]) {
+    if (inGap(t, side, 45)) continue;                                                    // towards DOCK ROAD's opening it may leave: that is a road
+    const d = new Driver(city), [x, z] = at(t, side * (half - 9)), c = d.car; d.put(x, z, Math.atan2(-uz, ux) - side * 0.45); c.vx = Math.cos(c.yaw) * kmh / 3.6; c.vz = -Math.sin(c.yaw) * kmh / 3.6;
+    for (let f = 0; f < 150; f++) { const w = d.step({ throttle: 0.7, brake: 0, steer: 0 }), q = tOf(c.x, c.z); if (q > L - 4 || q < 4 || inGap(q, side, 3)) break; assert.equal(w, null, `${w} at ${q | 0} m, side ${side}, from ${t}`); assert.ok(Math.abs(oOf(c.x, c.z)) < half, `over the side at ${q | 0} m`); }
+  }
+});
+
+test('on foot: end to end along both walls and down the middle, and the walls hold', () => {
+  const w = new Walker(city), go = (yaw, n, stop) => { for (let i = 0; i < n; i++) { const f = w.step({ throttle: 1, hold: true }, yaw); assert.equal(f, null, `${f} at ${tOf(w.me.x, w.me.z) | 0} m, ${oOf(w.me.x, w.me.z).toFixed(1)} across`); assert.ok(!w.me.swimming); if (stop?.()) return true; } return false; };
+  const along = Math.atan2(-uz, ux);
+  for (const o of [-half + 1.2, 0, half - 1.2]) { w.put(...at(3, o), along); assert.ok(go(along, 60 * 110, () => tOf(w.me.x, w.me.z) > L - 3), `stopped at ${tOf(w.me.x, w.me.z).toFixed(0)} m, ${o.toFixed(1)} across`); }
+  for (const side of [-1, 1]) for (let t = 10; t < L - 10; t += 10) { if (inGap(t, side, 4)) continue; w.put(...at(t, side * (half - 5)), 0); go(along - side * Math.PI / 2, 120); assert.ok(Math.abs(oOf(w.me.x, w.me.z)) < half, `through the wall at ${t} m`); }
+});
+
+test('the span is down and stays down: nothing in the game raises it', () => {
+  const main = readFileSync(new URL('../src/world/landmarks.js', import.meta.url), 'utf8'); assert.ok(!/lift:\s/.test(main.slice(main.indexOf('buildLiftBridge(sys'), main.indexOf('buildLiftBridge(sys') + 200)));
+  for (let t = L / 2 - 36; t <= L / 2 + 36; t += 4) for (const o of [-15, 0, 15]) assert.ok(Math.abs(city.groundHeightAt(...at(t, o), 5) - S.deckY) < 0.02);
+});
+
+test('the Halstead Mile crosses it, and comes back over it to DOCK ROAD', () => {
+  const mile = drivingLine(new Navigation(D)).map((p) => [p.x, p.z]), end = mile.findIndex((p) => tOf(...p) > L - 2 && tOf(...p) < L + 2 && Math.abs(oOf(...p)) < half);
+  assert.ok(end > 3 && tOf(...mile[end - 3]) < 0, 'the route runs the whole deck');            // its mark THE DECK is the far end; there it turns round
+  const dense = (l) => { const o = [l[0]]; for (const q of l.slice(1)) { const p = o.at(-1), n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 12); for (let i = 1; i <= n; i++) o.push([p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n]); } return o; };
+  for (const leg of [mile.slice(end - 3, end + 1), mile.slice(end, end + 7)]) { const r = drive(dense(leg), 45, 90); assert.deepEqual([r.left, r.wrong], [0, null], JSON.stringify(r)); }
+});
