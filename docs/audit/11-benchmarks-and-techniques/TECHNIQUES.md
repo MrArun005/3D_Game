@@ -117,7 +117,7 @@ What follows:
 
 - **In three r185:** `KTX2Loader`, already used by the catalogue on every machine (`src/world/catalogue.js:242`), by the people and by ULTRA.
 - **Where:** the loader picks a format each device has. Works on WebGL and WebGPU.
-- **Cost.** `counted` in a headless desktop boot on Medium: 87 compressed files (9.8 MB) and 23 PNGs (6.2 MB). Every one of the 23 is a second copy of a compressed file already fetched. On the card, `estimate` from size and format: about 32 MB for the PNG copies.
+- **Cost.** `counted` in a headless desktop boot on Medium: 87 compressed files (9.8 MB) and 23 PNGs (6.2 MB). High fetches 29 PNGs (7.6 MB). Every one is a second copy of a compressed file already fetched. On the card, `estimate` from size and format: about 32 MB for the PNG copies.
 - **For this game.** A few files load through `src/core/pbrTexture.js:28`, which is given the compressed loader on handhelds only (`src/main.js:413`). Give it to everybody, and share the texture object, not just the file. Look at road and brick side by side first.
 - *Corrected:* the first version said desktops load the whole library as PNG. That was wrong; see `contradictions.json`.
 - **Streaming mips by distance** needs textures that can change size without breaking bundles; three does not rebuild one whose size changes. Effort L, and with a library this small there is no need.

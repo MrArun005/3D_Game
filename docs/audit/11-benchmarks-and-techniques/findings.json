@@ -9,8 +9,8 @@
    "src/core/quality.js:188",
    "src/core/grade.js:268"
   ],
-  "evidence": "The balanced preset sets msaa: false and aa: false; Auto picks it when the GPU is taken for integrated. sceneTargets then asks for samples: 0 and no SMAA pass is added. Low and mobile are the same.",
-  "how": "read",
+  "evidence": "The balanced preset sets msaa: false and aa: false; Auto picks it when the GPU is taken for integrated. sceneTargets then asks for samples: 0 and no SMAA pass is added. Low and mobile are the same. Ran repro/picture.cjs on the built scene (log.txt): Balanced made no multisampled buffer and never loaded the SMAA table; High, the control, made 4x buffers and loaded it.",
+  "how": "ran",
   "effect": "Wires, railings, kerbs and window grids crawl while driving, on the commonest kind of laptop.",
   "fix": "SMAA on Balanced as a stopgap; temporal anti-aliasing with upscaling if the prototype holds.",
   "effort": "L",
@@ -80,8 +80,8 @@
    "src/world/raceTrack.js:550",
    "docs/BUDGETS.md:15"
   ],
-  "evidence": "lights is 2 on balanced, 4 on medium, 6 on high; the pool lends them to the nearest lamp heads. Headlamps, the police beacon and flashes are extra. Eight more real spots stand on the raceway and are paid for everywhere (6-03). docs/BUDGETS.md plans 48 clustered lights. Everything else glows as a sprite or a painted pool.",
-  "how": "read",
+  "evidence": "lights is 2 on balanced, 4 on medium, 6 on high; the pool lends them to the nearest lamp heads. Headlamps, the police beacon and flashes are extra. Eight more real spots stand on the raceway and are paid for everywhere (6-03). docs/BUDGETS.md plans 48 clustered lights. Everything else glows as a sprite or a painted pool. Ran repro/picture.cjs at 22:00 at the spawn: Balanced has 2 street lamps lit and High 6; on both, the eight raceway spots burn as well, the nearest 1.5 km away with a reach of 180 m.",
+  "how": "ran",
   "effect": "A night street full of signs is not lit by them; lamps change as you move.",
   "fix": "Switch the raceway spots off away from it, then clustered lights: compute on WebGPU, a table made on the CPU for WebGL, starting from core/localLights.js.",
   "effort": "M",
@@ -131,8 +131,8 @@
    "src/game/streetCast.js:1",
    "src/main.js:1966"
   ],
-  "evidence": "A person who goes down plays fall_back, turned at once so as to fall away from a moving hit; officers, clerks, passengers and you play the same clip. fall.js is a joint ragdoll, used only by StreetCast, which main starts with ?figures or when the captured people fail to load.",
-  "how": "read",
+  "evidence": "A person who goes down plays fall_back, turned at once so as to fall away from a moving hit; officers, clerks, passengers and you play the same clip. Ran repro/falls.mjs: 24 hits from eight sides at 2, 8 and 15 m/s all chose fall_back, the body was turned up to 180 degrees within one frame, and no joint differed by more than 0.04 degrees from one fall to another. fall.js is a joint ragdoll, used only by StreetCast, which main starts with ?figures or when the captured people fail to load.",
+  "how": "ran",
   "effect": "Whatever hits them, people snap round and fall backwards alike; hits lack weight.",
   "fix": "Flinch and first fall by direction and force, then hand the pose to the ragdoll, ported to the new skeleton.",
   "effort": "M",
@@ -199,7 +199,7 @@
    "src/main.js:413",
    "src/world/catalogue.js:242"
   ],
-  "evidence": "Corrected after slice 3 (3-09). A headless desktop boot on Medium fetched 87 KTX2 files (9.82 MB) and 23 PNGs (6.24 MB); all 23 are surfaces already fetched as KTX2. The catalogue uses KTX2 everywhere; loadTexture is given that loader on handhelds only. The first version wrongly said the whole library came as PNG.",
+  "evidence": "Corrected after slice 3 (3-09). A headless desktop boot on Medium fetched 87 KTX2 files (9.82 MB) and 23 PNGs (6.24 MB); all 23 are surfaces already fetched as KTX2. Again at 1440 x 860: the same 23 on Balanced, 29 (7.60 MB) on High (repro/log.txt). The catalogue uses KTX2 everywhere; loadTexture is given that loader on handhelds only. The first version wrongly said the whole library came as PNG.",
   "how": "measured",
   "effect": "6.2 MB more to fetch at the start and about 32 MB of card memory (estimate).",
   "fix": "Give loadTexture the compressed loader everywhere and share the texture object, after a check by eye.",
@@ -233,9 +233,9 @@
    "src/vehicle/config.js:390",
    "src/vehicle/dynamics.js:206"
   ],
-  "evidence": "Corrected after slice 6 (6-10). Asked getVehicleProfile for each car: eight street profiles carry their own a and b (2.52 to 3.00 m, two of them front-driven); RIVA, BRACKEN, DRAYMAN and MORROW use 2.72. Track and WHEEL_R are constants for all. The first version wrongly said every car shares the wheelbase.",
+  "evidence": "Corrected after slice 6 (6-10). Asked getVehicleProfile for each car: eight street profiles carry their own a and b (2.52 to 3.00 m, two of them front-driven); the nine sports cars and trucks drawn for the garage all use 2.72. Track and WHEEL_R are constants for all. The first version wrongly said every car shares the wheelbase.",
   "how": "ran",
-  "effect": "The cars a player chooses for feel turn about the same skeleton. The driving aids level them further (6-09).",
+  "effect": "The cars a player chooses for feel turn about the same skeleton. The larger cause of sameness is the driving aids, not the wheelbase (6-09, 6-P08).",
   "fix": "Wheelbase, track and wheel radius in every profile; aids by car, as 6-09 proposes.",
   "effort": "M",
   "phase": "driving"

@@ -28,7 +28,7 @@ No technique replaces that. What can be had is the same *impression* in a smalle
 | 8 | Crowd and civilians | Watch Dogs 2 / RDR2 | large | nobody exists before or after you |
 | 9 | Traffic | GTA V | medium | cars go nowhere in particular |
 | 10 | Police | GTA V | small to medium | pursuit cars do not think as a team |
-| 11 | Driving feel | Forza Horizon 5 | medium | cars turn and slide too much alike |
+| 11 | Driving feel | Forza Horizon 5 | medium | cars slide alike: the driving aids level them |
 | 12 | Damage | GTA V | medium | dents, but nothing comes off or fails |
 | 13 | Camera | Forza Horizon 5 / RDR2 | small | it can clip a wall for a moment |
 | 14 | Combat | RDR2 | medium | hits lack weight |
@@ -103,7 +103,7 @@ All three are design, need no hardware, and fit a small team better than anythin
 
 Five statements in the first version were wrong. They are put right below, in TECHNIQUES.md and in the findings; `contradictions.json` has the evidence.
 
-- Desktops do **not** load the whole texture library as PNG. The catalogue uses the compressed files; 23 PNGs (6.2 MB, `counted` in a headless boot on Medium) come on top (slice 3).
+- Desktops do **not** load the whole texture library as PNG. The catalogue uses the compressed files; 23 PNGs (6.2 MB, `counted` in a headless boot; 29 on High) come on top (slice 3).
 - Cars do **not** all share one wheelbase. Eight street cars have their own profile, five of them another length; the drawn sports cars and trucks share one. Track and wheel size are shared by all (slice 6).
 - Feet are **not** fitted to the ground in the game. That code runs only in tests (slice 4).
 - People do **not** in practice wait for the green man or cross. The code is there, but 2 of 221 junctions let anybody stand near enough (slice 4; checked again here).

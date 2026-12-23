@@ -69,8 +69,8 @@
    "src/world/raceTrack.js:550",
    "src/main.js:2048"
   ],
-  "how": "read",
-  "note": "I called the lent lamps the only real ones at night. Eight raceway SpotLights are created in every district game as well and nothing hides them. True for street light: 2 to 6. Corrected; switching the eight off should come before any clustered lighting."
+  "how": "ran",
+  "note": "I called the lent lamps the only real ones at night. Eight raceway SpotLights are created in every district game as well and nothing hides them; seen lit from the spawn, 1.5 km away (repro/log.txt). True for street light: 2 to 6. Corrected; switching the eight off should come before any clustered lighting."
  },
  {
   "yours": "11-06",
@@ -118,7 +118,7 @@
    "src/world/officerHuman.js:125"
   ],
   "how": "read",
-  "note": "The severity differs: P1 mine, P2 theirs. I keep P1: by the shared scale most players would notice it, in every fight and crash. Their text also corrects mine: the body is turned to fall away from a moving hit (streetPeople.js:148)."
+  "note": "The severity differs: P1 mine, P2 theirs. I keep P1: by the shared scale most players would notice it, in every fight and crash. Their text also corrects mine: the body is turned to fall away from a moving hit (streetPeople.js:148). Ran it: 24 hits, one clip, no joint more than 0.04 degrees apart (repro/falls.mjs)."
  },
  {
   "yours": "11-08",
@@ -228,7 +228,7 @@
    "src/main.js:413"
   ],
   "how": "measured",
-  "note": "I said desktops load the whole library as PNG (23.6 MB). Wrong. A headless desktop boot on Medium fetched 87 KTX2 files (9.82 MB) and 23 PNGs (6.24 MB), every one a second copy. Their 32 files and 8.6 MB count every caller; my 23 are what one start fetches. Rewritten and lowered from P1 to P2."
+  "note": "I said desktops load the whole library as PNG (23.6 MB). Wrong. A headless desktop boot on Medium fetched 87 KTX2 files (9.82 MB) and 23 PNGs (6.24 MB), every one a second copy; at 1440 x 860 the same 23 on Balanced and 29 on High (repro/log.txt). Their 32 files and 8.6 MB count every caller; my 23 are what one start fetches. Rewritten and lowered from P1 to P2."
  },
  {
   "yours": "11-13",

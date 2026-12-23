@@ -1,0 +1,41 @@
+Output of picture.cjs on 2026-12-23 (IST), WebGL drawn by software, 1440 x 860, 22:00, at the spawn. Counts only: the seconds say nothing about a player's machine.
+High was still behind its loading card when the script gave up; its scene and targets were already built. It serves as the control for the two anti-aliasing counts.
+
+{"preset":"balanced","seconds":108,"stillLoading":false,"preset_in_game":"balanced","multisampled":{},"smaaTable":0,"ktx2":87,"ktx2MB":"9.82","png":23,"pngMB":"6.24","pngAlsoAsKtx2":23,"errors":[]}
+  light 1 x HemisphereLight i=1.05 reach=- [[0,0]]
+  light 1 x DirectionalLight i=0.9 reach=- [[2564,1217]]
+  light 1 x DirectionalLight i=0.22 reach=- [[180,-160]]
+  light 2 x SpotLight i=26 reach=45 [[2354,1409],[2353,1409]]
+  light 1 x PointLight i=85 reach=30 [[2344,1404]]
+  light 1 x PointLight i=170 reach=55 [[2357,1419]]
+  light 1 x SpotLight i=38 reach=42 [[2352,1357]]
+  light 3 x PointLight i=22 reach=14 [[2374,1439],[2354,1445],[2381,1439]]
+  light 1 x PointLight i=0.2 reach=30 [[239,7]]
+  light 8 x SpotLight i=40 reach=180 [[3560,2420],[3880,2420],[4160,2530],[4120,2750],[3950,2950],[3620,2980],[3660,2680],[3460,2520]]
+
+{"preset":"high","seconds":348,"stillLoading":true,"preset_in_game":"high","multisampled":{"4":3},"smaaTable":1,"ktx2":87,"ktx2MB":"9.82","png":29,"pngMB":"7.60","pngAlsoAsKtx2":29,"errors":[]}
+  light 1 x HemisphereLight i=1.05 reach=- [[0,0]]
+  light 1 x DirectionalLight i=0.9 reach=- [[2563,1217]]
+  light 1 x DirectionalLight i=0.22 reach=- [[180,-160]]
+  light 2 x SpotLight i=26 reach=45 [[2354,1409],[2353,1409]]
+  light 1 x PointLight i=85 reach=30 [[2344,1404]]
+  light 1 x PointLight i=170 reach=55 [[2357,1419]]
+  light 1 x PointLight i=105 reach=34 [[2343,1413]]
+  light 1 x PointLight i=100 reach=34 [[2344,1397]]
+  light 1 x PointLight i=60 reach=22 [[2367,1419]]
+  light 1 x PointLight i=110 reach=34 [[2336,1402]]
+  light 1 x SpotLight i=38 reach=42 [[2351,1398]]
+  light 3 x PointLight i=22 reach=14 [[2374,1439],[2354,1445],[2381,1439]]
+  light 1 x PointLight i=3 reach=30 [[236,39]]
+  light 8 x SpotLight i=40 reach=180 [[3560,2420],[3880,2420],[4160,2530],[4120,2750],[3950,2950],[3620,2980],[3660,2680],[3460,2520]]
+
+Output of falls.mjs
+pushed towards 0 deg at 2 m/s: body turned in one frame to 180 deg, clips idle_folded / fall_back
+pushed towards 45 deg at 2 m/s: body turned in one frame to 135 deg, clips idle_folded / fall_back
+pushed towards 90 deg at 2 m/s: body turned in one frame to 90 deg, clips idle_folded / fall_back
+pushed towards 135 deg at 2 m/s: body turned in one frame to 45 deg, clips idle_folded / fall_back
+pushed towards 180 deg at 2 m/s: body turned in one frame to 0 deg, clips idle_folded / fall_back
+pushed towards 225 deg at 2 m/s: body turned in one frame to 315 deg, clips idle_folded / fall_back
+pushed towards 270 deg at 2 m/s: body turned in one frame to 270 deg, clips idle_folded / fall_back
+pushed towards 315 deg at 2 m/s: body turned in one frame to 225 deg, clips idle_folded / fall_back
+24 hits (8 directions x 2, 8, 15 m/s), 4 moments each: 22 joints, largest difference of any joint between any fall and the first 0.040 deg
