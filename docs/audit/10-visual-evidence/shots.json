@@ -564,14 +564,14 @@
    "hour": 15.5,
    "view": {
     "pos": [
-     1880,
-     5,
-     2230
+     2090,
+     7,
+     2440
     ],
     "look": [
-     1930,
-     9,
-     2380
+     1950,
+     11,
+     2505
     ],
     "fov": 58
    }
@@ -1095,6 +1095,7 @@
    "settle": 150,
    "then": "S.foot(2362,1412,-1.5707963267948966);__wanted(2);",
    "warm": 400,
+   "until": "__traffic().police.some(c=>c.live&&c.deployed&&!c.down&&c.coverX)",
    "beats": [
     {
      "t": 0.1,
@@ -1144,7 +1145,7 @@
    "seconds": 8,
    "setup": "S.car(2360,1380,-1.5707963267948966);S.out()",
    "settle": 150,
-   "then": "S.clear(2360,1414,40);const T=__traffic(),c=T.cars.find(c=>!c.live&&c.kit?.body&&!c.spec.long);S.mem.c=c;Object.assign(c,{live:true,x:2361,z:1414,yaw:-1.5707963267948966,speed:0,held:true});c.mesh.visible=true;V.each=()=>{if(!S.mem.go){c.x=2361;c.z=1414;c.speed=0;}};S.foot(2363.6,1411.2,-1.5707963267948966);V.cam={pos:[2366.4,1.75,1418.2],look:[2361.4,0.85,1413.6],fov:50}",
+   "then": "S.clear(2360,1414,40);S.other(2361,1414,-1.5707963267948966,()=>S.mem.go);S.foot(2363.6,1411.2,-1.5707963267948966);V.cam={pos:[2366.4,1.75,1418.2],look:[2361.4,0.85,1413.6],fov:50}",
    "warm": 30,
    "beats": [
     {
@@ -1363,7 +1364,7 @@
    "seconds": 8,
    "setup": "S.car(2360,1388,-1.5707963267948966)",
    "settle": 60,
-   "then": "S.clear(2356,1430,60);const c=__traffic().cars.find(c=>!c.live&&c.kit?.body&&!c.spec.long);Object.assign(c,{live:true,x:2360.3,z:1432,yaw:0,speed:0,held:true});c.mesh.visible=true;S.mem.c=c;V.each=()=>{if(!(S.mem.hit||=Math.hypot(S.mycar().x-c.x,S.mycar().z-c.z)<5.2)){c.x=2360.3;c.z=1432;c.yaw=0;c.speed=0;}};V.cam={pos:[2366.4,2.0,1422.5],look:[2360.2,0.7,1429.5],fov:56}",
+   "then": "S.clear(2356,1430,60);S.other(2360.3,1432,0,c=>S.mem.hit||=Math.hypot(S.mycar().x-c.x,S.mycar().z-c.z)<5.2);V.cam={pos:[2366.4,2.0,1422.5],look:[2360.2,0.7,1429.5],fov:56}",
    "beats": [
     {
      "t": 0,
@@ -1387,7 +1388,7 @@
    "hour": 15.5,
    "setup": "S.car(2360,1388,-1.5707963267948966)",
    "settle": 60,
-   "then": "S.clear(2356,1430,60);const c=__traffic().cars.find(c=>!c.live&&c.kit?.body&&!c.spec.long);Object.assign(c,{live:true,x:2360.3,z:1432,yaw:0,speed:0,held:true});c.mesh.visible=true;S.mem.c=c;V.each=()=>{if(!(S.mem.hit||=Math.hypot(S.mycar().x-c.x,S.mycar().z-c.z)<5.2)){c.x=2360.3;c.z=1432;c.yaw=0;c.speed=0;}};S.track(S.mycar,[3.6,1.3,2.6],[0.9,0.55,0],38)",
+   "then": "S.clear(2356,1430,60);S.other(2360.3,1432,0,c=>S.mem.hit||=Math.hypot(S.mycar().x-c.x,S.mycar().z-c.z)<5.2);S.track(S.mycar,[3.6,1.3,2.6],[0.9,0.55,0],38)",
    "beats": [
     {
      "t": 0,
@@ -1665,9 +1666,9 @@
    "kind": "film",
    "hour": 13,
    "seconds": 8,
-   "setup": "S.car(2530,1174,-0.03);S.out()",
+   "setup": "S.car(2530,1160,-0.03);S.out()",
    "settle": 150,
-   "then": "S.foot(2536,1174.7,-0.03);S.clear(2557,1174,40);_bikes.bring('trail');",
+   "then": "S.foot(2545,1173.1,-0.03);S.clear(2557,1174,40);_bikes.bring('trail');",
    "warm": 10,
    "beats": [
     {
@@ -1709,58 +1710,24 @@
    "seconds": 8,
    "setup": "S.car(3535,2340,0);S.out()",
    "settle": 150,
-   "then": "S.foot(...S.water(3560,2330));",
-   "warm": 120,
+   "then": "S.foot(3640,2384,-1.2);",
+   "warm": 150,
    "beats": [
     {
      "t": 0,
      "js": "V.cam=()=>{const m=S.me();return{pos:[m.x+2.6,-1.2,m.z+3.2],look:[m.x,-2.4,m.z],fov:50}}"
     },
     {
-     "t": 0.8,
-     "down": "KeyW"
-    },
-    {
-     "t": 6.4,
-     "up": "KeyW"
-    }
-   ],
-   "size": [
-    854,
-    480
-   ]
-  },
-  {
-   "id": "helicopter",
-   "group": "Transport",
-   "title": "Boarding the helicopter and taking off",
-   "kind": "film",
-   "hour": 15.5,
-   "seconds": 10,
-   "setup": "S.car(2352,1320,-1.5707963267948966);S.out()",
-   "settle": 150,
-   "then": "S.foot(2362,1330,-1.5707963267948966);S.mem.h=_dispatch.requestHelicopter({x:2362,z:1330,y:0,yaw:-1.5707963267948966});",
-   "warm": 120,
-   "beats": [
-    {
      "t": 0,
-     "js": "const h=S.mem.h;S.mem.k=Object.keys(h);const p=h.group?.position??h.mesh?.position??h;onFoot.x=p.x+2.6;onFoot.z=p.z;V.cam=()=>{const p=h.group?.position??h.mesh?.position??h;return{pos:[p.x+11,p.y+2.4,p.z+9],look:[p.x,p.y+1,p.z],fov:52}}"
+     "js": "V.each=()=>{onFoot.camYaw=-1.2}"
     },
     {
-     "t": 0.8,
-     "down": "KeyF"
-    },
-    {
-     "t": 0.9,
-     "up": "KeyF"
-    },
-    {
-     "t": 2.6,
-     "down": "Space"
-    },
-    {
-     "t": 6,
+     "t": 1.2,
      "down": "KeyW"
+    },
+    {
+     "t": 7.4,
+     "up": "KeyW"
     }
    ],
    "size": [
@@ -1849,19 +1816,14 @@
   {
    "id": "street-act",
    "group": "Shop and street",
-   "title": "Two people have words in the street",
+   "title": "Two passers-by have a row (the game's own street scene)",
    "kind": "film",
    "hour": 13,
    "seconds": 8,
    "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
    "settle": 150,
-   "then": "S.foot(2362,1408,-1.5707963267948966);S.clear(2364,1420,24);const a=S.cast('leo',2363.2,1420,0,5),b=S.cast('priya',2364.4,1420,3.141592653589793,6);for(const i of [a,b])window._crowd.people[i].posture='talk';window._crowd.bodies.say(a,'You said six o clock. Six! I have been standing here for an hour in the cold.',5);V.cam={pos:[2363.8,1.55,1416.8],look:[2363.8,1.15,1420],fov:42}",
-   "beats": [
-    {
-     "t": 4.4,
-     "js": "const P=window._crowd.people,i=P.findIndex(p=>p.scene?.kind==='shot'&&Math.abs(p.x-2364.4)<0.4);if(i>=0)window._crowd.bodies.say(i,'And I told you, the train stopped. What was I supposed to do, walk?',3.5)"
-    }
-   ],
+   "then": "S.foot(2361,1404,-1.5707963267948966);S.clear(2366,1420,24);const P=window._crowd.people,a=P[S.person(2367,1419.5,-1.5707963267948966)],b=P[S.person(2367,1420.5,1.5707963267948966)],A=_acts.begin('row',a,{angry:true}),m={act:A,p:b,i:P.indexOf(b),hp:3,busy:0};Object.assign(b,{scene:{kind:'act',act:A,m,under:()=>false,leave(){}},want:0,dir:0,posture:'normal',lift:0,up:0,lean:0,headYaw:0,headNod:0,pin:false,watch:0,cross:null});A.cast.push(m);V.cam={pos:[2363.7,1.6,1418.9],look:[2367,1.15,1420.1],fov:44}",
+   "warm": 2,
    "size": [
     854,
     480
@@ -1874,14 +1836,14 @@
    "kind": "film",
    "hour": 13,
    "seconds": 10,
-   "setup": "S.car(2360,1404,-1.5707963267948966)",
+   "setup": "S.car(2360,1402,-1.5707963267948966)",
    "settle": 60,
-   "then": "S.clear(2360,1416,40);const c=__traffic().cars.find(c=>c.kit?.body&&!c.spec.long);Object.assign(c,{live:true,x:2360,z:1411.6,yaw:-1.5707963267948966,speed:0,held:true});c.mesh.visible=true;S.mem.c=c;V.cam={pos:[2365.6,1.75,1415],look:[2360.6,0.9,1410],fov:52}",
+   "then": "S.clear(2360,1416,40);S.other(2360,1411,-1.5707963267948966,()=>S.mem.hit);V.cam={pos:[2365.8,1.75,1414.6],look:[2360.8,0.95,1410],fov:52}",
    "warm": 6,
    "beats": [
     {
      "t": 0.3,
-     "js": "const c=S.mem.c;let s;for(let k=0;k<12;k++){s=_rage.bump(c,7,{x:c.x,z:c.z-2.2});if(s)break}"
+     "js": "const c=S.mem.c;let s;for(let k=0;k<12;k++){s=_rage.bump(c,7,{x:c.x,z:c.z-2.2});if(s)break}S.mem.hit=1;S.mem.dbg=!!s"
     }
    ],
    "size": [
@@ -1950,6 +1912,124 @@
      "t": 0,
      "js": "const q=S.mem.q;S.foot(q.x+1,q.z,3.1);"
     }
+   ]
+  },
+  {
+   "id": "wall-oldquarter-close",
+   "group": "Buildings close up",
+   "title": "An Old Quarter brick row from the pavement",
+   "kind": "still",
+   "hour": 12,
+   "view": {
+    "pos": [
+     1176,
+     1.7,
+     1424
+    ],
+    "look": [
+     1186,
+     4.6,
+     1436
+    ],
+    "fov": 60
+   }
+  },
+  {
+   "id": "wall-ashmoor-close",
+   "group": "Buildings close up",
+   "title": "A house in Ashmoor from the pavement",
+   "kind": "still",
+   "hour": 16.5,
+   "view": {
+    "pos": [
+     738,
+     1.7,
+     560
+    ],
+    "look": [
+     751,
+     3.6,
+     574
+    ],
+    "fov": 58
+   }
+  },
+  {
+   "id": "wall-vellery-close",
+   "group": "Buildings close up",
+   "title": "Vellery Row at a doorstep, night",
+   "kind": "still",
+   "hour": 22,
+   "view": {
+    "pos": [
+     1442,
+     1.7,
+     2352
+    ],
+    "look": [
+     1424,
+     6.5,
+     2334
+    ],
+    "fov": 60
+   }
+  },
+  {
+   "id": "liftbridge-deck",
+   "group": "Harbour",
+   "title": "On the deck of the signature bridge (its towers are not in the public build)",
+   "kind": "still",
+   "hour": 15.5,
+   "view": {
+    "pos": [
+     1945.5,
+     10.6,
+     2405
+    ],
+    "look": [
+     1955,
+     10.5,
+     2560
+    ],
+    "fov": 58
+   }
+  },
+  {
+   "id": "helicopter",
+   "group": "Transport",
+   "title": "Boarding the helicopter and taking off",
+   "kind": "film",
+   "hour": 15.5,
+   "seconds": 10,
+   "setup": "S.car(2530,1180,-1.5707963267948966);S.out()",
+   "settle": 150,
+   "then": "S.foot(2545,1190,-1.5707963267948966);S.mem.h=_dispatch.requestHelicopter({x:2545,z:1190,y:0,yaw:-1.5707963267948966});",
+   "warm": 120,
+   "beats": [
+    {
+     "t": 0,
+     "js": "const h=S.mem.h;S.mem.k=Object.keys(h);const p=h.group?.position??h.mesh?.position??h;onFoot.x=p.x+2.6;onFoot.z=p.z;V.cam=()=>{const p=h.group?.position??h.mesh?.position??h;return{pos:[p.x+11,p.y+2.4,p.z+9],look:[p.x,p.y+1,p.z],fov:52}}"
+    },
+    {
+     "t": 0.8,
+     "down": "KeyF"
+    },
+    {
+     "t": 0.9,
+     "up": "KeyF"
+    },
+    {
+     "t": 2.6,
+     "down": "Space"
+    },
+    {
+     "t": 6,
+     "down": "KeyW"
+    }
+   ],
+   "size": [
+    854,
+    480
    ]
   }
  ]

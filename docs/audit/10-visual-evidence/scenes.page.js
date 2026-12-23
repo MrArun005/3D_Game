@@ -40,5 +40,12 @@
   S.mycar = () => { const c = C(); return { x: c.renderX ?? c.x, z: c.renderZ ?? c.z, y: window.__hero().position.y, yaw: c.renderYaw ?? c.yaw }; };
   /** The nearest water to a point, a few metres in from the edge. */
   S.water = (x, z) => { const D = window.district; for (let r = 0; r < 200; r += 4) for (let a = 0; a < 6.28; a += 0.3) { const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, qx = px + Math.cos(a) * 6, qz = pz + Math.sin(a) * 6; if (D.inWater(px, pz) && D.inWater(qx, qz)) return [qx, qz, -a]; } return [x, z, 0]; };
+  /** One of the traffic's cars, standing at a place with its driver in it, held there until `free()` says so. S.mem.c is the car. */
+  S.other = (x, z, yaw, free = () => false) => {
+    const ok = (c) => c.kit?.body && !c.spec.long, far = (c) => Math.hypot(c.x - x, c.z - z);
+    const c = T().cars.find((c) => !c.live && ok(c)) ?? T().cars.filter(ok).sort((a, b) => far(b) - far(a))[0];
+    Object.assign(c, { live: true, held: true, speed: 0, x, z, yaw }); c.mesh.visible = true; S.mem.c = c;
+    V.each = () => { if (!free(c)) { c.x = x; c.z = z; c.yaw = yaw; c.speed = 0; } };
+  };
   S.wrap = wrap;
 })();

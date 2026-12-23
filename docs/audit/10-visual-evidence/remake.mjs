@@ -25,7 +25,7 @@ export async function shoot(g, s, { out, defaults, stills = [1920, 1080], films 
   await page.evaluate((h) => S.hour(h), d.hour);
   const beats = (s.beats ?? []).map((b) => ({ ...b })), at = async (t) => { while (beats.length && beats[0].t <= t + 1e-6) { const b = beats.shift(); if (b.down) await page.evaluate((k) => V.key(k, true), b.down); if (b.up) await page.evaluate((k) => V.key(k, false), b.up); if (b.js) await js(b.js); } };
   let file;
-  if (s.kind === 'film') { file = `films/${s.id}.mp4`; fs.mkdirSync(out + '/films', { recursive: true }); await step(2); await film(g, `${out}/${file}`, s.seconds, { crf: s.crf ?? 27, before: at, every }); }
+  if (s.kind === 'film') { file = `films/${s.id}.mp4`; fs.mkdirSync(out + '/films', { recursive: true }); await at(0); await step(2); await film(g, `${out}/${file}`, s.seconds, { crf: s.crf ?? 27, before: at, every }); }
   else {
     file = `stills/${s.id}.jpg`; fs.mkdirSync(out + '/stills', { recursive: true });
     for (let t = 0; beats.length; t += 1 / 30) { await at(t); await step(1, 1000 / 30, true); }
