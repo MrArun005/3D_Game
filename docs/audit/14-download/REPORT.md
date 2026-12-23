@@ -39,6 +39,9 @@ Some 17 s of each row is this machine's processor. On 100 Mbit and up **no downl
 - **Second visit:** 1.49 MB, mostly code again (14-10); the car moves after 23-31 s, so it is all processor.
 - **Meshopt** is used for props, facade parts and people. Kenney buildings, trees, garage cars and Tokyo buildings go without.
 
+- **By preset** (at the spawn, empty cache): Low, Balanced and Medium 38.0 MB with 24 PNG twins (6.66 MB); High 39.4 MB with 30 (8.03 MB); phone 31.2 MB with none. After driving, Balanced has 34 (9.83 MB).
+- **Slice 8 counts 50.1 MB.** Its test server sends `.glb` and `.bin` as they are; Pages gzips them (`raw/live-headers.txt`). My High files added up its way make 50.4 MB; the rest is a few props. Its 30 twins and 8.03 MB are High's, exactly. Slice 11's 23 files, 6.24 MB, come from a code comment, by slice 8's report. Slice 3's 32 files, 8.6 MB, are added up from reading the code.
+
 **On the card** (textures made less textures freed, window 1280x720, `scripts/resident.mjs`):
 
 | Preset | All | Painted, unpacked | Render targets, shadows | Compressed files | PNG, WebP unpacked | Rest |

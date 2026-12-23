@@ -30,7 +30,7 @@
    "src/main.js:287",
    "src/main.js:415"
   ],
-  "evidence": "Public build, empty cache, balanced: 38.0 MB of files asked for before the car can move, 32.1 MB of them already in when the loading card goes; 42.8 MB after ten minutes and 13.5 km (raw/now-free.json, raw/drive.json, raw/waited.json; counted, gzip as Pages sends it). Phone settings: 31.2 MB. BUDGETS.md still says 'Current ~7 MB'.",
+  "evidence": "Public build, empty cache, balanced: 38.0 MB of files asked for before the car can move, 32.1 MB of them already in when the loading card goes; 42.8 MB after ten minutes and 13.5 km (raw/now-free.json, raw/drive.json, raw/waited.json; counted, gzip as Pages sends it). Phone settings: 31.2 MB. BUDGETS.md still says 'Current ~7 MB'. High: 39.4 MB. Slice 8's 50.1 MB is High without the gzip that Pages puts on .glb and .bin files (raw/preset-*.json).",
   "how": "measured",
   "effect": "At 9 Mbit (4G) the loading card stays 29.4-29.8 s against 16.9 s with no limit on the line; at 20 Mbit 25.7-26.5 s. Seconds are from this machine, draws switched off.",
   "fix": "14-P02 to 14-P04; count it in CI (14-P10) so the figure cannot go stale.",
