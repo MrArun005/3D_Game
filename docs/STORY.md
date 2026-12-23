@@ -74,3 +74,9 @@ for jobs, steps and lines are listed at the top of the file. Every job needs a
 (graph, line lengths, targets, a played-through story) and
 `node tools/inspect.mjs targets`. A new kind of step goes in
 `StoryManager.update`, and the scripted player in the test must learn it.
+
+## In person, and off the script
+
+Put somebody at a step in `MEET` (game/storyCast.js) and what is said when you get
+there becomes a scene. Remarks about how the player plays are in game/improv.js: one
+line per thing that happened, in that person's voice, `{street}`, `{km}`, `{n}` filled in.

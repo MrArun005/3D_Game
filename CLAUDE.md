@@ -108,6 +108,19 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **The cast in person, and they improvise (2026-12-23; Arun: "story should improvise").**
+  Tests: test/improv.test.js. Pictures: docs/shots/story-cast/. `?noscenes` is the old way.
+  - **`game/storyCast.js`**: whoever gives the next job stands by its ring, whoever a step
+    sends you to is there (`MEET`, job -> step -> name), walks up, waves, talks. While
+    somebody in front of you speaks a call, step or end line, the lens is theirs: bars, one
+    cut a line, `body.scene`; controls held, no story clock runs; any key, click or tap ends
+    it. Never with police about, on a bicycle, in the air, on a train. No draws added: the
+    crowd's own bodies (`stepOut`), dressed (`LOOKS`) and given back out of sight; the light
+    on the face is lighting.js's fourth headlight spot, lent.
+  - **`game/improv.js`** (pure): remarks on a crash, a person hit, speed, police, a wrong
+    turn, standing about, a bicycle, walking, rain, a wound, by whoever is on the job, 15 s
+    apart, never over the plot. The next call opens with a word on the last job (`hb.memo`).
+  - Not done: lips do not move; Strake is never seen; the first train job has no scene.
 - **A computer draws what its screen shows, and less when frames are late (2026-12-23;
   Arun: "its even slow now").** `core/screenPixels.js`: every preset drew 3,840 px on the
   long edge whatever the panel, 8.3 MP, 40.6 ms on the M2 Air. Now: the panel's own pixels

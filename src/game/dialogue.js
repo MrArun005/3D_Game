@@ -27,6 +27,12 @@ export class Dialogue {
   interrupt(lines, o) { this.stop(); this.say(lines, o); }
   /** The unsaid lines of these tags go. The one being said is finished. */
   drop(...tags) { this.queue = this.queue.filter((l) => !tags.includes(l.tag)); this.quiet = 0; }
+  /** The rest of these goes, and so does what is being said, if it is one of them. */
+  skip(...tags) { this.drop(...tags); if (this.line && tags.includes(this.line.tag)) { this.hush(); this.#end(); } }
+  /** A remark, now, in front of whatever comes later. Whoever calls this has seen that nobody is talking. */
+  aside([who, text], phone = true) { this.queue.unshift({ who, text, tag: 'quip', phone, wait: 0 }); }
+  /** Is somebody talking, or about to say something that matters? What is said on a drive to pass the time can wait. */
+  get matters() { return !!this.line || (this.queue.length > 0 && this.queue[0].tag !== 'drive'); }
   stop() { this.queue = []; this.quiet = 0; if (this.line) { this.hush(); this.#end(); } }
 
   /** The pause menu: nothing on screen, nothing aloud; the line comes back whole. */
