@@ -1,7 +1,7 @@
 # Movement and vehicles
 
 Code: `main` at a23e3a499d14946fe640531d6e19a2651a273ee8. 61 files, all read whole.
-28 findings: 0 P0, 8 P1, 20 P2. Numbers come from the game's own code run in node.
+29 findings: 0 P0, 8 P1, 21 P2. Numbers come from the game's own code run in node.
 In the protocol's labels they are `counted`: the same on every machine. There is no `real GPU` and no `software renderer` number here.
 Repeat them with the scripts in `repro/`. What to do about it: `proposals.json`, 11 entries, whose costs are `estimate`.
 Nothing here was seen on a screen or felt in the hand.
@@ -138,3 +138,7 @@ All 3 P0 and 7 P1 checked, in `cross-8-tools-docs-licences.json`: 7 confirmed, 3
   `ingest -- --only <name>` is safe (8-09).
 - What they missed: a push to **any** branch makes Cloudflare, and Vercel until its limit, build and publish a preview, train included.
   This audit's branches did that too. No contradiction with this slice.
+
+## Added later: others under a deck
+6-29 (P2) with 6-P12: officers, pedestrians and the tank have the fault of 6-28. An officer and a pedestrian were seen on the deck
+in the public edition (`software renderer`), at places I chose. P2 because it needs a stop under the expressway; for police it is close to P1.

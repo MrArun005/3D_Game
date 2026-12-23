@@ -1,0 +1,5 @@
+import fs from 'node:fs';const R=new URL('../../../../',import.meta.url).pathname;const {District}=await import(R+'src/world/district.js'),{COMPACT_POLY}=await import(R+'src/world/playArea.js'),{useDistrict,groundHeightAt}=await import(R+'src/world/metrics.js'),{inBuilding}=await import(R+'src/world/frontage.js');const {Traffic}=await import(R+'src/game/traffic.js');
+const raw=fs.readFileSync(R+'public/halstead-bay.district.json');
+for(const[n,o]of[['compact',{play:COMPACT_POLY}],['bay',{}]]){const d=new District(JSON.parse(raw),o);useDistrict(d);let under=0,nohint=0,car=0;
+ for(let x=0;x<4200;x+=4)for(let z=0;z<3000;z+=4){if(d.elevationAt(x,z)<1||(d.play&&!d.play.contains(x,z)))continue;const g=groundHeightAt(x,z,0);if(g>.5||d.elevationAt(x,z)-g<1||d.inWater(x,z)||inBuilding(d,x,z))continue;under++;if(groundHeightAt(x,z)-g>1)nohint++;if(groundHeightAt(x,z,Traffic.prototype.layerHint.call({},{mesh:{position:{y:g}},edge:{class:'arterial'}}))-g>1)car++;}
+ console.log(n,'ground points under a deck',under,'| asked without a height -> on the deck',nohint,'| traffic car (layerHint) ->',car);}

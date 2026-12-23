@@ -467,5 +467,26 @@
   "fix": "groundHeightAt(renderX, renderZ, car.y - 0.6), together with 6-02.",
   "effort": "S",
   "phase": "4"
+ },
+ {
+  "id": "6-29",
+  "title": "Whole bay: officers, pedestrians, the tank and effects under a deck are put on top of it",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/game/traffic.js:1725",
+   "src/game/traffic.js:1837",
+   "src/game/traffic.js:1053",
+   "src/game/crowd.js:95",
+   "src/game/crowd.js:97",
+   "src/game/tank.js:161",
+   "src/main.js:3722"
+  ],
+  "evidence": "All of these ask for the ground without saying how high they are, and get the top deck (district.js:914). Counted in node on a 4 m grid: 8,736 ground points of the whole bay lie under a deck, and all 8,736 give the deck; 0 such points in the compact city. Seen in the public edition (VITE_HOSTED=1, WebGL, Low, software renderer; shots/under-decks-others.jpg): at (2899, 2524) an officer who got out stood at y 7 while the cruiser stood at y 0 (I had moved the cruiser near and set the stars; the officer got out by the game's own rules). At (3177, 1148) 1 of 21 people the crowd had placed by itself was on the deck above the street. The tank, dropped weapons and blood are read, not seen. Traffic cars and cruisers pass their height and are right (0 of 8,736).",
+  "how": "ran",
+  "effect": "Stop under the expressway with police after you and the officer vanishes: only the empty cruiser is there, the officer stands 7 m above it, out of sight. Pedestrians near an underpass are missing from the pavement and walk on the expressway. A tank driven under a deck would jump onto it (read).",
+  "fix": "6-P12: everyone says which level they are on.",
+  "effort": "S",
+  "phase": "4"
  }
 ]
