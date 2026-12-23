@@ -48,7 +48,7 @@ Every number is `counted` by building the real city in node, unless it says othe
    generators, road paint and signs. Gap: Regent's shop rooms are Japanese (2-12).
 7. **Environmental storytelling: absent as a system.** Random signs of use only, no arranged scenes (2-28).
 8. **Consistent physical scale and material quality: partial.** Storeys, doors and lanes are in real metres. Errors: rooftop signs
-   wider than the roofs (2-04), an 82 m walk-up (2-17), shop glass 1.3 m off a wall (2-14). Materials: 2-08.
+   wider than the roofs (2-04), an 82 m walk-up (2-17), a building 1.3 m outside its plot (2-14). Materials: 2-08.
 9. **Natural vegetation and terrain transitions: partial.** Park blocks have real trees; lane plants are green boxes and the district
    is flat. Block edges are kerbs only.
 
@@ -80,7 +80,7 @@ glass, screens and night glow are done in the material; boards and windows fade 
 
 - CLAUDE.md says 848 plots; 822 buildings are built. `tokyoTypes.js` and `regent.js` carry old counts (2-30).
 - CLAUDE.md says a 0.25 mansion stays among the mid-rises "(skyline)". Under the later street plan none is built.
-- CLAUDE.md speaks of two 18 to 24 storey landmarks and of authored towers; no authored tower stands in the district.
+- CLAUDE.md speaks of authored towers here; no authored tower stands in the district.
 - The machiya and car park were taken out on purpose after the owner's remark about old buildings. Bringing them back needs the
   owner's word, not only a fix.
 - Hard rule 3 (authored models within 30 m) is not kept in the lanes, which are boxes from code.
@@ -88,7 +88,11 @@ glass, screens and night glow are done in the material; boards and windows fade 
 ## What could not be checked
 
 - **Frame rate, GPU time and WebGPU colours:** no GPU in this container.
-- **Pictures:** a headless render was still running when this version was written; so far nothing here has been seen, only computed and read.
+- **The running game:** on Medium it did not boot in 15 minutes here. On Low it booted (9 chunks), but no picture came out before it was
+  stopped. So people, traffic, props, weather, bloom, wet roads and store interiors were not seen.
+- **What was seen instead:** the real building meshes, sign boards, place signs and rooftop names, drawn alone in a software renderer
+  (`pictures/`). Its light is not the game's: judge shapes and places from it, not colour. It confirmed 2-04, 2-05, 2-06, 2-07, 2-12,
+  2-14 and 2-17, and corrected one claim: no rooftop name is buried in a wall. The black sky is the test page's, not the game's.
 - **Draw calls:** not counted. The figures in CLAUDE.md for this area were not repeated.
 - **Glow sprites (2-22) and missing Japanese fonts (2-26)** are suspicions; each says so.
 - **Billboard repaint cost** in milliseconds, and the network size of the unused kits, were not measured in a browser.

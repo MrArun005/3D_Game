@@ -65,7 +65,7 @@
  },
  {
   "id": "2-04",
-  "title": "Rooftop signs are wider than their buildings and one is inside a wall",
+  "title": "Rooftop names are two to three times as wide as their buildings",
   "severity": "P1",
   "kind": "visual",
   "where": [
@@ -75,15 +75,15 @@
    "src/world/billboards.js:184",
    "src/main.js:2028"
   ],
-  "evidence": "The three neon planes are 24 x 6 m. The three roofs chosen are 10, 11 and 8 m wide, so each sign hangs 6.5 to 8 m past both sides. NIGHTFALL TOWER is centred at 41.9 m on a building that is 49.2 m tall. Heights come from the planner (plotHeight) while buildings snap to whole storeys: two of the six street screens assume 36.6 and 35.9 m where the buildings are 41.2 and 42.5 m.",
+  "evidence": "The three neon planes are 24 x 6 m. The three roofs chosen are 10, 11 and 8 m wide, so each sign hangs 6.5 to 8 m past both sides. NIGHTFALL TOWER also runs through the roof board that building already has. Seen in pictures/rooftop-name.jpg. The assumed roof heights are within 1.1 m of the real ones, so height is not the fault.",
   "how": "measured",
-  "effect": "The largest signs in the district float in the air beside their building, or are hidden in it.",
-  "fix": "Take width and height from the finished building record (tokyoTypes returns height) and size the sign to the frontage.",
+  "effect": "The largest signs in the district hang in the air on both sides of their building.",
+  "fix": "Size the sign to the frontage and skip roofs that already carry a board (the building record lists its boards).",
   "effort": "S",
   "phase": 1,
   "commit": "a23e3a4",
   "numbers": "counted",
-  "repeat": "node docs/audit/2-little-tokyo/measure/census.mjs"
+  "repeat": "node docs/audit/2-little-tokyo/measure/roofs.mjs"
  },
  {
   "id": "2-05",
@@ -95,7 +95,7 @@
    "src/world/places.js:54",
    "src/world/places.js:60"
   ],
-  "evidence": "Of 20 district.places inside the compact play area, 10 have tarmacDepth below 0 at their post (Dunbar Head by 12.3 m, Harbour Filling Station by 7.2 m, Kingsway Fuel by 2.5 m and others) and Shinjuku Capsule Hotel is inside a building. The raw plan point is used with no test. places.js never adds a collision box.",
+  "evidence": "Of 20 district.places inside the compact play area, 10 have tarmacDepth below 0 at their post (Dunbar Head by 12.3 m, Harbour Filling Station by 7.2 m, Kingsway Fuel by 2.5 m and others; pictures/fuel-canopy.jpg) and Shinjuku Capsule Hotel is inside a building. The raw plan point is used with no test. places.js never adds a collision box.",
   "how": "measured",
   "effect": "Sign posts and two petrol station canopies stand in traffic lanes, and cars drive through them.",
   "fix": "Move each one to the nearest free pavement spot (tarmacDepth, laneAt, inBuilding, as dressing.js does) and add solids for posts and canopy legs.",
@@ -115,7 +115,7 @@
    "src/world/places.js:95",
    "src/world/places.js:50"
   ],
-  "evidence": "The panel box has plain 0 to 1 UVs and its map is the complete 64-tile texSignAtlas, so 64 unrelated shop names are squeezed onto a 3.4 x 1.5 m panel. The place name is not used. It also paints a second 2048 x 2048 copy of an atlas assets.js already has, and its glow is fixed at boot from the start hour, so a game started by day keeps 0.35 at night. Not seen in a picture.",
+  "evidence": "The panel box has plain 0 to 1 UVs and its map is the complete 64-tile texSignAtlas, so 64 unrelated shop names are squeezed onto a 3.4 x 1.5 m panel. The place name is not used. It also paints a second 2048 x 2048 copy of an atlas assets.js already has, and its glow is fixed at boot from the start hour, so a game started by day keeps 0.35 at night. In pictures/place-sign.jpg the panel is an almost white blur.",
   "how": "read",
   "effect": "Diners, pubs, fuel stations and hotels cannot be told apart, and about 16 MB of texture memory is spent on it (estimate: 2048 x 2048 x 4 bytes, without mipmaps).",
   "fix": "Paint one small atlas with the real place names, set UVs per instance, and drive the glow from the clock.",
@@ -135,7 +135,7 @@
    "src/world/tokyo.js:878",
    "src/world/tokyo.js:748"
   ],
-  "evidence": "The door centre is at plus or minus (w/2 - 1.3) and is 1.2 m wide; the 1.0 m wide machine is always at -(hd - 0.9), in front of the shop. Run over every walk-up in the game: 39 overlap the door by more than 10 cm (about 0.7 m of its 1.2 m), and 15 more run into the drinks cabinet on the other side.",
+  "evidence": "The door centre is at plus or minus (w/2 - 1.3) and is 1.2 m wide; the 1.0 m wide machine is always at -(hd - 0.9), in front of the shop. Seen in pictures/door-blocked.jpg. Run over every walk-up in the game: 39 overlap the door by more than 10 cm (about 0.7 m of its 1.2 m), and 15 more run into the drinks cabinet on the other side.",
   "how": "measured",
   "effect": "At eye level the entrance looks blocked. This is one of the most visible things in a close walk.",
   "fix": "Put the machine on the side away from the door, and drop it when the cabinet is there.",
@@ -236,7 +236,7 @@
    "src/world/regent.js:613",
    "src/world/regent.js:614"
   ],
-  "evidence": "The file header says fascia lettering is not built. Shop windows use the books, clothes and cafe rooms painted for Little Tokyo, whose signs are in Japanese.",
+  "evidence": "The file header says fascia lettering is not built. Shop windows use the books, clothes and cafe rooms painted for Little Tokyo, whose signs are in Japanese. pictures/regent.jpg shows the empty fascias.",
   "how": "read",
   "effect": "A London street with blank fascias and Japanese shelves; it weakens distinct neighbourhood identity.",
   "fix": "Add an English fascia tile set (the board mesh already exists for Tokyo) and paint English versions of the three rooms.",
@@ -268,7 +268,7 @@
  },
  {
   "id": "2-14",
-  "title": "The drum building has its shop windows up to 1.3 m off its walls",
+  "title": "The drum building has shop glass buried in its wall and stands 1.3 m outside its plot",
   "severity": "P2",
   "kind": "bug",
   "where": [
@@ -276,9 +276,9 @@
    "src/world/tokyoTypes.js:1686",
    "src/world/tokyoTypes.js:1677"
   ],
-  "evidence": "The low wing is a box shifted by 0.3 of the radius away from the crossing, but the shop panes are placed on the unshifted plot faces. For the one that is built (2533, 1439) the shift is 0.16 m and 1.29 m, so the glass floats 1.29 m in front of one wall and is buried behind the opposite one; the wing also leaves its plot by the same distance.",
+  "evidence": "The low wing is a box shifted by 0.3 of the radius away from the crossing, but the shop panes are placed on the unshifted plot faces. For the one that is built (2533, 1439) the shift is 0.16 m and 1.29 m, so the panes on the east side are buried behind the wall and the wing leaves its plot there by 1.29 m. In pictures/drum.jpg the east wall is blank and the north glass sits correctly. The west side, where the glass would float, faces the neighbour and was not seen.",
   "how": "measured",
-  "effect": "Floating shop glass at a named corner building.",
+  "effect": "A named corner building shows a blank concrete wall where a shopfront was meant.",
   "fix": "Place the panes on faces shifted with the wing, and shrink the wing to stay in the plot.",
   "effort": "S",
   "phase": 1,
@@ -334,7 +334,7 @@
    "src/world/tokyoTypes.js:1735",
    "src/world/tokyoTypes.js:1777"
   ],
-  "evidence": "Walk-ups are built by the low-rise generator at any height. The census has one at 82 m (2677, 1656, 17 x 18 m, up to 4,758 triangles) and ten more of 35 to 38 m.",
+  "evidence": "Walk-ups are built by the low-rise generator at any height. One has its real roof at 82 m and 26 floors (2677, 1656, 17 x 18 m; pictures/walkup-82m.jpg); 25 of the 83 are above 30 m.",
   "how": "measured",
   "effect": "A stair-access flat building of about 25 storeys is a scale error on the skyline.",
   "fix": "Cap the walk-up at 8 storeys and send taller plots to pencil, mansion or tower.",
@@ -342,7 +342,7 @@
   "phase": 1,
   "commit": "a23e3a4",
   "numbers": "counted",
-  "repeat": "node docs/audit/2-little-tokyo/measure/census.mjs"
+  "repeat": "node docs/audit/2-little-tokyo/measure/roofs.mjs"
  },
  {
   "id": "2-18",

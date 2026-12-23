@@ -25,8 +25,8 @@
    "2-07"
   ],
   "current": "Rooftop names, place signs and vending machines are placed from raw plan points and fixed offsets.",
-  "limitation": "Counted: 3 of 3 rooftop names do not fit their building, 10 of 20 place signs are in the carriageway, 39 of 83 walk-up doors are blocked. That place signs show the whole atlas is read from the code.",
-  "solution": "Size rooftop signs from the finished building record; move place signs to a free pavement point and give them solids; paint one atlas with the real place names; put the vending machine on the side away from the door.",
+  "limitation": "Counted: 3 of 3 rooftop names are wider than their building, 10 of 20 place signs are in the carriageway, 39 of 83 walk-up doors are blocked. All four kinds were also seen in a software renderer.",
+  "solution": "Size rooftop names to the frontage and keep them off roofs that already carry a board; move place signs to a free pavement point and give them solids; paint one atlas with the real place names; put the vending machine on the side away from the door.",
   "quality": "The mistakes a player sees within the first minute are gone, and a diner says it is a diner.",
   "cost": "Draws and triangles unchanged (estimate, from the code: same meshes). Texture memory falls by about 14 MB if the 2048 atlas copy becomes 1024 x 512 (estimate: width x height x 4 bytes). No download.",
   "complexity": "S",
@@ -34,7 +34,7 @@
    "2-P01"
   ],
   "accept": "0 signs wider than their roof, 0 posts in a road or building, 0 doors overlapped by more than 10 cm.",
-  "verify": "measure/census.mjs, overlaps.mjs and doors.mjs; one picture of each kind."
+  "verify": "measure/roofs.mjs, overlaps.mjs and doors.mjs; one picture of each kind with measure/pictures.mjs."
  },
  {
   "id": "2-P03",
