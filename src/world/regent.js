@@ -723,7 +723,7 @@ class Mesher {
     g.setAttribute('flick', new THREE.BufferAttribute(new Float32Array(n), 1));   // nothing here buzzes
     g.setAttribute('surf', new THREE.BufferAttribute(this.S.slice(0, n), 1));
     g.setIndex(new THREE.BufferAttribute(n > 65535 ? this.I.slice(0, this.ni) : Uint16Array.from(this.I.subarray(0, this.ni)), 1));
-    return g;
+    return TOKYO_KIT.stampPanes(g);   // each pane's size, for the rooms behind it
   }
 }
 

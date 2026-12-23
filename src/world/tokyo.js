@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { attribute, materialReference, time, sin, step, mix, float, uv, texture, vec2, vec3, floor, fract, min, max, abs, smoothstep, select, normalMap, normalView, positionWorld, fwidth } from 'three/tsl';
+import { attribute, materialReference, time, sin, step, mix, float, uv, texture, vec2, vec3, floor, fract, min, max, abs, smoothstep, select, normalMap, normalView, positionWorld, fwidth, cameraPosition, dFdx, dFdy, Fn, If, uniform, normalize, cross, dot, length, sign, mod, clamp, log2, exp, vec4, varying } from 'three/tsl';
 import { mulberry32 } from '../core/rng.js';
 import { setTokyoSignNight } from './tokyoSigns.js';
 import { cv, toTex, normalFromCanvas } from './textures.js';
+import { shopAtlas, wallUV, roomSeed, roomAt, roomOf, ROOM_SIGN, CELL, ROOM_W, ROOM_H, ATLAS_W, ATLAS_H } from './shopRooms.js';
 
 /**
  * Little Tokyo's buildings, built here -- not the kit, not Kenney.
@@ -88,7 +89,7 @@ const _c = new THREE.Color();
                fraction picks a painted pattern (PAINT_VARIANT, 2026-09-23):
                0.05 plain, 0.25 1 m panel seams, 0.45 8 cm ribs, 0.65 12 cm
                slats -- so every PAINT part made before still reads plain */
-export const SURF = { LEGACY: 0, WALL: 1, GLASS: 2, PAINT: 3, DISPLAY: 4, SASH: 5 };   // DISPLAY: a lit shop window with its stock; SASH: a painted timber sash window (tokyoFacadeMaterial)
+export const SURF = { LEGACY: 0, WALL: 1, GLASS: 2, PAINT: 3, DISPLAY: 4, SASH: 5, PICTURE: 6, BLIND: 7 };   // DISPLAY: a lit shop window with its stock; SASH: a painted timber sash window; PICTURE: a rectangle of the shop atlas (shopRooms.js WALL_ART) hung on a wall; BLIND: a WALL nobody meant you to see, with small windows and units drawn on it (tokyoFacadeMaterial)
 
 /** Add `color`, `emit`, `flick` and `surf` attributes to a geometry, flat. `flick` > 0 marks a part whose glow buzzes (the phase is the value). */
 function paint(geo, hex, emit = null, k = 1, flick = 0, surf = SURF.PAINT + 0.05) {
@@ -134,8 +135,39 @@ const quad = (w, h, hex, emit, k, flick, surf = SURF.WALL) => paint(metrePlane(n
 const glass = (w, h, hex, emit, k, r) => paint(new THREE.PlaneGeometry(w, h), hex, emit, k, 0, SURF.GLASS + 0.05 + 0.8 * r);
 /** A lit shop window with its stock (SURF.DISPLAY, drawn by tokyoFacadeMaterial): `hex` is the shop's light, `r` seeds the shelves. */
 const display = (w, h, hex, emit, k, r) => paint(new THREE.PlaneGeometry(w, h), hex, emit, k, 0, SURF.DISPLAY + 0.05 + 0.8 * r);
+/**
+ * A rectangle of the shop atlas on face `f`: two triangles that say door, meter
+ * box, vending machine or menu. `a` along the face, `y` its foot, `o` proud.
+ */
+function picture(Q, f, name, a, y, w, h, o, emit = null) {
+  const [u0, v0, u1, v1] = wallUV(name), c = [[a + w / 2, y], [a - w / 2, y], [a - w / 2, y + h], [a + w / 2, y + h]].map(([s, yy]) => [fX(f, s, o), yy, fZ(f, s, o)]);
+  Q.quad(c, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], [f.n[0], 0, f.n[1]], [1, 1, 1], emit, 0, SURF.PICTURE + 0.05);
+}
+/**
+ * Tell every pane how big it is. The glass shader draws frames, mullions and
+ * rooms in METRES, and a pane's UVs only run 0..1; `flick` (a buzz, > 0) is
+ * free on glass, so the size goes there as -(20w * 1024 + 20h). Works on any
+ * geometry with paint()'s attributes, from the triangles themselves.
+ */
+export function stampPanes(geo) {
+  const S = geo.attributes.surf?.array, L = geo.attributes.flick?.array, P = geo.attributes.position.array, U = geo.attributes.uv.array, I = geo.index?.array;
+  if (!S || !L || !I) return geo;
+  for (let t = 0; t < I.length; t += 3) {
+    const k = Math.floor(S[I[t]]);
+    if ((k !== SURF.GLASS && k !== SURF.DISPLAY) || (L[I[t]] < 0 && L[I[t + 1]] < 0 && L[I[t + 2]] < 0)) continue;
+    const a = I[t], b = I[t + 1], c = I[t + 2], du1 = U[b * 2] - U[a * 2], dv1 = U[b * 2 + 1] - U[a * 2 + 1], du2 = U[c * 2] - U[a * 2], dv2 = U[c * 2 + 1] - U[a * 2 + 1], det = du1 * dv2 - du2 * dv1;
+    if (Math.abs(det) < 1e-9) continue;
+    let w = 0, h = 0;
+    for (let j = 0; j < 3; j++) { const e1 = P[b * 3 + j] - P[a * 3 + j], e2 = P[c * 3 + j] - P[a * 3 + j]; w += ((e1 * dv2 - e2 * dv1) / det) ** 2; h += ((e2 * du1 - e1 * du2) / det) ** 2; }
+    L[a] = L[b] = L[c] = paneCode(Math.sqrt(w), Math.sqrt(h));
+  }
+  return geo;
+}
+export const paneCode = (w, h) => -(Math.max(1, Math.min(2000, Math.round(w * 20))) * 1024 + Math.max(1, Math.min(1023, Math.round(h * 20))));
+export const paneSize = (code) => [Math.floor(-code / 1024) / 20, (-code % 1024) / 20];
 /** One finish per building: every upright WALL face takes `variant` (< 0.45 plaster, >= 0.45 tile); tops take plaster. */
 function wallFinish(geo, variant) {
+  stampPanes(geo);
   const s = geo.attributes.surf, n = geo.attributes.normal;
   for (let i = 0; i < s.count; i++) {
     if (Math.floor(s.getX(i)) !== SURF.WALL) continue;
@@ -484,7 +516,8 @@ export function buildTokyoBuilding(seed, hw, hd, h) {
   for (let p = 0; p < numPillars; p++) {
     const pz = -hd + 0.5 + (p / (numPillars - 1)) * (2 * hd - 1.0);
     parts.push(at(box(0.44, GROUND_H - 0.16, 0.44, band), hw - 0.22, (GROUND_H - 0.16) / 2, pz));   // up to the soffit's underside, not through it
-    parts.push(at(box(0.50, 0.35, 0.50, 0x14161a), hw - 0.22, 0.175, pz));
+    if (p % 2 === seed % 2) picture(Q, front, p % 3 ? 'menu' : 'meters', pz, p % 3 ? 1.25 : 0.95, p % 3 ? 0.4 : 0.34, p % 3 ? 0.43 : 1.03, 0.008);   // somebody always hangs something on a pillar
+    Q.box(hw - 0.47, hw + 0.03, 0, 0.35, pz - 0.25, pz + 0.25, 0x14161a, S_WALL, 'XZzY');
   }
   /* A stepped plinth round the back and both sides (the street side is the
      colonnade): 0.34 m at 0.10 out, then 0.13 m at 0.15, the lower step
@@ -680,27 +713,25 @@ export function buildTokyoBuilding(seed, hw, hd, h) {
 
   // 3. RECESSED STOREFRONT UNDER THE OVERHANG
   const shopX = hw - recess + 0.04;
-  let konbiniFront = false;   // the awning below needs to know which shop this is
+  const shopW = Math.max(2.4, front.w - 0.8), sr = Math.abs(Math.sin(seed * 12.9898 + hw * 78.233) * 43758.5453) % 1;   // which shop: its own hash, so nothing rolled after it moves
+  let shopR = roomSeed(Math.floor(sr * 8), Math.floor(sr * 64)), konbiniFront = false;   // the awning below needs to know which shop this is
   if (shuttered) {
-    // shuttered: a grey roller door tucked under the colonnade -- its slats are the paint's RIBS now (six rib boxes, 72 triangles, before)
-    parts.push(at(quad(front.w - 0.6, 2.7, 0x8d9096, null, 1, 0, SURF.PAINT + PAINT_VARIANT.RIBS - 0.05), shopX, 1.65, 0, front.yaw));
+    // shuttered: roller doors 3 m wide, one with a letting notice, one somebody has painted
+    const n = Math.max(1, Math.round((front.w - 0.6) / 3)), sw = (front.w - 0.6) / n;
+    for (let i = 0; i < n; i++) picture(Q, front, (seed + i) % 3 ? 'shutterA' : 'shutterB', -(front.w - 0.6) / 2 + sw * (i + 0.5), 0.3, sw - 0.06, 2.7, shopX - hw);
   } else {
     // OPEN SHOP: a room you can see into (image 11), not a glowing glass sticker.
     const konbini = rnd() < 0.35;
     konbiniFront = konbini;
+    if (konbini) shopR = roomSeed('konbini', Math.floor(sr * 64));
     const shop = konbini ? [1.0, 0.92, 0.72] : WARM;
-    const roomW = Math.max(2.4, front.w - 0.8);
-    parts.push(at(box(0.08, 2.55, roomW, konbini ? 0x3a3830 : 0x3a2e24, shop, 0.85), shopX - roomD, 1.4, 0));
-    parts.push(at(box(roomD, 0.05, roomW, 0x2a241c, shop, 0.22), shopX - roomD / 2, 0.04, 0));
-    parts.push(at(box(roomD, 0.08, roomW, 0x2a2618, shop, 0.55), shopX - roomD / 2, GROUND_H - 0.2, 0));
-    parts.push(at(metal(0.08, 2.55, 0.08, 0x2a2a28), shopX - 0.02, 1.4, roomW / 2 - 0.04));
-    parts.push(at(metal(0.08, 2.55, 0.08, 0x2a2a28), shopX - 0.02, 1.4, -roomW / 2 + 0.04));
-    parts.push(at(box(0.45, 0.95, Math.min(3.4, roomW * 0.45), 0x4a4038, shop, 0.4), shopX - 0.4, 0.5, 0));
-    if (konbini) {
-      for (const z of [-roomW * 0.28, roomW * 0.28]) {
-        parts.push(at(box(0.22, 1.6, 0.7, 0x3a4048, [0.7, 0.75, 0.85], 0.5), shopX - roomD + 0.2, 1.1, z));
-      }
-    }
+    /* One pane, and the room is behind it in the shader (behindGlass above):
+       it was a back wall, floor, ceiling, posts, a counter and two shelves in
+       boxes, 96 to 120 triangles of empty brown room. */
+    parts.push(at(display(shopW, 2.92, 0x9a8f7a, shop, 0.8, shopR), shopX, 1.54, 0, front.yaw));
+    Q.box(shopX - 0.02, shopX, 3.2, GROUND_H - 0.16, -shopW / 2, shopW / 2, wall, S_WALL, 'X');
+    const what = roomAt(shopR, shopW, 0.99);   // the shop at the end the cloth hangs
+    if (what === 'ramen' || what === 'izakaya') picture(Q, front, what === 'ramen' ? 'norenRed' : 'norenBlue', shopW / 2 - 1.3, 2.3, 2.1, 0.7, shopX - hw + 0.05);
     lamps.push({
       x: hw + 0.4, y: 1.6, z: 0,
       colour: _c.setRGB(shop[0], shop[1], shop[2]).getHex(),
@@ -712,22 +743,14 @@ export function buildTokyoBuilding(seed, hw, hd, h) {
   // Store entrance door
   {
     const ds = (rnd() < 0.5 ? -1 : 1) * (front.w / 2 - 1.3);
-    parts.push(at(metal(0.06, 2.5, 1.25, 0x2a2d33), shopX + 0.03, 1.25, ds));
-    parts.push(at(glass(1.0, 2.2, 0x3c4a5a, [0.95, 0.9, 0.8], 0.22, 0.95), shopX + 0.066, 1.15, ds, front.yaw));   // 6 mm proud of the frame: at +0.06 it lay ON the frame's face and fought it
-    const pull = ds + Math.sign(ds) * 0.38;
-    Q.box(shopX+.07, shopX+.12, .86, 1.39, pull-.018, pull+.018, 0xc3c7c8, S_PAINT, 'XYZz');
+    picture(Q, front, shuttered ? 'doorSteel' : 'doorGlass', ds, 0.05, 1.2, 2.35, shopX - hw + 0.03, shuttered ? null : [0.28, 0.26, 0.22]);
     // Drinks cabinet inside the recess, opposite the door. Share the facade
     // vertex stream and the existing illuminated stock shader.
     if (front.w >= 7 && (konbiniFront || seed % 3 === 0)) {
       const z = -ds, x = shopX + .74;
       const enamel = [0xbc382b, 0x126d78, 0xe3e2d7][Math.abs(seed | 0) % 3];
       Q.box(shopX+.1, x, .06, 1.96, z-.58, z+.58, enamel, S_PAINT, 'XYZz');
-      Q.box(x, x+.02, .91, 1.86, z-.52, z+.52, 0x162635, S_PAINT, 'XYZz');
-      parts.push(at(display(.96,.82,0xe1f1ff,[.75,.92,1],.8,.63),x+.027,1.39,z,front.yaw));
-      Q.box(x, x+.03, .24,.5,z-.39,z+.39,0x162333,S_PAINT,'XYZz');
-      Q.box(x, x+.035, .6,.84,z-.47,z-.14,0x26353a,S_PAINT,'XYZz');
-      Q.box(x+.036,x+.04,.74,.79,z-.43,z-.2,0x6bdbca,S_PAINT,'X',[.22,.85,.64]);
-      Q.box(x,x+.03,.68,.77,z+.05,z+.47,0xf4ebd4,S_PAINT,'X');
+      picture(Q, front, 'vendB', z, 0.08, 1.1, 1.86, x - hw + 0.006, [0.55, 0.6, 0.62]);
     }
   }
 
@@ -845,7 +868,7 @@ export function buildTokyoBuilding(seed, hw, hd, h) {
   // Fascia boards above the colonnade: one per shop width -- a single board across a 12 m front read three times too wide
   {
     const span = front.w * 0.85, n = Math.max(1, Math.round(span / 4.0)), segW = span / n;
-    for (let i = 0; i < n; i++) boards.push({ x: front.off + 0.16, y: 4.45, z: -span / 2 + segW * (i + 0.5), yaw: front.yaw, w: segW - 0.12, h: 0.95, kind: 'h' });
+    for (let i = 0; i < n; i++) boards.push({ x: front.off + 0.16, y: 4.45, z: -span / 2 + segW * (i + 0.5), yaw: front.yaw, w: segW - 0.12, h: 0.95, kind: 'h', ...(shuttered ? {} : { tile: ROOM_SIGN[roomAt(shopR, shopW, 1 - (i + 0.5) / n)] }) });
   }
   parts.push(at(box(0.1, 0.12, front.w * 0.88, 0x111115, neon ?? MAGENTA, 2.2, flickerOf(rnd)), hw + 0.22, 4.95, 0));
 
@@ -853,7 +876,7 @@ export function buildTokyoBuilding(seed, hw, hd, h) {
   {
     const vz = -(hd - 0.9);
     parts.push(at(metal(0.85, 1.85, 1.0, 0xf4f4f6), hw - recess + 0.55, 0.925, vz));
-    parts.push(at(glass(0.78, 1.25, 0x9fb7d8, [0.55, 0.75, 1.0], 0.9, 0.95), hw - recess + 0.98, 1.15, vz, front.yaw));
+    picture(Q, front, seed % 2 ? 'vendA' : 'vendB', vz, 0.03, 0.96, 1.8, -recess + 0.98, [0.6, 0.65, 0.68]);
   }
   // Izakaya red paper lanterns
   if (rnd() < 0.35) {
@@ -868,9 +891,10 @@ export function buildTokyoBuilding(seed, hw, hd, h) {
   for (const f of [F[2], F[3]]) {
     if (f.w < 6) continue;
     const shop = rnd() < 0.4 ? [1.0, 0.9, 0.65] : WARM;
-    const [gx, gz] = onFace(f, 0, 0.08);
+    let signOf = null;   // which shop stands at `a` along this face, for its fascia
     if (rnd() < 0.18) {
-      parts.push(at(quad(f.w - 0.7, 2.7, 0x8d9096, null, 1, 0, SURF.PAINT + PAINT_VARIANT.RIBS - 0.05), gx, 1.5, gz, f.yaw));
+      const n = Math.max(1, Math.round((f.w - 0.7) / 3)), sw = (f.w - 0.7) / n;
+      for (let i = 0; i < n; i++) picture(Q, f, (seed + i) % 3 ? 'shutterB' : 'shutterA', -(f.w - 0.7) / 2 + sw * (i + 0.5), 0.15, sw - 0.06, 2.7, 0.08);
       Q.fbox(f, -(f.w - 0.7) / 2, (f.w - 0.7) / 2, 2.87, 3.12, 0, 0.2, 0x5d6166, S_PAINT, 'FTDLR');   // its shutter box
     } else {
       /* ON the wall, not inside the solid mass -- a quad 40 cm in is buried.
@@ -885,8 +909,10 @@ export function buildTokyoBuilding(seed, hw, hd, h) {
       const bays = Math.max(1, Math.round((f.w - 0.8) / 3.2));
       const pier = 0.36;
       const bayW = Math.max(1.4, (f.w - 0.8 - pier * (bays - 1)) / bays);
+      const alongOf = (i) => -(f.w - 0.8) / 2 + bayW / 2 + i * (bayW + pier), seedOf = (a) => Math.abs(a * 0.173 + f.w * 0.31) % 1;
+      signOf = (a) => ROOM_SIGN[roomOf(seedOf(alongOf(Math.max(0, Math.min(bays - 1, Math.floor(((a + f.w / 2) / f.w) * bays))))))];
       for (let i = 0; i < bays; i++) {
-        const along = -(f.w - 0.8) / 2 + bayW / 2 + i * (bayW + pier);
+        const along = alongOf(i);
         const [bx2, bz2] = onFace(f, along, 0.08);
         /* The glazing shows the shop (2026-09-25): it was one dark-brown pane,
            so by day (emit x 0.05) every side-street bay read as a brown board
@@ -894,7 +920,10 @@ export function buildTokyoBuilding(seed, hw, hd, h) {
            in the shop's warm light; the stock is seeded from the bay's own
            position, NOT a fresh rnd(), which would reshuffle everything this
            building rolls after it. */
-        parts.push(at(display(bayW, 1.95, 0x9a8f7a, shop, 0.62, (Math.abs(along * 0.173 + f.w * 0.31)) % 1), bx2, 1.72, bz2, f.yaw));   // the glazing
+        const br = seedOf(along), is = roomOf(br);
+        parts.push(at(display(bayW, 1.95, 0x9a8f7a, shop, 0.8, br), bx2, 1.72, bz2, f.yaw));   // the glazing
+        if (is === 'ramen' || is === 'izakaya') picture(Q, f, is === 'ramen' ? 'norenRed' : 'norenBlue', along, 2.12, Math.min(2.0, bayW - 0.2), 0.58, 0.13);   // a cloth over the door says what it is
+        if (is === 'cafe' || is === 'ramen') picture(Q, f, 'menuWide', along, 0.18, 1.5, 0.48, 0.115);
         parts.push(at(quad(bayW, 0.55, 0x24201c), bx2, 0.42, bz2, f.yaw));               // stallriser, dark
         // the dark pier after it, standing 18 cm proud so the glass reads set back
         const e = along + bayW / 2;
@@ -915,7 +944,7 @@ export function buildTokyoBuilding(seed, hw, hd, h) {
       const span = Math.min(f.w * 0.9, 14), n = Math.max(1, Math.round(span / 4.2)), segW = span / n;
       for (let i = 0; i < n; i++) {
         const [fx, fz] = onFace(f, -span / 2 + segW * (i + 0.5), 0.2);
-        boards.push({ x: fx, y: 4.3, z: fz, yaw: f.yaw, w: segW - 0.12, h: 1.05, kind: 'h' });
+        boards.push({ x: fx, y: 4.3, z: fz, yaw: f.yaw, w: segW - 0.12, h: 1.05, kind: 'h', ...(signOf ? { tile: signOf(-span / 2 + segW * (i + 0.5)) } : {}) });
       }
     }
     const nKan = rnd() < 0.30 ? 0 : f.w > 11 ? 2 : 1;   // see the sign-coverage note on the kanban column
@@ -1286,6 +1315,115 @@ function tokyoDetail() {
   return DETAIL;
 }
 
+const uShopNight = uniform(0);
+/** A hash of two numbers that are whole (or nearly): 0..1. */
+const hash21 = (a, b) => fract(sin(a.mul(12.9898).add(b.mul(78.233))).mul(43758.5453));
+
+/**
+ * What a pixel of glass, of a hung picture or of a blind wall shows (2026-12-23).
+ *
+ *   DISPLAY  a ROOM behind the shop window. The view ray goes on through the
+ *            glass into a box as wide as the shop and 3.4 m deep: back wall,
+ *            sides, floor and a ceiling with its lamps; and a card 0.95 m in,
+ *            with the counter, the racks and the people. Both are cells of the
+ *            shop atlas (shopRooms.js). Walk past and they slide over each
+ *            other. A front over 7.8 m wide is two shops, over 13 three.
+ *   GLASS    rooms upstairs: a pane every 1.5 m of a wide window, each with its
+ *            own curtain, blind and lamp; ceiling, wall and furniture by the
+ *            same ray, no texture. Of the windows nobody lit, one in five
+ *            comes on after dark.
+ *   PICTURE  the atlas rectangle its UVs name.
+ *   BLIND    a small window or an air-con unit in some 3.3 x 3.1 m fields.
+ *
+ * All of it sits behind an If: a wall pixel pays one comparison. Textures are
+ * read at a level worked out here, because a branch has no derivatives.
+ * Returns rgb and how much of it is light; w -1 is a frame, -2 "nothing here".
+ */
+const behindGlass = Fn(([surf, kind, vari, base]) => {
+  const tex = shopAtlas(), at0 = (q, lod) => texture(tex, q).level(clamp(lod, 0, 5));
+  const code = floor(varying(attribute('flick', 'float')).setInterpolation('flat', 'first').negate().add(0.5));   // flat: interpolated, its last bits are noise
+  const sized = step(0.5, code);
+  const W = mix(float(2.4), floor(code.div(1024)).div(20), sized), H = mix(float(2.2), mod(code, 1024).div(20), sized);
+  const q = uv(), dx = dFdx(q), dy = dFdy(q), wx = dFdx(positionWorld), wy = dFdy(positionWorld);
+  const eye = positionWorld.sub(cameraPosition), dist = length(eye), V = eye.div(dist);
+  const N = normalize(attribute('normal', 'vec3')), T0 = cross(vec3(0, 1, 0), N);
+  const T = T0.mul(sign(dot(wx, T0).mul(dx.x).add(dot(wy, T0).mul(dy.x)).add(1e-9)));   // whichever way this pane's u runs
+  const size = vec2(W, H), ax = dx.mul(size), ay = dy.mul(size), fp = max(length(ax).mul(length(ay)).sqrt(), 1e-4);     // metres a pixel
+  const lodPic = log2(max(length(dx.mul(vec2(ATLAS_W, ATLAS_H))).mul(length(dy.mul(vec2(ATLAS_W, ATLAS_H)))).sqrt(), 1e-3));
+  const sharp = max(length(dx), length(dy));
+  const line = (d, half) => float(1).sub(smoothstep(half, half.add(fp), d)).mul(min(float(1), half.mul(2.4).div(fp)));
+  const depth = max(dot(V, N).negate(), 0.12), sx = dot(V, T).div(depth), sy = V.y.div(depth);
+  const out = vec4(0, 0, 0, -2).toVar();
+
+  If(kind.greaterThan(3.5).and(kind.lessThan(4.5)), () => {
+    const n = max(1, floor(W.div(5.2).add(0.5))), U = W.div(n), unit = floor(q.x.mul(n).min(n.sub(0.001))), x = q.x.mul(n).sub(unit).mul(U);
+    const seed = floor(vari.sub(0.05).div(0.8).mul(64)), kindOf = mod(floor(seed.div(8)).add(unit.mul(3)), 8), va = mod(seed, 8);
+    const foot = mix(float(0.05), float(0.5), step(H, 2.4)), y = q.y.mul(H).add(foot), D = float(3.4), TOP = float(ROOM_H);
+    // along the ray to the first of side, floor or ceiling, back
+    const tx = mix(x, U.sub(x), step(0, sx)).div(max(abs(sx), 1e-4)), ty = mix(y, TOP.sub(y), step(0, sy)).div(max(abs(sy), 1e-4));
+    const t = max(min(D, min(tx, ty)), 0), hx = x.add(sx.mul(t)), hy = y.add(sy.mul(t));
+    const side = step(tx, t.add(1e-4)).mul(step(tx, D)), flat = step(ty, t.add(1e-4)).mul(side.oneMinus()), up = flat.mul(step(0, sy)), down = flat.sub(up);
+    const off = va.mul(0.137).add(unit.mul(0.31));
+    const cellF = vec2(mod(kindOf, 2).mul(CELL.front[0]), float(1).sub(floor(kindOf.div(2)).add(1).mul(CELL.front[1])));
+    const cellB = vec2(mod(kindOf, 4).mul(CELL.back[0]), float(1).sub(float(2048 / ATLAS_H)).sub(floor(kindOf.div(4)).add(1).mul(CELL.back[1])));
+    const inset = (c, cs, a, b) => c.add(vec2(clamp(a, 0.004, 0.996).mul(cs[0]), clamp(b, 0.008, 0.992).mul(cs[1])));
+    const far = dist.add(t).div(dist), lodB = log2(fp.mul(far).mul(512 / ROOM_W)), lodF = log2(fp.mul(dist.add(0.95).div(dist)).mul(1024 / ROOM_W));
+    const bu = fract(mix(hx, t.add(1.3), side).div(ROOM_W).add(off));
+    const back = at0(inset(cellB, CELL.back, bu, hy.div(TOP)), lodB).xyz;
+    const lamp = step(abs(fract(hx.div(1.6)).sub(0.5)), 0.32).mul(step(abs(fract(t.div(1.3)).sub(0.5)), 0.1));
+    const tiles = mod(floor(hx.mul(2)).add(floor(t.mul(2))), 2).mul(0.14).add(0.86);
+    const inside = mix(back.mul(mix(float(1), float(0.62), side)).mul(mix(float(1), tiles, down)), vec3(0.42, 0.41, 0.39).add(lamp.mul(1.5)), up).mul(mix(float(1.12), float(0.74), t.div(D)));
+    // the card with the counter on it
+    const fx = x.add(sx.mul(0.95)), fy = y.add(sy.mul(0.95));
+    const on = step(0.95, t).mul(step(0.03, fy)).mul(step(fy, TOP));
+    const card = at0(inset(cellF, CELL.front, fract(fx.sub(U.mul(0.5)).div(ROOM_W).add(0.5).add(off)), fy.div(TOP)), lodF).mul(on);
+    const seen = card.xyz.add(inside.mul(card.w.oneMinus()));
+    // over 2.7 m: a transom light, frosted
+    const high = step(2.7, y), glassRow = mix(seen, vec3(0.62, 0.58, 0.5).mul(mix(float(0.75), float(1.1), fract(y.mul(0.9)))), high);
+    const mw = U.div(max(1, floor(U.div(1.75).add(0.5))));
+    const ends = min(x, U.sub(x)), post = abs(fract(x.div(mw).add(0.5)).sub(0.5)).mul(mw);
+    const bars = max(max(line(ends, float(0.07)), line(post, float(0.022))), max(max(line(q.y.mul(H), float(0.07)), line(q.y.oneMinus().mul(H), float(0.05))), line(abs(y.sub(2.7)), float(0.03)))).toVar();
+    const metal = mix(vec3(0.10, 0.10, 0.105), vec3(0.42, 0.43, 0.44), step(0.5, fract(va.mul(0.371))));
+    out.assign(vec4(mix(glassRow, metal, bars), mix(float(1), float(-1), step(0.5, bars))));
+  }).ElseIf(kind.greaterThan(1.5).and(kind.lessThan(2.5)), () => {
+    const n = max(1, floor(W.div(1.5).add(0.35))), U = W.div(n), unit = floor(q.x.mul(n).min(n.sub(0.001))), x = q.x.mul(n).sub(unit).mul(U);
+    const storey = max(1, floor(H.div(3.4).add(0.5))), hh = H.div(storey), lev = floor(q.y.mul(storey).min(storey.sub(0.001))), yy = q.y.mul(storey).sub(lev).mul(hh);
+    // which window this is, from where it stands: constant over the pane
+    const p0 = floor(positionWorld.y.sub(q.y.mul(H)).mul(1.37).add(0.123)), p1 = floor(dot(positionWorld, T).sub(q.x.mul(W)).mul(0.73).add(0.217)), rv = floor(vari.mul(256).add(0.5));
+    const id = p0.mul(3.1).add(lev.mul(5.7)).add(rv.mul(0.37)), h1 = hash21(unit.add(p1), id), h2 = fract(h1.mul(57.31)), h3 = fract(h1.mul(311.7));
+    const own = step(0.001, attribute('emit', 'vec3').x), lit = mix(step(h3, 0.2), max(step(h3, 0.74), step(n, 1.5)), own);
+    const foot = mix(float(0.1), float(0.9), step(hh, 1.6)), y = yy.add(foot), TOP = max(float(2.6), foot.add(hh)), D = float(3.1);
+    const ty = mix(y, TOP.sub(y), step(0, sy)).div(max(abs(sy), 1e-4)), t = min(D, ty), hx = x.add(sx.mul(t)), hy = y.add(sy.mul(t)), hitUp = step(ty, D).mul(step(0, sy));
+    const tone = mix(vec3(0.62, 0.50, 0.36), vec3(0.50, 0.55, 0.56), h2);
+    const block = floor(hx.mul(0.85).add(h1.mul(9))), tall = hash21(block, rv.add(3));
+    const wallIn = tone.mul(mix(float(1), float(0.3), step(hy, tall.mul(1.9)).mul(step(0.35, tall)))).mul(mix(float(0.7), float(1.1), hy.div(TOP)));
+    const lamp = step(length(vec2(hx.sub(U.mul(0.5)), t.sub(1.3))), 0.42);
+    const roomIn = mix(wallIn, tone.mul(0.85).add(lamp.mul(1.3)), hitUp);
+    // curtains (both, one, none) with their folds, or a blind down to somewhere
+    const fold = sin(x.mul(38)).mul(0.1).mul(smoothstep(0.02, 0.006, fp)).add(0.9);
+    const cloth = mix(vec3(0.56, 0.50, 0.40), vec3(0.42, 0.47, 0.50), step(0.5, h2)).mul(fold);
+    const drawnTo = select(h2.lessThan(0.16), float(1), select(h2.lessThan(0.5), float(0.24), float(0)));
+    const cur = step(min(x, U.sub(x)).div(U).mul(2), drawnTo);
+    const bl = step(0.72, h2).mul(step(h2, 0.9)).mul(step(mix(float(0.15), float(0.75), h3), yy.div(hh)));
+    const slats = fract(yy.mul(16)).step(0.45).mul(0.22).mul(smoothstep(0.03, 0.01, fp)).add(0.78);
+    const cover = max(cur, bl), front = mix(cloth, vec3(0.58, 0.57, 0.53).mul(slats), bl);
+    const deep = mix(roomIn.mul(mix(float(0.16), float(1), lit.mul(uShopNight.mul(0.8).add(0.2)))), front, cover).add(base.mul(0.25));
+    const ends = min(x, U.sub(x)), stile = abs(x.sub(U.mul(0.5)));
+    const bars = max(max(line(ends, float(0.035)), line(min(yy, hh.sub(yy)), float(0.045))), line(stile, float(0.022)).mul(step(0.9, U)).mul(step(U, 2.3)));
+    out.assign(vec4(mix(deep, vec3(0.30, 0.31, 0.33), bars), mix(lit.mul(mix(float(1), float(0.6), cover)), float(-1), step(0.5, bars))));
+  }).ElseIf(kind.greaterThan(5.5).and(kind.lessThan(6.5)), () => {
+    out.assign(vec4(at0(q, lodPic).xyz, 0));
+  }).ElseIf(kind.greaterThan(6.5), () => {
+    const f = vec2(3.3, 3.1), c = floor(q.div(f)), l = q.sub(c.mul(f)), h = hash21(c.x.add(floor(vari.mul(64)).mul(7)), c.y), h2 = fract(h.mul(91.7));
+    const art = (name, w, hgt, x0, y0) => { const [u0, v0, u1, v1] = wallUV(name), p = l.sub(vec2(x0, y0)).div(vec2(w, hgt)); const inn = step(0, p.x).mul(step(p.x, 1)).mul(step(0, p.y)).mul(step(p.y, 1)); return { inn, uv: vec2(mix(float(u0), float(u1), clamp(p.x, 0, 1)), mix(float(v0), float(v1), clamp(p.y, 0, 1))) }; };
+    const A = art('window', 0.95, 0.7, 1.1, 1.35), B = art('aircon', 0.86, 0.58, 1.9, 0.5);
+    const a = A.inn.mul(step(h, 0.5)).mul(step(2.6, positionWorld.y)), b = B.inn.mul(step(h2, 0.4)).mul(step(h, 0.5)).mul(step(2.6, positionWorld.y));
+    const px = at0(mix(A.uv, B.uv, b), log2(sharp.mul(170))).xyz;
+    out.assign(vec4(px, mix(float(-2), step(h2, 0.3).mul(b.oneMinus()).mul(1), max(a, b))));
+  });
+  return out;
+});
+
 /**
  * The Tokyo buildings' own material (2026-09-23): the same vertex colour and
  * `emit` night as tokyoMaterial, now shaded by what each part IS (the `surf`
@@ -1307,9 +1445,9 @@ export function tokyoFacadeMaterial() {
   m.name = 'tokyo_facade_detail';
   m.envMapIntensity = 1.15;
   const surf = attribute('surf', 'float'), kind = floor(surf), vari = fract(surf);
-  const wall = step(0.5, kind).mul(step(kind, 1.5)), isGlass = step(1.5, kind).mul(step(kind, 2.5));
+  const wall = step(0.5, kind).mul(step(kind, 1.5)), isBlind = step(6.5, kind), isPicture = step(5.5, kind).mul(step(kind, 6.5)), isGlass = step(1.5, kind).mul(step(kind, 2.5));
   const isPaint = step(2.5, kind).mul(step(kind, 3.5)), legacy = step(kind, 0.5);
-  const isDisplay = step(3.5, kind).mul(step(kind, 4.5)), isSash = step(4.5, kind), paned = isGlass.add(isDisplay);   // paned: glass in an aluminium frame
+  const isDisplay = step(3.5, kind).mul(step(kind, 4.5)), isSash = step(4.5, kind).mul(step(kind, 5.5)), paned = isGlass.add(isDisplay);   // paned: glass in an aluminium frame
   const base = attribute('color', 'vec3');
 
   // walls: the building's finish, shifted per building so no two show the same streaks
@@ -1318,14 +1456,12 @@ export function tokyoFacadeMaterial() {
   const splash = mix(float(0.8), float(1), smoothstep(0.3, 1.6, positionWorld.y));
   const wallCol = base.mul(mix(d.g, d.r, tile).mul(2.0)).mul(d.b.mul(-0.45).add(1)).mul(splash);
 
-  // glass: frame and transom in aluminium, a curtain on one side, blinds, or clear
+  // the sash's own frame, curtains and blinds (0..1 across the pane)
   const g = uv();
   const edge = min(min(g.x, g.x.oneMinus()), min(g.y, g.y.oneMinus()));
-  const frame = max(step(edge, 0.055), step(abs(g.y.sub(0.7)), 0.018));
   const curtain = max(step(vari, 0.22).mul(step(g.x, 0.42)), step(0.22, vari).mul(step(vari, 0.34)).mul(step(0.6, g.x)));
   const blind = step(0.34, vari).mul(step(vari, 0.46)).mul(step(0.42, g.y));
   const slat = step(0.5, fract(g.y.mul(22))).mul(0.18).add(0.82);
-  const glassCol = mix(mix(mix(base, vec3(0.40, 0.34, 0.27), curtain), vec3(0.55, 0.55, 0.52).mul(slat), blind), vec3(0.30, 0.31, 0.33), frame);
   /* A SASH WINDOW (2026-09-25): Regent Street's upper windows were plain navy
      panes in an aluminium line, where London's terraces are a grid of white
      painted timber -- the frame, the meeting rail where the two sashes pass,
@@ -1350,50 +1486,36 @@ export function tokyoFacadeMaterial() {
   const paintK = float(1).sub(pan.mul(max(seam(mu.x), seam(mu.y))).mul(0.4))
     .sub(rib.mul(stripe(mu.y.mul(12.5))).mul(0.3)).sub(sla.mul(stripe(mu.x.mul(8.3))).mul(0.3));
 
-  /* A SHOP WINDOW WITH ITS STOCK (2026-09-25). A lit shop pane was one flat
-     colour, so every Regent Street shopfront read as a beige board. Now the
-     pane (its own 0..1 UV) shows the room behind it: three shelf rows of
-     products in seeded widths, heights and colours, a dark shelf edge under
-     each row, a lit ceiling strip across the top and a darker floor. The
-     vertex colour is the shop's light, so the stock sits in it. It fades to
-     the flat lit tone by its own screen rate before it can shimmer, and the
-     night emit carries the same pattern. A dozen ALU a display pixel, no
-     texture, no draws. */
-  const dq = uv(), dr = dq.y.mul(3.0), drow = floor(dr), dfy = fract(dr);
-  const shop = floor(vari.mul(64.0).add(0.5)).div(64.0);      // whole steps: the seed is interpolated, and sin(...) * 43758 turned its last bits into noise
-  const dcx = dq.x.mul(7.0).add(drow.mul(3.7)).add(shop.mul(11.0));
-  const dh = fract(sin(floor(dcx).mul(12.9898).add(drow.mul(78.233)).add(shop.mul(37.719))).mul(43758.5453));
-  const dFade = fadeOf(dcx);
-  const stock = step(0.1, dfy).mul(step(dfy, mix(float(0.38), float(0.82), dh))).mul(step(0.14, fract(dcx))).mul(dFade);
-  const shelfEdge = step(dfy, 0.06).mul(dFade);
-  const hue = fract(dh.mul(7.13));
-  // muted (2026-09-25, first on-screen look): at full swing the stock read as pastel toy boxes; shop light carries more of it
-  const stockCol = vec3(0.5).add(vec3(0.3).mul(vec3(hue, hue.add(0.33), hue.add(0.67)).mul(6.2832).cos())).mul(0.5).add(base.mul(0.5));
-  const ceiling = smoothstep(0.87, 0.97, dq.y), floorBand = step(dq.y, 0.06);
-  const displayCol = mix(mix(mix(mix(base.mul(0.8), stockCol, stock.mul(0.85)), base.mul(0.3), shelfEdge), base.mul(0.45), floorBand).add(base.mul(ceiling.mul(0.7))), vec3(0.30, 0.31, 0.33), frame);
-  /* The night glow (2026-09-25, first night look): 0.55 + stock + ceiling put
-     every display at mean luminance 0.42 against a 0.18 frame -- a street of
-     light boxes, the thing the 2026-09-14 bays were built to stop. Now the
-     ceiling strip is the bright part, the stock sits dim in it and glows in
-     its own colour, the shelf edges are dark: about half the mean, and the
-     contrast is what reads as a lit shop. Day is untouched (emit x 0.05). */
-  const glowK = float(0.2).add(stock.mul(0.3)).add(ceiling.mul(1.2)).mul(shelfEdge.oneMinus());
-  const displayGlow = mix(vec3(1), vec3(glowK).mul(mix(vec3(1), stockCol.mul(1.8), stock.mul(0.5))), isDisplay);
+  const P = behindGlass(surf, kind, vari, base).toVar();   // rgb, and how much of it is light (-1: a frame, -2: not glass)
+  const frame = step(P.w, -0.5), onWall = step(P.w, -1.5).oneMinus(), glow = max(P.w, 0);
+  const wallAll = wall.add(isBlind);
+  const drawn = onWall.mul(isBlind.add(isPicture)), glazed = onWall.mul(paned);
 
-  m.colorNode = wallCol.mul(wall).add(glassCol.mul(isGlass)).add(displayCol.mul(isDisplay)).add(sashCol.mul(isSash)).add(base.mul(isPaint.mul(paintK).add(legacy)));
-  m.roughnessNode = mix(float(0.9), float(0.55), tile).mul(wall)
+  m.colorNode = wallCol.mul(wallAll).mul(drawn.oneMinus()).add(P.xyz.mul(drawn.add(glazed)).mul(mix(float(1), float(0.42), glazed.mul(frame.oneMinus()))))
+    .add(sashCol.mul(isSash)).add(base.mul(isPaint.mul(paintK).add(legacy)));
+  m.roughnessNode = mix(float(0.9), float(0.55), tile).mul(wallAll)
     .add(mix(float(0.05), float(0.42), frame).mul(paned)).add(mix(float(0.05), float(0.55), sashBars).mul(isSash))
-    .add(float(0.45).mul(isPaint)).add(float(0.48).mul(legacy));
+    .add(float(0.45).mul(isPaint)).add(float(0.6).mul(isPicture)).add(float(0.48).mul(legacy));
   m.metalnessNode = float(0.22).mul(legacy);
   /* Relief on the walls only. Y is negated: the heights were painted with
      canvas y running DOWN the wall and the derivative frame's +v runs up, so
      unflipped the grout would read raised, lit from below. */
   const nm = normalMap(mix(texture(T.plasN, wuv), texture(T.tileN, wuv), tile).xyz, vec2(0.9, -0.9));
-  m.normalNode = select(wall.greaterThan(0.5), nm, normalView);
+  m.normalNode = select(wallAll.greaterThan(0.5), nm, normalView);
 
   const ph = attribute('flick', 'float');
   const buzz = mix(float(1), float(0.45).add(float(0.55).mul(step(float(0.35), sin(time.mul(23).add(ph.mul(7)))))), step(float(0.01), ph));
-  m.emissiveNode = attribute('emit', 'vec3').mul(materialReference('emissiveIntensity', 'float', m)).mul(buzz).mul(frame.mul(paned).add(sashBars.mul(isSash)).oneMinus()).mul(displayGlow);   // a lit room glows, its window frame does not; a display glows in its stock's pattern
+  const E = attribute('emit', 'vec3');
+  /* Everything that is not glass glows as it always did. Glass glows with the
+     ROOM behind it: a shop is lit by day too (its lamps are on, you see in), an
+     upper window only after dark. And the street lights the walls: lamps and
+     signs throw warm light up a facade, strongest at the foot and gone by the
+     fifth floor. Without it every wall over the shops was black at 21:00. */
+  const plain = E.mul(materialReference('emissiveIntensity', 'float', m)).mul(buzz).mul(paned.oneMinus()).mul(mix(float(1), sashBars.oneMinus(), isSash)).mul(mix(vec3(1), P.xyz, isPicture));
+  const isUp = isGlass.mul(mix(float(0), float(1), uShopNight));
+  const room = P.xyz.mul(glow).mul(E.mul(mix(float(0.42), float(1.35), uShopNight)).mul(isDisplay).add(mix(vec3(0.62, 0.45, 0.27), E.mul(4.2), step(0.001, E.x)).mul(isUp)));
+  const bounce = m.colorNode.mul(vec3(1.0, 0.74, 0.52)).mul(exp(positionWorld.y.mul(-0.12))).mul(uShopNight.mul(0.3)).mul(wallAll.add(isPaint).add(isPicture)).mul(step(E.x.add(E.y), 0.01));
+  m.emissiveNode = plain.add(room).add(bounce).add(P.xyz.mul(glow).mul(isBlind).mul(vec3(0.9, 0.66, 0.4)).mul(uShopNight));
   FACADE = m;
   return m;
 }
@@ -1407,6 +1529,7 @@ export function setTokyoNight(k) {
   const e = 0.05 + 1.45 * Math.max(0, Math.min(1, k));   // windows stay a texture (emit 0.16); neon at 2.4x blooms
   if (MAT) MAT.emissiveIntensity = e;
   if (FACADE) FACADE.emissiveIntensity = e;
+  uShopNight.value = Math.max(0, Math.min(1, k));
 }
 
-export const TOKYO_KIT = { Quads, fX, fZ, SURF, paint, box, metal, cyl, quad, glass, display, at, faces, onFace, wallFinish, flickerOf, WALLS, LIGHT, NEON, WARM, COOL, MAGENTA, CYAN, GROUND_H, FLOOR_H };
+export const TOKYO_KIT = { Quads, picture, stampPanes, roomSeed, fX, fZ, SURF, paint, box, metal, cyl, quad, glass, display, at, faces, onFace, wallFinish, flickerOf, WALLS, LIGHT, NEON, WARM, COOL, MAGENTA, CYAN, GROUND_H, FLOOR_H };

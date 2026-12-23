@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../core/rng.js';
 import { TOKYO_KIT, SURF, PAINT_VARIANT } from './tokyo.js';
+import { wallUV, roomSeed } from './shopRooms.js';
 import { KERB_H } from './metrics.js';
 
 /**
@@ -57,7 +58,7 @@ export function stripBlind(b, hw, hd, sides) {
     if (w.top < 1) continue;
     const n = w.ax ? [0, 0, w.sg] : [-1, 0, 0], e = w.at * w.sg, half = w.ax ? hw : hd;
     const c = w.ax ? [[-half, 0, e], [half, 0, e], [half, w.top, e], [-half, w.top, e]] : [[e, 0, -half], [e, 0, half], [e, w.top, half], [e, w.top, -half]];
-    Q.quad(c, c.map((p) => [p[0] * n[2] - p[2] * n[0], p[1]]), n, w.rgb, null, 0, w.surf);
+    Q.quad(c, c.map((p) => [p[0] * n[2] - p[2] * n[0], p[1]]), n, w.rgb, null, 0, w.top > 5 ? SURF.BLIND + (w.surf - Math.floor(w.surf)) : w.surf);
   }
   // only the vertices still used
   const map = new Map(), order = [];
@@ -179,8 +180,9 @@ export function buildLaneHouse(seed, hw, hd, h, ctx = {}) {
     boards.push({ x: fX(f, (a + b) / 2, 0.135), y: 1.5, z: fZ(f, (a + b) / 2, 0.135), yaw: f.yaw, w: (b - a) * 0.94, h: Math.min(0.72, ((b - a) * 0.94) / 2.9), kind: 'h' });
     glowAt(0.4, 1.9, neon, 55);
   } else if (kind === 'ramen' || kind === 'shop') {
+    const sv = rnd();
     const [a, b] = seg(0.04, 0.66), e = kind === 'ramen' ? WARM : COOL;
-    Q.quad([[fX(f, b, 0.04), 0.5, fZ(f, b, 0.04)], [fX(f, a, 0.04), 0.5, fZ(f, a, 0.04)], [fX(f, a, 0.04), 2.25, fZ(f, a, 0.04)], [fX(f, b, 0.04), 2.25, fZ(f, b, 0.04)]], [[0, 0], [1, 0], [1, 1], [0, 1]], [1, 0, 0], [0.62, 0.52, 0.38], e.map((v) => v * 0.8), 0, SURF.DISPLAY + 0.05 + 0.8 * rnd());
+    Q.quad([[fX(f, b, 0.04), 0.5, fZ(f, b, 0.04)], [fX(f, a, 0.04), 0.5, fZ(f, a, 0.04)], [fX(f, a, 0.04), 2.25, fZ(f, a, 0.04)], [fX(f, b, 0.04), 2.25, fZ(f, b, 0.04)]], [[0, 0], [1, 0], [1, 1], [0, 1]], [1, 0, 0], [0.62, 0.52, 0.38], e.map((v) => v * 0.8), 0, SURF.DISPLAY + 0.05 + 0.8 * roomSeed(kind === 'ramen' ? 'ramen' : ['books', 'konbini', 'clothes', 'pharmacy', 'cafe'][Math.floor(sv * 5)], Math.floor(sv * 64)));
     door(0.72, 0.96, e, 0.7);
     if (kind === 'ramen') noren(0.7, 0.98);
     Q.fbox(f, w0, w1, 2.4, 2.46, 0, 0.9, cloth, S_SLATS, 'FLRTD');                            // the awning
@@ -300,9 +302,9 @@ export function buildLanes(lanes, { inWall, offRoad, seed = 1 }) {
         tally('vending machine'); const [x, z] = p, body = pick([0xd9dcdc, 0xb3282d, 0x24559c, 0xe6e4dc]), o = s * 0.05;
         box(x, z, 0, o, y, 1.0, 0.68, 1.83, body);
         const fx = x + nx * (o - s * 0.345), fz = z + nz * (o - s * 0.345), n = [-nx * s, 0, -nz * s];
-        const face = (u0, u1, y0, y1, d, hex, em, sf) => { const c = [[u0, y0], [u1, y0], [u1, y1], [u0, y1]].map(([u, yy]) => [fx + ux * u + n[0] * d, y + yy, fz + uz * u + n[2] * d]); _c.setHex(hex); Q.quad(c, [[0, 0], [1, 0], [1, 1], [0, 1]], n, [_c.r, _c.g, _c.b], em, 0, sf); };
-        face(-0.42, 0.42, 0.78, 1.72, 0.008, 0xeef2f4, [0.95, 1.0, 1.05], SURF.DISPLAY + 0.05 + 0.8 * rnd());
-        face(-0.36, 0.36, 0.2, 0.42, 0.008, 0x1a1c1e, null, S_PAINT);
+        // the machine's painted face (shopRooms.js): cans in rows, buttons, the slot -- one quad for what was two
+        const [u0, v0, u1, v1] = wallUV(rnd() < 0.5 ? 'vendA' : 'vendB'), flipU = (ux * n[2] - uz * n[0]) < 0;
+        Q.quad([[-0.46, 0.03], [0.46, 0.03], [0.46, 1.8], [-0.46, 1.8]].map(([u, yy]) => [fx + ux * u + n[0] * 0.008, y + yy, fz + uz * u + n[2] * 0.008]), flipU ? [[u1, v0], [u0, v0], [u0, v1], [u1, v1]] : [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], n, [1, 1, 1], [0.6, 0.65, 0.68], 0, SURF.PICTURE + 0.05);
         solids.push({ x: x + nx * o, z: z + nz * o, yaw: 0, offsets: [0], radius: 0.46, reach: 0.8, tag: 'prop' });
         heads.push({ x: fx + n[0] * 0.5, y: y + 1.3, z: fz + n[2] * 0.5, colour: 0xdfeeff, intensity: 45, range: 14, glare: 0.9 });
       } else if (r < 0.32) {   // plants: polystyrene troughs, pots, whatever grows
