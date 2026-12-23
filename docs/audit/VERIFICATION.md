@@ -60,6 +60,7 @@ Checked by the lead at a23e3a4 by reading the code, apart from the cross-check f
 | Slice 10 (pictures; 25dd217, not pushed yet), by the lead, reading only | 17 findings, no second session | 10-01 is 3-01. 10-07 is no fault: rain is off on the owner's instruction. **10-14 (4.84 M triangles) must be recounted**: it was taken on WebGL, where the game's counter counts chunks twice. 10-09 is 2-31. The rest stands as reported, not checked again |
 | Slice 9 (runtime; 798daca, not pushed yet), by the lead, reading only | 14 findings, no second session | 9-01 and 9-02 are 1-21 and stay P1: no crash was seen. 9-05 is 14-02 (its 49 MB is without Pages' compression). 9-03 is new: High on WebGPU is over the triangle limit, by its own hook. Phone texture memory disagrees with slice 14 and is open |
 | 6-28, 8-22, 8-33, by session 11 (a21d050, waits for the owner's yes in that session) | 6-28 and 8-22 confirmed, 8-33 partly; all stay P1 | 6-28 seen in the running game: the body is drawn on the deck, four wheels on the street. 8-33: branch copies are public, but a push with `[skip ci]` makes none. The repository itself is public, so files kept out of builds can still be read there |
+| Phone texture memory | session 9 with one counter for all four settings | settled: 239 to 254 MB; slice 14's way was right, slice 9's label was wrong. The lead read `main.js:380` |
 
 **Rulings on duplicates:** every crowd fall uses one clip (11-08, 4-18) is one finding, P1. Saves without a version (1-05, 5-28, 11-10) is one finding, P1, owned by slice 1.
 

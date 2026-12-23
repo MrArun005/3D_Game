@@ -16,8 +16,8 @@ Licence files stay as they are until ownership, contributor agreements and third
 | | Requirement | Who | State |
 |---|---|---|---|
 | A1 | All session reports recovered on GitHub | all | 1 to 8 and 11 to 14 to be confirmed by the table below; 9 and 10 waiting (10 needs the owner's yes in its own session) |
-| A2 | Slices 9 and 10 finished | 9, 10 | open |
-| A3 | Phone texture memory: 219 MB or 483 to 490 MB | 9 with 14 | open |
+| A2 | Slices 9 and 10 finished | 9, 10 | open: 9 still owes Ultra on WebGPU, four pictures, the long drive, and waits for the owner's yes in its session |
+| A3 | Phone texture memory | 9 with 14 | **done**: 239 to 254 MB on an emulated iPhone 15. Slice 9's 483 to 490 MB was a desktop page with `?quality=mobile`; the game halves its painted pictures only when it sees touch (`main.js:380`). WebGPU and a real phone: not counted |
 | A4 | Every finding in `DEBT.md` | lead | open |
 | A5 | `inventory.mjs --strict` passes | 8, lead | **done**: 734 read whole, 1 third-party file identical to its package, 1,848 assets, none left |
 | A6 | Every P0 checked by a second session | lead | open |

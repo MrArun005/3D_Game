@@ -34,7 +34,7 @@ Split `main.js` in stages, moving code unchanged, the save store first; 13 tests
 | Loading card on simulated 4G | 29 to 30 s; prototype 19 to 20 s | drawing off, this machine |
 | Texture memory, Balanced | 490 MB at the start, 533 after eight jumps; budget 512 | counted, two sessions |
 | Texture memory, High / Ultra | 647 to 726 / 1,677 to 2,164 MB | counted, two sessions |
-| Texture memory, phone | 219 MB (slice 14) or 483 to 490 MB (slice 9) | **not reconciled** |
+| Texture memory, phone | 239 MB at the start, 254 after six places | counted, WebGL, iPhone 15 emulated in Chromium |
 | Page memory over 145 chunks | WebGL 457 to 1,039 MB, WebGPU 498 to 1,413 MB, no levelling off; with the repair tried, 558 MB | software renderer, two sessions |
 | Triangles at (2359, 1295), Medium | 3.11 M; budget 4.0 M | counted on WebGL |
 | Triangles, highest of ten scenes | Balanced 2.96 M WebGL, 3.16 M WebGPU; **High 3.49 M and 4.57 M (over)**; budget 4.0 M | counted by slice 9's own hook |
