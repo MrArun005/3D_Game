@@ -867,7 +867,7 @@
    "hour": 13,
    "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
    "settle": 600,
-   "then": "V.cam={pos:[2369.4,1.75,1409],look:[2368.6,1.3,1430],fov:52}",
+   "then": "V.cam={pos:[2366.8,1.75,1411],look:[2366.8,1.25,1436],fov:46}",
    "warm": 2
   },
   {
@@ -878,7 +878,7 @@
    "hour": 17,
    "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
    "settle": 900,
-   "then": "V.cam={pos:[2352,2.6,1440],look:[2362,1,1462],fov:62}",
+   "then": "V.cam={pos:[2359,1.9,1421],look:[2367,1.1,1441],fov:50}",
    "warm": 2
   },
   {
@@ -890,7 +890,7 @@
    "seconds": 7,
    "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
    "settle": 600,
-   "then": "V.cam={pos:[2366.6,1.6,1414],look:[2369.6,1.1,1428],fov:50}",
+   "then": "V.cam={pos:[2366.8,1.6,1412],look:[2366.8,1.2,1436],fov:42}",
    "warm": 2,
    "size": [
     854,
@@ -1005,7 +1005,7 @@
    "beats": [
     {
      "t": 0,
-     "js": "__aim(true);S.mem.aim=()=>{const f=onFoot,o=__traffic().police.filter(c=>c.live).flatMap(c=>[{x:c.coverX??c.x,z:c.coverZ??c.z}]).sort((a,b)=>Math.hypot(a.x-f.x,a.z-f.z)-Math.hypot(b.x-f.x,b.z-f.z))[0];if(o){f.camYaw=Math.atan2(-(o.z-f.z),o.x-f.x);f.camPitch=0.02;}};V.each=S.mem.aim"
+     "js": "__aim(true);S.mem.aim=()=>{const f=onFoot,o=__traffic().police.filter(c=>c.live).map(c=>c.deployed?{x:c.coverX,z:c.coverZ}:{x:c.x,z:c.z}).sort((a,b)=>Math.hypot(a.x-f.x,a.z-f.z)-Math.hypot(b.x-f.x,b.z-f.z))[0];if(o){f.camYaw=Math.atan2(-(o.z-f.z),o.x-f.x);f.camPitch=0.02;}};V.each=S.mem.aim"
     },
     {
      "t": 1,
@@ -1453,7 +1453,7 @@
    "seconds": 9,
    "setup": "S.car(2286.49,1567.88,0);S.out()",
    "settle": 200,
-   "then": "S.foot(2293.04,1582.79,6.313);S.tap('Digit1');V.each=()=>{onFoot.camYaw=6.313;onFoot.camPitch=0.03};V.cam={pos:[2291.07,1.75,1580.45],look:[2294.84,1.05,1582.73],fov:56}",
+   "then": "S.foot(2293.04,1582.79,6.313);S.tap('Digit1');V.each=()=>{onFoot.camYaw=6.313;onFoot.camPitch=0.03};V.cam={pos:[2291.07,1.75,1580.45],look:[2294.84,1.05,1582.73],fov:36}",
    "hud": false,
    "warm": 60,
    "beats": [
