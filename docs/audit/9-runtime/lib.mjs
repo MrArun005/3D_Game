@@ -30,13 +30,13 @@ export async function launch({ gpu = 'webgl', args = [] } = {}) {
 
 /** The clock. Until __hold() it is the real one; after it, __step(ms) is the only thing that moves time. */
 const clock = () => {
-  const now = performance.now.bind(performance), raf = window.requestAnimationFrame.bind(window), q = []; let on = false, vt = 0, drift = 0;
+  const now = performance.now.bind(performance), raf = window.requestAnimationFrame.bind(window), q = []; let on = false, vt = 0, drift = 0, live = false, t = 0;
   window.__real = now;
-  performance.now = () => (on ? vt + (drift = Math.min(drift + 0.0002, 12)) : now());
+  performance.now = () => (on ? live ? vt + (now() - t) : vt + (drift = Math.min(drift + 0.0002, 12)) : now());
   window.requestAnimationFrame = (cb) => (on ? q.push(cb) : raf(cb));
-  window.__hold = () => { vt = now(); on = true; };
+  window.__hold = (real) => { vt = now(); on = true; live = !!real; t = vt; };                             // real: inside a frame time still passes, so budgets in ms mean something
   /** n frames of ms each; returns what each really took. */
-  window.__step = async (ms = 33, n = 1) => { const out = []; for (let i = 0; i < n; i++) { vt += ms; drift = 0; window.__gpu?.frame(); const t = now(); for (const cb of q.splice(0)) cb(vt); out.push(now() - t); if (window.__dev) await window.__dev.queue.onSubmittedWorkDone(); } return out; };      // WebGPU: core/frameGate.js holds the next frame until the queue is empty
+  window.__step = async (ms = 33, n = 1) => { const out = []; for (let i = 0; i < n; i++) { vt += ms; drift = 0; window.__gpu?.frame(); t = now(); for (const cb of q.splice(0)) cb(vt); out.push(now() - t); if (window.__dev) await window.__dev.queue.onSubmittedWorkDone(); } return out; };      // WebGPU: core/frameGate.js holds the next frame until the queue is empty
   try { localStorage.setItem('hb.first.off', '1'); } catch { /* */ }
 };
 
