@@ -22,7 +22,7 @@ Licence files stay as they are until ownership, contributor agreements and third
 | A5 | `inventory.mjs --strict` passes | 8, lead | **done**: 734 read whole, 1 third-party file identical to its package, 1,848 assets, none left |
 | A6 | Every P0 checked by a second session | lead | open |
 | A7 | Findings of 9 and 10 cross-checked | 11 | open |
-| A8 | Hosting audit: purpose, configuration, duplication | 8 | open |
+| A8 | Hosting audit: purpose, configuration, duplication | 8 | **done**: `audit/8-tools-docs-licences`, `HOSTING.md` (701748c). Not seen: the three dashboards (plans, visitors, Cloudflare's build command) |
 | A9 | Audit pinned to the reviewed commit | lead | open |
 
 ## Wave 1 (before the rest of the batch)
@@ -44,7 +44,7 @@ Licence files stay as they are until ownership, contributor agreements and third
 | T8 streaming round the player | 6 | `main.js` streaming call, `districtWorld.js` | 3 | T2 |
 | T9 car body on its wheels | 7 | `main.js` car pose | 6 | |
 | T10 lift bridge in the public game | 8 | `main.js:1835` region | 3 | T8 |
-| T11 quarantine unclear assets | 10 | `public/models`, manifest, ledger, build | 8 | T5 |
+| T11 quarantine unclear assets | 10 | `public/models`, manifest, ledger, build (plan: `QUARANTINE.md`, 701748c; its group C waits for the owner's word on who made 21 models) | 8 | T5 |
 
 ## Next, not started
 Proposed batch 2, not approved: startup waste, double textures and texture memory, planned as S0 to S8 in `audit/14-download`, `PLAN.md` (4093b79; needs T1, T2, T3, T5, T8). Five compressed textures are worse than their PNGs and must be encoded again before the PNGs go. Also garbage from `nearbyBuildings` (9-06) and shader permutations, not planned yet; and two 512x256 canvases uploaded every frame on WebGPU (reported by session 13, source not confirmed; compare 2-10). "Small textures first" needs its own yes: some seconds of softness. Item 11 of the batch waits for its own approval.
