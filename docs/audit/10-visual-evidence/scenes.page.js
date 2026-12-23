@@ -5,12 +5,17 @@
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   const S = window.S = { mem: {} };
   S.release = () => { for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyQ', 'Space', 'ShiftLeft']) V.key(k, false); };
+  const tap = S.tap = (k) => { V.key(k, true); V.key(k, false); };
+  /** Behind the wheel again, whatever the last shot left you in. */
+  S.in = () => { const f = F(); if (window._bikes?.riding) window._bikes.ride.drop(); f.sit = null; if (window._rail) { window._rail.at = null; window._rail.ride = null; } if (f.active) f.enter(); };
+  /** F at the wheel: out you get (three seconds of it). */
+  S.out = () => { if (!F().active) tap('KeyF'); };
   /** Back to nothing going on: no lens of ours, no police, no keys, health full, the hour and weather asked for. */
   S.reset = (o) => {
-    S.release(); V.cam = null; V.each = null; V.seed(o.seed ?? 7); S.mem = {}; if (window.photo.on) window.photo.exit();
+    S.release(); V.cam = null; V.each = null; V.seed(o.seed ?? 7); S.free(); S.mem = {}; if (window.photo.on) window.photo.exit();
     if (window.photo.preset) window.photo.preset = null;
-    const t = T(); if (t.wanted > 0) t.wanted = 0; t.standDown?.();
-    window.__time(o.hour ?? 13); window.__rain(!!o.rain); document.body.classList.toggle('v-clean', !o.hud); if (F().first) V.key('KeyV', true), V.key('KeyV', false);
+    const t = T(); if (t.wanted > 0) t.wanted = 0; t.standDown?.(); S.in(); window.__aim(false);
+    window.__time(o.hour ?? 13); window.__rain(!!o.rain); document.body.classList.toggle('v-clean', !o.hud); if (F().first) tap('KeyV');
   };
   S.hour = (h) => window.__time(h);
   /** The car, standing at a place. */
@@ -23,11 +28,17 @@
   S.person = (x, z, yaw = 0) => { const p = window._crowd.stepOut(x, z, yaw, { x: 1e4, z: 1e4 }); return p ? P().indexOf(p) : -1; };
   /** Hold a borrowed passer-by for the shot: `script(p, dt, i)` each frame, or stand still. */
   S.hold = (i, script = null) => { const p = P()[i], a = { cast: [], kind: 'shot', leave() {} }; Object.assign(p, { scene: a, want: 0, dir: 0, posture: 'normal', lift: 0, up: 0, lean: 0, headYaw: 0, headNod: 0, pin: false, panic: 0, watch: 0, mate: null }); (S.mem.held ??= []).push([i, script]); return p; };
-  S.free = () => { for (const [i] of S.mem.held ?? []) { const p = P()[i]; p.scene = null; p.posture = null; window._crowd.bodies.unstage?.(i); } S.mem.held = []; };
+  /** A passer-by of this body (looks.js names), standing here for the shot. Returns their number. */
+  S.cast = (name, x, z, yaw = 0, seed = 1) => { const B = window._crowd.bodies, v = B.fleet.variants.findIndex((q) => q.name === name), i = S.person(x, z, yaw); if (i < 0) return -1; S.hold(i); const id = B.ids[i]; (S.mem.dressed ??= []).push([id, B.fleet.variant[id], i]); B.fleet.dress(id, v, seed); return i; };
+  /** Lens on a face: `d` metres off, `a` radians round from straight ahead. */
+  S.face = (i, d = 0.75, a = 0.35, up = 0, fov = 28) => { const p = P()[i], B = window._crowd.bodies.fleet, who = B.variants[B.variant[window._crowd.bodies.ids[i]]], e = V.ground(p.x, p.z) + (window.district.tarmacDepth(p.x, p.z) > 0 ? 0.15 : 0) + who.offsets.slice(0, 6).reduce((n, o) => n + o[1], 0) + 0.06; V.cam = { pos: [p.x + Math.cos(p.yaw + a) * d, e + 0.02 + up, p.z - Math.sin(p.yaw + a) * d], look: [p.x + Math.cos(p.yaw) * 0.05, e, p.z - Math.sin(p.yaw) * 0.05], fov }; };
+  S.free = () => { for (const [i] of S.mem.held ?? []) { const p = P()[i]; p.scene = null; p.posture = null; window._crowd.bodies.unstage?.(i); } for (const [id, v, i] of S.mem.dressed ?? []) window._crowd.bodies.fleet.dress(id, v, i + 1); S.mem.held = S.mem.dressed = []; };
   S.near = (n = 1) => P().map((p, i) => [Math.hypot(p.x - F().x, p.z - F().z), i, p]).filter((q) => q[2].live && !q[2].down).sort((a, b) => a[0] - b[0]).slice(0, n);
   /** Lens beside a body: `side` metres to its right, `back` ahead(+), `up`. Follows it. */
   S.track = (who, eye, look, fov = 40, turn = true) => { const y0 = who().yaw; V.cam = () => { const o = who(), q = { x: o.x, z: o.z, yaw: turn ? o.yaw : y0 }; return { pos: V.by(q, eye[0], eye[1], eye[2], o.y), look: V.by(q, look[0], look[1], look[2], o.y), fov }; }; };
   S.me = () => ({ x: F().x, z: F().z, y: F().y || 0, yaw: F().yaw });
   S.mycar = () => { const c = C(); return { x: c.renderX ?? c.x, z: c.renderZ ?? c.z, y: window.__hero().position.y, yaw: c.renderYaw ?? c.yaw }; };
+  /** The nearest water to a point, a few metres in from the edge. */
+  S.water = (x, z) => { const D = window.district; for (let r = 0; r < 200; r += 4) for (let a = 0; a < 6.28; a += 0.3) { const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, qx = px + Math.cos(a) * 6, qz = pz + Math.sin(a) * 6; if (D.inWater(px, pz) && D.inWater(qx, qz)) return [qx, qz, -a]; } return [x, z, 0]; };
   S.wrap = wrap;
 })();

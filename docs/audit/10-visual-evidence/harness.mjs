@@ -45,7 +45,7 @@ function inPage() {
   V.ready = () => {
     const wrap = (o, k) => { const f = o[k].bind(o); o[k] = (...a) => { const r = f(...a); V.lens(); return r; }; };
     wrap(window.__chase(), 'update'); wrap(window.onFoot, 'update'); if (window._cast) wrap(window._cast, 'frame');
-    const st = document.createElement('style'); st.textContent = 'body.v-clean>*:not(#gl):not(canvas){visibility:hidden!important} #v-dummy{}'; document.head.append(st);
+    const st = document.createElement('style'); st.textContent = 'body.v-clean>*:not(#gl):not([data-engine]){visibility:hidden!important}'; document.head.append(st);
   };
   /* Pictures nobody will see are not drawn, from the very first frame: only what is baked into a texture (sky, car reflections) is. */
   /* One drawn pixel to a screen pixel, as on a player's 1080p screen: ?res=1 says so, but at a23e3a4 it draws 3,840 across whatever the number. */
@@ -88,10 +88,10 @@ export async function boot({ url, query, W = 1920, H = 1080, gpu = false, log = 
 }
 
 /** A film: `n` frames of the page, a thirtieth of a second apart, into an mp4. */
-export async function film({ page, step }, out, seconds, { fps = 30, W, H, crf = 26, before } = {}) {
-  const ff = spawn(process.env.FFMPEG || 'ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-preset', 'slow', '-crf', String(crf), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
+export async function film({ page, step }, out, seconds, { fps = 30, W, H, crf = 26, before, every = 1 } = {}) {
+  const ff = spawn(process.env.FFMPEG || 'ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps / every), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-preset', 'slow', '-crf', String(crf), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
   if (W) await page.setViewportSize({ width: W, height: H }); await step(3);
   const N = Math.round(seconds * fps);
-  for (let i = 0; i < N; i++) { await before?.(i / fps, i); await step(1, 1000 / fps); const j = await page.screenshot({ type: 'jpeg', quality: 92, timeout: 600000 }); if (!ff.stdin.write(j)) await new Promise((r) => ff.stdin.once('drain', r)); }
+  for (let i = 0; i < N; i++) { await before?.(i / fps, i); const seen = i % every === 0; await step(1, 1000 / fps, !seen); if (!seen) continue; const j = await page.screenshot({ type: 'jpeg', quality: 92, timeout: 600000 }); if (!ff.stdin.write(j)) await new Promise((r) => ff.stdin.once('drain', r)); }
   ff.stdin.end(); await new Promise((r) => ff.on('close', r));
 }

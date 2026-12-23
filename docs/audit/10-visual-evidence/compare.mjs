@@ -1,0 +1,6 @@
+// How far two sets of stills differ, picture by picture:  node compare.mjs <folder A> <folder B>
+// Prints the share of pixels that moved by more than 12 of 255 (at 480 x 270), largest first. Passers-by and traffic always move some; a wall, a light or a colour that changed shows as a big number.
+import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
+const [a, b] = process.argv.slice(2), raw = (f) => execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel', 'error', '-i', f, '-vf', 'scale=480:270:flags=area', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1e8 });
+const rows = fs.readdirSync(`${a}/stills`).filter((f) => fs.existsSync(`${b}/stills/${f}`)).map((f) => { const x = raw(`${a}/stills/${f}`), y = raw(`${b}/stills/${f}`); let n = 0, m = 0; for (let i = 0; i < x.length; i += 3) { const d = Math.max(Math.abs(x[i] - y[i]), Math.abs(x[i + 1] - y[i + 1]), Math.abs(x[i + 2] - y[i + 2])); m += d; if (d > 12) n++; } return [f.slice(0, -4), n / (x.length / 3) * 100, m / (x.length / 3)]; }).sort((p, q) => q[1] - p[1]);
+for (const [f, p, m] of rows) console.log(f.padEnd(28), p.toFixed(1).padStart(5) + ' % moved', m.toFixed(1).padStart(6), 'mean difference of 255');

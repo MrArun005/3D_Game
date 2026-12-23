@@ -1,0 +1,1841 @@
+{
+ "about": "x",
+ "defaults": {
+  "query": "?debug&webgl&nodrs&res=1&quality=balanced&nofirst&novoice&nowarm",
+  "settle": 90,
+  "seed": 7
+ },
+ "shots": [
+  {
+   "id": "tokyo-street-day",
+   "group": "Little Tokyo",
+   "title": "Little Tokyo street under the viaduct, midday",
+   "kind": "still",
+   "hour": 13,
+   "view": {
+    "pos": [
+     2363,
+     1.6,
+     1410
+    ],
+    "look": [
+     2356,
+     3.4,
+     1520
+    ],
+    "fov": 58
+   }
+  },
+  {
+   "id": "tokyo-street-sunset",
+   "group": "Little Tokyo",
+   "title": "Little Tokyo street under the viaduct, sunset",
+   "kind": "still",
+   "hour": 19.2,
+   "view": {
+    "pos": [
+     2363,
+     1.6,
+     1410
+    ],
+    "look": [
+     2356,
+     3.4,
+     1520
+    ],
+    "fov": 58
+   }
+  },
+  {
+   "id": "tokyo-street-night",
+   "group": "Little Tokyo",
+   "title": "Little Tokyo street under the viaduct, night",
+   "kind": "still",
+   "hour": 22,
+   "view": {
+    "pos": [
+     2363,
+     1.6,
+     1410
+    ],
+    "look": [
+     2356,
+     3.4,
+     1520
+    ],
+    "fov": 58
+   }
+  },
+  {
+   "id": "tokyo-street-rain",
+   "group": "Little Tokyo",
+   "title": "Little Tokyo street under the viaduct, rain at night",
+   "kind": "still",
+   "hour": 22,
+   "view": {
+    "pos": [
+     2363,
+     1.6,
+     1410
+    ],
+    "look": [
+     2356,
+     3.4,
+     1520
+    ],
+    "fov": 58
+   },
+   "rain": true,
+   "settle": 200
+  },
+  {
+   "id": "tokyo-crossing-day",
+   "group": "Little Tokyo",
+   "title": "The big crossing by the spawn, midday",
+   "kind": "still",
+   "hour": 13,
+   "view": {
+    "pos": [
+     2353,
+     5.4,
+     1424
+    ],
+    "look": [
+     2354,
+     4.4,
+     1478
+    ],
+    "fov": 64
+   }
+  },
+  {
+   "id": "tokyo-crossing-sunset",
+   "group": "Little Tokyo",
+   "title": "The big crossing by the spawn, sunset",
+   "kind": "still",
+   "hour": 19.2,
+   "view": {
+    "pos": [
+     2353,
+     5.4,
+     1424
+    ],
+    "look": [
+     2354,
+     4.4,
+     1478
+    ],
+    "fov": 64
+   }
+  },
+  {
+   "id": "tokyo-crossing-night",
+   "group": "Little Tokyo",
+   "title": "The big crossing by the spawn, night",
+   "kind": "still",
+   "hour": 22,
+   "view": {
+    "pos": [
+     2353,
+     5.4,
+     1424
+    ],
+    "look": [
+     2354,
+     4.4,
+     1478
+    ],
+    "fov": 64
+   }
+  },
+  {
+   "id": "tokyo-crossing-rain",
+   "group": "Little Tokyo",
+   "title": "The big crossing by the spawn, rain at night",
+   "kind": "still",
+   "hour": 22,
+   "view": {
+    "pos": [
+     2353,
+     5.4,
+     1424
+    ],
+    "look": [
+     2354,
+     4.4,
+     1478
+    ],
+    "fov": 64
+   },
+   "rain": true,
+   "settle": 200
+  },
+  {
+   "id": "tokyo-lane-day",
+   "group": "Little Tokyo",
+   "title": "A back lane, midday",
+   "kind": "still",
+   "hour": 13,
+   "view": {
+    "pos": [
+     2378,
+     1.6,
+     1400.8
+    ],
+    "look": [
+     2420,
+     2.4,
+     1402
+    ],
+    "fov": 58
+   }
+  },
+  {
+   "id": "tokyo-lane-sunset",
+   "group": "Little Tokyo",
+   "title": "A back lane, sunset",
+   "kind": "still",
+   "hour": 19.2,
+   "view": {
+    "pos": [
+     2378,
+     1.6,
+     1400.8
+    ],
+    "look": [
+     2420,
+     2.4,
+     1402
+    ],
+    "fov": 58
+   }
+  },
+  {
+   "id": "tokyo-lane-night",
+   "group": "Little Tokyo",
+   "title": "A back lane, night",
+   "kind": "still",
+   "hour": 22,
+   "view": {
+    "pos": [
+     2378,
+     1.6,
+     1400.8
+    ],
+    "look": [
+     2420,
+     2.4,
+     1402
+    ],
+    "fov": 58
+   }
+  },
+  {
+   "id": "tokyo-lane-rain",
+   "group": "Little Tokyo",
+   "title": "A back lane, rain at night",
+   "kind": "still",
+   "hour": 22,
+   "view": {
+    "pos": [
+     2378,
+     1.6,
+     1400.8
+    ],
+    "look": [
+     2420,
+     2.4,
+     1402
+    ],
+    "fov": 58
+   },
+   "rain": true,
+   "settle": 200
+  },
+  {
+   "id": "tokyo-street-rainday",
+   "group": "Little Tokyo",
+   "title": "Little Tokyo street, rain by day",
+   "kind": "still",
+   "hour": 13,
+   "view": {
+    "pos": [
+     2363,
+     1.6,
+     1410
+    ],
+    "look": [
+     2356,
+     3.4,
+     1520
+    ],
+    "fov": 58
+   },
+   "rain": true,
+   "settle": 200
+  },
+  {
+   "id": "wall-blank-sign",
+   "group": "Buildings close up",
+   "title": "The blank panel at the big crossing",
+   "kind": "still",
+   "hour": 22,
+   "view": {
+    "pos": [
+     2349,
+     2.2,
+     1428
+    ],
+    "look": [
+     2341,
+     7,
+     1438
+    ],
+    "fov": 58
+   }
+  },
+  {
+   "id": "wall-tokyo-ground",
+   "group": "Buildings close up",
+   "title": "A Little Tokyo shopfront from the pavement",
+   "kind": "still",
+   "hour": 13,
+   "view": {
+    "pos": [
+     2366,
+     1.6,
+     1424
+    ],
+    "look": [
+     2376,
+     2.2,
+     1430
+    ],
+    "fov": 55
+   }
+  },
+  {
+   "id": "wall-tokyo-up",
+   "group": "Buildings close up",
+   "title": "Looking up a Little Tokyo front",
+   "kind": "still",
+   "hour": 13,
+   "view": {
+    "pos": [
+     2352,
+     1.6,
+     1432
+    ],
+    "look": [
+     2372,
+     16,
+     1452
+    ],
+    "fov": 70
+   }
+  },
+  {
+   "id": "wall-regent",
+   "group": "Buildings close up",
+   "title": "Regent Street from the pavement",
+   "kind": "still",
+   "hour": 15.5,
+   "view": {
+    "pos": [
+     2300,
+     1.7,
+     1764
+    ],
+    "look": [
+     2345,
+     6,
+     1754
+    ],
+    "fov": 60
+   }
+  },
+  {
+   "id": "wall-regent-close",
+   "group": "Buildings close up",
+   "title": "Regent Street shop window and door",
+   "kind": "still",
+   "hour": 15.5,
+   "view": {
+    "pos": [
+     2310,
+     1.6,
+     1764
+    ],
+    "look": [
+     2312,
+     2.6,
+     1752
+    ],
+    "fov": 55
+   }
+  },
+  {
+   "id": "wall-kingsway",
+   "group": "Buildings close up",
+   "title": "Kingsway towers at street level",
+   "kind": "still",
+   "hour": 13,
+   "view": {
+    "pos": [
+     2352,
+     1.7,
+     1345
+    ],
+    "look": [
+     2420,
+     9,
+     1332
+    ],
+    "fov": 60
+   }
+  },
+  {
+   "id": "wall-oldquarter",
+   "group": "Buildings close up",
+   "title": "Old Quarter brick from the road",
+   "kind": "still",
+   "hour": 12,
+   "view": {
+    "pos": [
+     1170,
+     1.7,
+     1420
+    ],
+    "look": [
+     1192,
+     5,
+     1396
+    ],
+    "fov": 60
+   }
+  },
+  {
+   "id": "wall-vellery",
+   "group": "Buildings close up",
+   "title": "Vellery Row nightlife",
+   "kind": "still",
+   "hour": 22,
+   "view": {
+    "pos": [
+     1428,
+     2.4,
+     2378
+    ],
+    "look": [
+     1553,
+     7,
+     2384
+    ],
+    "fov": 58
+   }
+  },
+  {
+   "id": "wall-ashmoor",
+   "group": "Buildings close up",
+   "title": "Houses in Ashmoor",
+   "kind": "still",
+   "hour": 16.5,
+   "view": {
+    "pos": [
+     766,
+     2,
+     539
+    ],
+    "look": [
+     868,
+     5,
+     529
+    ],
+    "fov": 58
+   }
+  },
+  {
+   "id": "regent-street",
+   "group": "Buildings close up",
+   "title": "Regent Street down its length",
+   "kind": "still",
+   "hour": 15.5,
+   "view": {
+    "pos": [
+     2260,
+     3,
+     1770
+    ],
+    "look": [
+     2420,
+     6,
+     1767
+    ],
+    "fov": 55
+   }
+  },
+  {
+   "id": "kingsway-aerial",
+   "group": "City and country",
+   "title": "The city from the air",
+   "kind": "still",
+   "hour": 15.5,
+   "view": {
+    "pos": [
+     2200,
+     160,
+     1150
+    ],
+    "look": [
+     2420,
+     0,
+     1400
+    ],
+    "fov": 58
+   },
+   "settle": 240
+  },
+  {
+   "id": "harbour-view",
+   "group": "Harbour",
+   "title": "The harbour from the bank",
+   "kind": "still",
+   "hour": 15.5,
+   "view": {
+    "pos": [
+     2100,
+     14,
+     2300
+    ],
+    "look": [
+     1950,
+     8,
+     2500
+    ],
+    "fov": 58
+   }
+  },
+  {
+   "id": "harbour-quay",
+   "group": "Harbour",
+   "title": "Harbour Point quay road at dusk",
+   "kind": "still",
+   "hour": 19.2,
+   "view": {
+    "pos": [
+     2371,
+     2.4,
+     2463
+    ],
+    "look": [
+     2498,
+     7,
+     2480
+    ],
+    "fov": 58
+   }
+  },
+  {
+   "id": "beach",
+   "group": "Harbour",
+   "title": "The promenade",
+   "kind": "still",
+   "hour": 17.5,
+   "view": {
+    "pos": [
+     3541,
+     1.9,
+     2346
+    ],
+    "look": [
+     3556,
+     7,
+     2312
+    ],
+    "fov": 62
+   }
+  },
+  {
+   "id": "liftbridge",
+   "group": "Harbour",
+   "title": "The lift bridge",
+   "kind": "still",
+   "hour": 15.5,
+   "view": {
+    "pos": [
+     1880,
+     5,
+     2230
+    ],
+    "look": [
+     1930,
+     9,
+     2380
+    ],
+    "fov": 58
+   }
+  },
+  {
+   "id": "mountain-road",
+   "group": "Mountains",
+   "title": "Kesar Pass from a hairpin",
+   "kind": "still",
+   "hour": 15.5,
+   "view": {
+    "pos": [
+     1846,
+     114.5,
+     -516
+    ],
+    "look": [
+     1900,
+     108,
+     -430
+    ],
+    "fov": 66
+   }
+  },
+  {
+   "id": "mountain-view",
+   "group": "Mountains",
+   "title": "The mountains from the pass road",
+   "kind": "still",
+   "hour": 9,
+   "view": {
+    "pos": [
+     1785,
+     4,
+     -20
+    ],
+    "look": [
+     1900,
+     120,
+     -450
+    ],
+    "fov": 62
+   }
+  },
+  {
+   "id": "mountain-from-city",
+   "group": "Mountains",
+   "title": "The mountains from the city",
+   "kind": "still",
+   "hour": 15.5,
+   "view": {
+    "pos": [
+     2056,
+     30,
+     900
+    ],
+    "look": [
+     2056,
+     150,
+     -400
+    ],
+    "fov": 50
+   }
+  },
+  {
+   "id": "face-marcus",
+   "group": "Faces",
+   "title": "Face close up: a passer-by (body \"marcus\"), midday",
+   "kind": "still",
+   "hour": 13,
+   "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
+   "settle": 150,
+   "then": "S.foot(2362,1410,-1.5707963267948966);S.clear(2367.3,1424,7);const i=S.cast('marcus',2367.3,1424,1.8707963267948966,1);S.face(i,1.0,0.35);",
+   "warm": 40
+  },
+  {
+   "id": "face-amara",
+   "group": "Faces",
+   "title": "Face close up: a passer-by (body \"amara\"), midday",
+   "kind": "still",
+   "hour": 13,
+   "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
+   "settle": 150,
+   "then": "S.foot(2362,1410,-1.5707963267948966);S.clear(2367.3,1424,7);const i=S.cast('amara',2367.3,1424,1.8707963267948966,2);S.face(i,1.0,0.35);",
+   "warm": 40
+  },
+  {
+   "id": "face-yuki",
+   "group": "Faces",
+   "title": "Face close up: a passer-by (body \"yuki\"), midday",
+   "kind": "still",
+   "hour": 13,
+   "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
+   "settle": 150,
+   "then": "S.foot(2362,1410,-1.5707963267948966);S.clear(2367.3,1424,7);const i=S.cast('yuki',2367.3,1424,1.8707963267948966,3);S.face(i,1.0,0.35);",
+   "warm": 40
+  },
+  {
+   "id": "face-walter",
+   "group": "Faces",
+   "title": "Face close up: a passer-by (body \"walter\"), midday",
+   "kind": "still",
+   "hour": 13,
+   "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
+   "settle": 150,
+   "then": "S.foot(2362,1410,-1.5707963267948966);S.clear(2367.3,1424,7);const i=S.cast('walter',2367.3,1424,1.8707963267948966,4);S.face(i,1.0,0.35);",
+   "warm": 40
+  },
+  {
+   "id": "face-priya",
+   "group": "Faces",
+   "title": "Face close up: a passer-by (body \"priya\"), midday",
+   "kind": "still",
+   "hour": 13,
+   "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
+   "settle": 150,
+   "then": "S.foot(2362,1410,-1.5707963267948966);S.clear(2367.3,1424,7);const i=S.cast('priya',2367.3,1424,1.8707963267948966,5);S.face(i,1.0,0.35);",
+   "warm": 40
+  },
+  {
+   "id": "face-omar",
+   "group": "Faces",
+   "title": "Face close up: a passer-by (body \"omar\"), midday",
+   "kind": "still",
+   "hour": 13,
+   "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
+   "settle": 150,
+   "then": "S.foot(2362,1410,-1.5707963267948966);S.clear(2367.3,1424,7);const i=S.cast('omar',2367.3,1424,1.8707963267948966,6);S.face(i,1.0,0.35);",
+   "warm": 40
+  },
+  {
+   "id": "face-night",
+   "group": "Faces",
+   "title": "A face at night, by shop light",
+   "kind": "still",
+   "hour": 22,
+   "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
+   "settle": 150,
+   "then": "S.foot(2362,1410,-1.5707963267948966);S.clear(2367.3,1424,7);const i=S.cast('emma',2367.3,1424,1.8707963267948966,7);S.face(i,1.0,-0.4);",
+   "warm": 40
+  },
+  {
+   "id": "face-player",
+   "group": "Faces",
+   "title": "The player, close up",
+   "kind": "still",
+   "hour": 13,
+   "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
+   "settle": 150,
+   "then": "S.foot(2365,1424,1.5707963267948966);S.clear(2365,1424,7);S.track(S.me,[1.0,1.66,0.4],[0,1.62,0],28)",
+   "warm": 40
+  },
+  {
+   "id": "people-row",
+   "group": "Faces",
+   "title": "Six of the twelve bodies side by side",
+   "kind": "still",
+   "hour": 13,
+   "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
+   "settle": 150,
+   "then": "S.foot(2369.6,1405,-1.5707963267948966);S.clear(2364,1424,16);['raj','andre','kenji','leo','ruth','amara'].forEach((n,k)=>S.cast(n,2360+k*0.95,1424,1.5707963267948966,k+3));V.cam={pos:[2362.4,1.5,1418.6],look:[2362.4,0.95,1424],fov:46}",
+   "warm": 40
+  },
+  {
+   "id": "talk-stranger",
+   "group": "Faces",
+   "title": "A passer-by talking, close up",
+   "kind": "film",
+   "hour": 13,
+   "seconds": 7,
+   "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
+   "settle": 150,
+   "then": "S.foot(2362,1410,-1.5707963267948966);S.clear(2367.3,1424,7);const i=S.cast('emma',2367.3,1424,1.8707963267948966,9);S.face(i,1.0,0.35);const P=window._crowd.people[i];P.posture='talk';window._crowd.bodies.say(i,'I told you before, the whole street heard it. You cannot just park there and walk away as if nothing happened.',6.5);S.face(i,1.25,0.35,-0.06,34);",
+   "warm": 40
+  },
+  {
+   "id": "talk-mika",
+   "group": "Faces",
+   "title": "Mika gives the first job (the game's own scene and lens)",
+   "kind": "film",
+   "hour": 17.5,
+   "seconds": 9,
+   "setup": "S.mem.st=_nextUp.story;S.mem.st.startMission('crew_1',__car())",
+   "settle": 30,
+   "then": "const a=S.mem.st.active;S.mem.dbg=a&&Object.keys(a);"
+  },
+  {
+   "id": "walk-run-turn-stop",
+   "group": "Movement",
+   "title": "Walk, run, turn, stop: seen from the side",
+   "kind": "film",
+   "hour": 13,
+   "seconds": 8,
+   "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
+   "settle": 150,
+   "then": "S.foot(2363.5,1404,-1.5707963267948966);S.clear(2363,1420,26);S.mem.y=-1.5707963267948966;V.cam=()=>{const m=S.me();return{pos:[m.x-4.6,1.35,m.z+0.8],look:[m.x,0.95,m.z+0.3],fov:42}}",
+   "beats": [
+    {
+     "t": 0.4,
+     "down": "KeyW"
+    },
+    {
+     "t": 2.8,
+     "down": "ShiftLeft"
+    },
+    {
+     "t": 5,
+     "up": "ShiftLeft"
+    },
+    {
+     "t": 5,
+     "up": "KeyW"
+    },
+    {
+     "t": 5.02,
+     "down": "KeyS"
+    },
+    {
+     "t": 6.6,
+     "up": "KeyS"
+    }
+   ]
+  },
+  {
+   "id": "feet-walk",
+   "group": "Movement",
+   "title": "Feet at ground level: walking, then stopping",
+   "kind": "film",
+   "hour": 13,
+   "seconds": 6,
+   "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
+   "settle": 150,
+   "then": "S.foot(2363.5,1406,-1.5707963267948966);S.clear(2363,1416,22);V.cam=()=>{const m=S.me();return{pos:[m.x-1.9,0.42,m.z+0.5],look:[m.x,0.36,m.z+0.25],fov:48}}",
+   "beats": [
+    {
+     "t": 0.3,
+     "down": "KeyW"
+    },
+    {
+     "t": 3.6,
+     "up": "KeyW"
+    },
+    {
+     "t": 4.4,
+     "down": "KeyW"
+    },
+    {
+     "t": 5.4,
+     "up": "KeyW"
+    }
+   ]
+  },
+  {
+   "id": "player-behind",
+   "group": "Movement",
+   "title": "The player's own camera: walk, run, jump",
+   "kind": "film",
+   "hour": 13,
+   "seconds": 7,
+   "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
+   "settle": 150,
+   "then": "S.foot(2363.5,1404,-1.5707963267948966);",
+   "hud": true,
+   "beats": [
+    {
+     "t": 0.3,
+     "down": "KeyW"
+    },
+    {
+     "t": 2,
+     "down": "ShiftLeft"
+    },
+    {
+     "t": 4.2,
+     "down": "Space"
+    },
+    {
+     "t": 4.4,
+     "up": "Space"
+    },
+    {
+     "t": 6,
+     "up": "KeyW"
+    },
+    {
+     "t": 6,
+     "up": "ShiftLeft"
+    }
+   ]
+  },
+  {
+   "id": "crowd-day",
+   "group": "Crowd",
+   "title": "The busy pavement at midday",
+   "kind": "still",
+   "hour": 13,
+   "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
+   "settle": 600,
+   "then": "V.cam={pos:[2369.4,1.75,1409],look:[2368.6,1.3,1430],fov:52}",
+   "warm": 2
+  },
+  {
+   "id": "crowd-crossing",
+   "group": "Crowd",
+   "title": "People at the big crossing",
+   "kind": "still",
+   "hour": 17,
+   "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
+   "settle": 900,
+   "then": "V.cam={pos:[2352,2.6,1440],look:[2362,1,1462],fov:62}",
+   "warm": 2
+  },
+  {
+   "id": "crowd-walk",
+   "group": "Crowd",
+   "title": "The crowd on the pavement, walking",
+   "kind": "film",
+   "hour": 13,
+   "seconds": 7,
+   "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
+   "settle": 600,
+   "then": "V.cam={pos:[2366.6,1.6,1414],look:[2369.6,1.1,1428],fov:50}",
+   "warm": 2
+  },
+  {
+   "id": "fist-fight",
+   "group": "Fights",
+   "title": "A fist fight with a passer-by",
+   "kind": "film",
+   "hour": 13,
+   "seconds": 9,
+   "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
+   "settle": 150,
+   "then": "S.foot(2363,1418,-1.5707963267948966);S.clear(2363,1420,24);const i=S.cast('raj',2363,1419.9,1.5707963267948966,4),p=window._crowd.people[i];S.mem.i=i;p.scene=null;S.mem.held=[];S.tap('Digit0');p.speed=0;p.watch=9;V.cam={pos:[2358.9,1.55,1418.4],look:[2363,1.0,1419.1],fov:46};",
+   "warm": 4,
+   "beats": [
+    {
+     "t": 0.5,
+     "down": "KeyE"
+    },
+    {
+     "t": 0.6,
+     "up": "KeyE"
+    },
+    {
+     "t": 1,
+     "down": "KeyE"
+    },
+    {
+     "t": 1.1,
+     "up": "KeyE"
+    },
+    {
+     "t": 1.6,
+     "down": "KeyE"
+    },
+    {
+     "t": 1.7000000000000002,
+     "up": "KeyE"
+    },
+    {
+     "t": 3,
+     "down": "KeyE"
+    },
+    {
+     "t": 3.1,
+     "up": "KeyE"
+    },
+    {
+     "t": 3.5,
+     "down": "KeyE"
+    },
+    {
+     "t": 3.6,
+     "up": "KeyE"
+    },
+    {
+     "t": 4.1,
+     "down": "KeyE"
+    },
+    {
+     "t": 4.199999999999999,
+     "up": "KeyE"
+    },
+    {
+     "t": 5.4,
+     "down": "KeyE"
+    },
+    {
+     "t": 5.5,
+     "up": "KeyE"
+    },
+    {
+     "t": 6,
+     "down": "KeyE"
+    },
+    {
+     "t": 6.1,
+     "up": "KeyE"
+    },
+    {
+     "t": 6.6,
+     "down": "KeyE"
+    },
+    {
+     "t": 6.699999999999999,
+     "up": "KeyE"
+    },
+    {
+     "t": 7.6,
+     "down": "KeyE"
+    },
+    {
+     "t": 7.699999999999999,
+     "up": "KeyE"
+    }
+   ]
+  },
+  {
+   "id": "shooting",
+   "group": "Fights",
+   "title": "A shoot-out with the police, over the shoulder",
+   "kind": "film",
+   "hour": 15.5,
+   "seconds": 9,
+   "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
+   "settle": 150,
+   "then": "S.foot(2362,1412,-1.5707963267948966);S.tap('Digit1');__wanted(2);",
+   "hud": true,
+   "warm": 330,
+   "beats": [
+    {
+     "t": 0,
+     "js": "__aim(true);S.mem.aim=()=>{const f=onFoot,o=__traffic().police.filter(c=>c.live).flatMap(c=>[{x:c.coverX??c.x,z:c.coverZ??c.z}]).sort((a,b)=>Math.hypot(a.x-f.x,a.z-f.z)-Math.hypot(b.x-f.x,b.z-f.z))[0];if(o){f.camYaw=Math.atan2(-(o.z-f.z),o.x-f.x);f.camPitch=0.02;}};V.each=S.mem.aim"
+    },
+    {
+     "t": 1,
+     "down": "KeyE"
+    },
+    {
+     "t": 1.1,
+     "up": "KeyE"
+    },
+    {
+     "t": 1.6,
+     "down": "KeyE"
+    },
+    {
+     "t": 1.7000000000000002,
+     "up": "KeyE"
+    },
+    {
+     "t": 2.2,
+     "down": "KeyE"
+    },
+    {
+     "t": 2.3000000000000003,
+     "up": "KeyE"
+    },
+    {
+     "t": 3.2,
+     "down": "KeyE"
+    },
+    {
+     "t": 3.3000000000000003,
+     "up": "KeyE"
+    },
+    {
+     "t": 3.8,
+     "down": "KeyE"
+    },
+    {
+     "t": 3.9,
+     "up": "KeyE"
+    },
+    {
+     "t": 4.6,
+     "down": "KeyE"
+    },
+    {
+     "t": 4.699999999999999,
+     "up": "KeyE"
+    },
+    {
+     "t": 5.4,
+     "down": "KeyE"
+    },
+    {
+     "t": 5.5,
+     "up": "KeyE"
+    },
+    {
+     "t": 6.2,
+     "down": "KeyE"
+    },
+    {
+     "t": 6.3,
+     "up": "KeyE"
+    },
+    {
+     "t": 7,
+     "down": "KeyE"
+    },
+    {
+     "t": 7.1,
+     "up": "KeyE"
+    }
+   ]
+  },
+  {
+   "id": "police-close",
+   "group": "Fights",
+   "title": "A police officer close up",
+   "kind": "still",
+   "hour": 15.5,
+   "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
+   "settle": 150,
+   "then": "S.foot(2362,1412,-1.5707963267948966);__wanted(2);",
+   "warm": 400,
+   "beats": [
+    {
+     "t": 0.1,
+     "js": "const f=onFoot,o=__traffic().police.filter(c=>c.live&&c.deployed).sort((a,b)=>Math.hypot(a.coverX-f.x,a.coverZ-f.z)-Math.hypot(b.coverX-f.x,b.coverZ-f.z))[0];if(o){const a=Math.atan2(f.z-o.coverZ,f.x-o.coverX)+0.4;V.cam={pos:[o.coverX+Math.cos(a)*2.2,1.6,o.coverZ+Math.sin(a)*2.2],look:[o.coverX,1.2,o.coverZ],fov:44}}"
+    }
+   ]
+  },
+  {
+   "id": "car-out-in",
+   "group": "Cars",
+   "title": "Getting out of the car and back in",
+   "kind": "film",
+   "hour": 13,
+   "seconds": 9,
+   "setup": "S.car(2360,1412,-1.5707963267948966);",
+   "settle": 60,
+   "then": "S.clear(2360,1412,30);V.cam={pos:[2365.9,1.7,1414.6],look:[2360.6,0.85,1412],fov:48}",
+   "beats": [
+    {
+     "t": 0.4,
+     "down": "KeyF"
+    },
+    {
+     "t": 0.5,
+     "up": "KeyF"
+    },
+    {
+     "t": 5,
+     "down": "KeyF"
+    },
+    {
+     "t": 5.1,
+     "up": "KeyF"
+    }
+   ]
+  },
+  {
+   "id": "carjack",
+   "group": "Cars",
+   "title": "Taking somebody else's car",
+   "kind": "film",
+   "hour": 13,
+   "seconds": 9,
+   "setup": "S.car(2360,1396,-1.5707963267948966);S.out()",
+   "settle": 150,
+   "then": "S.foot(2366,1408,-1.5707963267948966);const T=__traffic(),c=T.cars.filter(c=>c.live&&c.kit?.body&&!c.spec.long).sort((a,b)=>Math.hypot(a.x-2360,a.z-1414)-Math.hypot(b.x-2360,b.z-1414))[0];S.mem.c=c;S.clear(2360,1414,22);c.live=true;c.mesh.visible=true;V.each=()=>{if(!S.mem.got){Object.assign(c,{x:2361,z:1414,yaw:-1.5707963267948966,speed:0,held:true});c.mesh.position.set(2361,c.mesh.position.y,1414);c.mesh.rotation.y=-1.5707963267948966;}};onFoot.x=2363.4;onFoot.z=1412;V.cam={pos:[2367,1.75,1417.4],look:[2361.4,0.9,1413.6],fov:50}",
+   "beats": [
+    {
+     "t": 0.5,
+     "down": "KeyF"
+    },
+    {
+     "t": 0.6,
+     "up": "KeyF"
+    }
+   ]
+  },
+  {
+   "id": "car-front",
+   "group": "Cars",
+   "title": "Your car, front three-quarter, afternoon",
+   "kind": "still",
+   "hour": 15.5,
+   "setup": "S.car(2360,1412,-1.5707963267948966)",
+   "then": "S.clear(2360,1412,14);S.track(S.mycar,[4.6,1.15,2.9],[0.2,0.55,0],38)"
+  },
+  {
+   "id": "car-side",
+   "group": "Cars",
+   "title": "Your car from the side, afternoon",
+   "kind": "still",
+   "hour": 15.5,
+   "setup": "S.car(2360,1412,-1.5707963267948966)",
+   "then": "S.clear(2360,1412,14);S.track(S.mycar,[0,1,6.2],[0,0.6,0],40)"
+  },
+  {
+   "id": "car-rear-night",
+   "group": "Cars",
+   "title": "Your car from behind, night",
+   "kind": "still",
+   "hour": 22,
+   "setup": "S.car(2360,1412,-1.5707963267948966)",
+   "then": "S.clear(2360,1412,14);S.track(S.mycar,[-4.8,1.3,-2.6],[0,0.6,0],40)"
+  },
+  {
+   "id": "car-wheel",
+   "group": "Cars",
+   "title": "Wheel, arch and paint close up",
+   "kind": "still",
+   "hour": 15.5,
+   "setup": "S.car(2360,1412,-1.5707963267948966)",
+   "then": "S.clear(2360,1412,14);S.track(S.mycar,[2.6,0.55,2.3],[1.35,0.45,0.8],34)"
+  },
+  {
+   "id": "car-cockpit",
+   "group": "Cars",
+   "title": "The driver's view of the cabin (V)",
+   "kind": "still",
+   "hour": 15.5,
+   "setup": "S.car(2360,1412,-1.5707963267948966)",
+   "then": "S.clear(2360,1412,12);S.tap('KeyV')",
+   "warm": 30
+  },
+  {
+   "id": "car-cockpit-night",
+   "group": "Cars",
+   "title": "The cabin at night",
+   "kind": "still",
+   "hour": 22,
+   "setup": "S.car(2360,1412,-1.5707963267948966)",
+   "then": "S.clear(2360,1412,12);S.tap('KeyV')",
+   "warm": 30
+  },
+  {
+   "id": "car-cabin-side",
+   "group": "Cars",
+   "title": "The cabin from the passenger window",
+   "kind": "still",
+   "hour": 15.5,
+   "setup": "S.car(2360,1412,-1.5707963267948966)",
+   "then": "S.clear(2360,1412,14);S.track(S.mycar,[0.1,1.25,1.25],[0.35,0.75,-0.3],62)"
+  },
+  {
+   "id": "traffic-close",
+   "group": "Cars",
+   "title": "Traffic waiting: the street's own cars close up",
+   "kind": "still",
+   "hour": 15.5,
+   "setup": "S.car(2360,1395,-1.5707963267948966)",
+   "settle": 500,
+   "then": "const c=__traffic().cars.filter(c=>c.live&&c.kit?.body).sort((a,b)=>Math.hypot(a.x-2355,a.z-1412)-Math.hypot(b.x-2355,b.z-1412))[0];c.held=true;S.mem.c=c;V.cam=()=>({pos:V.by(c,4.4,1.2,2.6),look:V.by(c,0,0.6,0),fov:42})",
+   "warm": 20
+  },
+  {
+   "id": "drive-day",
+   "group": "Driving",
+   "title": "Driving through Little Tokyo, the game's camera and dials",
+   "kind": "film",
+   "hour": 15.5,
+   "seconds": 8,
+   "hud": true,
+   "setup": "S.car(2360,1330,-1.5707963267948966)",
+   "settle": 120,
+   "then": "S.clear(2360,1380,60)",
+   "beats": [
+    {
+     "t": 0.2,
+     "down": "KeyW"
+    },
+    {
+     "t": 4.4,
+     "down": "KeyD"
+    },
+    {
+     "t": 4.7,
+     "up": "KeyD"
+    },
+    {
+     "t": 5.4,
+     "down": "KeyA"
+    },
+    {
+     "t": 5.7,
+     "up": "KeyA"
+    },
+    {
+     "t": 6.6,
+     "up": "KeyW"
+    },
+    {
+     "t": 6.6,
+     "down": "KeyS"
+    }
+   ]
+  },
+  {
+   "id": "drive-night-rain",
+   "group": "Driving",
+   "title": "Driving at night in the rain",
+   "kind": "film",
+   "hour": 22,
+   "seconds": 8,
+   "rain": true,
+   "setup": "S.car(2360,1330,-1.5707963267948966)",
+   "settle": 400,
+   "then": "S.clear(2360,1380,60)",
+   "beats": [
+    {
+     "t": 0.2,
+     "down": "KeyW"
+    },
+    {
+     "t": 5,
+     "down": "KeyA"
+    },
+    {
+     "t": 5.3,
+     "up": "KeyA"
+    }
+   ]
+  },
+  {
+   "id": "corner-side",
+   "group": "Driving",
+   "title": "Handbrake corner seen from the kerb",
+   "kind": "film",
+   "hour": 15.5,
+   "seconds": 7,
+   "setup": "S.car(2360,1395,-1.5707963267948966)",
+   "settle": 60,
+   "then": "S.clear(2356,1450,70);V.cam=()=>{const m=S.mycar();return{pos:[2368,1.7,1438],look:[m.x,0.8,m.z],fov:48}}",
+   "beats": [
+    {
+     "t": 0.1,
+     "down": "KeyW"
+    },
+    {
+     "t": 3.3,
+     "down": "KeyD"
+    },
+    {
+     "t": 3.4,
+     "down": "Space"
+    },
+    {
+     "t": 4.4,
+     "up": "Space"
+    },
+    {
+     "t": 5.4,
+     "up": "KeyD"
+    }
+   ]
+  },
+  {
+   "id": "collision",
+   "group": "Driving",
+   "title": "Into a parked car at speed, and what is left",
+   "kind": "film",
+   "hour": 15.5,
+   "seconds": 8,
+   "setup": "S.car(2360,1395,-1.5707963267948966)",
+   "settle": 60,
+   "then": "S.clear(2356,1430,60);const c=__traffic().cars.find(c=>!c.live&&c.kit?.body)??__traffic().cars[0];Object.assign(c,{live:true,x:2360,z:1432,yaw:1.5707963267948966,speed:0,held:true});c.mesh.visible=true;S.mem.c=c;V.each=()=>{if(!(S.mem.hit||=Math.hypot(S.mycar().x-c.x,S.mycar().z-c.z)<5.2)){c.x=2360;c.z=1432;c.speed=0;}};V.cam=()=>{const m=S.mycar(),k=Math.max(m.z,1424);return{pos:[2366.4,1.9,k-1.5],look:[2360.4,0.8,k+2],fov:52}}",
+   "beats": [
+    {
+     "t": 0.1,
+     "down": "KeyW"
+    },
+    {
+     "t": 4.2,
+     "up": "KeyW"
+    }
+   ]
+  },
+  {
+   "id": "damage",
+   "group": "Driving",
+   "title": "The car after hard crashes, close up",
+   "kind": "still",
+   "hour": 15.5,
+   "setup": "S.car(2360,1412,-1.5707963267948966)",
+   "then": "S.clear(2360,1412,14);const c=__car();window.__cmd('/hud');S.mem.d=1;S.clear(2360,1412,14);S.track(S.mycar,[4,1.2,2.4],[0.8,0.55,0],38)"
+  },
+  {
+   "id": "shop-market",
+   "group": "Interiors",
+   "title": "Inside BAY MART, a corner market",
+   "kind": "still",
+   "hour": 15.5,
+   "setup": "S.car(2286.49,1567.88,0);S.out()",
+   "settle": 200,
+   "then": "S.foot(2287.91,1581.84,4.742);V.cam={pos:[2286.25,1.8,1579.69],look:[2294.03,1.0,1585.66],fov:66}",
+   "warm": 60
+  },
+  {
+   "id": "shop-jewel",
+   "group": "Interiors",
+   "title": "Inside KOBAYASHI GOLD, the jeweller",
+   "kind": "still",
+   "hour": 15.5,
+   "setup": "S.car(2390.51,1570.86,0);S.out()",
+   "settle": 200,
+   "then": "S.foot(2391.93,1584.82,4.742);V.cam={pos:[2390.27,1.8,1582.67],look:[2398.05,1.0,1588.64],fov:66}",
+   "warm": 60
+  },
+  {
+   "id": "shop-liquor",
+   "group": "Interiors",
+   "title": "Inside HARBOUR LIQUOR",
+   "kind": "still",
+   "hour": 15.5,
+   "setup": "S.car(2590.04,1538.9,0);S.out()",
+   "settle": 200,
+   "then": "S.foot(2604,1537.48,0.030);V.cam={pos:[2601.85,1.8,1539.14],look:[2607.82,1.0,1531.36],fov:66}",
+   "warm": 60
+  },
+  {
+   "id": "robbery",
+   "group": "Interiors",
+   "title": "Holding up the till in BAY MART",
+   "kind": "film",
+   "hour": 15.5,
+   "seconds": 9,
+   "setup": "S.car(2286.49,1567.88,0);S.out()",
+   "settle": 200,
+   "then": "S.foot(2293.04,1582.79,6.313);S.tap('Digit1');V.each=()=>{onFoot.camYaw=6.313;onFoot.camPitch=0.03};V.cam={pos:[2291.07,1.75,1580.45],look:[2294.84,1.05,1582.73],fov:56}",
+   "hud": false,
+   "warm": 60,
+   "beats": [
+    {
+     "t": 0.5,
+     "js": "__aim(true)"
+    }
+   ]
+  },
+  {
+   "id": "clerk-close",
+   "group": "Interiors",
+   "title": "The clerk behind the till",
+   "kind": "still",
+   "hour": 15.5,
+   "setup": "S.car(2286.49,1567.88,0);S.out()",
+   "settle": 200,
+   "then": "S.foot(2293.04,1582.79,6.313);V.cam={pos:[2293.52,1.6,1582.17],look:[2295.3,1.35,1582.72],fov:44}",
+   "warm": 60
+  },
+  {
+   "id": "garage-hall",
+   "group": "Interiors",
+   "title": "Halstead Garage, the car hall",
+   "kind": "still",
+   "hour": 15.5,
+   "setup": "S.car(2510,1597.5,0)",
+   "settle": 260,
+   "then": "V.cam={pos:[2512.6,1.7,1599.5],look:[2532,1.0,1596.5],fov:62}"
+  },
+  {
+   "id": "painted-shop",
+   "group": "Interiors",
+   "title": "A shop behind glass, close (a painted room)",
+   "kind": "still",
+   "hour": 13,
+   "setup": "S.car(2360,1404,-1.5707963267948966)",
+   "then": "S.clear(2367,1424,9);V.cam={pos:[2367.2,1.6,1423],look:[2372,1.45,1424.6],fov:50}"
+  },
+  {
+   "id": "base-hangar",
+   "group": "Interiors",
+   "title": "Fort Halstead: the hangar",
+   "kind": "still",
+   "hour": 15.5,
+   "setup": "S.car(2621.4,2038.6,-1.991)",
+   "settle": 900,
+   "then": "const p=_base.plan,c=Math.cos(p.angle),s=Math.sin(p.angle),W=(x,z)=>[p.x+x*c-z*s,p.z+x*s+z*c],a=W(-6,14),b=W(4,36);V.cam={pos:[a[0],2,a[1]],look:[b[0],2.2,b[1]],fov:60}",
+   "warm": 60
+  },
+  {
+   "id": "base-gate",
+   "group": "City and country",
+   "title": "Fort Halstead: the gate",
+   "kind": "still",
+   "hour": 15.5,
+   "setup": "S.car(2621.4,2038.6,-1.991)",
+   "settle": 900,
+   "then": "const p=_base.plan,c=Math.cos(p.angle),s=Math.sin(p.angle),W=(x,z)=>[p.x+x*c-z*s,p.z+x*s+z*c],a=W(-9,-61),b=W(1,-40);V.cam={pos:[a[0],2.2,a[1]],look:[b[0],2.4,b[1]],fov:60}",
+   "warm": 60
+  },
+  {
+   "id": "base-yard",
+   "group": "City and country",
+   "title": "Fort Halstead: the yard and motor pool",
+   "kind": "still",
+   "hour": 15.5,
+   "setup": "S.car(2621.4,2038.6,-1.991)",
+   "settle": 900,
+   "then": "const p=_base.plan,c=Math.cos(p.angle),s=Math.sin(p.angle),W=(x,z)=>[p.x+x*c-z*s,p.z+x*s+z*c],a=W(-4,-30),b=W(40,-10);V.cam={pos:[a[0],3,a[1]],look:[b[0],1.5,b[1]],fov:60}",
+   "warm": 60
+  },
+  {
+   "id": "metro-hall",
+   "group": "Interiors",
+   "title": "The metro hall under Little Tokyo",
+   "kind": "still",
+   "hour": 15.5,
+   "setup": "S.car(2490,1440,0);S.out()",
+   "settle": 150,
+   "then": "_rail.descend(onFoot,0);",
+   "warm": 500,
+   "beats": [
+    {
+     "t": 0,
+     "js": "const q=_rail.places.hall0,f=q.frame,O=(u,v)=>[f.x+u*f.c-v*f.s,f.z+u*f.s+v*f.c];const a=O(-9,1.6),b=O(6,5);V.cam={pos:[a[0],-8.2,a[1]],look:[b[0],-8.6,b[1]],fov:64}"
+    }
+   ]
+  },
+  {
+   "id": "el-platform",
+   "group": "Interiors",
+   "title": "The elevated platform",
+   "kind": "still",
+   "hour": 15.5,
+   "setup": "S.car(2400,1454,0);S.out()",
+   "settle": 150,
+   "then": "const q=_rail.places.el,f=q.frame,O=(u,v)=>[f.x+u*f.c-v*f.s,f.z+u*f.s+v*f.c];const [x,z]=O(70,-3);_rail.at='el';const m=onFoot;m.x=x;m.z=z;m.y=m.groundY=9.65;const a=O(78,-2.2),b=O(50,-3);V.cam={pos:[a[0],11.5,a[1]],look:[b[0],10.8,b[1]],fov:60}",
+   "warm": 500
+  },
+  {
+   "id": "train",
+   "group": "Transport",
+   "title": "A train comes in, doors open, people get off and on",
+   "kind": "film",
+   "hour": 15.5,
+   "seconds": 10,
+   "setup": "S.car(2400,1454,0);S.out()",
+   "settle": 150,
+   "then": "const q=_rail.places.el,f=q.frame,O=(u,v)=>[f.x+u*f.c-v*f.s,f.z+u*f.s+v*f.c];const [x,z]=O(70,-3.4);_rail.at='el';const m=onFoot;m.x=x;m.z=z;m.y=m.groundY=9.65;const a=O(84,-3.6),b=O(60,-0.4);V.cam={pos:[a[0],11.6,a[1]],look:[b[0],10.6,b[1]],fov:56};S.mem.wait=()=>{const t=_rail.by.local;return t.table.wait(t.clock,0)};",
+   "warm": 200,
+   "until": "S.mem.wait()>0.1&&S.mem.wait()<4.5"
+  },
+  {
+   "id": "train-inside",
+   "group": "Interiors",
+   "title": "Inside the train",
+   "kind": "still",
+   "hour": 15.5,
+   "setup": "S.car(2400,1454,0);S.out()",
+   "settle": 150,
+   "then": "const q=_rail.places.el,f=q.frame,O=(u,v)=>[f.x+u*f.c-v*f.s,f.z+u*f.s+v*f.c];const [x,z]=O(70,-1.6);_rail.at='el';const m=onFoot;m.x=x;m.z=z;m.y=m.groundY=9.65;S.mem.t=_rail.by.local;",
+   "warm": 200,
+   "until": "S.mem.t.now.at===0&&S.mem.t.now.doors>0.9",
+   "beats": [
+    {
+     "t": 0,
+     "js": "const d=_rail.places.el,o=S.mem.t.doors.map(q=>S.mem.t.now.s+q+d.edges[0].u0).sort((a,b)=>Math.abs(a-70)-Math.abs(b-70))[0],f=d.frame;onFoot.x=f.x+o*f.c+1.3*f.s;onFoot.z=f.z+o*f.s-1.3*f.c;"
+    },
+    {
+     "t": 0.1,
+     "js": "S.tap('KeyF')"
+    },
+    {
+     "t": 12,
+     "js": "const q=_rail.ride?.poses[_rail.car];if(q){const c=Math.cos(q.angle),s=Math.sin(q.angle);V.cam=()=>{const q=_rail.ride.poses[_rail.car],c=Math.cos(q.angle),s=Math.sin(q.angle);return{pos:[q.x+5*c,q.y+1.1+1.6,q.z+5*s],look:[q.x-5*c,q.y+1.1+1.0,q.z-5*s],fov:66}}}"
+    },
+    {
+     "t": 12.5,
+     "js": "0"
+    }
+   ]
+  },
+  {
+   "id": "sands-station",
+   "group": "Interiors",
+   "title": "Halstead Sands, the terminus",
+   "kind": "still",
+   "hour": 15.5,
+   "setup": "S.car(3725,2150,0)",
+   "settle": 900,
+   "then": "const q=_rail.places.sands,f=q.frame,O=(u,v)=>[f.x+u*f.c-v*f.s,f.z+u*f.s+v*f.c];const a=O(9,-2),b=O(-30,3);V.cam={pos:[a[0],3.6,a[1]],look:[b[0],4.0,b[1]],fov:64}",
+   "warm": 60
+  },
+  {
+   "id": "bicycle",
+   "group": "Transport",
+   "title": "Riding a bicycle, from the side",
+   "kind": "film",
+   "hour": 13,
+   "seconds": 8,
+   "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
+   "settle": 150,
+   "then": "S.foot(2362,1404,-1.5707963267948966);S.clear(2362,1430,40);_bikes.bring('city');",
+   "warm": 10,
+   "beats": [
+    {
+     "t": 0,
+     "down": "KeyF"
+    },
+    {
+     "t": 0.1,
+     "up": "KeyF"
+    },
+    {
+     "t": 0,
+     "js": "V.cam=()=>{const m=S.me();return{pos:[m.x-4.6,1.4,m.z+1.6],look:[m.x,0.9,m.z+0.2],fov:48}}"
+    },
+    {
+     "t": 1.6,
+     "down": "KeyW"
+    },
+    {
+     "t": 4.5,
+     "down": "Space"
+    },
+    {
+     "t": 4.7,
+     "up": "Space"
+    },
+    {
+     "t": 6.5,
+     "up": "KeyW"
+    }
+   ]
+  },
+  {
+   "id": "bicycle-ramp",
+   "group": "Transport",
+   "title": "A bicycle over a kicker, with a trick",
+   "kind": "film",
+   "hour": 13,
+   "seconds": 8,
+   "setup": "S.car(2530,1174,-0.03);S.out()",
+   "settle": 150,
+   "then": "S.foot(2536,1174.7,-0.03);S.clear(2557,1174,40);_bikes.bring('trail');",
+   "warm": 10,
+   "beats": [
+    {
+     "t": 0,
+     "down": "KeyF"
+    },
+    {
+     "t": 0.1,
+     "up": "KeyF"
+    },
+    {
+     "t": 0,
+     "js": "V.cam=()=>{const m=S.me();return{pos:[2562,1.6,1180.5],look:[m.x,m.y+0.9,m.z],fov:50}}"
+    },
+    {
+     "t": 1.4,
+     "down": "KeyW"
+    },
+    {
+     "t": 1.4,
+     "down": "ShiftLeft"
+    },
+    {
+     "t": 7,
+     "up": "KeyW"
+    }
+   ]
+  },
+  {
+   "id": "swim",
+   "group": "Transport",
+   "title": "Swimming in the bay",
+   "kind": "film",
+   "hour": 15.5,
+   "seconds": 8,
+   "setup": "S.car(3535,2340,0);S.out()",
+   "settle": 150,
+   "then": "S.foot(...S.water(3560,2330));",
+   "warm": 120,
+   "beats": [
+    {
+     "t": 0,
+     "js": "V.cam=()=>{const m=S.me();return{pos:[m.x+2.6,-1.2,m.z+3.2],look:[m.x,-2.4,m.z],fov:50}}"
+    },
+    {
+     "t": 0.8,
+     "down": "KeyW"
+    },
+    {
+     "t": 6.4,
+     "up": "KeyW"
+    }
+   ]
+  },
+  {
+   "id": "helicopter",
+   "group": "Transport",
+   "title": "Boarding the helicopter and taking off",
+   "kind": "film",
+   "hour": 15.5,
+   "seconds": 10,
+   "setup": "S.car(2352,1320,-1.5707963267948966);S.out()",
+   "settle": 150,
+   "then": "S.foot(2362,1330,-1.5707963267948966);S.mem.h=_dispatch.requestHelicopter({x:2362,z:1330,y:0,yaw:-1.5707963267948966});",
+   "warm": 120,
+   "beats": [
+    {
+     "t": 0,
+     "js": "const h=S.mem.h;S.mem.k=Object.keys(h);const p=h.group?.position??h.mesh?.position??h;onFoot.x=p.x+2.6;onFoot.z=p.z;V.cam=()=>{const p=h.group?.position??h.mesh?.position??h;return{pos:[p.x+11,p.y+2.4,p.z+9],look:[p.x,p.y+1,p.z],fov:52}}"
+    },
+    {
+     "t": 0.8,
+     "down": "KeyF"
+    },
+    {
+     "t": 0.9,
+     "up": "KeyF"
+    },
+    {
+     "t": 2.6,
+     "down": "Space"
+    },
+    {
+     "t": 6,
+     "down": "KeyW"
+    }
+   ]
+  },
+  {
+   "id": "rain",
+   "group": "Weather",
+   "title": "Rain at night on the big crossing",
+   "kind": "film",
+   "hour": 22,
+   "seconds": 6,
+   "rain": true,
+   "settle": 600,
+   "view": {
+    "pos": [
+     2362,
+     1.7,
+     1428
+    ],
+    "look": [
+     2352,
+     3,
+     1480
+    ],
+    "fov": 58
+   }
+  },
+  {
+   "id": "traffic",
+   "group": "Crowd",
+   "title": "Traffic and lights at the big crossing",
+   "kind": "film",
+   "hour": 15.5,
+   "seconds": 8,
+   "settle": 400,
+   "view": {
+    "pos": [
+     2352,
+     6.5,
+     1424
+    ],
+    "look": [
+     2354,
+     1,
+     1470
+    ],
+    "fov": 62
+   }
+  },
+  {
+   "id": "sea",
+   "group": "Harbour",
+   "title": "The sea from the promenade",
+   "kind": "film",
+   "hour": 17.5,
+   "seconds": 5,
+   "view": {
+    "pos": [
+     3541,
+     1.9,
+     2346
+    ],
+    "look": [
+     3600,
+     -1,
+     2390
+    ],
+    "fov": 58
+   }
+  },
+  {
+   "id": "street-act",
+   "group": "Shop and street",
+   "title": "Two people have words in the street",
+   "kind": "film",
+   "hour": 13,
+   "seconds": 8,
+   "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
+   "settle": 150,
+   "then": "S.foot(2362,1408,-1.5707963267948966);S.clear(2364,1420,24);const a=S.cast('leo',2363.2,1420,0,5),b=S.cast('priya',2364.4,1420,3.141592653589793,6);for(const i of [a,b])window._crowd.people[i].posture='talk';window._crowd.bodies.say(a,'You said six o clock. Six! I have been standing here for an hour in the cold.',5);V.cam={pos:[2363.8,1.55,1416.8],look:[2363.8,1.15,1420],fov:42}",
+   "beats": [
+    {
+     "t": 4.4,
+     "js": "const P=window._crowd.people,i=P.findIndex(p=>p.scene?.kind==='shot'&&Math.abs(p.x-2364.4)<0.4);if(i>=0)window._crowd.bodies.say(i,'And I told you, the train stopped. What was I supposed to do, walk?',3.5)"
+    }
+   ]
+  },
+  {
+   "id": "driver-rage",
+   "group": "Shop and street",
+   "title": "A driver you hit gets out",
+   "kind": "film",
+   "hour": 13,
+   "seconds": 10,
+   "setup": "S.car(2360,1404,-1.5707963267948966)",
+   "settle": 60,
+   "then": "S.clear(2360,1416,40);const c=__traffic().cars.find(c=>c.kit?.body&&!c.spec.long);Object.assign(c,{live:true,x:2360,z:1411.6,yaw:-1.5707963267948966,speed:0,held:true});c.mesh.visible=true;S.mem.c=c;V.cam={pos:[2365.6,1.75,1415],look:[2360.6,0.9,1410],fov:52}",
+   "warm": 6,
+   "beats": [
+    {
+     "t": 0.3,
+     "js": "const c=S.mem.c;let s;for(let k=0;k<12;k++){s=_rage.bump(c,7,{x:c.x,z:c.z-2.2});if(s)break}"
+    }
+   ]
+  },
+  {
+   "id": "hud-drive",
+   "group": "The screen",
+   "title": "The screen while driving",
+   "kind": "still",
+   "hour": 15.5,
+   "hud": true,
+   "setup": "S.car(2360,1330,-1.5707963267948966)",
+   "settle": 60,
+   "then": "S.clear(2360,1370,50)",
+   "beats": [
+    {
+     "t": 0,
+     "down": "KeyW"
+    },
+    {
+     "t": 2.5,
+     "up": "KeyW"
+    }
+   ]
+  },
+  {
+   "id": "hud-map",
+   "group": "The screen",
+   "title": "The big map (Tab)",
+   "kind": "still",
+   "hour": 15.5,
+   "hud": true,
+   "setup": "S.car(2360,1412,-1.5707963267948966)",
+   "settle": 30,
+   "then": "S.tap('Tab')",
+   "after": "S.tap('Tab')"
+  },
+  {
+   "id": "hud-phone",
+   "group": "The screen",
+   "title": "The phone (M)",
+   "kind": "still",
+   "hour": 15.5,
+   "hud": true,
+   "setup": "S.car(2360,1412,-1.5707963267948966)",
+   "settle": 30,
+   "then": "S.tap('KeyM')",
+   "after": "S.tap('KeyM')"
+  }
+ ]
+}
