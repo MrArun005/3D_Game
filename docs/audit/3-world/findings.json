@@ -9,7 +9,7 @@
    "src/world/spans.js:745",
    "src/world/landmarks.js:283"
   ],
-  "evidence": "Landmarks is null when HOSTED (main.js:1835), and only Landmarks builds world/liftBridge.js and its solids. spans.js builtElsewhere() still answers \"somebody else builds this one\", so nobody does. Built the full map in node with --hosted: 0 bridge objects, and 136 of 150 edge samples have no wall (109 of them with water beyond). With Landmarks on: 5 objects, 11 of 150 without a wall.",
+  "evidence": "Landmarks is null when HOSTED (main.js:1835), and only Landmarks builds world/liftBridge.js and its solids. spans.js builtElsewhere() still answers \"somebody else builds this one\", so nobody does. Built the full map in node with --hosted: 0 bridge objects, and 136 of 150 edge samples have no wall (109 of them with water beyond). With Landmarks on: 5 objects, 11 of 150 without a wall. Repeat: node docs/audit/3-world/repro/hosted-bridge.mjs --hosted. Numbers: counted.",
   "how": "ran",
   "effect": "On the public site HALSTEAD LIFT BRIDGE has no towers, deck underside or parapet, and a car can leave it sideways into the river. The rest of the self-built skyline and the Tokyo arch are missing there too.",
   "fix": "Split Landmarks: always build the self-made parts (lift bridge, skyline, arch) and skip only the vendor props when HOSTED. Add a test that walks the bridge edges in the hosted edition.",
@@ -26,7 +26,7 @@
    "src/world/districtWorld.js:303",
    "src/world/streamPlan.js:12"
   ],
-  "evidence": "A road segment is built whole by the chunk of its midpoint, and segments reach 2.3 km. On the full map (what the live site plays) 2,538 of 11,824 road points, 21%, have that chunk outside the 3x3 ring that Balanced, Medium, Low and Mobile load; 3% outside the 5x5 of High. Compact map: 194 of 1,739, 11%. Built both ways within 60 m: 19 props against 29, 37 against 51; parked cars 9 against 14, 11 against 21, 16 against 27.",
+  "evidence": "A road segment is built whole by the chunk of its midpoint, and segments reach 2.3 km. On the full map (what the live site plays) 2,538 of 11,824 road points, 21%, have that chunk outside the 3x3 ring that Balanced, Medium, Low and Mobile load; 3% outside the 5x5 of High. Compact map: 194 of 1,739, 11%. Built both ways within 60 m: 19 props against 29, 37 against 51; parked cars 9 against 14, 11 against 21, 16 against 27. Repeat: node docs/audit/3-world/repro/road-owner-full.mjs --hosted; road-owner-compact.mjs. Numbers: counted.",
   "how": "measured",
   "effect": "On those stretches the near tarmac, some lamps, trees, benches and parked cars are absent although you stand beside them, and they can appear when you cross a chunk line. Only the plain far road is drawn.",
   "fix": "Bucket segments by stretch as playArea.js segmentSplit already does at the edge of the compact city: every chunk builds its own metres. spanByChunk already works this way.",
@@ -44,7 +44,7 @@
    "src/world/districtWorld.js:2417",
    "src/world/districtWorld.js:2569"
   ],
-  "evidence": "Drove a loop in node with the real generator (canvas and prop meshes stubbed, so a lower bound for props): of 693 frames that built something 265 took over 4 ms and 70 over 8 ms, worst 58 ms. One chunk costs 100 ms on average and 376 ms at most. Steps with no pause inside: dressFacades up to 67 ms, massing/art/tokyo 24, dressChunk 19, quay 16, regent 15 (without the baked cells). This is a container CPU, not a player machine; the shape matters, not the digits.",
+  "evidence": "Drove a loop in node with the real generator (canvas and prop meshes stubbed, so a lower bound for props): of 693 frames that built something 265 took over 4 ms and 70 over 8 ms, worst 58 ms. One chunk costs 100 ms on average and 376 ms at most. Steps with no pause inside: dressFacades up to 67 ms, massing/art/tokyo 24, dressChunk 19, quay 16, regent 15 (without the baked cells). This is a container CPU, not a player machine; the shape matters, not the digits. Repeat: node docs/audit/3-world/repro/build-times.mjs; build-steps.mjs (times move by a quarter from run to run). Numbers: times on a container processor, not real GPU, no picture drawn.",
   "how": "measured",
   "effect": "Any step over about 10 ms is a dropped frame at 60 FPS just as you cross into a new block at speed.",
   "fix": "Yield inside the named steps (per storey or per part, and weld in slices as militaryBase.js weld() does), and move mergeGeometries of Tokyo and art parts to the worker that already exists. Then a test that fails on a step over 4 ms of counted work.",
@@ -61,7 +61,7 @@
    "src/world/districtWorld.js:862",
    "src/world/districtWorld.js:2580"
   ],
-  "evidence": "The gate that keeps detailed shadows to the chunk you stand in loops over g.children of the group \"dressing\", but the Tokyo mesh, its shadow boxes and the building shells are added to the chunk group itself. In a built 3x3 ring at the spawn the mesh \"tokyo\" has castShadow = true in every chunk: 79,246 triangles in yours and 317,230 in the seven round it. The boxes meant to replace them (6,624 triangles) keep the far layer only.",
+  "evidence": "The gate that keeps detailed shadows to the chunk you stand in loops over g.children of the group \"dressing\", but the Tokyo mesh, its shadow boxes and the building shells are added to the chunk group itself. In a built 3x3 ring at the spawn the mesh \"tokyo\" has castShadow = true in every chunk: 79,246 triangles in yours and 317,230 in the seven round it. The boxes meant to replace them (6,624 triangles) keep the far layer only. Repeat: node docs/audit/3-world/repro/shadow-casters.mjs. Numbers: counted.",
   "how": "ran",
   "effect": "Up to 317k triangles more in the near shadow pass than the comment at 2575 says are paid (less what lies outside the 160 m shadow box, as chunks are culled whole).",
   "fix": "Walk the chunk group, not the dressing group, and set needsUpdate on the bundle group. Test: only one chunk may have a casting \"tokyo\".",
@@ -132,7 +132,7 @@
    "src/world/assets.js:81",
    "src/world/artBuildings.js:152"
   ],
-  "evidence": "Every ultraTexture() call makes a new Texture, so the file is shared but the GPU copy is not. Ten sets (asphalt, pavement_slab, kerb_stone, metal_galv, brick_red, concrete_precast, plaster_worn, metal_painted, timber_bare, bark) are asked for by the catalogue and again by assets, artBuildings or forestMaterials. Added up from ULTRA_SETS at 8 bits a texel with mips: 436 MiB for one copy of each set plus 300 MiB of second copies. Not read from a GPU.",
+  "evidence": "Every ultraTexture() call makes a new Texture, so the file is shared but the GPU copy is not. Ten sets (asphalt, pavement_slab, kerb_stone, metal_galv, brick_red, concrete_precast, plaster_worn, metal_painted, timber_bare, bark) are asked for by the catalogue and again by assets, artBuildings or forestMaterials. Added up from ULTRA_SETS at 8 bits a texel with mips: 436 MiB for one copy of each set plus 300 MiB of second copies. Not read from a GPU. Repeat: node docs/audit/3-world/repro/texture-copies.mjs. Numbers: counted from texture sizes, not read from a real GPU.",
   "how": "measured",
   "effect": "Ultra is over the texture budget before people, cars and render targets, which risks stutter or a lost device on 4 GB cards.",
   "fix": "One texture per file and colour space, cached by url, with the repeat moved to the material as a UV scale in TSL. Then the sets fit the budget.",
@@ -150,7 +150,7 @@
    "src/main.js:413",
    "src/world/militaryBase.js:615"
   ],
-  "evidence": "The KTX2 twin is shared only on handhelds (main.js:413). On a computer assets.js, artBuildings.js, forestMaterials.js, highPass.js and passSurface.js load PNGs of sets the catalogue already has as KTX2: 32 files, 8.6 MB, 43 MiB in RGBA8 where 11 would do. militaryBase.js uses its own TextureLoader as well.",
+  "evidence": "The KTX2 twin is shared only on handhelds (main.js:413). On a computer assets.js, artBuildings.js, forestMaterials.js, highPass.js and passSurface.js load PNGs of sets the catalogue already has as KTX2: 32 files, 8.6 MB, 43 MiB in RGBA8 where 11 would do. militaryBase.js uses its own TextureLoader as well. Repeat: node docs/audit/3-world/repro/png-bytes.mjs <name>_albedo <name>_normal <name>_orm .... Numbers: counted.",
   "how": "measured",
   "effect": "About 8 MB more to download against a 25 MB target and 40 MiB of GPU memory for nothing.",
   "fix": "Call shareCompressed for every device once the look has been compared side by side, and send militaryBase through loadTexture.",
@@ -167,7 +167,7 @@
    "src/world/landmarks.js:658",
    "src/world/landmarks.js:275"
   ],
-  "evidence": "#buildSkyline builds world/liftBridge.js on the real deck (3.2 m at most, 44 m wide) and #buildHalsteadLiftBridge then builds the older one at a hard-coded deck of 7.6 m, 26 m wide, in the same place: 8 meshes, 5,332 triangles. Over 1,000 of its vertices lie above the carriageway between 0.3 and 5 m over the road surface, with no collision.",
+  "evidence": "#buildSkyline builds world/liftBridge.js on the real deck (3.2 m at most, 44 m wide) and #buildHalsteadLiftBridge then builds the older one at a hard-coded deck of 7.6 m, 26 m wide, in the same place: 8 meshes, 5,332 triangles. Over 1,000 of its vertices lie above the carriageway between 0.3 and 5 m over the road surface, with no collision. Repeat: node docs/audit/3-world/repro/two-bridges.mjs. Numbers: counted.",
   "how": "ran",
   "effect": "In local and owner builds steel and lamps hang across the lanes and cars drive through them. The live site has neither (3-01).",
   "fix": "Delete #buildHalsteadLiftBridge.",
@@ -250,7 +250,7 @@
    "src/world/districtWorld.js:627",
    "src/world/playArea.js:331"
   ],
-  "evidence": "The stand-ins are hidden by distance from you, without asking whether the chunk is there. Straight line through the full map in node at radius 1: at 30 m/s 882 of 1,400 frames had more hidden stand-ins over an unbuilt chunk than at rest, 160 at most; at 15 m/s 11 of 2,800. The nearest was 263 m away. A faster processor closes the gap sooner.",
+  "evidence": "The stand-ins are hidden by distance from you, without asking whether the chunk is there. Straight line through the full map in node at radius 1: at 30 m/s 882 of 1,400 frames had more hidden stand-ins over an unbuilt chunk than at rest, 160 at most; at 15 m/s 11 of 2,800. The nearest was 263 m away. A faster processor closes the gap sooner. Repeat: node docs/audit/3-world/repro/standin-holes.mjs --hosted (depends on processor speed). Numbers: counted, on a container processor.",
   "how": "measured",
   "effect": "Holes in the street ahead at 260 m and more while driving fast. The comment at 647 says this cannot happen.",
   "fix": "Hide a stand-in when its owner chunk enters the scene, and show it again when that is released.",
@@ -267,7 +267,7 @@
    "src/world/districtWorld.js:885",
    "src/world/glare.js:63"
   ],
-  "evidence": "The signal lenses make a new MeshBasicMaterial per chunk and the lamp glare a new SpriteNodeMaterial; #releaseChunk frees geometry and instance buffers only. Built 12 more chunks in node with a dispose listener on each material: no dispose ever fired. An identical shared material, A.mat.signalLamp, exists.",
+  "evidence": "The signal lenses make a new MeshBasicMaterial per chunk and the lamp glare a new SpriteNodeMaterial; #releaseChunk frees geometry and instance buffers only. Built 12 more chunks in node with a dispose listener on each material: no dispose ever fired. An identical shared material, A.mat.signalLamp, exists. Repeat: node docs/audit/3-world/repro/material-leak.mjs (the MeshStandard ones in its output come from the stub assets). Numbers: counted.",
   "how": "ran",
   "effect": "Slow growth of materials and their node state while you drive about: a progressive leak the 60-minute test would catch.",
   "fix": "Use A.mat.signalLamp; dispose the glare material with its sprite.",
@@ -320,7 +320,7 @@
    "src/world/districtWorld.js:764",
    "src/core/renderer.js:132"
   ],
-  "evidence": "update() culls chunks of the outer ring by their 256 m square although the chunk holds roads much longer than that; the right box, chunkBounds, is computed at build and used by cullCityBundles later, but g.visible is already false. Full map at radius 2: in 479 of 6,050 views straight along a road (7.9%) the chunk that owns that road is hidden. Checked with a real chunk: 0,1 not visible while its own bounds contain the camera.",
+  "evidence": "update() culls chunks of the outer ring by their 256 m square although the chunk holds roads much longer than that; the right box, chunkBounds, is computed at build and used by cullCityBundles later, but g.visible is already false. Full map at radius 2: in 479 of 6,050 views straight along a road (7.9%) the chunk that owns that road is hidden. Checked with a real chunk: 0,1 not visible while its own bounds contain the camera. Repeat: node docs/audit/3-world/repro/outer-ring-cull.mjs --hosted. Numbers: counted.",
   "how": "ran",
   "effect": "On the best presets lamps, trees, benches and parked cars of the street you are in vanish as you turn the camera.",
   "fix": "Use g.userData.chunkBounds in that test, or drop the test since cullCityBundles does it. Fixing 3-02 removes most of the cause.",

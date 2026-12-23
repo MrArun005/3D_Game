@@ -1,0 +1,20 @@
+import { bootWorld, THREE } from '../../../../tools/inspect-world.mjs';
+const R = new URL('../../../../', import.meta.url).pathname;
+const { InstanceBatch } = await import((R+'src/world/catalogue.js'));
+const T0=performance.now();
+const o = await bootWorld({ landmarks:false });
+InstanceBatch.prototype.emit = async () => null; (await import((R+'src/world/forest.js'))).Forest.prototype.add=function(){};
+const w = o.world, D=o.district;
+console.log('boot s', ((performance.now()-T0)/1e3).toFixed(1));
+w.radius=1; w.primed=false; const X=2354,Z=1408;
+w.update(X,Z,0,0); w.update(X,Z,0,0);
+await new Promise(r=>setTimeout(r,500)); w.update(X,Z,0,0);
+const tri=g=>((g.index?.count??g.attributes?.position?.count??0)/3)|0;
+const ix=Math.floor(X/256), iz=Math.floor(Z/256);
+const agg={};
+for(const [k,g] of w.chunks){ const [a,b]=k.split(',').map(Number); const d=Math.max(Math.abs(a-ix),Math.abs(b-iz));
+  g.traverse(m=>{ if(!m.isMesh) return; const n=(m.count??1)*tri(m.geometry); const inDress = w.propGroups.get(k)===m.parent;
+   const key=`${d}|${m.name||'?'}|cast=${m.castShadow}|dress=${inDress}|mask=${m.layers.mask}|shell=${!!m.userData.shell}`; (agg[key]??={n:0,t:0}).n++; agg[key].t+=n; }); }
+for(const [k,v] of Object.entries(agg).filter(([k])=>k.includes('cast=true')||/tokyo/i.test(k)).sort((a,b)=>b[1].t-a[1].t).slice(0,30)) console.log(k,v.n,v.t);
+console.log('propGroups', w.propGroups.size, [...w.propGroups.values()].map(g=>g.name+':'+g.children.length+':'+g.isBundleGroup).slice(0,4));
+process.exit(0);

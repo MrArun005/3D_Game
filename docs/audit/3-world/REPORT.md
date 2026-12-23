@@ -1,6 +1,7 @@
 # 3-world: district, streaming, water, weather, landmarks
 
-All 51 files were read whole. Code under audit: `main` at a23e3a4. 24 findings: no P0, 10 P1, 14 P2.
+All 51 files were read whole. Code under audit: `main` at a23e3a4. 24 findings: no P0, 10 P1, 14 P2; 12 proposals.
+Scripts that repeat the numbers are in `repro/`. Triangles, points and bytes are **counted**; costs marked estimate are estimates; nothing here is real GPU.
 Timings come from a container processor in node with no GPU. Read them as proportions, never as a player's frame rate.
 
 ## How it works, and what depends on it
@@ -20,12 +21,12 @@ Timings come from a container processor in node with no GPU. Read them as propor
 ## The five things that matter most
 1. **The live site's lift bridge is missing (3-01).** A bare road crosses the river with no walls for most of its length; a car can leave it sideways.
 2. **Long roads lose their furniture (3-02, 3-19).** A whole road belongs to the chunk at its middle. On the full map 21% of road points have that chunk outside the ring of the common presets, so lamps, trees and parked cars beside you are absent. On High and Ultra they also vanish as you turn the camera.
-3. **Chunk building breaks its own time budget (3-03).** Over a third of building frames took more than 4 ms against a budget of 2, the worst 58.
+3. **Chunk building breaks its own time budget (3-03).** Over a third of building frames took more than 4 ms against a budget of 2, the worst about 60 (container processor).
 4. **What makes a wet city look modern is written but off (3-05, 3-06, 3-07, 3-11).** Puddles, reflections, ambient occlusion and rain are behind address flags on every preset.
 5. **Texture memory (3-08, 3-09).** Ultra comes to about 736 MiB of surfaces against a target of 512, 300 of it second copies.
 
 ## The Rendering list of directive section 5
-Costs to add are estimates from the code and from what three.js r185 ships. None was timed on a GPU.
+Costs to add are estimates from the code and from what three.js r185 ships. All are **estimates**; none was timed on a GPU.
 
 | Item | Today | On in which presets | Cost to add or finish |
 |---|---|---|---|
@@ -37,7 +38,7 @@ Costs to add are estimates from the code and from what three.js r185 ships. None
 | Baked indirect lighting | No | None | Sky visibility per vertex at chunk build: no draw, no texture, more build time. Medium |
 | Ambient occlusion | GTAO at half resolution, `?ao` only. Baked occlusion in the kit's own maps | **None** (kit maps: all) | Two passes plus a normal target. Small to switch on, unmeasured |
 | Atmospheric scattering | No: a painted gradient by hour | Gradient, all | A small lookup table a few times an hour. Medium |
-| Volumetric or approximated fog | Height haze, `?haze` only | **None** | Nearly free (see below). `GodraysNode` ships: one pass |
+| Volumetric or approximated fog | Height haze, `?haze` only | **None** | No extra pass. `GodraysNode` ships: one pass |
 | Temporal anti-aliasing | No. MSAA on Medium, High, Ultra; SMAA on High, Ultra | Neither on Mobile, Low, Balanced | `TRAANode` ships; motion vectors for people, trees and tracks are the work. Large |
 | Adaptive exposure | No: one fixed number | None | Reads the smallest bloom level. Medium |
 | Cinematic grading | Yes: per hour, plus six named looks | All, unless `?nopost` | Done |
@@ -47,14 +48,11 @@ Costs to add are estimates from the code and from what three.js r185 ships. None
 | Weather changes | Rain and storms exist, `?rain` only, switched off at the owner's request | **None** | Medium, after a decision (3-11) |
 | Time of day | Yes: one table, smooth | All | Reflections still jump between two states (3-07) |
 
-## Fog: the trade-off, for the owner to decide
-The code records the instruction of 2026-09-13: no fog, anywhere. The directive now lists fog. Both cannot hold.
-
-**For.** Nothing separates near from far now, so distance reads as flat. Haze would also soften the edge where stand-ins hand over to detail, and the holes of 3-15, which lie 260 m and more away. It costs no pass and no draw: about 12 operations a pixel, by its own note.
-
-**Against.** It dulls the clear skyline and the neon the owner asked for. It changes every material's shader, so it is a boot-time choice and every shader compiles anew. It hides streaming faults that should be fixed. Earlier fog made the mountains brighter than the sky.
-
-**What exists to judge by.** `?haze` starts at 260 m, never covers more than 55%, thins with height and leaves the sky alone, so streets stay crisp. Looking at the same view with and without it is the quickest way to decide.
+## Fog and download: what the code holds (sessions 12-fog and 14-download compare)
+- **Fog:** `renderer.js` records the owner's instruction of 2026-09-13, no fog anywhere; the directive now lists fog. The owner decides. `core/haze.js` is a finished height haze behind `?haze`: starts at 260 m, covers 55% at most, thins with height, leaves the sky alone, adds no pass. It changes every material's shader, so it is a boot-time choice.
+- **What haze would hide:** the holes of 3-15 begin at about 260 m, just where it starts. Fix them, do not cover them.
+- **Download (counted):** `textures/ktx2` 11.8 MB, `textures/ultra` 150.6 MB, `models` 70.0 MB on disk, not all fetched. Second copies as PNG 8.6 MB (3-09). The Himalaya range is 1.4 MB, fetched at boot on the full map.
+- **Streaming:** the chunk key follows the car, not you on foot (1-03, main.js:3903). 3-02 makes that worse: both must be fixed for a walker to see a full street.
 
 ## Other directive items that touch this slice
 - **Surface wear, cracks, decals:** exist, on all presets. Puddles and decals use the same depth offset and would fight where they meet.

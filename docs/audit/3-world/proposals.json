@@ -1,0 +1,205 @@
+[
+ {
+  "id": "3-P01",
+  "title": "Give the live site its lift bridge",
+  "answers": [
+   "3-01",
+   "3-10"
+  ],
+  "current": "landmarks.js builds everything or nothing; the hosted edition skips it whole. Other builds get two bridges in one place.",
+  "limitation": "Ran in node: 136 of 150 edge samples have no wall in the hosted edition, 11 with the landmarks on.",
+  "solution": "Split Landmarks into self-made pieces (always) and vendor props (not when hosted). Delete #buildHalsteadLiftBridge.",
+  "quality": "A real bridge with towers and walls; nobody drives sideways into the river.",
+  "cost": "Counted: about 9,500 triangles and 4 meshes for the bridge, no download. The rest of the skyline must be counted when it is switched on for the live site.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "Hosted edition: bridge objects above 0 and at most 11 of 150 edge samples open, those being the road gaps; one bridge only.",
+  "verify": "node docs/audit/3-world/repro/hosted-bridge.mjs --hosted and docs/audit/3-world/repro/two-bridges.mjs"
+ },
+ {
+  "id": "3-P02",
+  "title": "Every chunk builds its own stretch of road",
+  "answers": [
+   "3-02"
+  ],
+  "current": "A segment is built whole by the chunk at its midpoint.",
+  "limitation": "Counted: 21% of road points on the full map have that chunk outside a 3x3 ring, 3% outside 5x5.",
+  "solution": "Bucket segments by stretch, as segmentSplit and spanByChunk already do. Seeds are taken along the segment, so placements do not move.",
+  "quality": "Lamps, trees and parked cars are there when you are, and stop appearing late.",
+  "cost": "Estimate, from the props missing at three spots: 20 to 50% more kerbside props near the affected stretches, so more triangles there; the 4M and 1,400 ceilings must be counted again. No download.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "0 road points whose near stretch is owned by a chunk outside the ring, on both maps; total placements over the whole map unchanged.",
+  "verify": "node docs/audit/3-world/repro/road-owner-full.mjs --hosted, and compare the list of placements before and after"
+ },
+ {
+  "id": "3-P03",
+  "title": "Chunk building that keeps to its budget",
+  "answers": [
+   "3-03"
+  ],
+  "current": "A generator with about 2 ms a frame and long steps inside.",
+  "limitation": "Timed on a container processor: 36 to 38% of building frames over 4 ms, worst about 60 ms.",
+  "solution": "Yield per storey and per part; weld in slices as militaryBase.js does; send the Tokyo and art merges to the existing worker as transferable arrays.",
+  "quality": "No jolt on entering a new block at speed.",
+  "cost": "Estimate: same work spread over more frames plus copying to the worker; no change in memory after the merge or in download.",
+  "complexity": "L",
+  "dependsOn": [
+   "3-P02"
+  ],
+  "accept": "No step longer than 3 times the median of a fixed reference job on the same machine; no real-GPU frame above 25 ms while crossing ten chunk lines.",
+  "verify": "node docs/audit/3-world/repro/build-steps.mjs, then ?slices on a real computer"
+ },
+ {
+  "id": "3-P04",
+  "title": "Detailed shadows only from the chunk you stand in",
+  "answers": [
+   "3-04"
+  ],
+  "current": "The gate looks at the wrong group.",
+  "limitation": "Ran: seven neighbour chunks cast 317,230 Tokyo triangles besides your 79,246.",
+  "solution": "Gate the meshes of the chunk group, let the boxes stand in for the neighbours, mark the bundle for recording.",
+  "quality": "None to see, unless a neighbour wall shadow turns simpler; it frees room for other things.",
+  "cost": "Counted: up to 317k fewer triangles in the near shadow pass, 6.6k boxes instead. No memory or download.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "Exactly one chunk with a casting mesh named tokyo.",
+  "verify": "node docs/audit/3-world/repro/shadow-casters.mjs, then a street view with shadows before and after on a real screen"
+ },
+ {
+  "id": "3-P05",
+  "title": "Wet streets that mirror the street",
+  "answers": [
+   "3-05"
+  ],
+  "current": "SSR and GTAO are written at half resolution behind ?ssr and ?ao; puddles behind ?puddles.",
+  "limitation": "Read: no preset names any of them.",
+  "solution": "SSR on High and Ultra with the environment map as fallback; GTAO on Medium and up; puddles as a mask in the road material (roughness and normal), not separate planes. All set at boot.",
+  "quality": "Neon, lamps and cars reflected in the road; things stand on the ground instead of floating.",
+  "cost": "Not measured. Estimate from the pass list: one full-size normal target, one half-size SSR pass, two half-size AO passes. Puddle mask: a few operations a pixel. No download.",
+  "complexity": "M",
+  "dependsOn": [
+   "3-P04"
+  ],
+  "accept": "On a real GPU the preset still holds 16.7 ms at its own pixel count; if not, it stays off there.",
+  "verify": "Same view and hour with and without, on a real computer, with GPU timings"
+ },
+ {
+  "id": "3-P06",
+  "title": "Anti-aliasing for every computer, then temporal",
+  "answers": [
+   "3-06"
+  ],
+  "current": "MSAA on Medium up, SMAA on High and Ultra, nothing on Mobile, Low, Balanced.",
+  "limitation": "Read in quality.js; no velocity target in src.",
+  "solution": "Step 1: FXAA on Balanced and Low. Step 2: TRAANode, or TAAUNode to draw fewer pixels and rebuild the rest, with previous positions for every vertex-animated material. Fallback: step 1.",
+  "quality": "Wires, rails and windows stop crawling.",
+  "cost": "Estimate: step 1 one screen pass; step 2 one resolve pass, a history and a velocity target at full size (about 12 bytes a pixel, 31 MB at 2.6 MP). Upscaling could pay this back.",
+  "complexity": "L",
+  "dependsOn": [],
+  "accept": "Step 1: no preset for computers without anti-aliasing. Step 2: no ghost trails behind cars and people in a fixed drive.",
+  "verify": "Record the same drive before and after on a real computer"
+ },
+ {
+  "id": "3-P07",
+  "title": "Light that knows where it is",
+  "answers": [
+   "3-07"
+  ],
+  "current": "One environment map with two states and one hemisphere light.",
+  "limitation": "Read: nothing local, and sunset reflects noon.",
+  "solution": "First: sky visibility per vertex at chunk build, multiplied into the ambient light. Then: the environment map per hour band. Then a trial of cube probes or LightProbeGrid in Little Tokyo.",
+  "quality": "Alleys, arcades and underpasses look enclosed; sunset shows in glass.",
+  "cost": "Estimate: visibility one byte a vertex and more chunk build time (in the worker); environment one refresh an hour band; probes one extra texture lookup a pixel and a few MB.",
+  "complexity": "L",
+  "dependsOn": [
+   "3-P03"
+  ],
+  "accept": "An underpass is at least half a stop darker in ambient light than the open street, with no light crossing walls.",
+  "verify": "Fixed views at noon, sunset and night on a real screen"
+ },
+ {
+  "id": "3-P08",
+  "title": "One copy of each surface texture",
+  "answers": [
+   "3-08",
+   "3-09"
+  ],
+  "current": "The catalogue and three other loaders each make their own texture.",
+  "limitation": "Counted from sizes: Ultra 436 MiB plus 300 MiB of copies; other presets 43 MiB of raw PNG where 11 would do.",
+  "solution": "A cache by file and colour space; tile size as a UV scale in the material; the KTX2 twin on computers too.",
+  "quality": "Ultra stops running short of memory; the game loads a little sooner.",
+  "cost": "Counted: 300 MiB less on Ultra, about 40 MiB and 8.6 MB of files less elsewhere. No frame cost beyond one multiply.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "Each texture file is on the GPU once; Ultra surfaces at or under 436 MiB.",
+  "verify": "node docs/audit/3-world/repro/texture-copies.mjs, and list renderer textures by url in the running game"
+ },
+ {
+  "id": "3-P09",
+  "title": "Weather, if the owner wants it back",
+  "answers": [
+   "3-11"
+  ],
+  "current": "Rain, spray and storms behind ?rain; 5,200 drops moved on the processor.",
+  "limitation": "Read: switched off at the owner's request on 2026-09-25.",
+  "solution": "Ask first. Then streaks computed in the vertex stage from time and index, cloud and wetness rising over minutes, roads drying slowly. Works on WebGL as well.",
+  "quality": "A city that changes from day to day.",
+  "cost": "Estimate: one draw; no upload each frame, where there are 62 KB now; overdraw needs a real GPU.",
+  "complexity": "M",
+  "dependsOn": [
+   "3-P05"
+  ],
+  "accept": "The owner says yes to a picture of it; no position buffer uploaded while it rains.",
+  "verify": "Owner views it on a branch; count buffer uploads"
+ },
+ {
+  "id": "3-P10",
+  "title": "Cull outer chunks by what they really hold",
+  "answers": [
+   "3-19"
+  ],
+  "current": "A 256 m square decides, though the true bounds are stored.",
+  "limitation": "Ran: in 7.9% of 6,050 views along a road its chunk is hidden at radius 2.",
+  "solution": "Test userData.chunkBounds.",
+  "quality": "Streets keep their lamps and cars as you turn on High and Ultra.",
+  "cost": "Estimate: a few more chunks drawn in the outer ring; count draws again.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "0 of 6,050 views hide the road you look along.",
+  "verify": "node docs/audit/3-world/repro/outer-ring-cull.mjs --hosted, with its box replaced by the new test"
+ },
+ {
+  "id": "3-P11",
+  "title": "Hand over from stand-in to real building by event",
+  "answers": [
+   "3-15"
+  ],
+  "current": "Distance hides the stand-ins.",
+  "limitation": "Counted on a container processor: most frames at 30 m/s have holes from 261 m on.",
+  "solution": "Hide when the owner chunk enters the scene, show on release.",
+  "quality": "No missing buildings ahead.",
+  "cost": "Counted: none beyond a few matrix writes when a chunk lands.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "0 hidden stand-ins whose chunk is not in the scene, at any speed.",
+  "verify": "node docs/audit/3-world/repro/standin-holes.mjs --hosted"
+ },
+ {
+  "id": "3-P12",
+  "title": "GPU-driven culling for the merged city (later)",
+  "answers": [],
+  "current": "Whole chunks are culled on the processor; BatchedMesh code waits behind catalogue.multiDraw.",
+  "limitation": "Read: only used where the browser offers multi-draw indirect, which is experimental.",
+  "solution": "Keep bundles now. Try a compute cull with indirect draws on one kind of prop, WebGPU only; fallback is today's path, which WebGL keeps.",
+  "quality": "None directly; denser streets for the same cost.",
+  "cost": "Not measured. Estimate: one small compute pass and a buffer of instance bounds.",
+  "complexity": "XL",
+  "dependsOn": [
+   "3-P02",
+   "3-P03"
+  ],
+  "accept": "Fewer drawn triangles at five fixed views with the same picture, and lower frame time on a real GPU.",
+  "verify": "A/B flag on a real computer"
+ }
+]
