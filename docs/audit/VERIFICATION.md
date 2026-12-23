@@ -44,6 +44,7 @@ Checked by the lead at a23e3a4 by reading the code, apart from the cross-check f
 | 3-25 | confirmed by session 11 on both backends (`repro/render.mjs`) | a green sign gives no green on the floor, wet floor falls from 42.6 to 29.1 of 255; behind it a second fault, 11-19, not checked by another slice |
 | clustered lamps on WebGL2 | fail with 8 and 48 lamps, no error (session 11); right on WebGPU | WebGL needs a table filled on the CPU |
 | 5-01, the 30 s respawn alone cures the jam | **wrong**, corrected by session 5 | if it waits until nobody looks, 18 and 33 of 36 cars still stood at two of five places; it is a safety net, the junction rules are the repair |
+| 1-21 (new, P1) memory grows with every chunk built | measured by session 1 (WebGL, software renderer, Low); session 3 is repeating it | 72 chunks: shader programs 411 to 1,127, uniform buffers 1,595 to 4,860, page memory 451 to 706 MB; freeing three's render objects brings it to 536 MB, so about a third has another cause. 3-16 goes back to P2 |
 
 **Rulings on duplicates:** every crowd fall uses one clip (11-08, 4-18) is one finding, P1. Saves without a version (1-05, 5-28, 11-10) is one finding, P1, owned by slice 1.
 
