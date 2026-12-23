@@ -23,6 +23,9 @@ test('the middle visit speaks, and the noise is known', () => {
 test('heat: slower work is seen, steady work is not', () => {
   const rows = (f) => Array.from({ length: 10 }, (_, i) => ({ mean: f(i), cpu: 5, p95: 20 }));
   assert.equal(S.heat(rows(() => 16.7)).verdict, 'no slowing seen'); assert.equal(S.heat(rows((i) => 16 + i)).verdict, 'slower when warm');
+  assert.equal(S.heat(rows((i) => 16 + i).slice(0, 2)).verdict, 'too few minutes to say');
+  const wander = (probe) => S.heat(Array.from({ length: 10 }, (_, i) => ({ mean: 16.7, cpu: 5 + i, probe: probe(i) }))).verdict;
+  assert.equal(wander(() => 3), 'no slowing seen'); assert.equal(wander((i) => 3 + i), 'slower when warm');
 });
 const run = (o = {}, scene = {}) => ({ kind: 'nightfall-bench', version: 1, status: 'done', software: false, device: { browser: 'Chrome 141.0.1', os: 'macOS', refresh: { hz: 60 }, clockMs: 0.1 }, about: { backend: 'WebGPU', gpu: 'apple', quality: 'balanced', drawn: [2040, 1147], view: [1440, 810] }, scenes: { 'tokyo-day': { good: 2, mean: 17, p95: 18, p99: 20, low1: 45, cpu: 8, draws: 700, tris: 3e6, noise: { mean: 0.02, p95: 0.03 }, ...scene } }, ...o });
 test('compare: the same is the same, slower is a regression, small is noise', () => {

@@ -43,7 +43,7 @@ Test windows of 1 to 3 seconds, 320 x 180 window, preset Low.
 | Chromium, WebGL: page killed in scene 2 (`chrome://crash`) | went on at scene 2, finished 3 of 3, the crash is in the report |
 | Chromium, WebGPU (headless has no screen for it, so the test hands the game an ordinary texture): 3 scenes; one with a reload in the middle | complete; chip time by timestamps and queue time collected |
 | Chromium, WebGL: A/B, one A and one B | complete, differences listed |
-| @FULL@ |
+| Chromium, WebGPU: Full, shortened (2 scenes, 2 drawn sizes, 2 minutes of heat) | 10 of 10 steps from four fresh starts. It showed that the heat verdict judged two noisy minutes; it now needs five |
 | WebKit 26.6 for Linux, WebGL (this build has no WebGPU): 2 scenes | complete; no long tasks, no heap, no battery, as the page says |
 | WebKit as iPhone 15 | page, upright warning, turning and window size checked; not a whole run |
 | `tools/suite.test.mjs` | 11 of 11: arithmetic, plan, rail, flags, compare and its exit codes, the server's folder guard |

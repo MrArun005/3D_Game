@@ -57,8 +57,9 @@ export function heat(rows) {
   for (const [name, f] of Object.entries({ frame: (r) => r.mean, p95: (r) => r.p95, cpu: (r) => r.cpu, gpu: (r) => r.gpu, probe: (r) => r.probe })) {
     const a = median(head.map(f).filter(Number.isFinite)), b = median(tail.map(f).filter(Number.isFinite)); out[name] = a && b ? round(b / a - 1, 3) : null;
   }
-  const worst = Math.max(...['frame', 'cpu', 'gpu', 'probe'].map((n) => out[n] ?? 0));
-  out.verdict = worst > 0.15 ? 'slower when warm' : worst > 0.07 ? 'perhaps a little slower when warm' : 'no slowing seen';
+  /* Script time alone wanders; it counts only when the fixed sum slowed down with it. */
+  const worst = Math.max(out.frame ?? 0, out.gpu ?? 0, Math.min(out.cpu ?? 0, out.probe ?? 0));
+  out.verdict = rows.length < 5 ? 'too few minutes to say' : worst > 0.15 ? 'slower when warm' : worst > 0.07 ? 'perhaps a little slower when warm' : 'no slowing seen';
   return out;
 }
 
