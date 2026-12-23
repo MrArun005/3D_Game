@@ -12,7 +12,7 @@ nothing here is approved. Numbers are labelled: **counted**, **software renderer
 | branch `audit/<slice>` | each session's report and scripts |
 
 ## Still open when this was written
-- Slices 9 (performance, review of `fix/find-the-features`) and 10 (pictures, recordings) had not reported. The leak 1-21 was measured once; its repeat was stopped.
+- Slices 9 (performance, review of `fix/find-the-features`) and 10 (pictures, recordings) had not reported. The leak 1-21 is confirmed; a picture after the repair, and any real device, are not.
 - Finished commits of slices 1, 2, 4, 5, 7, 8, 11, 12, 13 and 14 were on their own machines only, because uploads were on hold. `DEBT.md` is built from what had been uploaded,
   plus the rulings in `merge.mjs`. Run `node docs/audit/merge.mjs` and `inventory.mjs --strict` after they are up.
 - Nobody ran the game on a MacBook or an iPhone, listened to it, or played the story through by hand.
@@ -34,7 +34,7 @@ Split `main.js` in stages, moving code unchanged, the save store first; 13 tests
 | Loading card on simulated 4G | 29 to 30 s; prototype 19 to 20 s | drawing off, this machine |
 | Texture memory, Balanced | 490 MB at the start, 533 after eight jumps; budget 512 | counted, two sessions |
 | Texture memory, High / Ultra / phone | 706 / 1,711 / 219 MB | counted, one session |
-| Memory over 72 chunks | page 451 to 706 MB, programs 411 to 1,127 | software renderer, one session |
+| Page memory over 145 chunks | WebGL 457 to 1,039 MB, WebGPU 498 to 1,413 MB, no levelling off; with the repair tried, 558 MB | software renderer, two sessions |
 | Triangles at (2359, 1295), Medium | 3.11 M; budget 4.0 M | counted on WebGL |
 | Frame rate, heat, battery, delay | **not measured** | needs the owner's devices |
 
@@ -52,7 +52,7 @@ Subsystem by subsystem in `audit/11-benchmarks-and-techniques`, `COMPARISON.md`.
 - **Not reachable here:** their amount of recorded acting, voice and hand-made content, and ray-traced light. The honest goal is one small district done to a high standard, not an equal world.
 
 ## 7. Debt
-271 findings, 12 of them second reports: 14 P0, 84 P1, 161 P2. About three in four P1 had a second reader by then. Second readers overturned or lowered several; `VERIFICATION.md` says which.
+271 findings, 12 of them second reports: 14 P0, 84 P1, 161 P2. 71 of the 84 P1 had a second reader. Second readers overturned or lowered several; `VERIFICATION.md` says which.
 P0 groups: the game cannot start without site storage (1-02); one raceway race stops the story (5-03); files that must not be public (8-01, 8-02, 8-03); nine missing release gates (7-01 to 7-07, 7-12, 7-13).
 
 ## 8. Roadmap and 9. when each phase is done
@@ -79,7 +79,7 @@ Order that must hold: 1-P01 before any changed asset; 5-P01 before crossings; 3-
 | 6 | The city streams round you on foot | 1-P03 | walls stand round a walker 500 m from the car |
 | 7 | The car body sits on its wheels | 6-P02 | right on pavement and under the expressway |
 | 8 | The lift bridge in the public game | 3-P01 | present, with walls, in the hosted build |
-| 9 | Memory stops growing with travel (repeat the measurement first) | 1-P12 | flat over 72 chunks |
+| 9 | Memory stops growing with travel | 1-P12 | flat over 145 chunks on both backends, and no graphics error |
 | 10 | Remove or credit the files without a clear licence | 8-P01 to P04 | the ledger matches every shipped file |
 | 11 | Merge `fix/find-the-features` | | after 6, its review, and the owner's play test |
 
