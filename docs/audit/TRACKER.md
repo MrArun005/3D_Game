@@ -31,8 +31,8 @@ Licence files stay as they are until ownership, contributor agreements and third
 | T0 no public previews | 1 | `review/batch-1` | `tools/preview-guard.mjs`, `vite.config.js`, `vercel.json` | lead | 7 | done, check open |
 | T1 release waits for the owner; CI runs the built game | 1, 2 | `review/01-release` | `.github/`, `tools/smoke*`, tests | 7 | 8 | open |
 | T2 memory leak | 9 | `review/09-leak` | `districtWorld.js`, `cityInstances.js`, chunk retirement | 3 | 1 | open |
-| T3 true counters | priority | `review/00-counters` | `ui/stats.js`, `photo.js`, `commands.js`, one line of `main.js` | 13 | 9 | open |
-| T4 benchmark suite for the M2 and iPhone 15 | priority | `audit/13-hardware-suite` at 79f1fd1 | its own folder | 13 | 11 | ready for the owner; check open |
+| T3 true counters | priority | `review/00-counters` | `ui/stats.js`, `photo.js`, `commands.js`, two places in `main.js` | 13 | 9 | made (0f0d45c), waits for the owner's yes in session 13 to upload, then the check. Its own figures: within 0.1% on draws and triangles in three views on both backends; texture memory 0.5% low on WebGL, 2.8% low on WebGPU |
+| T4 benchmark suite for the M2 and iPhone 15 | priority | `audit/13-hardware-suite` at 4fae40a | its own folder | 13 | 11 | ready for the owner; check open |
 | T12 haze: all options on real devices | owner's decision | `audit/12-fog` at 9c3e207, then the suite | prototypes only | 12, 13 | lead | prototype side ready; the suite needs a series run after T3 |
 
 ## Wave 2 (starts when wave 1 is integrated)
@@ -47,4 +47,4 @@ Licence files stay as they are until ownership, contributor agreements and third
 | T11 quarantine unclear assets | 10 | `public/models`, manifest, ledger, build | 8 | T5 |
 
 ## Next, not started
-Proposed batch 2, not approved: startup waste, double textures and texture memory, planned as S0 to S8 in `audit/14-download`, `PLAN.md` (4093b79; needs T1, T2, T3, T5, T8). Five compressed textures are worse than their PNGs and must be encoded again before the PNGs go. Also garbage from `nearbyBuildings` (9-06) and shader permutations, not planned yet. "Small textures first" needs its own yes: some seconds of softness. Item 11 of the batch waits for its own approval.
+Proposed batch 2, not approved: startup waste, double textures and texture memory, planned as S0 to S8 in `audit/14-download`, `PLAN.md` (4093b79; needs T1, T2, T3, T5, T8). Five compressed textures are worse than their PNGs and must be encoded again before the PNGs go. Also garbage from `nearbyBuildings` (9-06) and shader permutations, not planned yet; and two 512x256 canvases uploaded every frame on WebGPU (reported by session 13, source not confirmed; compare 2-10). "Small textures first" needs its own yes: some seconds of softness. Item 11 of the batch waits for its own approval.
