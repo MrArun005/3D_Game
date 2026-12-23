@@ -27,11 +27,9 @@
   "limitation": "Emptiness everywhere outside the centre.",
   "solution": "A small set of block fillers, and medians, parking and trees on wide roads.",
   "quality": "The districts gain a street feeling.",
-  "cost": "Needs triangles that P5 must free.",
+  "cost": "To be counted; views stand well under the ceiling today.",
   "complexity": "XL",
-  "dependsOn": [
-   "10-P05"
-  ],
+  "dependsOn": [],
   "accept": "Tarmac takes less than half of each district still.",
   "verify": "Remake wall-oldquarter, wall-vellery, wall-ashmoor, mountain-from-city with remake.mjs and look; count draws and triangles."
  },
@@ -53,36 +51,19 @@
  },
  {
   "id": "10-P04",
-  "title": "Rain that can be met and looks wet",
+  "title": "Rain good enough to switch on",
   "answers": [
-   "10-07",
    "10-08"
   ],
-  "current": "Off by default, blobs, clear sky.",
+  "current": "Blobs, clear sky; switched off by the owner.",
   "limitation": "No usable rain scene.",
-  "solution": "Streaks, overcast sky, reflections; then switch the spells on.",
+  "solution": "Streaks, overcast sky, reflections; the owner then decides whether to switch it on.",
   "quality": "One of the best looks for a neon street.",
   "cost": "Reflections must be measured on a real GPU.",
   "complexity": "M",
   "dependsOn": [],
-  "accept": "Signs show in the road in tokyo-street-rain; it rains without an address switch.",
+  "accept": "Signs show in the road in tokyo-street-rain and the sky is overcast.",
   "verify": "Remake the rain stills with remake.mjs and look; count draws and triangles."
- },
- {
-  "id": "10-P05",
-  "title": "Bring heavy views under the ceiling",
-  "answers": [
-   "10-14"
-  ],
-  "current": "Five counted views above 4.0M.",
-  "limitation": "No budget for new content.",
-  "solution": "Break the count down by kind in Ashmoor and Kingsway and thin the largest.",
-  "quality": "Unchanged picture.",
-  "cost": "Saves triangles.",
-  "complexity": "M",
-  "dependsOn": [],
-  "accept": "All stills at or under 4.0M.",
-  "verify": "Read counts/ after remaking all stills."
  },
  {
   "id": "10-P06",
@@ -102,5 +83,39 @@
   "dependsOn": [],
   "accept": "None of the four faults is in tokyo-crossing and tokyo-street stills.",
   "verify": "Remake tokyo-crossing, tokyo-street, wall-blank-sign with remake.mjs and look; count draws and triangles."
+ },
+ {
+  "id": "10-P07",
+  "title": "The car you take stays the same car",
+  "answers": [
+   "10-19",
+   "10-18"
+  ],
+  "current": "Street and player versions of a car are built separately.",
+  "limitation": "Wheels, face and height jump at the moment of taking it, and the driver changes.",
+  "solution": "One set of wheels, grille and lamps for both; colour applied before showing; the seated driver is the person who gets out.",
+  "quality": "The best action of the game without a cut.",
+  "cost": "No extra draws expected; count them.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "Two neighbouring frames of carjack.mp4 around the change differ only in detail, not in rims, height or colour.",
+  "verify": "Remake carjack, driver-rage, collision with remake.mjs and look; count draws and triangles."
+ },
+ {
+  "id": "10-P08",
+  "title": "Damage that looks like bent metal",
+  "answers": [
+   "10-20",
+   "10-21"
+  ],
+  "current": "Points are pushed separately and tear apart.",
+  "limitation": "Damage reads as an error.",
+  "solution": "Shared direction for points on a seam, smoothed normals, broken lamps and glass, better smoke.",
+  "quality": "Crashes worth watching.",
+  "cost": "The same triangles; one small texture for smoke.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "No black gap in damage.jpg after two hits in the same place; lamps are broken.",
+  "verify": "Remake damage, collision, shooting with remake.mjs and look; count draws and triangles."
  }
 ]

@@ -46,31 +46,31 @@
    "modelling": 6,
    "animation": 5,
    "density": "not judged",
-   "why": "9 full stills and one draft film."
+   "why": "10 full stills and a film of somebody talking. Good faces; hair is a helmet, expressions stay blank."
   },
   "Movement": {
    "lighting": "not judged",
    "materials": "not judged",
    "modelling": "not judged",
-   "animation": 6,
+   "animation": 7,
    "density": "not judged",
-   "why": "Three draft films, one frame in ten: poses only. Foot sliding cannot be judged from them."
+   "why": "Films of walking, running, turning, stopping and the feet close up. In the frames looked at the feet stay planted; the run leans the same way every stride."
   },
   "Crowd": {
    "lighting": 5,
    "materials": "not judged",
    "modelling": "not judged",
-   "animation": "not judged",
+   "animation": 7,
    "density": 3,
-   "why": "2 full stills after the streets had 20 to 30 seconds of game time to fill. No film."
+   "why": "2 full stills, 2 films. People walk well, there are far too few of them."
   },
   "Fights": {
-   "lighting": "not judged",
-   "materials": "not judged",
+   "lighting": 5,
+   "materials": 4,
    "modelling": "not judged",
-   "animation": 5,
+   "animation": 7,
    "density": "not judged",
-   "why": "Two draft films. The shooting draft shows aim and bullet marks only, no target."
+   "why": "Films of a fist fight, a shoot-out with an officer, a row in the street and an angry driver. Bodies act well; flash and smoke are crude."
   },
   "Cars": {
    "lighting": 6,
@@ -78,15 +78,15 @@
    "modelling": 6,
    "animation": 5,
    "density": "not judged",
-   "why": "8 full stills, one draft film."
+   "why": "9 full stills, films of getting out and in and of taking a car."
   },
   "Driving": {
-   "lighting": "not judged",
-   "materials": "not judged",
-   "modelling": "not judged",
-   "animation": 4,
-   "density": "not judged",
-   "why": "One draft film of a collision, seen from too far to judge the damage."
+   "lighting": 5,
+   "materials": 5,
+   "modelling": 5,
+   "animation": 6,
+   "density": 3,
+   "why": "Films by day, by night in rain, a corner and a collision, and a still of the damage."
   },
   "Interiors": {
    "lighting": 6,
@@ -94,15 +94,15 @@
    "modelling": 7,
    "animation": 6,
    "density": 7,
-   "why": "6 full stills, 5 draft stills at 640x360, one draft film."
+   "why": "11 full stills and a film of a robbery. The best kept part of the game."
   },
   "Transport": {
    "lighting": 5,
-   "materials": 5,
+   "materials": 4,
    "modelling": 6,
    "animation": 6,
    "density": "not judged",
-   "why": "Four draft films; the swim film ends on the sand because the swimmer was set facing the beach."
+   "why": "Films of bicycle, kicker, train, helicopter and swimming."
   },
   "The screen": {
    "lighting": "not judged",
@@ -172,7 +172,7 @@
   },
   "wall-ashmoor": {
    "good": "",
-   "wrong": "Houses are lost behind the road; 4.84M triangles, the heaviest view counted."
+   "wrong": "Houses are lost behind the road."
   },
   "kingsway-aerial": {
    "good": "The centre reads as a city.",
@@ -219,8 +219,8 @@
    "wrong": "Similar stances."
   },
   "talk-stranger": {
-   "good": "Lips, head and gaze move (draft).",
-   "wrong": "Expression stays blank."
+   "good": "Lips, head and gaze move.",
+   "wrong": "Expression stays blank; hair is a smooth helmet with a ridge."
   },
   "crowd-day": {
    "good": "Varied people.",
@@ -251,28 +251,76 @@
    "wrong": "The baskets seem to float off their shadow."
   },
   "shooting": {
-   "good": "",
-   "wrong": "Draft: they shoot at a wall, no officer is in the picture, so it does not show a shoot-out."
+   "good": "Officer steps up, is hit, folds and lies still; it reads.",
+   "wrong": "The muzzle flash is a hard white ball wider than the shoulders; smoke is a round blot."
   },
   "collision": {
-   "good": "",
-   "wrong": "Draft: tyre smoke is a white ball; damage too far off to judge."
+   "good": "The cars stop each other and the driver gets out.",
+   "wrong": "Smoke is cotton balls; nothing flies off."
   },
   "fist-fight": {
-   "good": "Punch, guard and fall follow each other (draft).",
-   "wrong": ""
+   "good": "Punch, stagger, guard, fall and getting up follow each other naturally.",
+   "wrong": "The player keeps punching the air once the other is down."
   },
   "train": {
    "good": "Arrives, changes its boards, opens its doors (draft).",
    "wrong": "People walk through the lens."
   },
   "swim": {
-   "good": "A crawl stroke that reads (draft).",
-   "wrong": "Foam is large white blotches; set-up fault: swims onto the beach."
+   "good": "A crawl stroke that reads.",
+   "wrong": "Straight white rays fan out over the water; swims fully dressed without a wet look."
   },
   "helicopter": {
    "good": "Take-off works (draft).",
    "wrong": "The first half is hidden by a building: a fault of the shot."
+  },
+  "walk-run-turn-stop": {
+   "good": "Clean start, turn and stop; natural arms.",
+   "wrong": "The run stoops."
+  },
+  "feet-walk": {
+   "good": "Feet stay planted, trousers move.",
+   "wrong": ""
+  },
+  "police-close": {
+   "good": "Uniform, badge and face hold up close.",
+   "wrong": "The driver behind him is a faceless white dummy; vest and holster are plain boxes."
+  },
+  "driver-rage": {
+   "good": "Door, legs, standing up, walking over: convincing.",
+   "wrong": "A red dummy sat in the car; somebody in a blue suit gets out."
+  },
+  "carjack": {
+   "good": "Door, driver out, sit, shut: one flowing action.",
+   "wrong": "The car becomes another in front of you: rims, grille, lamps and ride height change, with one pale green flash. The thrown-out driver just stands there."
+  },
+  "car-out-in": {
+   "good": "Readable, no popping.",
+   "wrong": ""
+  },
+  "damage": {
+   "good": "The dent is where the hit was.",
+   "wrong": "The bonnet falls apart into loose triangles with black gaps; lamps, grille, glass and plate are untouched."
+  },
+  "drive-night-rain": {
+   "good": "The best moving picture: neon, wet streaks of light.",
+   "wrong": "The road reflects one shop and not the rest; spray hides the tail of the car; rain is short blobs."
+  },
+  "crowd-walk": {
+   "good": "Varied people, good gait.",
+   "wrong": "The man in the suit has one white forearm; three people on a main pavement."
+  },
+  "player-behind": {
+   "good": "Clear view of player and street.",
+   "wrong": "The road beside you is empty."
+  },
+  "robbery": {
+   "good": "Hands up, till, bag: the clerk really does it.",
+   "wrong": "Shelves of the same few packets."
+  },
+  "bicycle": {
+   "good": "Legs, pedals and balance agree.",
+   "wrong": ""
   }
  },
  "summary": [
@@ -280,7 +328,7 @@
   "Streets and blocks far too empty and wide; about half of all road length is 26 m wide or more.",
   "The big crossing has almost no crowd, and no zebra stripes.",
   "Blank glowing panel and yellow drum beside the opening street.",
-  "Rain never falls on the public site; when forced it is soft blobs under a clear sky.",
+  "Rain, when switched on, is soft blobs under a clear sky.",
   "Shop signs behind glass mirror-written, shoppers flat cut-outs.",
   "Jagged edges and wires broken into dashes on the balanced preset.",
   "Outer districts (Vellery Row, Ashmoor, Old Quarter) are roads with little beside them.",

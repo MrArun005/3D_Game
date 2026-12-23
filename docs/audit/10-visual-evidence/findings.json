@@ -1,7 +1,7 @@
 [
  {
   "id": "10-01",
-  "title": "The public site builds no landmarks, so the signature lift bridge is missing",
+  "title": "(Same as 3-01.) The public site builds no landmarks, so the signature lift bridge is missing",
   "severity": "P1",
   "kind": "missing",
   "where": [
@@ -92,24 +92,8 @@
   "phase": "world"
  },
  {
-  "id": "10-07",
-  "title": "Rain never falls on the public site",
-  "severity": "P1",
-  "kind": "missing",
-  "where": [
-   "src/main.js:174",
-   "src/main.js:3866"
-  ],
-  "evidence": "Rain needs `?rain` in the address (RAIN_ON) unless a debug switch forces it.",
-  "how": "read",
-  "effect": "A whole weather state cannot be met in play.",
-  "fix": "Let the weather spells run by default once the rain looks right.",
-  "effort": "S",
-  "phase": "weather"
- },
- {
   "id": "10-08",
-  "title": "Rain looks like soft blobs and the night road carries no reflections",
+  "title": "When rain is switched on it looks like soft blobs and the night road carries no reflections",
   "severity": "P1",
   "kind": "visual",
   "where": [
@@ -117,14 +101,14 @@
   ],
   "evidence": "tokyo-street-rain.jpg, tokyo-street-rainday.jpg (blue sky while raining).",
   "how": "ran",
-  "effect": "Rain weakens the picture instead of making it.",
+  "effect": "The rain that exists is not ready to be switched on (it is off on the owner instruction, which is no fault).",
   "fix": "Thin long streaks, overcast sky, sign reflections on wet tarmac.",
   "effort": "M",
   "phase": "weather"
  },
  {
   "id": "10-09",
-  "title": "The big crossing has no zebra stripes",
+  "title": "(Same as 2-31.) The big crossing has no zebra stripes",
   "severity": "P2",
   "kind": "visual",
   "where": [
@@ -199,21 +183,6 @@
   "phase": "rendering"
  },
  {
-  "id": "10-14",
-  "title": "Several views are over the triangle ceiling",
-  "severity": "P1",
-  "kind": "performance",
-  "where": [
-   "docs/BUDGETS.md:12"
-  ],
-  "evidence": "counted by the game, WebGL, balanced: wall-ashmoor 4.84M, wall-kingsway 4.16M, wall-tokyo-up 4.09M, hud-drive 4.05M, wall-tokyo-ground 4.01M; the ceiling is 4.0M.",
-  "how": "measured",
-  "effect": "No room for the missing buildings and people. Frame rate was not measured.",
-  "fix": "Find what Ashmoor spends its triangles on and cut that first.",
-  "effort": "M",
-  "phase": "performance"
- },
- {
   "id": "10-15",
   "title": "Palms, water, clouds and distant rock look unfinished",
   "severity": "P2",
@@ -259,5 +228,99 @@
   "fix": "Broken hairline, strands at the edge, softer shine.",
   "effort": "M",
   "phase": "people"
+ },
+ {
+  "id": "10-18",
+  "title": "Drivers are faceless dummies, and somebody else gets out",
+  "severity": "P2",
+  "kind": "visual",
+  "where": [
+   "src/vehicle/bodies.js:383",
+   "src/game/traffic.js:405"
+  ],
+  "evidence": "police-close.jpg: a white head without a face in the cruiser. driver-rage.mp4: a red figure at the wheel, a person in a blue suit steps out.",
+  "how": "ran",
+  "effect": "Every car you stop beside or take breaks the illusion.",
+  "fix": "Give near cars a driver from the crowd bodies, and let that same person get out.",
+  "effort": "M",
+  "phase": "people"
+ },
+ {
+  "id": "10-19",
+  "title": "A taken car turns into a different one in front of you",
+  "severity": "P1",
+  "kind": "visual",
+  "where": [
+   "src/game/garage.js:268",
+   "src/game/garage.js:273"
+  ],
+  "evidence": "carjack.mp4 around 2.6 s: from one frame to the next rims, grille, lamps and stance change, and the paint is pale green for a moment. The same car in collision.mp4 has other rims from afar than near.",
+  "how": "ran",
+  "effect": "The owner asked for exactly this not to happen; it spoils the best action in the game.",
+  "fix": "Build the street car and the player car from the same wheels, grille, lamps and height; set the colour before the first frame is drawn.",
+  "effort": "M",
+  "phase": "vehicles"
+ },
+ {
+  "id": "10-20",
+  "title": "Crash damage breaks the bonnet into loose triangles",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/game/damage.js:53",
+   "src/game/damage.js:83"
+  ],
+  "evidence": "damage.jpg: black gaps between shards. Cause by reading: vertices on a shared seam are pushed along their own normals, which differ after the normals are computed again, so a second hit pulls the seam open.",
+  "how": "ran",
+  "effect": "A crash is what this game shows most, and it looks like a drawing error.",
+  "fix": "Push points at the same place along one shared direction and smooth the result; break lamps and glass, let the plate hang.",
+  "effort": "M",
+  "phase": "vehicles"
+ },
+ {
+  "id": "10-21",
+  "title": "Muzzle flash and smoke are plain balls",
+  "severity": "P2",
+  "kind": "visual",
+  "where": [
+   "src/game/weapon.js:51",
+   "src/world/puffs.js:15"
+  ],
+  "evidence": "shooting.mp4 at about 7 s: a hard-edged white ball wider than the player. collision.mp4 and corner-side.mp4: smoke is a row of soft white discs. The flash is a sphere of 0.26 m radius with 8 by 6 faces.",
+  "how": "ran",
+  "effect": "Every shot and every skid looks like a placeholder.",
+  "fix": "A star-shaped flash picture for one or two frames, and a small set of drawn smoke shapes that grow, turn and fade.",
+  "effort": "S",
+  "phase": "vfx"
+ },
+ {
+  "id": "10-22",
+  "title": "One forearm of a suit is painted as shirt",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/world/humanLook.js:171"
+  ],
+  "evidence": "crowd-walk.mp4 from about 4 s: the right forearm of the man in the blue suit is white from elbow to wrist, the left is blue. The line named is where sleeves are decided, not a proven cause.",
+  "how": "ran",
+  "effect": "Looks like a bandage; seen on a main pavement on the first try.",
+  "fix": "Find the body whose sleeve reads as accent or skin on one side, and cover it with a picture test of both arms.",
+  "effort": "S",
+  "phase": "people"
+ },
+ {
+  "id": "10-23",
+  "title": "Straight white rays lie on the shallow water",
+  "severity": "P2",
+  "kind": "visual",
+  "where": [
+   "src/world/water.js:419"
+  ],
+  "evidence": "swim.mp4: broad pale rays fan out from the shore, straight as a ruler. The line named is the surf foam, not a proven cause.",
+  "how": "ran",
+  "effect": "The sea reads as a striped cloth at the one place where you swim.",
+  "fix": "Break the pattern up with noise and fade it with distance.",
+  "effort": "M",
+  "phase": "world"
  }
 ]
