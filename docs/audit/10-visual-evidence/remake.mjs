@@ -29,7 +29,7 @@ export async function shoot(g, s, { out, defaults, stills = [1920, 1080], films 
   else {
     file = `stills/${s.id}.jpg`; fs.mkdirSync(out + '/stills', { recursive: true });
     for (let t = 0; beats.length; t += 1 / 30) { await at(t); await step(1, 1000 / 30, true); }
-    await step(s.draw ?? 4); await page.screenshot({ path: `${out}/${file}`, type: 'jpeg', quality: 85, timeout: 600000 });
+    await step(s.draw ?? defaults.draw ?? 4); await page.screenshot({ path: `${out}/${file}`, type: 'jpeg', quality: 85, timeout: 600000 });
   }
   const line = await page.evaluate(() => { const v = window.photo.line(); const m = v.match(/(\d+) draws .*?([\d.]+)M tris/); return { draws: +m?.[1], mtris: +m?.[2] }; });
   if (s.after) await js(s.after);

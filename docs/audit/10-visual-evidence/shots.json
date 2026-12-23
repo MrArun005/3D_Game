@@ -3,6 +3,7 @@
  "defaults": {
   "query": "?debug&webgl&nodrs&res=1&quality=balanced&nofirst&novoice&nowarm",
   "settle": 90,
+  "draw": 2,
   "seed": 7
  },
  "shots": [
@@ -86,7 +87,7 @@
     "fov": 58
    },
    "rain": true,
-   "settle": 200
+   "settle": 400
   },
   {
    "id": "tokyo-crossing-day",
@@ -168,7 +169,7 @@
     "fov": 64
    },
    "rain": true,
-   "settle": 200
+   "settle": 400
   },
   {
    "id": "tokyo-lane-day",
@@ -250,7 +251,7 @@
     "fov": 58
    },
    "rain": true,
-   "settle": 200
+   "settle": 400
   },
   {
    "id": "tokyo-street-rainday",
@@ -272,7 +273,7 @@
     "fov": 58
    },
    "rain": true,
-   "settle": 200
+   "settle": 400
   },
   {
    "id": "wall-blank-sign",
@@ -747,23 +748,12 @@
    "warm": 40
   },
   {
-   "id": "talk-mika",
-   "group": "Faces",
-   "title": "Mika gives the first job (the game's own scene and lens)",
-   "kind": "film",
-   "hour": 17.5,
-   "seconds": 9,
-   "setup": "S.mem.st=_nextUp.story;S.mem.st.startMission('crew_1',__car())",
-   "settle": 30,
-   "then": "const a=S.mem.st.active;S.mem.dbg=a&&Object.keys(a);"
-  },
-  {
    "id": "walk-run-turn-stop",
    "group": "Movement",
    "title": "Walk, run, turn, stop: seen from the side",
    "kind": "film",
    "hour": 13,
-   "seconds": 8,
+   "seconds": 7,
    "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
    "settle": 150,
    "then": "S.foot(2363.5,1404,-1.5707963267948966);S.clear(2363,1420,26);S.mem.y=-1.5707963267948966;V.cam=()=>{const m=S.me();return{pos:[m.x-4.6,1.35,m.z+0.8],look:[m.x,0.95,m.z+0.3],fov:42}}",
@@ -777,21 +767,25 @@
      "down": "ShiftLeft"
     },
     {
-     "t": 5,
+     "t": 4.6,
      "up": "ShiftLeft"
     },
     {
-     "t": 5,
+     "t": 4.6,
      "up": "KeyW"
     },
     {
-     "t": 5.02,
-     "down": "KeyS"
+     "t": 4.62,
+     "down": "KeyA"
     },
     {
-     "t": 6.6,
-     "up": "KeyS"
+     "t": 5.9,
+     "up": "KeyA"
     }
+   ],
+   "size": [
+    854,
+    480
    ]
   },
   {
@@ -859,6 +853,10 @@
      "t": 6,
      "up": "ShiftLeft"
     }
+   ],
+   "size": [
+    1280,
+    720
    ]
   },
   {
@@ -893,7 +891,11 @@
    "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
    "settle": 600,
    "then": "V.cam={pos:[2366.6,1.6,1414],look:[2369.6,1.1,1428],fov:50}",
-   "warm": 2
+   "warm": 2,
+   "size": [
+    854,
+    480
+   ]
   },
   {
    "id": "fist-fight",
@@ -998,9 +1000,8 @@
    "seconds": 9,
    "setup": "S.car(2359,1396,-1.5707963267948966);S.out()",
    "settle": 150,
-   "then": "S.foot(2362,1412,-1.5707963267948966);S.tap('Digit1');__wanted(2);",
-   "hud": true,
-   "warm": 330,
+   "then": "S.foot(2362,1412,-1.5707963267948966);S.tap('Digit1');__wanted(3);",
+   "warm": 480,
    "beats": [
     {
      "t": 0,
@@ -1078,6 +1079,10 @@
      "t": 7.1,
      "up": "KeyE"
     }
+   ],
+   "size": [
+    854,
+    480
    ]
   },
   {
@@ -1103,7 +1108,7 @@
    "title": "Getting out of the car and back in",
    "kind": "film",
    "hour": 13,
-   "seconds": 9,
+   "seconds": 8,
    "setup": "S.car(2360,1412,-1.5707963267948966);",
    "settle": 60,
    "then": "S.clear(2360,1412,30);V.cam={pos:[2365.9,1.7,1414.6],look:[2360.6,0.85,1412],fov:48}",
@@ -1117,13 +1122,17 @@
      "up": "KeyF"
     },
     {
-     "t": 5,
+     "t": 3.8,
      "down": "KeyF"
     },
     {
-     "t": 5.1,
+     "t": 3.9,
      "up": "KeyF"
     }
+   ],
+   "size": [
+    854,
+    480
    ]
   },
   {
@@ -1132,10 +1141,11 @@
    "title": "Taking somebody else's car",
    "kind": "film",
    "hour": 13,
-   "seconds": 9,
-   "setup": "S.car(2360,1396,-1.5707963267948966);S.out()",
+   "seconds": 8,
+   "setup": "S.car(2360,1380,-1.5707963267948966);S.out()",
    "settle": 150,
-   "then": "S.foot(2366,1408,-1.5707963267948966);const T=__traffic(),c=T.cars.filter(c=>c.live&&c.kit?.body&&!c.spec.long).sort((a,b)=>Math.hypot(a.x-2360,a.z-1414)-Math.hypot(b.x-2360,b.z-1414))[0];S.mem.c=c;S.clear(2360,1414,22);c.live=true;c.mesh.visible=true;V.each=()=>{if(!S.mem.got){Object.assign(c,{x:2361,z:1414,yaw:-1.5707963267948966,speed:0,held:true});c.mesh.position.set(2361,c.mesh.position.y,1414);c.mesh.rotation.y=-1.5707963267948966;}};onFoot.x=2363.4;onFoot.z=1412;V.cam={pos:[2367,1.75,1417.4],look:[2361.4,0.9,1413.6],fov:50}",
+   "then": "S.clear(2360,1414,40);const T=__traffic(),c=T.cars.find(c=>!c.live&&c.kit?.body&&!c.spec.long);S.mem.c=c;Object.assign(c,{live:true,x:2361,z:1414,yaw:-1.5707963267948966,speed:0,held:true});c.mesh.visible=true;V.each=()=>{if(!S.mem.go){c.x=2361;c.z=1414;c.speed=0;}};S.foot(2363.6,1411.2,-1.5707963267948966);V.cam={pos:[2366.4,1.75,1418.2],look:[2361.4,0.85,1413.6],fov:50}",
+   "warm": 30,
    "beats": [
     {
      "t": 0.5,
@@ -1144,7 +1154,15 @@
     {
      "t": 0.6,
      "up": "KeyF"
+    },
+    {
+     "t": 0.6,
+     "js": "S.mem.go=1"
     }
+   ],
+   "size": [
+    854,
+    480
    ]
   },
   {
@@ -1263,6 +1281,10 @@
      "t": 6.6,
      "down": "KeyS"
     }
+   ],
+   "size": [
+    1280,
+    720
    ]
   },
   {
@@ -1289,6 +1311,10 @@
      "t": 5.3,
      "up": "KeyA"
     }
+   ],
+   "size": [
+    854,
+    480
    ]
   },
   {
@@ -1322,37 +1348,68 @@
      "t": 5.4,
      "up": "KeyD"
     }
+   ],
+   "size": [
+    854,
+    480
    ]
   },
   {
    "id": "collision",
    "group": "Driving",
-   "title": "Into a parked car at speed, and what is left",
+   "title": "Into the side of a stopped car at speed, and what is left",
    "kind": "film",
    "hour": 15.5,
    "seconds": 8,
-   "setup": "S.car(2360,1395,-1.5707963267948966)",
+   "setup": "S.car(2360,1388,-1.5707963267948966)",
    "settle": 60,
-   "then": "S.clear(2356,1430,60);const c=__traffic().cars.find(c=>!c.live&&c.kit?.body)??__traffic().cars[0];Object.assign(c,{live:true,x:2360,z:1432,yaw:1.5707963267948966,speed:0,held:true});c.mesh.visible=true;S.mem.c=c;V.each=()=>{if(!(S.mem.hit||=Math.hypot(S.mycar().x-c.x,S.mycar().z-c.z)<5.2)){c.x=2360;c.z=1432;c.speed=0;}};V.cam=()=>{const m=S.mycar(),k=Math.max(m.z,1424);return{pos:[2366.4,1.9,k-1.5],look:[2360.4,0.8,k+2],fov:52}}",
+   "then": "S.clear(2356,1430,60);const c=__traffic().cars.find(c=>!c.live&&c.kit?.body&&!c.spec.long);Object.assign(c,{live:true,x:2360.3,z:1432,yaw:0,speed:0,held:true});c.mesh.visible=true;S.mem.c=c;V.each=()=>{if(!(S.mem.hit||=Math.hypot(S.mycar().x-c.x,S.mycar().z-c.z)<5.2)){c.x=2360.3;c.z=1432;c.yaw=0;c.speed=0;}};V.cam={pos:[2366.4,2.0,1422.5],look:[2360.2,0.7,1429.5],fov:56}",
    "beats": [
     {
-     "t": 0.1,
+     "t": 0,
      "down": "KeyW"
     },
     {
-     "t": 4.2,
+     "t": 5.2,
      "up": "KeyW"
     }
+   ],
+   "size": [
+    854,
+    480
    ]
   },
   {
    "id": "damage",
    "group": "Driving",
-   "title": "The car after hard crashes, close up",
+   "title": "Your car after that crash, close up",
    "kind": "still",
    "hour": 15.5,
-   "setup": "S.car(2360,1412,-1.5707963267948966)",
-   "then": "S.clear(2360,1412,14);const c=__car();window.__cmd('/hud');S.mem.d=1;S.clear(2360,1412,14);S.track(S.mycar,[4,1.2,2.4],[0.8,0.55,0],38)"
+   "setup": "S.car(2360,1388,-1.5707963267948966)",
+   "settle": 60,
+   "then": "S.clear(2356,1430,60);const c=__traffic().cars.find(c=>!c.live&&c.kit?.body&&!c.spec.long);Object.assign(c,{live:true,x:2360.3,z:1432,yaw:0,speed:0,held:true});c.mesh.visible=true;S.mem.c=c;V.each=()=>{if(!(S.mem.hit||=Math.hypot(S.mycar().x-c.x,S.mycar().z-c.z)<5.2)){c.x=2360.3;c.z=1432;c.yaw=0;c.speed=0;}};S.track(S.mycar,[3.6,1.3,2.6],[0.9,0.55,0],38)",
+   "beats": [
+    {
+     "t": 0,
+     "down": "KeyW"
+    },
+    {
+     "t": 5,
+     "up": "KeyW"
+    },
+    {
+     "t": 5.2,
+     "down": "KeyS"
+    },
+    {
+     "t": 7,
+     "up": "KeyS"
+    },
+    {
+     "t": 9,
+     "js": "0"
+    }
+   ]
   },
   {
    "id": "shop-market",
@@ -1508,7 +1565,11 @@
    "settle": 150,
    "then": "const q=_rail.places.el,f=q.frame,O=(u,v)=>[f.x+u*f.c-v*f.s,f.z+u*f.s+v*f.c];const [x,z]=O(70,-3.4);_rail.at='el';const m=onFoot;m.x=x;m.z=z;m.y=m.groundY=9.65;const a=O(84,-3.6),b=O(60,-0.4);V.cam={pos:[a[0],11.6,a[1]],look:[b[0],10.6,b[1]],fov:56};S.mem.wait=()=>{const t=_rail.by.local;return t.table.wait(t.clock,0)};",
    "warm": 200,
-   "until": "S.mem.wait()>0.1&&S.mem.wait()<4.5"
+   "until": "S.mem.wait()>0.1&&S.mem.wait()<4.5",
+   "size": [
+    854,
+    480
+   ]
   },
   {
    "id": "train-inside",
@@ -1591,6 +1652,10 @@
      "t": 6.5,
      "up": "KeyW"
     }
+   ],
+   "size": [
+    854,
+    480
    ]
   },
   {
@@ -1629,6 +1694,10 @@
      "t": 7,
      "up": "KeyW"
     }
+   ],
+   "size": [
+    854,
+    480
    ]
   },
   {
@@ -1655,6 +1724,10 @@
      "t": 6.4,
      "up": "KeyW"
     }
+   ],
+   "size": [
+    854,
+    480
    ]
   },
   {
@@ -1689,6 +1762,10 @@
      "t": 6,
      "down": "KeyW"
     }
+   ],
+   "size": [
+    854,
+    480
    ]
   },
   {
@@ -1712,7 +1789,11 @@
      1480
     ],
     "fov": 58
-   }
+   },
+   "size": [
+    854,
+    480
+   ]
   },
   {
    "id": "traffic",
@@ -1734,7 +1815,11 @@
      1470
     ],
     "fov": 62
-   }
+   },
+   "size": [
+    854,
+    480
+   ]
   },
   {
    "id": "sea",
@@ -1755,7 +1840,11 @@
      2390
     ],
     "fov": 58
-   }
+   },
+   "size": [
+    854,
+    480
+   ]
   },
   {
    "id": "street-act",
@@ -1772,6 +1861,10 @@
      "t": 4.4,
      "js": "const P=window._crowd.people,i=P.findIndex(p=>p.scene?.kind==='shot'&&Math.abs(p.x-2364.4)<0.4);if(i>=0)window._crowd.bodies.say(i,'And I told you, the train stopped. What was I supposed to do, walk?',3.5)"
     }
+   ],
+   "size": [
+    854,
+    480
    ]
   },
   {
@@ -1790,6 +1883,10 @@
      "t": 0.3,
      "js": "const c=S.mem.c;let s;for(let k=0;k<12;k++){s=_rage.bump(c,7,{x:c.x,z:c.z-2.2});if(s)break}"
     }
+   ],
+   "size": [
+    854,
+    480
    ]
   },
   {
@@ -1836,6 +1933,24 @@
    "settle": 30,
    "then": "S.tap('KeyM')",
    "after": "S.tap('KeyM')"
+  },
+  {
+   "id": "talk-mika",
+   "group": "Faces",
+   "title": "Mika gives the first job: the game's own scene and lens",
+   "kind": "film",
+   "hour": 17.5,
+   "seconds": 10,
+   "setup": "S.car(2360,1392,-1.5707963267948966);S.out()",
+   "settle": 260,
+   "then": "const q=S.mem.q=_nextUp.spot;S.foot(q.x+9,q.z+2,3.1);",
+   "warm": 160,
+   "beats": [
+    {
+     "t": 0,
+     "js": "const q=S.mem.q;S.foot(q.x+1,q.z,3.1);"
+    }
+   ]
   }
  ]
 }
