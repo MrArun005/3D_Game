@@ -40,7 +40,7 @@ test('a real car can win: driving hard is 1st, good driving fights for it, caref
 
 test('the five rivals pass one another and spread out', () => {
   const R = race(), order = new Set(); let passes = 0, was = null, first = null, last = 0;
-  while (!R.rc.rivals.some((r) => r.finished)) { R.rc.update(DT, R.car); if (R.rc.state !== 'racing') continue;
+  for (let s = 0; !R.rc.rivals.some((r) => r.finished);) { if (R.rc.state === 'racing') Object.assign(R.car, spot(s += 20 * DT)); R.rc.update(DT, R.car); assert.notEqual(R.rc.state, 'idle'); if (R.rc.state !== 'racing') continue;
     const p = R.rc.rivals.map((r) => ((r.lap || 1) - 1) * path.length + r.leg), now = [0, 1, 2, 3, 4].sort((a, b) => p[b] - p[a] || a - b).join(''); last = (Math.max(...p) - Math.min(...p)) * LAP / path.length; first ??= last;
     if (was && now !== was) passes++; was = now; order.add(now); }
   assert.ok(order.size >= 5 && passes >= 5, `${order.size} orders`); assert.ok(first < 60 && last > 300, `${first} m to ${last} m`);
@@ -70,11 +70,37 @@ test('leaving the raceway ends it within 15 s, by car or on foot, and pays nothi
   const a = go(); assert.ok(idleAfter(a, () => Object.assign(a.car, CITY)) <= 15); assert.deepEqual(a.paid, []); assert.match(a.said.at(-1), /LEFT THE RACEWAY/);
   const b = go(); let t = 0; while (b.rc.state !== 'idle' && t < 60) { b.rc.update(DT, b.car, CITY); t += DT; } assert.ok(t <= 15, 'the car is still on the grid, you are not');
   const c = go(), on = { ...c.car }; for (let i = 0; i < 180; i++) c.rc.update(DT, c.car, CITY); for (let i = 0; i < 1200; i++) c.rc.update(DT, c.car, on); assert.equal(c.rc.state, 'racing');
-  const d = race(); assert.ok(idleAfter(d, () => Object.assign(d.car, CITY)) <= 15, 'during the countdown too');
+  const d = race(); d.rc.update(DT, d.car); assert.ok(idleAfter(d, () => Object.assign(d.car, CITY)) <= 15, 'during the countdown too');
+});
+
+test('the lights wait until you are at the grid, and the race is called off if you never come', () => {
+  const R = race(); for (let i = 0; i < 9 / DT; i++) R.rc.update(DT, R.car, CITY);      // nine seconds on the way to your car
+  assert.equal(R.rc.state, 'countdown'); assert.ok(!R.said.some((t) => /GO|OFF THE/.test(t.replace('🟢', ''))), R.said.join(' / '));
+  assert.ok(R.rc.countdownTimer > 3.9); for (let i = 0; i < 5 / DT; i++) R.rc.update(DT, R.car); assert.equal(R.rc.state, 'racing');
+  drive(R, () => 45); assert.deepEqual(R.paid, [PURSE[1]]);
+  const N = race(); let t = 0; while (N.rc.state !== 'idle' && t < 60) { N.rc.update(DT, N.car, CITY); t += DT; } assert.ok(t > 15 && t < 25, `${t} s`); assert.match(N.said.at(-1), /NEVER CAME/); assert.deepEqual(N.paid, []);
+});
+
+test('standing about on the raceway ends it after two minutes, with a warning; a slow lap does not', () => {
+  const R = race(); let t = 0, warned = 0; while (R.rc.state !== 'idle' && t < 600) { R.rc.update(DT, R.car); t += DT; if (!warned && /ENDS IN 30 S/.test(R.said.at(-1))) warned = t; }
+  assert.ok(t < 130, `${t} s`); assert.ok(t - warned > 28 && t - warned < 32, `warned at ${warned}`); assert.deepEqual(R.paid, []);
+  const S = race(); let s = 0; for (let i = 0; i < 300 / DT; i++) { if (S.rc.state === 'racing') Object.assign(S.car, spot(s += 8 * DT)); S.rc.update(DT, S.car); } assert.equal(S.rc.state, 'racing', 'about 29 km/h');
+});
+
+test('driving backwards costs you places at once', () => {
+  const R = race(), { rc } = R; let s = 0, wrong = 0, n = 0, was = null; const near = (r) => ((r.lap || 1) - 1) * path.length + r.leg;
+  for (let t = 0; t < 75 && rc.state !== 'idle';) { if (rc.state === 'racing') { t += DT; s += (t < 40 ? 45 : -25) * DT; Object.assign(R.car, spot(s)); } rc.update(DT, R.car); if (rc.state !== 'racing' || t < 40) continue;
+    /* a rival is 16 m or less from its point `leg`: compare only when it is well clear of you */
+    const gone = rc.rivals.map((r) => Math.floor(near(r) / path.length) * LAP + at[near(r) % path.length] - 8); if (gone.some((g) => Math.abs(g - s) < 25)) continue;
+    n++; if (rc.playerPlace !== 1 + gone.filter((g) => g > s).length) wrong++; was = rc.playerPlace; }
+  assert.ok(n > 800, `${n} frames`); assert.equal(wrong, 0, `${wrong} of ${n}`); assert.equal(was, 6);
 });
 
 test('arrest and death end the race, and main.js says where the player is', () => {
   const src = readFileSync('src/main.js', 'utf8'), body = (name) => src.slice(src.indexOf(`function ${name}(`), src.indexOf('\n}', src.indexOf(`function ${name}(`)));
   for (const f of ['onBust', 'onDeath']) assert.match(body(f), /raceCircuit\?\.endRace\(\)/, f);
   assert.match(src, /raceCircuit\.update\(dt, car, playerTarget\)/);
+  /* Started on foot you are put in the car, before it goes to the grid: walking up to it took longer than the race waited. */
+  const go = body('startCircuitRace'); assert.doesNotMatch(go, /useVehicle\(/); assert.ok(go.indexOf('onFoot.enter()') > 0 && go.indexOf('onFoot.enter()') < go.indexOf('resetCar(car)'));
+  assert.doesNotMatch(src, /action === 'run' && isRacewayArea\(car\.x/, 'G asks where you are, not where the car stands');
 });

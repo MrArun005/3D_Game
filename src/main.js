@@ -811,11 +811,19 @@ function startHalsteadMile() {
 function startCircuitRace() {
   if (rail?.at) return;                                  // not from a platform or a moving train
   if (!districtRef) { hud.flash('HALSTEAD RACEWAY · CITY STILL LOADING'); return; }
-  if (onFoot?.active) useVehicle();
   if (!raceCircuit) {
     hud.flash('HALSTEAD RACEWAY · CIRCUIT STILL PREPARING');
     return;
   }
+  if (dying > 0 || wastedAnim !== 0) return;
+  if (robbery?.inside) { hud.flash('HALSTEAD RACEWAY · NOT FROM INSIDE A SHOP'); return; }
+  /* Your car goes to the grid, so you go in it, from wherever you stand. Walking up to a door took 7 s and the car had already gone. */
+  if (activeVehicle && activeVehicle !== carVehicle) {
+    if (activeVehicle.type === 'helicopter' && activeVehicle.altitudeAboveGround > 3.5 && !activeVehicle.landed) { hud.flash('HALSTEAD RACEWAY · LAND FIRST'); return; }
+    activeVehicle.exit(); activeVehicle = window._activeVehicle = carVehicle; car.type = 'car';
+  }
+  if (onFoot.active) onFoot.enter();
+  hero.visible = true;
   resetCar(car);
   car.x = 3560;
   car.z = 2457;
@@ -2871,7 +2879,7 @@ const onInputAction = (action) => {
   if (action === 'use' && !(onFoot.bike ? onFoot.bike.use() : onFoot.active && !onFoot.door && (rail?.use(onFoot) || robbery?.use(onFoot.x, onFoot.z) || bikes?.use()))) useVehicle();
   if (action === 'room') joinRoom(roomFromUrl());
   if (action === 'fire') pullTrigger();
-  if (action === 'run' && isRacewayArea(car.x, car.z)) { startCircuitRace(); return; }
+  if (action === 'run') { const at = onFoot.active ? onFoot : activeVehicle ?? car; if (isRacewayArea(at.x, at.z)) { startCircuitRace(); return; } }      // where you are, not where you left the car
   if (action === 'run' && mission && !photo.on) {   // photo mode uses G to cycle grade filters (photo.js); the run toggle stays out of it
     if (!started) { started = true; hud.dismiss(); }
     if (net) {                                   // a room races; alone you work
