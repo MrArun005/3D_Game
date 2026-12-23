@@ -1,5 +1,6 @@
 import { Mesh } from 'three';
 import { HumanOfficer } from '../world/officerHuman.js';
+import { uniform } from '../world/looks.js';
 import { Habits, HABIT_NAMES, handsFree } from './habits.js';
 
 /**
@@ -10,13 +11,16 @@ import { Habits, HABIT_NAMES, handsFree } from './habits.js';
  * keeps it. The wardrobe's colours and body choice still apply.
  */
 const BODY = ['leo', 'emma', 'marcus', 'amara', 'marcus', 'andre'];       // streetStyle.js STYLES, in order
+const CUT = [                                                              // and how each is cut; the colours are the wardrobe's
+  { topKind: 'jacket' }, { topKind: 'jacket' }, { topKind: 'shirt', shoeKind: 'leather' }, { topKind: 'hoodie', gear: 'hood' }, { topKind: 'suit', bottomKind: 'tailored', shoeKind: 'leather' }, { topKind: 'print', hairStyle: 'crew' },
+];
 export class Hero extends HumanOfficer {
   /** From the wardrobe: { body, jacket, pants, hair, shoes }. */
   wearStyle(style) {
     const key = JSON.stringify(style);
     if (key === this.styleKey && this.id >= 0) return true;
     this.styleKey = key;
-    if (!this.dressAs(BODY[style.body] ?? 'leo', 11, { top: style.jacket, bottom: style.pants, hair: style.hair, shoe: style.shoes })) return false;
+    if (!this.dressAs(BODY[style.body] ?? 'leo', 11, { ...uniform(BODY[style.body] ?? 'leo', 0), size: 1, long: true, shoeKind: 'trainers', accent: '#e4e0d6', ...CUT[style.body], skin: style.skin, trim: style.trim, hat: style.shades ? 'shades' : undefined, top: style.jacket, bottom: style.pants, hair: style.hair, shoe: style.shoes })) return false;
     this.motion.follow = true;                       // your feet do what your keys do: no easing on top of onfoot.js's
     const M = this.motion;                           // you stand with your hands free: no phone, no folded arms
     M.idleSet = M.idleSet.filter((c) => handsFree(c.name)); if (!M.idleSet.includes(M.idle)) M.idle = M.idleSet[0];

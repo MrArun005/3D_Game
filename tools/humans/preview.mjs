@@ -17,7 +17,8 @@ try {
   p.on('pageerror', e => console.log('PAGEERR', e.message.slice(0, 600)));
   p.on('console', m => { if (['error', 'warning'].includes(m.type())) console.log(' ', m.type(), m.text().slice(0, 600)); });
   await p.route(/humans-preview\.html/, r => r.fulfill({ contentType: 'text/html', body: '<body><script type=module src="/tools/humans/preview.js"></script>' }));
-  await p.goto(`http://localhost:${PORT}/humans-preview.html${png ? '?png=' + png : ''}`); await p.waitForFunction('window.ready', null, { timeout: 90000 });
+  await p.goto(`http://localhost:${PORT}/humans-preview.html${png ? '?png=' + png : process.env.QUERY ?? ''}`); await p.waitForFunction('window.ready', null, { timeout: 90000 });
+  if (process.env.EVAL) console.log(await p.evaluate(process.env.EVAL));
   const names = await p.evaluate('names'), N = names.length, D = Math.PI / 180;
   const shots = {};
   const row = (yaw, clip, t, from, to) => names.slice(from, to).map((_, i) => ({ v: from + i, z: (i - (to - from - 1) / 2) * 1.05, yaw: yaw * D, clip, t }));
@@ -40,6 +41,11 @@ try {
     // and three of them from start to finish
     for (const [name, v] of [['scratch_crotch', 0], ['stretch', 1], ['sneeze', 4]]) shots[`habits-strip-${name}`] = { w: 1920, h: 600, who: Array.from({ length: 8 }, (_, k) => ({ v, z: (3.5 - k) * 1.0, yaw: -28 * D, clip: 'real_idle', t: .8 + k * .3, habit: name, u: .04 + k * .131 })), cam: [18, 1.6, 0], at: [0, .93, 0], fov: 9.4, r: 6, lod: 0 };
   }
+  // the cast of the story (src/world/looks.js), and passers-by out of the first seeds
+  const CASTED = ['mika', 'teddy', 'oda', 'pip', 'vale', 'strake'];
+  for (const [k, yaw] of [['front', -20], ['back', 160]]) shots[`cast-${k}`] = { w: 1920, h: 800, who: CASTED.map((wear, i) => ({ wear, z: (2.5 - i) * 1.0, yaw: yaw * D, clip: 'idle', t: .3 })), cam: [18, 1.5, 0], at: [0, .93, 0], fov: 7.2, r: 4, lod: 0 };
+  shots['cast-bust'] = { w: 1920, h: 760, who: CASTED.map((wear, i) => ({ wear, z: (2.5 - i) * .62, yaw: -22 * D, clip: 'idle', t: .3 })), cam: [9, 1.7, 0], at: [0, 1.4, 0], fov: 7.6, r: 3, lod: 0 };
+  for (const l of [0, 1, 2]) for (const n of [0, 1]) shots[`seeds-${l}-${n}`] = { w: 1920, h: 1000, who: Array.from({ length: 24 }, (_, i) => ({ v: i + n * 5, seed: 1 + i + n * 24, x: i < 12 ? 0 : -2.2, z: ((i % 12) - 5.5) * .82 + (i < 12 ? 0 : .4), yaw: (n ? 160 : -20) * D, clip: 'idle', t: .2 * i })), cam: [16, 4.4, 0], at: [-.9, .85, .1], fov: 9.4, r: 6, lod: l };
   const sheets = Object.entries(shots).filter(([k, v]) => v && only.test(k));
   const X = +(process.env.SCALE ?? 1), scale = (o) => ({ ...o, w: o.w * X, h: o.h * X });      // SCALE=2: 3840 wide
   const save = async (k, o) => { const r = await p.evaluate(o => shot(o), scale(typeof o === 'function' ? await o() : o)); writeFileSync(`${out}/${k}.png`, Buffer.from(r.url.split(',')[1], 'base64')); console.log(k, JSON.stringify(r.stats), r.ms.toFixed(2) + ' ms flush'); };

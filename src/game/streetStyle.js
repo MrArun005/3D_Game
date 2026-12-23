@@ -4,7 +4,7 @@ import * as THREE from 'three';
 
 export const STREET_START = 10;
 export const STYLES = ['longsleeve', 'woman', 'man', 'woman2', 'suit', 'casual'];
-export const DEFAULT_STYLE = { body: 0, shades: true, skin: '#ac6746', hair: '#241b1a', jacket: '#116367', pants: '#1a2435', shoes: '#f1e8dc', trim: '#f5a740' };
+export const DEFAULT_STYLE = { body: 0, shades: false, skin: '#ac6746', hair: '#241b1a', jacket: '#116367', pants: '#1a2435', shoes: '#f1e8dc', trim: '#f5a740' };
 export const STYLE_KEY = 'hb.street.v1';
 
 export function readStyle() {

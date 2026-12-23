@@ -1,23 +1,21 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../core/rng.js';
-import { officerMaterial } from './officer.js';
+import { CAST, uniform, wear } from './looks.js';
 import { HumanMotion, motionInput } from '../game/humanMotion.js';
 
 /**
  * Police on the crowd's bodies (2026-12-22): one HumanFleet person in uniform
  * colours, legs and torso from the motion capture, both arms solved onto the
- * weapon, and a cap (or helmet), vest and belt that follow the bones. The same
+ * weapon. Cap (or helmet), vest and belt are pieces of the fleet (humanParts.js). The same
  * contract as SkinnedOfficer (takeOver / sync / kick / giveBack), so traffic.js
  * and roadblock.js do not know which one they were handed; officerPool() deals
  * these first and falls back to the old rig until they are in.
  *
- * Cost per officer: 3 kit draws, ~900 triangles; the body joins the crowd's
- * instanced draws. The rig it replaces is 9 draws and a mixer.
+ * Cost per officer: no draw of their own (it was three, until 2026-12-23).
+ * The rig it replaces is 9 draws and a mixer.
  */
 
 const NAVY = '#26375c', TROUSERS = '#1c2230', BLACK = '#16181d', SWAT = '#23262c';
-const C = { cap: 0x161f36, dark: 0x14161c, vest: 0x1a1d24, badge: 0xc9a227, hi: 0x2f7fd0, strip: 0xe9ecf2 };
 const WHO = ['marcus', 'andre', 'emma', 'leo'];   // plain tops: a uniform shirt over anything else reads as fancy dress
 
 /* ------------------------------------------------------------------ arms: pure, tested */
@@ -38,51 +36,6 @@ export function towards(dx, dy, dz, yaw, out = new THREE.Vector3()) {
   return out.set(dx * c - dz * s, dy, dx * s + dz * c).normalize();
 }
 
-/* ------------------------------------------------------------------ the kit, facing +X, metres */
-const tint = (g, hex) => { const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
-const box = (w, h, d, hex, x, y, z) => tint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), hex);
-
-/** A closed sleeve through rings [y, x centre, half depth, half width], squared off like a body is. */
-function sleeve(rings, hex, seg = 20) {
-  const g = new THREE.CylinderGeometry(1, 1, 1, seg, rings.length - 1, true), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const r = rings[Math.floor(i / (seg + 1))], x = p.getX(i), z = p.getZ(i), sq = (v) => Math.sign(v) * Math.abs(v) ** 0.72;
-    p.setXYZ(i, r[1] + sq(x) * r[2], r[0], sq(z) * r[3]);
-  }
-  g.computeVertexNormals();
-  return tint(g, hex);
-}
-/** origin: the chest joint (Spine2) */
-function vestGeo(swat) {
-  const w = swat ? 0.012 : 0, hex = swat ? C.dark : C.vest;
-  const p = [
-    sleeve([[0.175, 0.04, 0.12 + w, 0.135 + w], [0.13, 0.05, 0.15 + w, 0.178 + w], [0.05, 0.057, 0.165 + w, 0.2 + w], [-0.06, 0.057, 0.165 + w, 0.202 + w], [-0.2, 0.05, 0.155 + w, 0.198 + w]], hex),
-    box(0.012, 0.05, 0.15, swat ? C.strip : C.hi, 0.219 + w, 0.075, 0), box(0.012, 0.06, 0.24, swat ? C.strip : C.hi, -0.108 - w, 0.06, 0),
-    box(0.014, 0.034, 0.028, C.badge, 0.216 + w, 0.085, -0.115), box(0.034, 0.085, 0.045, C.dark, 0.19 + w, 0.09, 0.13),
-  ];
-  for (const z of swat ? [-0.11, -0.035, 0.04, 0.115] : [-0.1, 0.1]) p.push(box(0.04, 0.09, 0.062, C.dark, 0.217 + w, -0.1, z));
-  return mergeGeometries(p.map((g) => g.toNonIndexed()), false);
-}
-/** origin: the hips */
-function beltGeo() {
-  return mergeGeometries([
-    sleeve([[0.045, 0.036, 0.137, 0.2], [0.02, 0.036, 0.14, 0.203], [-0.012, 0.036, 0.14, 0.203]], C.dark),
-    box(0.03, 0.045, 0.06, C.badge, 0.172, 0.015, 0), box(0.075, 0.17, 0.045, C.dark, 0.03, -0.07, 0.212),
-    box(0.05, 0.07, 0.04, C.dark, 0.06, 0.0, -0.215), box(0.035, 0.075, 0.05, C.dark, 0.15, -0.005, -0.11),
-  ].map((g) => g.toNonIndexed()), false);
-}
-/** origin: the crown of the bare head */
-function capGeo(swat) {
-  const dome = (rx, ry, rz, hex, y) => tint(new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(rx, ry, rz).translate(0, y, 0), hex);
-  const peak = tint(new THREE.CylinderGeometry(0.128, 0.128, 0.008, 18, 1, false, 0.35, Math.PI - 0.7).scale(1, 1, 0.82).rotateZ(-0.2).translate(0.03, -0.077, 0), C.dark);
-  const p = swat
-    ? [dome(0.134, 0.13, 0.115, C.vest, -0.095), sleeve([[-0.093, 0, 0.134, 0.115], [-0.13, -0.012, 0.128, 0.115]], C.vest), box(0.03, 0.045, 0.16, C.dark, 0.122, -0.055, 0)]
-    : [sleeve([[-0.045, 0, 0.12, 0.1], [-0.082, 0, 0.12, 0.098]], C.dark), dome(0.142, 0.05, 0.122, C.cap, -0.046), box(0.012, 0.034, 0.03, C.badge, 0.126, -0.052, 0), peak];
-  return mergeGeometries(p.map((g) => g.toNonIndexed()), false);
-}
-let KIT = null;
-const kit = () => (KIT ??= { vest: [vestGeo(false), vestGeo(true)], belt: beltGeo(), cap: [capGeo(false), capGeo(true)] });
-
 /* ------------------------------------------------------------------ one officer */
 const REST = { L: new THREE.Vector3(0, 0, -1), R: new THREE.Vector3(0, 0, 1) }, ONE = new THREE.Vector3(1, 1, 1), X = new THREE.Vector3(1, 0, 0);
 const CHAIN = [0, 1, 2, 3], Z = new THREE.Vector3(0, 0, 1);
@@ -93,34 +46,34 @@ const _yq = new THREE.Quaternion(), _m = new THREE.Matrix4(), _w = new THREE.Mat
 const POSTURE = { crouch: 'crouch', peek: 'crouch', cuff: 'normal', aim: 'guard', idle: 'guard', walk: 'guard' };
 
 export class HumanOfficer {
-  constructor(pool, slot, bare = false) {
+  constructor(pool, slot) {
     this.pool = pool; this.slot = slot; this.id = -1;
     this.root = new THREE.Group(); this.root.visible = false; pool.scene.add(this.root);
-    const mk = (g) => { const m = new THREE.Mesh(g, officerMaterial()); m.matrixAutoUpdate = false; m.frustumCulled = false; m.receiveShadow = true; this.root.add(m); return m; };
-    const k = kit(); this.cap = mk(k.cap[0]); this.vest = mk(k.vest[0]); this.belt = mk(k.belt);
     this.gripQ = new THREE.Quaternion(); this.arms = 'gun'; this.gun = null; this.hold = this.up = this.recoil = this.hurt = this.speed = 0; this.dying = this.long = false; this.yaw = null;
     this.stoop = this.air = this.swim = this.sink = this.beat = 0;      // hero.js and storePeople.js drive these
-    if (bare) for (const o of [this.cap, this.vest, this.belt]) o.visible = false;
     this.hand = new THREE.Group(); this.root.add(this.hand);
-    this.at = { hips: new THREE.Matrix4(), chest: new THREE.Matrix4(), head: new THREE.Matrix4(), grip: new THREE.Vector3() };
+    this.at = { chest: new THREE.Matrix4(), grip: new THREE.Vector3() };
     this.dir = new THREE.Vector3(1, 0, 0); this.input = motionInput(); this.hidden = []; this.lastSync = 0;
     this.hook = (q, h) => this.#pose(q, h);
   }
 
   wear(seed, swat) {
     const name = WHO[Math.floor(mulberry32(seed * 977 + 5)() * WHO.length)];
-    if (!this.dressAs(name, seed, { top: swat ? SWAT : NAVY, bottom: swat ? SWAT : TROUSERS, shoe: BLACK, accent: BLACK })) return false;
-    const k = kit(), i = swat ? 1 : 0; this.cap.geometry = k.cap[i]; this.vest.geometry = k.vest[i];
-    return true;
+    return this.dressAs(name, seed, uniform(name, seed, { topKind: 'shirt', top: swat ? SWAT : NAVY, bottom: swat ? SWAT : TROUSERS, bottomKind: 'cargo', shoeKind: 'boots', shoe: BLACK, accent: BLACK, trim: BLACK, long: true, hat: swat ? 'helmet' : 'policeCap', gear: swat ? 'swatKit' : 'policeKit' }));
   }
 
-  /** Any of the twelve bodies in any colours. */
-  dressAs(name, seed, colours) {
+  /**
+   * Any of the twelve bodies in any colours; or somebody in particular:
+   * `dressAs('mika')`, one of looks.js CAST, or `dressAs({ body: 'leo', ... })`,
+   * a look written the same way.
+   */
+  dressAs(name, seed = 1, colours) {
+    const look = typeof name === 'object' ? name : CAST[name];
+    if (look) { name = look.body; colours = { ...wear(look), ...colours }; }
     const f = this.pool.fleet, v = f.variants.findIndex((p) => p.name === name), who = this.who = f.variants[v];
     if (this.id < 0) { this.id = f.spawn(v, seed); if (this.id < 0) return false; }
     f.dress(this.id, v, seed, colours);
     this.slim = who.sex === 'f' ? 0.93 : 1;
-    this.crown = CROWN[name] ?? CROWN.marcus;
     this.motion = new HumanMotion(this.pool.lib, seed, { style: name === 'ruth' || name === 'walter' ? 'old' : who.sex === 'f' ? 'woman' : 'man', hip: who.hipHeight });
     return true;
   }
@@ -188,20 +141,18 @@ export class HumanOfficer {
     [cash, hold].forEach((g, i) => { const x = g[0] - P.x, z = g[2] - P.z; this.goal[i].set((x * c - z * s) / k, (g[1] - P.y) / k, (x * s + z * c) / k); });
   }
 
-  /** Everything above decided how he stands: put the body, the kit and the weapon there. */
+  /** Everything above decided how he stands: put the body and the weapon there. */
   show(P) {
     const f = this.pool.fleet, m = this.motion;
     f.setHands(this.id, this.fist ? 1 : this.hold > 0.5 && this.arms === 'gun' ? 0.85 : 0.3);
     f.setHook(this.id, this.hook);
     f.setPose(this.id, P.x, P.y, P.z, this.yaw, this.pool.clips[m.clipA], m.timeA, this.pool.clips[m.clipB], m.timeB, m.mix);
 
-    // the kit and the weapon follow the bones the hook has just worked out
+    // the weapon follows the bones the hook has just worked out
     f.jointsOf(this.id);
     const k = f.sizeOf(this.id);
     _w.compose(P, _yq.setFromAxisAngle(UP, this.yaw), Vs[7].set(k, k, k));
-    this.belt.matrix.multiplyMatrices(_w, this.at.hips); this.vest.matrix.multiplyMatrices(_w, this.at.chest); this.cap.matrix.multiplyMatrices(_w, this.at.head);
     if (this.pack) { this.pack.matrix.multiplyMatrices(_w, this.at.chest).multiply(PACK); this.pack.matrixWorldNeedsUpdate = true; }
-    for (const o of [this.belt, this.vest, this.cap]) o.matrixWorldNeedsUpdate = true;
     this.hand.position.copy(this.at.grip).applyMatrix4(_w);
     this.hand.quaternion.copy(this.gripQ).premultiply(_yq);
   }
@@ -220,7 +171,7 @@ export class HumanOfficer {
     }
     pos.fromArray(h);
     G.identity();
-    for (const j of CHAIN) { if (j) pos.add(v.fromArray(off[j]).applyQuaternion(G)); G.multiply(local(j)); if (!j) this.at.hips.compose(pos, G, Vs[2].set(this.slim, 1, this.slim)); }
+    for (const j of CHAIN) { if (j) pos.add(v.fromArray(off[j]).applyQuaternion(G)); G.multiply(local(j)); }
     this.at.chest.compose(pos, G, Vs[2].set(this.slim, this.slim, this.slim));
 
     // where the hands go: the sights up on the target, or the weapon held low across the body
@@ -267,18 +218,13 @@ export class HumanOfficer {
     }
 
     // the head stays on the target whatever the shoulders do
-    const Gn = Qs[2].copy(G).multiply(local(4)), hp = Vs[5].copy(pos).add(v.fromArray(off[4]).applyQuaternion(G)).add(v.fromArray(off[5]).applyQuaternion(Gn));
+    const Gn = Qs[2].copy(G).multiply(local(4));
     if (!this.dying && !this.swim && !this.free) {
       const look = Qs[4].copy(Gn).invert().multiply(Qs[5].setFromUnitVectors(X, v.set(1, this.dir.y * 0.7, this.dir.z * 0.6).normalize()));
       local(5).slerp(look, 0.8).toArray(q, 20);
     }
-    Gn.multiply(local(5));
-    hp.add(v.set(this.crown[0], this.crown[1], 0).applyQuaternion(Gn));
-    this.at.head.compose(hp, Gn, ONE);
   }
 }
-/* the top of each skull from the Head joint, hair and all (measured from humans.glb) */
-const CROWN = { marcus: [0.022, 0.172], andre: [0.022, 0.158], emma: [0.02, 0.16], leo: [0.022, 0.172] };
 
 /** Up to `max` of them, on the crowd's fleet. */
 export class HumanOfficers {

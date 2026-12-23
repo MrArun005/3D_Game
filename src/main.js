@@ -1958,15 +1958,15 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
        and stay if the files never come. `?figures` keeps them. */
     if (params.has('figures')) crowd.startCast();
     else {
-      const bodies = new StreetPeople(scene, crowd.people.length, { shadows: true, officers: 12 + (rail ? 40 : 0) });   // eight police, three in a store, you; and the railway's (world/railPeople.js)
+      const bodies = new StreetPeople(scene, crowd.people.length, { shadows: true, officers: 18 + (rail ? 40 : 0) });   // eight police, three in a store, you; six of the story's (castPeople.js); and the railway's (world/railPeople.js)
       bodies.load(renderer).then(() => bodies.warm(prepareLandmark)).then(() => { 
           crowd.wear(bodies); bodies.fleet.eye = camera;            // drawn where the lens ends up: bodies.fleet.draw() before the render
-          const cast = new HumanOfficers(scene, bodies), shop = storeBodies(cast);
+          const cast = window._cast = new HumanOfficers(scene, bodies), shop = storeBodies(cast);      // placePerson(window._cast, 'mika', { x, y, z }): docs/LOOKS.md
           useHumanOfficers(cast);
           if (rail?.frame) rail.people = new RailPeople(rail, cast);
           robbery?.useBodies(shop.make, shop.free, (n) => { const more = rail?.people?.lend(Math.max(0, n - 2)) ?? 0; shop.grow(3 + more); return Math.min(n, 2 + more); });      // two customers of the shop's own, the others on bodies the railway has to spare
           startRage(bodies); bikes?.street(crowd); if (beach) bathers = new BeachPeople(crowd, beach.people, beach.hide);
-          if (!params.has('oldhero')) onFoot.character.become(new Hero(cast, 0, true));
+          if (!params.has('oldhero')) onFoot.character.become(new Hero(cast, 0));
         })
         .catch((e) => { console.warn('street people', e.message); bodies.dispose(); crowd.startCast(); });
     }

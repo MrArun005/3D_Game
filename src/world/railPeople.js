@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { StoreBody } from './storePeople.js';
+import { uniform } from './looks.js';
 import { scaredArms } from './scaredArms.js';
 import { Habits, handsFree } from '../game/habits.js';
 import { mulberry32 } from '../core/rng.js';
@@ -77,8 +78,6 @@ class Crew extends StoreBody {
     this.dir.set(1, 0, 0); this.root.visible = true; this.show(p); return this.motion.speed;
   }
 }
-let HIVIS = null;
-const hivis = (geo) => { if (HIVIS) return HIVIS; const g = (HIVIS = geo.clone()), c = g.attributes.color, p = g.attributes.position, a = new THREE.Color(0xd8e02a), w = new THREE.Color(0xe8ecee); for (let i = 0; i < c.count; i++) { const q = Math.abs(p.getY(i) + 0.06) < 0.03 ? w : a; c.setXYZ(i, q.r, q.g, q.b); } return g; };
 
 export class RailPeople {
   /** `cast`: the HumanOfficers pool (fleet, clips and motion library). */
@@ -316,8 +315,9 @@ export class RailPeople {
   }
   #dress(c, p) {
     if (p.kind === 'police') return c.wear(p.seed, false);
-    const staff = p.kind === 'staff', name = staff ? ['andre', 'emma', 'marcus', 'leo'][p.seed % 4] : ['raj', 'leo', 'omar'][p.seed % 3]; if (!c.dressAs(name, p.seed, staff ? { top: '#2b4a7a', bottom: '#1c2230', shoe: '#16181d', accent: '#c9a227' } : { top: '#3a4650', bottom: '#2a3138', shoe: '#1c1a18' })) return false;
-    c.belt.visible = false; if (staff) c.vest.visible = false; else { c.cap.visible = false; c.vest.geometry = hivis(c.vest.geometry); } return true;
+    const staff = p.kind === 'staff', name = staff ? ['andre', 'emma', 'marcus', 'leo'][p.seed % 4] : ['raj', 'leo', 'omar'][p.seed % 3]; return c.dressAs(name, p.seed, uniform(name, p.seed, staff
+      ? { topKind: 'shirt', top: '#2b4a7a', bottom: '#1c2230', shoeKind: 'leather', shoe: '#16181d', accent: '#c9a227', trim: '#c9a227', long: true, hat: 'policeCap' }
+      : { topKind: 'plain', top: '#3a4650', bottom: '#2a3138', shoeKind: 'boots', shoe: '#1c1a18', long: true, gear: 'hivis' }));
   }
-  dispose() { for (const id of this.ids) this.fleet.release(id); for (const c of this.crew) if (c) { c.giveBack(); c.root.removeFromParent(); } this.folk.length = 0; HIVIS?.dispose(); HIVIS = null; }
+  dispose() { for (const id of this.ids) this.fleet.release(id); for (const c of this.crew) if (c) { c.giveBack(); c.root.removeFromParent(); } this.folk.length = 0; }
 }

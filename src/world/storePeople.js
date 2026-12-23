@@ -1,4 +1,5 @@
 import { HumanOfficer } from './officerHuman.js';
+import { uniform } from './looks.js';
 import { buildWeaponMesh } from '../game/weapons.js';
 
 /** The clerk and the shoppers of a store (game/robbery.js), on the crowd's bodies. */
@@ -46,8 +47,8 @@ export function storeBodies(officers, max = 3) {        // the clerk and two cus
     make(role, seed, kind = 'market') {
       const i = slots.indexOf(null);
       if (i < 0) return null;
-      const b = new StoreBody(officers, i, true), list = role === 'clerk' ? CLERKS : SHOPS;
-      if (!b.dressAs(list[seed % list.length], seed, role === 'clerk' ? { top: APRON[kind] } : {})) { b.root.removeFromParent(); return null; }
+      const b = new StoreBody(officers, i), list = role === 'clerk' ? CLERKS : SHOPS;
+      if (!b.dressAs(list[seed % list.length], seed, role === 'clerk' ? uniform(list[seed % list.length], seed, { top: APRON[kind] }) : {})) { b.root.removeFromParent(); return null; }
       b.takeOver(null, null); b.beat = seed % 7;
       return (slots[i] = b);
     },
