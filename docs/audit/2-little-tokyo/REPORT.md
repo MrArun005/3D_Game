@@ -1,7 +1,7 @@
 # Audit 2: Little Tokyo, its shops, signs, dressing, Regent Street and the buildings
 
 Code audited: `main` at a23e3a4. All 36 files were read whole (12,667 lines). Nothing outside `docs/audit/` was changed.
-"Measured" below means counted by building the real city in node. There is no GPU here, so there are no frame rates.
+Every number is `counted` by building the real city in node, unless it says otherwise. No GPU here, so no frame rates.
 
 ## How this part works
 
@@ -94,6 +94,8 @@ glass, screens and night glow are done in the material; boards and windows fade 
 - **Billboard repaint cost** in milliseconds, and the network size of the unused kits, were not measured in a browser.
 
 ## Checks run
+
+Repeat them with the scripts in `measure/` (each says how in its first line). What to do about it: `proposals.json`, 12 entries.
 
 144 existing tests of this slice (all pass), a census of the compact and the full map, an overlap scan of up to 12 buildings a type,
 door against vending machine for all 83 walk-ups, posts against roads, lamp glows against lamps, and mesh against box angle for the kit.

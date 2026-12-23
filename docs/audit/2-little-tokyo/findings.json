@@ -16,7 +16,9 @@
   "effect": "Directive section 5 asks for accessible interiors. On foot, every ordinary shop in the vertical slice stops you at a painted door.",
   "fix": "Pick 6 to 10 shopfronts near the spawn (ramen, izakaya, bookshop, konbini) and build walk-in rooms with the stores.js shell; let the room kind come from shopRooms so inside matches the window.",
   "effort": "L",
-  "phase": 1
+  "phase": 1,
+  "commit": "a23e3a4",
+  "numbers": "none measured; figures are from the code, or marked as estimate"
  },
  {
   "id": "2-02",
@@ -35,7 +37,10 @@
   "effect": "About 800 lines of finished generators (tokyoTypes.js 618 to 1280) are invisible to the player, and side streets are made of three types. The type tests call the builders directly, so they pass.",
   "fix": "Fit mansion and depato to the plot sizes of the new plan so they appear as intended. Ask the owner whether machiya and car park should come back or be deleted. Add a test on the census of the built district.",
   "effort": "M",
-  "phase": 1
+  "phase": 1,
+  "commit": "a23e3a4",
+  "numbers": "counted",
+  "repeat": "node docs/audit/2-little-tokyo/measure/census.mjs"
  },
  {
   "id": "2-03",
@@ -53,7 +58,10 @@
   "effect": "A street repeats itself, with giant screens in one line down side streets as well as at the crossing. This works against believable architectural variation.",
   "fix": "Vary the order and height of the zones by seed, keep screens to corners and the crossing, forbid the same type and composition on neighbouring plots.",
   "effort": "M",
-  "phase": 1
+  "phase": 1,
+  "commit": "a23e3a4",
+  "numbers": "counted",
+  "repeat": "node docs/audit/2-little-tokyo/measure/census.mjs"
  },
  {
   "id": "2-04",
@@ -67,12 +75,15 @@
    "src/world/billboards.js:184",
    "src/main.js:2028"
   ],
-  "evidence": "The three neon planes are 24 x 6 m. The three roofs chosen are 10, 11 and 8 m wide, so each sign hangs 6.5 to 8 m past both sides. NIGHTFALL TOWER is centred at 41.9 m on a building that is 49.2 m tall. Heights come from the planner (plotHeight) while buildings snap to whole storeys: screens assume 36.6 and 35.9 m, the buildings are 41.2 and 42.5 m.",
+  "evidence": "The three neon planes are 24 x 6 m. The three roofs chosen are 10, 11 and 8 m wide, so each sign hangs 6.5 to 8 m past both sides. NIGHTFALL TOWER is centred at 41.9 m on a building that is 49.2 m tall. Heights come from the planner (plotHeight) while buildings snap to whole storeys: two of the six street screens assume 36.6 and 35.9 m where the buildings are 41.2 and 42.5 m.",
   "how": "measured",
   "effect": "The largest signs in the district float in the air beside their building, or are hidden in it.",
   "fix": "Take width and height from the finished building record (tokyoTypes returns height) and size the sign to the frontage.",
   "effort": "S",
-  "phase": 1
+  "phase": 1,
+  "commit": "a23e3a4",
+  "numbers": "counted",
+  "repeat": "node docs/audit/2-little-tokyo/measure/census.mjs"
  },
  {
   "id": "2-05",
@@ -89,7 +100,10 @@
   "effect": "Sign posts and two petrol station canopies stand in traffic lanes, and cars drive through them.",
   "fix": "Move each one to the nearest free pavement spot (tarmacDepth, laneAt, inBuilding, as dressing.js does) and add solids for posts and canopy legs.",
   "effort": "S",
-  "phase": 1
+  "phase": 1,
+  "commit": "a23e3a4",
+  "numbers": "counted",
+  "repeat": "node docs/audit/2-little-tokyo/measure/overlaps.mjs"
  },
  {
   "id": "2-06",
@@ -103,10 +117,12 @@
   ],
   "evidence": "The panel box has plain 0 to 1 UVs and its map is the complete 64-tile texSignAtlas, so 64 unrelated shop names are squeezed onto a 3.4 x 1.5 m panel. The place name is not used. It also paints a second 2048 x 2048 copy of an atlas assets.js already has, and its glow is fixed at boot from the start hour, so a game started by day keeps 0.35 at night. Not seen in a picture.",
   "how": "read",
-  "effect": "Diners, pubs, fuel stations and hotels cannot be told apart, and about 16 MB of texture memory (before mipmaps) is spent on it.",
+  "effect": "Diners, pubs, fuel stations and hotels cannot be told apart, and about 16 MB of texture memory is spent on it (estimate: 2048 x 2048 x 4 bytes, without mipmaps).",
   "fix": "Paint one small atlas with the real place names, set UVs per instance, and drive the glow from the clock.",
   "effort": "S",
-  "phase": 1
+  "phase": 1,
+  "commit": "a23e3a4",
+  "numbers": "none measured; figures are from the code, or marked as estimate"
  },
  {
   "id": "2-07",
@@ -124,7 +140,10 @@
   "effect": "At eye level the entrance looks blocked. This is one of the most visible things in a close walk.",
   "fix": "Put the machine on the side away from the door, and drop it when the cabinet is there.",
   "effort": "S",
-  "phase": 1
+  "phase": 1,
+  "commit": "a23e3a4",
+  "numbers": "counted",
+  "repeat": "node docs/audit/2-little-tokyo/measure/doors.mjs"
  },
  {
   "id": "2-08",
@@ -143,7 +162,10 @@
   "effect": "Concrete, tile, render and painted steel answer light much the same way; close up the district reads as coloured boxes. The directive asks for physically based materials.",
   "fix": "Pack 4 to 6 of the CC0 sets already in public/textures into a texture array, choose the layer from the surf value, and give metal parts metalness and roughness. State the texture cost against the budget.",
   "effort": "L",
-  "phase": 1
+  "phase": 1,
+  "commit": "a23e3a4",
+  "numbers": "counted",
+  "repeat": "node docs/audit/2-little-tokyo/measure/walls.mjs (after census.mjs)"
  },
  {
   "id": "2-09",
@@ -160,7 +182,9 @@
   "effect": "Surfaces look new, which the directive lists as a separate item.",
   "fix": "Add a wear tile set to the shop atlas (cracks, rust, stickers, leaks) and place quads where a cause exists: under sills, air-con units, pipe joints.",
   "effort": "M",
-  "phase": 1
+  "phase": 1,
+  "commit": "a23e3a4",
+  "numbers": "none measured; figures are from the code, or marked as estimate"
  },
  {
   "id": "2-10",
@@ -178,7 +202,9 @@
   "effect": "Steady main-thread work and four texture uploads (2 MB) a frame, also when the player is at the beach.",
   "fix": "Repaint at 10 to 15 Hz only when a screen is near and in view, or do the motion in the shader as the tokyoSigns screens do.",
   "effort": "S",
-  "phase": 1
+  "phase": 1,
+  "commit": "a23e3a4",
+  "numbers": "none measured; figures are from the code, or marked as estimate"
  },
  {
   "id": "2-11",
@@ -195,7 +221,10 @@
   "effect": "There is little room to add the detail the directive wants, and the change from full building to far box is abrupt.",
   "fix": "Build a second, cheaper mesh per chunk from the same generators (no reveals, sills, pipes) for the outer ring, and spend the saving near the camera.",
   "effort": "L",
-  "phase": 6
+  "phase": 6,
+  "commit": "a23e3a4",
+  "numbers": "counted",
+  "repeat": "node docs/audit/2-little-tokyo/measure/census.mjs"
  },
  {
   "id": "2-12",
@@ -212,7 +241,9 @@
   "effect": "A London street with blank fascias and Japanese shelves; it weakens distinct neighbourhood identity.",
   "fix": "Add an English fascia tile set (the board mesh already exists for Tokyo) and paint English versions of the three rooms.",
   "effort": "M",
-  "phase": 1
+  "phase": 1,
+  "commit": "a23e3a4",
+  "numbers": "none measured; figures are from the code, or marked as estimate"
  },
  {
   "id": "2-13",
@@ -230,7 +261,10 @@
   "effect": "Wasted download and 147 lines of code that do nothing by default; docs that speak of these towers mislead.",
   "fix": "Place a few of them on wide planned plots, or load them only with ?oldtokyo.",
   "effort": "S",
-  "phase": 0
+  "phase": 0,
+  "commit": "a23e3a4",
+  "numbers": "counted",
+  "repeat": "node docs/audit/2-little-tokyo/measure/census.mjs"
  },
  {
   "id": "2-14",
@@ -247,7 +281,10 @@
   "effect": "Floating shop glass at a named corner building.",
   "fix": "Place the panes on faces shifted with the wing, and shrink the wing to stay in the plot.",
   "effort": "S",
-  "phase": 1
+  "phase": 1,
+  "commit": "a23e3a4",
+  "numbers": "counted",
+  "repeat": "node docs/audit/2-little-tokyo/measure/drum.mjs (after census.mjs)"
  },
  {
   "id": "2-15",
@@ -264,7 +301,10 @@
   "effect": "With ?fullmap, suburban and industrial houses stand skewed to their street, and the walls you hit are not where you see them.",
   "fix": "Use -bl.angle, and add the kit to the inspector check of mesh against box.",
   "effort": "S",
-  "phase": 7
+  "phase": 7,
+  "commit": "a23e3a4",
+  "numbers": "counted",
+  "repeat": "node docs/audit/2-little-tokyo/measure/doors.mjs --full"
  },
  {
   "id": "2-16",
@@ -280,7 +320,10 @@
   "effect": "Boot download and parse time for things that never appear.",
   "fix": "Load a kit only when a kept block belongs to a district that uses it, as #loadTerraces does.",
   "effort": "S",
-  "phase": 0
+  "phase": 0,
+  "commit": "a23e3a4",
+  "numbers": "counted",
+  "repeat": "node docs/audit/2-little-tokyo/measure/doors.mjs"
  },
  {
   "id": "2-17",
@@ -296,7 +339,10 @@
   "effect": "A stair-access flat building of about 25 storeys is a scale error on the skyline.",
   "fix": "Cap the walk-up at 8 storeys and send taller plots to pencil, mansion or tower.",
   "effort": "S",
-  "phase": 1
+  "phase": 1,
+  "commit": "a23e3a4",
+  "numbers": "counted",
+  "repeat": "node docs/audit/2-little-tokyo/measure/census.mjs"
  },
  {
   "id": "2-18",
@@ -313,7 +359,10 @@
   "effect": "These patches can flicker at distance. The rest of the generators are clean, so it is a small job.",
   "fix": "Set the overlapping parts 2 to 3 cm apart and keep the scan as a test.",
   "effort": "S",
-  "phase": 1
+  "phase": 1,
+  "commit": "a23e3a4",
+  "numbers": "counted",
+  "repeat": "node docs/audit/2-little-tokyo/measure/overlaps.mjs"
  },
  {
   "id": "2-19",
@@ -330,7 +379,10 @@
   "effect": "At night a few lights hang over water, track or inside buildings, and vanish as you come near.",
   "fix": "Use one shared function for the acceptance test in both places.",
   "effort": "S",
-  "phase": 1
+  "phase": 1,
+  "commit": "a23e3a4",
+  "numbers": "counted",
+  "repeat": "node docs/audit/2-little-tokyo/measure/census.mjs"
  },
  {
   "id": "2-20",
@@ -346,7 +398,9 @@
   "effect": "The bright patch is 1.4 m along the kerb from where the head hangs, and the road side is not favoured.",
   "fix": "Use the arm direction for both offsets.",
   "effort": "S",
-  "phase": 1
+  "phase": 1,
+  "commit": "a23e3a4",
+  "numbers": "none measured; figures are from the code, or marked as estimate"
  },
  {
   "id": "2-21",
@@ -361,7 +415,9 @@
   "effect": "Memory grows for the session after one visit, which matters on phones.",
   "fix": "Free them beyond about 400 m; the free() helper already exists in the file.",
   "effort": "S",
-  "phase": 6
+  "phase": 6,
+  "commit": "a23e3a4",
+  "numbers": "none measured; figures are from the code, or marked as estimate"
  },
  {
   "id": "2-22",
@@ -378,7 +434,9 @@
   "effect": "Slow growth of buffers and materials while driving around.",
   "fix": "Dispose the sprite material and attributes in #releaseChunk; add a test that builds and releases a chunk.",
   "effort": "S",
-  "phase": 6
+  "phase": 6,
+  "commit": "a23e3a4",
+  "numbers": "none measured; figures are from the code, or marked as estimate"
  },
  {
   "id": "2-23",
@@ -400,7 +458,9 @@
   "effect": "A fix to UVs or to a surface kind has to be made several times. A material upgrade (2-08) would touch all of them.",
   "fix": "Settle on one writer module before the material work, and move the generators over one at a time with the existing tests.",
   "effort": "L",
-  "phase": 0
+  "phase": 0,
+  "commit": "a23e3a4",
+  "numbers": "none measured; figures are from the code, or marked as estimate"
  },
  {
   "id": "2-24",
@@ -420,7 +480,9 @@
   "effect": "Extra texture painting at boot, and changes made in the wrong copy.",
   "fix": "Retire ?oldtokyo and ?notokyo after the owner agrees, then delete what only they reach.",
   "effort": "M",
-  "phase": 0
+  "phase": 0,
+  "commit": "a23e3a4",
+  "numbers": "none measured; figures are from the code, or marked as estimate"
  },
  {
   "id": "2-25",
@@ -441,7 +503,9 @@
   "effect": "Readers and later sessions believe things exist that do not.",
   "fix": "Delete them, or finish the two that were wanted (roadworks, drum slots).",
   "effort": "S",
-  "phase": 0
+  "phase": 0,
+  "commit": "a23e3a4",
+  "numbers": "none measured; figures are from the code, or marked as estimate"
  },
  {
   "id": "2-26",
@@ -458,7 +522,9 @@
   "effect": "The identity of the whole district rests on these signs, and they differ in width and weight from one computer to the next.",
   "fix": "Ship a subset of an OFL font (Noto Sans JP, only the characters used) and wait for it before painting.",
   "effort": "S",
-  "phase": 1
+  "phase": 1,
+  "commit": "a23e3a4",
+  "numbers": "none measured; figures are from the code, or marked as estimate"
  },
  {
   "id": "2-27",
@@ -474,7 +540,10 @@
   "effect": "The same names and the same eight films come round many times in one view.",
   "fix": "Add a second row set, tint and crop per instance, and keep a tile from repeating within a block face.",
   "effort": "M",
-  "phase": 1
+  "phase": 1,
+  "commit": "a23e3a4",
+  "numbers": "counted",
+  "repeat": "node docs/audit/2-little-tokyo/measure/census.mjs"
  },
  {
   "id": "2-28",
@@ -491,7 +560,9 @@
   "effect": "Lanes are furnished but generic; environmental storytelling hardly exists.",
   "fix": "Write a cluster pass for Little Tokyo like the Old Quarter one, from authored props, with about ten small scenes.",
   "effort": "M",
-  "phase": 1
+  "phase": 1,
+  "commit": "a23e3a4",
+  "numbers": "none measured; figures are from the code, or marked as estimate"
  },
  {
   "id": "2-29",
@@ -508,7 +579,10 @@
   "effect": "Visible errors are not caught before a release.",
   "fix": "Turn the census into a test: types present, signs inside the frontage, posts off the road, doors clear.",
   "effort": "S",
-  "phase": 0
+  "phase": 0,
+  "commit": "a23e3a4",
+  "numbers": "counted",
+  "repeat": "node --test test/tokyoTypes.test.js; grep -rl \"billboards\\|places.js\" test"
  },
  {
   "id": "2-30",
@@ -527,6 +601,9 @@
   "effect": "Planning from these notes gives wrong budgets.",
   "fix": "Replace counts in comments with the name of a script that prints them.",
   "effort": "S",
-  "phase": 0
+  "phase": 0,
+  "commit": "a23e3a4",
+  "numbers": "counted",
+  "repeat": "node docs/audit/2-little-tokyo/measure/census.mjs"
  }
 ]

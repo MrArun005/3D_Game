@@ -1,0 +1,216 @@
+[
+ {
+  "id": "2-P01",
+  "title": "Test what stands in the district, not only each generator",
+  "answers": [
+   "2-29"
+  ],
+  "current": "144 tests of this slice pass while signs hang in the air and posts stand in the road.",
+  "limitation": "Counted: findings 2-02, 2-04, 2-05 and 2-07 were all found by building the city in node, which no test does for these points.",
+  "solution": "Turn docs/audit/2-little-tokyo/measure/ into tests on the built city: types present, signs inside their frontage, posts off the road, doors clear, no overlapping faces.",
+  "quality": "None directly; it keeps the following fixes fixed.",
+  "cost": "No frame, memory or download cost. Test time about 8 s a script (counted here).",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "The new tests fail on a23e3a4 for 2-04, 2-05 and 2-07, and pass after the fixes.",
+  "verify": "Run them on both commits."
+ },
+ {
+  "id": "2-P02",
+  "title": "Put the signs and posts where they belong",
+  "answers": [
+   "2-04",
+   "2-05",
+   "2-06",
+   "2-07"
+  ],
+  "current": "Rooftop names, place signs and vending machines are placed from raw plan points and fixed offsets.",
+  "limitation": "Counted: 3 of 3 rooftop names do not fit their building, 10 of 20 place signs are in the carriageway, 39 of 83 walk-up doors are blocked. That place signs show the whole atlas is read from the code.",
+  "solution": "Size rooftop signs from the finished building record; move place signs to a free pavement point and give them solids; paint one atlas with the real place names; put the vending machine on the side away from the door.",
+  "quality": "The mistakes a player sees within the first minute are gone, and a diner says it is a diner.",
+  "cost": "Draws and triangles unchanged (estimate, from the code: same meshes). Texture memory falls by about 14 MB if the 2048 atlas copy becomes 1024 x 512 (estimate: width x height x 4 bytes). No download.",
+  "complexity": "S",
+  "dependsOn": [
+   "2-P01"
+  ],
+  "accept": "0 signs wider than their roof, 0 posts in a road or building, 0 doors overlapped by more than 10 cm.",
+  "verify": "measure/census.mjs, overlaps.mjs and doors.mjs; one picture of each kind."
+ },
+ {
+  "id": "2-P03",
+  "title": "More kinds of street front",
+  "answers": [
+   "2-02",
+   "2-03",
+   "2-17"
+  ],
+  "current": "Three types make nearly every front. The commonest has one fixed composition.",
+  "limitation": "Counted: 36% of street buildings stand beside their own type; 97 share the same screen and louvre heights; four finished types are never built.",
+  "solution": "Seeded order and height of zones in the sign stack; big screens only at corners and the crossing; no equal neighbours; fit mansion and department store to the plot sizes; cap walk-ups at 8 storeys. Machiya and car park only if the owner wants them back.",
+  "quality": "Side streets look different from the crossing and from one another.",
+  "cost": "Triangles: mansion and depato are budgeted at 6,000 and 2,600 a building against 338 for the type they replace; 20 of each in the district adds at most about 160,000 (estimate from those budgets), spread over the chunks. No new draw, no download.",
+  "complexity": "M",
+  "dependsOn": [
+   "2-P01",
+   "2-P05"
+  ],
+  "accept": "At most 10% equal neighbours, at least six types with 15 or more buildings, no walk-up above 30 m, worst 3 x 3 ring not above today (761,942).",
+  "verify": "measure/census.mjs."
+ },
+ {
+  "id": "2-P04",
+  "title": "Rooms you can walk into",
+  "answers": [
+   "2-01"
+  ],
+  "current": "Doors are pictures and the rooms behind the glass are ray-cast. Five stores can be entered.",
+  "limitation": "Read from the code: each generated building has one closed box for collision.",
+  "solution": "Eight real rooms near the spawn (ramen bar, izakaya, bookshop, konbini and so on) on the stores.js shell: door, floor, collision, light from the material, one worker from the crowd fleet. The painted room stays as the far version of the same room. One mesh a room, built only within about 75 m, as the stores are.",
+  "quality": "You can step in from the street, sit down, hide from the rain or the police.",
+  "cost": "Counted for a store by an earlier session (CLAUDE.md, not repeated): 16 to 17 draws and 44,000 to 62,000 triangles in view. Aim at 6 draws and 20,000 triangles a room (estimate), one or two in view. No download if built in code; an authored prop set would be extra.",
+  "complexity": "L",
+  "dependsOn": [
+   "2-P05"
+  ],
+  "accept": "Eight rooms, each entered and left on foot by the robot without getting stuck; not more than 6 draws a room.",
+  "verify": "tools/robot.mjs with the doors added; draw count at each door."
+ },
+ {
+  "id": "2-P05",
+  "title": "A cheaper version of every building for the outer ring",
+  "answers": [
+   "2-11"
+  ],
+  "current": "One level of detail for Tokyo and Regent meshes.",
+  "limitation": "Counted: 761,942 triangles in the worst 3 x 3 ring, 19% of the ceiling, before cars, people, trees and shadows.",
+  "solution": "Let each generator take a detail argument and leave out sills, reveals, pipes and rails; build near and far mesh a chunk in the existing slices and switch by distance with a margin. Later, with multi-draw where the device reports it, cull per building.",
+  "quality": "No visible change at first; the room it frees pays for rooms, wear and more types close by.",
+  "cost": "Triangles: 40 to 50% fewer in the outer ring (estimate: Regent counts 47% of its triangles in upper-window reveals and sills, regent.js:42). Memory: about a third more geometry in the loaded chunks (estimate). Build time up by the same share. No download. WebGL 2 and WebGPU alike; the later culling step only on WebGPU, and the fallback is this.",
+  "complexity": "L",
+  "dependsOn": [],
+  "accept": "Worst 3 x 3 ring at or below 500,000 triangles with no visible jump at the switch distance.",
+  "verify": "measure/census.mjs with both levels; a slow drive recorded across the switch."
+ },
+ {
+  "id": "2-P06",
+  "title": "Real materials on walls and metal",
+  "answers": [
+   "2-08"
+  ],
+  "current": "One 512 texture, constant roughness, metalness 0.",
+  "limitation": "Counted: 72% of building area is wall and 20% flat paint in a sample of 200 buildings. Real PBR sets are used only on the Old Quarter bricks in the compact city.",
+  "solution": "A texture array of 5 layers (tile, concrete, render, painted metal, dark brick) with normal and packed roughness, metalness and AO at 1024, picked by the surface number already in every vertex. One material, one draw, as now. Texture arrays exist in WebGL 2 and WebGPU; low and mobile keep the present texture.",
+  "quality": "Tile shines when wet, concrete stays dull, shutters and frames look like metal.",
+  "cost": "Memory about 80 MB raw for 3 maps x 5 layers at 1024 with mipmaps, or about 20 MB as KTX2 (estimates from size). Download 5 to 10 MB as KTX2 (estimate). Two more texture reads a wall pixel; time must be measured on a real GPU. What pays for it: 2-P05 and 2-P09.",
+  "complexity": "L",
+  "dependsOn": [
+   "2-P05",
+   "2-P08"
+  ],
+  "accept": "Five wall kinds told apart in a day and a wet night picture; frame time on the owner’s machine within 0.5 ms of before on Balanced.",
+  "verify": "Pictures at fixed cameras before and after; F3 on a real GPU."
+ },
+ {
+  "id": "2-P07",
+  "title": "Wear where there is a cause for it",
+  "answers": [
+   "2-09",
+   "2-28"
+  ],
+  "current": "Random streaks and a dark band at the foot of the wall.",
+  "limitation": "Read from the code: no cracks, rust, leaks or stickers, and lane pieces are placed at random.",
+  "solution": "A wear sheet in the shop atlas and quads placed by rule (under sills, air-con units, pipes, at corners); about ten small arranged scenes in the lanes made from kit props, like oldQuarterClusters. Quads offset 1 cm to avoid flicker.",
+  "quality": "Buildings look used, and a lane has something to notice.",
+  "cost": "About 10 quads a building: 16,000 triangles in the district, about 5,000 in a ring (estimate). No draw if merged into the building mesh. No download for the sheet.",
+  "complexity": "M",
+  "dependsOn": [
+   "2-P06"
+  ],
+  "accept": "At least five wear kinds visible within 30 m of the spawn; no overlapping faces found by the scan.",
+  "verify": "measure/overlaps.mjs and three close pictures."
+ },
+ {
+  "id": "2-P08",
+  "title": "One geometry writer",
+  "answers": [
+   "2-23",
+   "2-24",
+   "2-25"
+  ],
+  "current": "Four writers and five box helpers write the same vertex format; ?oldtokyo and ?notokyo keep a second set alive.",
+  "limitation": "Read from the code: any change to a surface kind has to be made in each.",
+  "solution": "Move Quads into its own module with the features of the other three; port one generator at a time; compare vertex hashes before and after. Delete the old paths once the owner agrees.",
+  "quality": "None directly; it halves the work of the material step.",
+  "cost": "Nothing at run time. A smaller bundle (estimate: tens of kB).",
+  "complexity": "L",
+  "dependsOn": [],
+  "accept": "One writer left; geometry of every generator the same, by hash, for 200 seeds.",
+  "verify": "A hash script run on both commits."
+ },
+ {
+  "id": "2-P09",
+  "title": "Street screens that cost nothing when nobody looks",
+  "answers": [
+   "2-10"
+  ],
+  "current": "Four canvases are redrawn and uploaded every frame, everywhere.",
+  "limitation": "Read from the code; the time was not measured.",
+  "solution": "Move the animation into the shader over a small atlas, as the tokyoSigns screens do. As a first step, repaint at 12 Hz and only within 400 m and in view.",
+  "quality": "Steadier frames, mostly on phones and laptops.",
+  "cost": "Saves up to 2 MB of texture upload a frame (estimate: 4 x 512 x 256 x 4 bytes) and the canvas work. No new draw.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "No canvas repaint in a 10 s trace taken at the beach.",
+  "verify": "Browser performance trace at two places."
+ },
+ {
+  "id": "2-P10",
+  "title": "Regent Street in English",
+  "answers": [
+   "2-12"
+  ],
+  "current": "No names on the fascias, and rooms painted for Tokyo.",
+  "limitation": "Read from regent.js, which says so itself.",
+  "solution": "24 invented English shop names as board tiles on one instanced mesh a chunk, and English versions of three rooms in the shop atlas. No real brands.",
+  "quality": "The street reads as London at a glance.",
+  "cost": "One draw a chunk with Regent buildings (estimate, as Tokyo boards have). Texture: one 1024 x 1024 atlas, 4 MB raw (estimate). No download.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "Every shopfront has a name; no Japanese text visible on Regent Street.",
+  "verify": "Walk the street; two pictures."
+ },
+ {
+  "id": "2-P11",
+  "title": "Load only what the city places",
+  "answers": [
+   "2-13",
+   "2-16",
+   "2-21",
+   "2-22",
+   "2-26"
+  ],
+  "current": "Unused towers and full-map kits are fetched at every boot; showroom cars and possibly glow sprites are kept for ever.",
+  "limitation": "Counted: 0 authored towers and 0 kit buildings placed in the compact city. Showroom read from the code; glow sprites suspected.",
+  "solution": "Load towers and kits when a kept block needs them; free showroom cars past 400 m; dispose glow sprites with their chunk; ship a small subset of an OFL Japanese font.",
+  "quality": "A shorter first load, and a long drive that does not grow; signs look the same on every computer.",
+  "cost": "Download up to 5.7 MB less (counted from file sizes on disk), about 0.2 to 0.5 MB more for the font (estimate).",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "No request for models/buildings/tokyo_*, pencil_* or the Kenney building kits on a default boot; memory after ten chunk circuits within 5% of after two.",
+  "verify": "Network list of a boot; renderer.info.memory in a loop."
+ },
+ {
+  "id": "2-P12",
+  "title": "Fixed reference cameras for the district",
+  "answers": [],
+  "current": "One photo preset for Little Tokyo, at 22:00.",
+  "limitation": "Read from src/game/photo.js. The directive asks for day, sunset, night, rain, interior and crowd scenes.",
+  "solution": "Six named cameras with hour, weather and crowd seed, and a script that takes them all.",
+  "quality": "None directly; every visual change can be judged before and after.",
+  "cost": "None at run time.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "Six pictures from one command, the same twice in a row.",
+  "verify": "Run it twice and compare with tools/framediff.mjs."
+ }
+]
