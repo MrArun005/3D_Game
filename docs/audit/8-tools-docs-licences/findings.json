@@ -1,0 +1,571 @@
+[
+ {
+  "id": "8-01",
+  "title": "The train model marked \"do not ship\" is served on two live sites",
+  "severity": "P0",
+  "kind": "licence",
+  "where": [
+   "THIRD_PARTY.md:21",
+   "vite.config.js:13",
+   "vercel.json:4",
+   "wrangler.jsonc:9",
+   "tools/offline-list.mjs:8",
+   ".github/workflows/pages.yml:33"
+  ],
+  "evidence": "Requested on 2026-12-23 23:07 IST: halstead-bay.vercel.app and 3d-game.arunmarun005.workers.dev both answer 200 for /models/metro/train_ride.glb (6,078,784 bytes) and list it in offline.json, so SAVE OFFLINE copies it too; GitHub Pages answers 404. Only pages.yml deletes the folder: vite.config.js prunes models/avatar alone. The ledger calls the licence unrecorded, but the file itself says author Desant_Art, CC-BY-4.0, source sketchfab.com/3d-models/train-ride-afdc6230cfe24e3ea66a364ba93dec90. No page, notice or screen names the author.",
+  "how": "measured",
+  "effect": "A file the project says may not be passed on is public, without the credit its own record asks for. The licence gate cannot pass.",
+  "fix": "Prune models/metro and models/lib in vite.config.js so every build agrees, then republish or close the two sites. If the train is wanted, check the Sketchfab page, record it and credit the author.",
+  "effort": "S",
+  "phase": "0 / release gate"
+ },
+ {
+  "id": "8-02",
+  "title": "Two CC-BY characters are published as Quaternius CC0, without credit",
+  "severity": "P0",
+  "kind": "licence",
+  "where": [
+   "THIRD_PARTY.md:16",
+   "public/models/characters/LICENSE-Quaternius.txt:13",
+   "src/game/character.js:31",
+   "src/game/character.js:32",
+   "src/world/landmarks.js:183"
+  ],
+  "evidence": "cowboy.glb (4.9 MB) and navy_jacket.glb (4.4 MB) carry author restore50, CC-BY-4.0 and Sketchfab source links in their glTF asset.extras. The ledger row covers the whole folder as CC0; the licence file there lists six other files. Both are served by GitHub Pages (200, exact sizes), Vercel and Workers, and are in offline.json. No credit found anywhere in the repository. assets/source/characters/hero/hero.glb was built from navy_jacket.glb by tools/blender/improvise_hero.py:33.",
+  "how": "measured",
+  "effect": "The ledger is wrong about two shipped files, and the credit their record asks for is missing. The licence gate cannot pass.",
+  "fix": "Remove both (they are two wardrobe choices and the ?statues figures), or check the source pages, add rows and credit the author where players can see it.",
+  "effort": "S",
+  "phase": "0 / release gate"
+ },
+ {
+  "id": "8-03",
+  "title": "Avatar files with no licence are downloadable from the public repository",
+  "severity": "P0",
+  "kind": "licence",
+  "where": [
+   "assets/source/avatar/vendor/NOTICE.md:11",
+   "AVATAR-PIPELINE.md:28",
+   "THIRD_PARTY.md:19",
+   "THIRD_PARTY.md:49"
+  ],
+  "evidence": "git ls-files holds Thanh.glb (7.8 MB), TranThiNgocTham.glb (11.2 MB) and the two wardrobe GLBs made from them (23.0 MB). NOTICE.md says there is no licence grant and that the clothing textures are named after New Balance. A request without a login to raw.githubusercontent.com for Thanh.glb on main is answered (206), so the repository is public. AVATAR-PIPELINE.md:28 says the two sources are not included; they are.",
+  "how": "measured",
+  "effect": "THIRD_PARTY.md:49 says these folders may not be passed on; the public repository passes them on. The websites do not serve them.",
+  "fix": "Delete the four GLBs and the avatar code path, or make the repository private. The owner decides about history (8-20).",
+  "effort": "S",
+  "phase": "0 / release gate"
+ },
+ {
+  "id": "8-04",
+  "title": "Players are shown no credits or licence texts",
+  "severity": "P1",
+  "kind": "licence",
+  "where": [
+   "THIRD_PARTY.md:32",
+   "public/terrain/NOTICE.md:4",
+   "src/world/khumbu.js:55",
+   "docs/licenses/ocean-drive-LICENSE.txt:1"
+  ],
+  "evidence": "A search of index.html, src/ui and src/main.js finds no credits screen. In the built edition the MIT permission text is only in Strada.txt and EZ-TREE-LICENSE.txt: none for three.js, trystero or the ported ocean-drive code. The terrain notice says attribution is required for many providers; the only trace a player gets is a mesh name in khumbu.js.",
+  "how": "ran",
+  "effect": "Notices the files ask for do not reach the people who receive the game.",
+  "fix": "One CREDITS page in the menu, generated from a ledger file: models, motion data, terrain, fonts, libraries.",
+  "effort": "S",
+  "phase": "release gate"
+ },
+ {
+  "id": "8-05",
+  "title": "Seventeen pictures are AI-generated and the ledger does not say so",
+  "severity": "P1",
+  "kind": "licence",
+  "where": [
+   "THIRD_PARTY.md:23",
+   "src/world/human.js:6",
+   "index.html:50"
+  ],
+  "evidence": "C2PA records inside the files: all six public/textures/human/*.jpg name xAI Grok Imagine and trainedAlgorithmicMedia; all eleven assets/art/*.jpg say \"Created by Google Generative AI\". public/boot/splash.jpg is a re-encoded assets/art/splash_screen.jpg (same size, mean difference 5 of 255) with the record gone; CLAUDE.md says the icons are cut from app_icon.jpg. None has a row in THIRD_PARTY.md, which describes all of public/textures as authored in the repository.",
+  "how": "measured",
+  "effect": "Loading picture, app icons and the ?person textures have no recorded source or terms, so nobody can call them verified.",
+  "fix": "Owner confirms which service and terms applied; add rows, or replace them. The ?person figure can simply go (8-19).",
+  "effort": "S",
+  "phase": "release gate"
+ },
+ {
+  "id": "8-06",
+  "title": "The licence ledger misses about a dozen shipped families",
+  "severity": "P1",
+  "kind": "licence",
+  "where": [
+   "THIRD_PARTY.md:3",
+   "THIRD_PARTY.md:18",
+   "THIRD_PARTY.md:20",
+   "THIRD_PARTY.md:23"
+  ],
+  "evidence": "The file says it lists every vendor set under public/. No row for: terrain (Mapzen), ez-tree leaf pictures, Barlow font (OFL), Strada, Basis transcoder, models/buildings, models/garage, models/vegetation, textures/human, boot, icons, share, nor for the Kenney blocky-characters and roads kits in assets/source. Row 20 lists four characters in models/lib, which holds only a README. Row 23 says 91 assets and 32 materials; there are 136 and 33.",
+  "how": "read",
+  "effect": "The release gate \"asset licences are verified\" has no complete list to verify against.",
+  "fix": "Rebuild the ledger from git ls-files, one row a folder, and add a test that fails when a binary has no row or a GLB carries a licence record the ledger does not.",
+  "effort": "M",
+  "phase": "0"
+ },
+ {
+  "id": "8-07",
+  "title": "First load is 50 MB against a 25 MB budget",
+  "severity": "P1",
+  "kind": "performance",
+  "where": [
+   "docs/BUDGETS.md:14",
+   "docs/DIRECTIVE.md:232"
+  ],
+  "evidence": "The public edition, built as pages.yml builds it, loaded in Chromium with software WebGL and an empty cache. When the loading card goes: computer 289 requests, 50.06 MB on the wire (53.44 MB raw); 4 minutes later at the spawn 50.39 MB. Phone size with touch: 251 requests, 41.82 MB. By type on a computer: KTX2 13.4, models 12.6, baked city 11.3, pictures 10.0, JavaScript 1.2 (3.5 raw), other 1.5. The boot is slow on this machine, so on a fast one some of it may arrive after the card. BUDGETS.md says ~7 MB. No test holds a number.",
+  "how": "measured",
+  "effect": "Twice the budget; a long first wait on a slow line or a phone contract.",
+  "fix": "Order of size: the 30 PNG doubles (8.0 MB, 8-08), baked city (11.3, bake less than 24 cells or compress), people (5.7), Kenney suburban and industrial (4.8), forest (3.0). Then a test on the built edition.",
+  "effort": "L",
+  "phase": "performance"
+ },
+ {
+  "id": "8-08",
+  "title": "Thirty textures are downloaded and held twice on computers",
+  "severity": "P1",
+  "kind": "duplicate",
+  "where": [
+   "src/core/pbrTexture.js:29",
+   "src/world/assets.js:81",
+   "src/world/artBuildings.js:152",
+   "src/world/passSurface.js:50",
+   "src/world/highPass.js:121",
+   "src/world/militaryBase.js:614",
+   "src/world/catalogue.js:234"
+  ],
+  "evidence": "In the measured default load 30 library PNGs (8.03 MB) arrive although the KTX2 twin of each arrives as well: asphalt, pavement_slab, kerb_stone, metal_galv, concrete_precast, brick_red, metal_painted, timber_bare, plaster_worn (3 each), bark (2), grass. loadTexture takes the twin only after shareCompressed(), which main.js calls for handhelds; catalogue.js loads the KTX2 everywhere. The phone load had none double.",
+  "how": "measured",
+  "effect": "8 MB of the first load, and the PNG copy sits uncompressed in graphics memory beside the compressed one.",
+  "fix": "Share the compressed loader on every device and give one texture object to both users. Compare the picture before and after.",
+  "effort": "M",
+  "phase": "performance"
+ },
+ {
+  "id": "8-09",
+  "title": "\"npm run ingest\" throws 42 models out of the game",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "tools/ingest.mjs:291",
+   "tools/ingest.mjs:302",
+   "docs/PIPELINE.md:5"
+  ],
+  "evidence": "Run in a scratch copy: 3 s, exit 1 with 396 failures, and still rewrites public/models/manifest.json from 136 assets to 95. Lost: all 24 buildings, all 10 trees, facade/bay_modern and ground_lobby, six props. It also puts the removed characters/hero back and overwrites props/tree_broadleaf.glb with an older, smaller one (132,592 -> 36,660 bytes).",
+  "how": "ran",
+  "effect": "The documented way to add an asset empties the city for whoever follows it and commits.",
+  "fix": "Refuse to write when anything failed; merge into the manifest instead of replacing it; walk only the kit folders.",
+  "effort": "S",
+  "phase": "0"
+ },
+ {
+  "id": "8-10",
+  "title": "Three sites are live and two are outside the release rules",
+  "severity": "P1",
+  "kind": "architecture",
+  "where": [
+   "CLAUDE.md:110",
+   "THIRD_PARTY.md:45",
+   "README.md:84",
+   "vercel.json:4",
+   "wrangler.jsonc:9",
+   "docs/FPS-MATRIX.md:13",
+   ".github/workflows/pages.yml:34"
+  ],
+  "evidence": "GitHub Pages, Vercel and Cloudflare Workers all serve the game. Pages is built with VITE_HOSTED=1 after npm test; the other two serve another bundle (index-EkMVp2PA.js, the same on both, against index-CA7eHPq1.js), which fits a plain npm run build: other default map, no hosted guards, no test step in either config. The release rule, the README and the ledger speak of one site. What triggers the other two was not visible to me.",
+  "how": "measured",
+  "effect": "A release check on one site says nothing about the other two, and 8-01 is the result.",
+  "fix": "Owner picks one public address. Close the others or build all from one script.",
+  "effort": "S",
+  "phase": "0 / release gate"
+ },
+ {
+  "id": "8-11",
+  "title": "\"npm run gentex\" cannot start, and would bring old textures back",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "tools/lib/texture.mjs:18",
+   "tools/materials.mjs:44",
+   "tools/materials.mjs:182",
+   "tools/asphalt-textures.py:1"
+  ],
+  "evidence": "ERR_MODULE_NOT_FOUND: pngjs is in no dependency list. With pngjs put in a scratch copy it runs, and seven chosen sets came out: bark identical, the other six (asphalt, brick_red, kerb_stone, pavement_slab, concrete_precast, plaster_worn) replaced by the older look, mean colour difference 10 to 38 of 255.",
+  "how": "ran",
+  "effect": "Textures cannot be rebuilt by the documented command; repairing only the import would undo the road and wall work.",
+  "fix": "Declare pngjs and take the sets that the two Python scripts own out of materials.mjs.",
+  "effort": "S",
+  "phase": "tools"
+ },
+ {
+  "id": "8-12",
+  "title": "The asset budget check fails, so nothing enforces the budgets",
+  "severity": "P2",
+  "kind": "test",
+  "where": [
+   "docs/BUDGETS.md:3",
+   "tools/ingest.mjs:27",
+   "tools/ingest.mjs:126"
+  ],
+  "evidence": "npm run ingest:check exits 1: 396 assets fail with 661 messages (vendor 600, characters 40, avatar 19, facade 2). It walks all of assets/source, downloaded kits included, and is not run by npm test or pages.yml.",
+  "how": "ran",
+  "effect": "CLAUDE.md rule 6 and BUDGETS.md say the budgets are enforced; a new asset over budget would be lost among 661 messages.",
+  "fix": "Limit it to the kit, check the shipped GLBs and the manifest, and run it with the tests.",
+  "effort": "S",
+  "phase": "tools"
+ },
+ {
+  "id": "8-13",
+  "title": "Forty of 136 models have no source here, and 20 of those no generator either",
+  "severity": "P2",
+  "kind": "missing",
+  "where": [
+   "tools/blender/build_tokyo_neon_building.py:272",
+   "tools/blender/build_10_masterpiece_trees.py:652",
+   "tools/blender_riviera_frontage.py:724",
+   "tools/blender/build_riviera_props.py:237"
+  ],
+  "evidence": "Compared manifest.json with assets/source and searched tools and assets/source by name. Scripts exist for the trees, the four neon towers, four Riviera buildings, the parasol and the planter. No script or source for pencil_building a-d, terrace x6, industrial x5, luxury_promenade_building, cafe_terrace_set, double_lantern_lamp, stone_balustrade_section and moored_motor_yacht (20), nor for two shipped models outside the manifest, riviera_promenade_building and shrub_blockout. Their glTF record says Blender 5.2.40 and carries no author or licence.",
+  "how": "read",
+  "effect": "They cannot be changed or rebuilt, and \"authored in this repository\" cannot be shown for them.",
+  "fix": "Owner says where they were made; commit the .blend files or scripts, or plan replacements.",
+  "effort": "M",
+  "phase": "assets"
+ },
+ {
+  "id": "8-14",
+  "title": "The Blender scripts only run on one computer",
+  "severity": "P2",
+  "kind": "architecture",
+  "where": [
+   "tools/blender/build_trees.py:203",
+   "tools/blender/build_sexy_facades.py:225",
+   "tools/blender/build_hero_supercar.py:675",
+   "tools/blender/improvise_hero.py:26",
+   "tools/blender/rig_hero.py:22",
+   "tools/blender/build_10_masterpiece_trees.py:652",
+   "tools/blender/build_tokyo_neon_building.py:272"
+  ],
+  "evidence": "22 lines in seven scripts name an absolute folder on the owner's desktop, user name included. improvise_hero.py and rig_hero.py make characters/hero, which was removed from the game.",
+  "how": "read",
+  "effect": "Nobody else can rebuild those models, and a public repository shows a private folder path.",
+  "fix": "Paths relative to the script; delete the two hero scripts.",
+  "effort": "S",
+  "phase": "tools"
+ },
+ {
+  "id": "8-15",
+  "title": "Dead tools and prototypes",
+  "severity": "P2",
+  "kind": "duplicate",
+  "where": [
+   "tools/avatar/build.mjs:1",
+   "tools/check_signal.py:4",
+   "tools/check_gantry.py:4",
+   "tools/record-tour.mjs:20",
+   "prototypes/gaslight.html:1",
+   "prototypes/drive-prototype.html:1"
+  ],
+  "evidence": "avatar/build.mjs fails (ERR_MODULE_NOT_FOUND: it imports ./tools/avatar/ from inside that folder). check_signal.py and the three check_gantry scripts print one model each and were made for one question. record-tour.mjs starts Chrome with a Mac-only graphics flag (--use-angle=metal) and does not run elsewhere as written. The prototypes are 3,055 lines nothing refers to but a document.",
+  "how": "ran",
+  "effect": "Someone looking for the working tool finds the dead one first.",
+  "fix": "Delete them (they stay in git) or repair record-tour.",
+  "effort": "S",
+  "phase": "tools"
+ },
+ {
+  "id": "8-16",
+  "title": "Tools import packages that are not declared",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "tools/lib/texture.mjs:18",
+   "tools/optimise-glb.mjs:8",
+   "tools/record-tour.mjs:15",
+   "tools/audio-audit.mjs:7",
+   "package.json:1"
+  ],
+  "evidence": "Compared every import in tools with package.json: pngjs, sharp, playwright and esbuild are missing. sharp and esbuild work only because another package brings them; pngjs does not work at all (8-11).",
+  "how": "ran",
+  "effect": "An unrelated update can break the asset tools.",
+  "fix": "Declare them as development dependencies.",
+  "effort": "S",
+  "phase": "tools"
+ },
+ {
+  "id": "8-17",
+  "title": "genkit overwrites two facades that were made in Blender",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "tools/genkit.mjs:1",
+   "tools/assets/facade/bay_modern.mjs:1",
+   "tools/blender/build_sexy_facades.py:226",
+   "tools/blender/build_sexy_facades.py:408"
+  ],
+  "evidence": "npm run genkit ran (96 assets, 2 s) and changed the committed sources of facade/bay_modern and ground_lobby; the other assets came out the same. The Blender script writes the same two files.",
+  "how": "ran",
+  "effect": "Whoever runs it last decides what those two facades look like.",
+  "fix": "One owner a file: remove the two modules from genkit or the two outputs from the script.",
+  "effort": "S",
+  "phase": "tools"
+ },
+ {
+  "id": "8-18",
+  "title": "Five garage display cars may not match the cars they show",
+  "severity": "P2",
+  "kind": "visual",
+  "where": [
+   "tools/showroom-cars.mjs:1"
+  ],
+  "evidence": "Rebuilding the display copies in a scratch copy changed 5 GLBs: alpine-rs, alpine-s, kestrel-r, lumen-t, vela-gt. CLAUDE.md says to rebuild after any change to a car. Whether the difference can be seen was not looked at.",
+  "how": "ran",
+  "effect": "The car on the plate may differ from the car you get.",
+  "fix": "Rebuild and compare pictures; add a test on a hash of the inputs.",
+  "effort": "S",
+  "phase": "assets"
+ },
+ {
+  "id": "8-19",
+  "title": "About 12 MB of files in the public build almost nobody loads",
+  "severity": "P2",
+  "kind": "performance",
+  "where": [
+   "src/world/landmarks.js:183",
+   "src/main.js:590",
+   "tools/offline-list.mjs:8"
+  ],
+  "evidence": "cowboy.glb and navy_jacket.glb (9.4 MB: two wardrobe choices and ?statues) and textures/human (2.7 MB: only with ?person). All are in offline.json, 12.1 of its 74.8 MB. Also twice in dist: the Basis transcoder (js and wasm), tree_broadleaf.glb = tree_plane.glb, and shrub_blockout with both of its levels identical.",
+  "how": "measured",
+  "effect": "SAVE OFFLINE is a sixth larger than it needs to be.",
+  "fix": "Drop the ?person figure and the two characters, or leave them out of offline-list.mjs.",
+  "effort": "S",
+  "phase": "performance"
+ },
+ {
+  "id": "8-20",
+  "title": "Removed licensed models are still in the public history",
+  "severity": "P2",
+  "kind": "licence",
+  "where": [
+   "THIRD_PARTY.md:37"
+  ],
+  "evidence": "A full history clone (838 commits) holds 257 deleted binary paths under public/ and assets/, among them vendor/sketchfab (8), sketchfab/show (8), sketchfab/props (4), models/props (12). THIRD_PARTY.md says so openly and that most were non-commercial or had no licence written down.",
+  "how": "ran",
+  "effect": "Anyone can still fetch them from the public repository.",
+  "fix": "Owner decides: accept, start a clean public repository, or rewrite history. The last one breaks every clone.",
+  "effort": "M",
+  "phase": "owner decision"
+ },
+ {
+  "id": "8-21",
+  "title": "People's clothes, hair and motion rest on statements nobody has fully checked",
+  "severity": "P2",
+  "kind": "licence",
+  "where": [
+   "public/models/humans/LICENSE.txt:12",
+   "public/models/humans/LICENSE.txt:17",
+   "public/models/humans/LICENSE-motion.txt:20"
+  ],
+  "evidence": "The files say it themselves: the 2016 clothes package carries AGPLv3 text headers and the project relies on MakeHuman's later CC0 statement; no per-asset check for every hair style; CMU's own page could not be opened and should be read before a commercial release.",
+  "how": "read",
+  "effect": "Every person in the street depends on it.",
+  "fix": "Read the CMU page and MakeHuman's licence file, keep dated copies, and write the result into the two files.",
+  "effort": "S",
+  "phase": "release gate"
+ },
+ {
+  "id": "8-22",
+  "title": "The licence stated in package.json contradicts LICENSE",
+  "severity": "P2",
+  "kind": "licence",
+  "where": [
+   "package.json:4",
+   "LICENSE:1",
+   "README.md:102"
+  ],
+  "evidence": "package.json says UNLICENSED, LICENSE and README say MIT.",
+  "how": "read",
+  "effect": "Tools that read package.json report the opposite of the README.",
+  "fix": "Owner confirms MIT, then change one word.",
+  "effort": "S",
+  "phase": "docs"
+ },
+ {
+  "id": "8-23",
+  "title": "Ultra adds 136 MB to the first load and the button does not say so",
+  "severity": "P2",
+  "kind": "performance",
+  "where": [
+   "src/core/quality.js:130",
+   "index.html:119",
+   "docs/BUDGETS.md:72"
+  ],
+  "evidence": "With ?quality=ultra the first load is 185.6 MB on the wire against 50.1: 60 Ultra files (150.6 MB, as BUDGETS.md says) in place of some ordinary ones. The title button lists \"Ultra 4K\" without a size; the ~150 MB is written only in a code comment. BUDGETS.md also records that some sets are held twice in memory (457 MB once, ~694 MB in the game); not measured again here.",
+  "how": "measured",
+  "effect": "A click can cost a player 136 MB more than the ordinary game, up front.",
+  "fix": "Say the size beside the choice and share one texture object between users (as in 8-08).",
+  "effort": "S",
+  "phase": "performance"
+ },
+ {
+  "id": "8-24",
+  "title": "Documents and the directive still say faces do not move",
+  "severity": "P2",
+  "kind": "docs",
+  "where": [
+   "docs/PEOPLE.md:38",
+   "docs/VISION.md:24",
+   "docs/DIRECTIVE.md:120",
+   "src/world/humanMouth.js:2",
+   "src/game/speech.js:50"
+  ],
+  "evidence": "PEOPLE.md and VISION.md list moving faces and lips as missing. humanMouth.js opens the mouth and speech.js drives it from the text for speakers near you. Fingers, smiles and frowns are still missing.",
+  "how": "read",
+  "effect": "Phase 2 would plan work that is partly done.",
+  "fix": "Correct both; in the directive's plan read \"expression and fingers\", not \"static faces\".",
+  "effort": "S",
+  "phase": "docs"
+ },
+ {
+  "id": "8-25",
+  "title": "BUDGETS.md describes a much smaller game",
+  "severity": "P2",
+  "kind": "docs",
+  "where": [
+   "docs/BUDGETS.md:11",
+   "docs/BUDGETS.md:12",
+   "docs/BUDGETS.md:14",
+   "docs/BUDGETS.md:15",
+   "docs/BUDGETS.md:40",
+   "src/game/lighting.js:27"
+  ],
+  "evidence": "Its \"Current\" column: ~720 draws, ~1.8M triangles, ~7 MB initial download, 48 clustered lights planned. Later notes in CLAUDE.md count 547 to 837 draws and 2.4M to 3.97M triangles; the download is 50 MB; the light pool is six point lights and no clustered lights exist. Kit triangles: 31,220 written, 37,871 printed by genkit.",
+  "how": "measured",
+  "effect": "The page that is meant to stop regressions hides one of twice the budget.",
+  "fix": "Fill \"Current\" from a script on the built edition, with date and preset.",
+  "effort": "S",
+  "phase": "docs"
+ },
+ {
+  "id": "8-26",
+  "title": "CLAUDE.md is a 2,287-line diary with rules and facts that no longer hold",
+  "severity": "P2",
+  "kind": "docs",
+  "where": [
+   "CLAUDE.md:1428",
+   "CLAUDE.md:1987",
+   "CLAUDE.md:1722",
+   "CLAUDE.md:966",
+   "CLAUDE.md:831",
+   "CLAUDE.md:2214",
+   "CLAUDE.md:1451",
+   "src/game/character.js:34"
+  ],
+  "evidence": "164 KB. Checked false: 536 tests (1,173 pass); KTX2 not generated (99 files ship); avatars at ?me=6/7 (index 8 and 9 in character.js); tools/lighten-cars.mjs (gone, though an earlier note says so); inspect.mjs crashes on SHOPPERS (that name is gone and the full run finishes); ingest takes over five minutes (3 s); no browser checks allowed (line 1451), later allowed.",
+  "how": "ran",
+  "effect": "Every session reads it first and has to guess which note still counts.",
+  "fix": "Keep rules, map and open bugs in about 200 lines; move the dated notes to a history file.",
+  "effort": "M",
+  "phase": "docs"
+ },
+ {
+  "id": "8-27",
+  "title": "PIPELINE, ROADMAP and engineering.md are out of date",
+  "severity": "P2",
+  "kind": "docs",
+  "where": [
+   "docs/PIPELINE.md:70",
+   "docs/PIPELINE.md:125",
+   "docs/ROADMAP.md:30",
+   "docs/ROADMAP.md:150",
+   "docs/engineering.md:109",
+   "docs/STORY.md:55",
+   "src/game/lighting.js:50",
+   "src/main.js:2000"
+  ],
+  "evidence": "PIPELINE says ingest makes KTX2 (it skips it; two other tools do) and points to a picture in docs that is in assets/renders, as does ROADMAP. ROADMAP lists the WebGPU move, the stats overlay and the leak fixes as open; they are in the code. engineering.md says there are no per-lamp lights; lighting.js lends six. STORY.md tells you to set baseSpots at a line marked HOOK; main.js sets it already and has no such mark.",
+  "how": "read",
+  "effect": "New work starts from a wrong picture of what exists.",
+  "fix": "Correct engineering.md and PIPELINE.md; close ROADMAP.md in favour of the directive.",
+  "effort": "M",
+  "phase": "docs"
+ },
+ {
+  "id": "8-28",
+  "title": "The asset and sound briefs ask for things that are done or now forbidden",
+  "severity": "P2",
+  "kind": "docs",
+  "where": [
+   "docs/ASSET-BRIEF.md:15",
+   "docs/ASSET-BRIEF.md:80",
+   "docs/ASSET-BRIEF.md:218",
+   "docs/AUDIO-BRIEF.md:125",
+   "docs/AUDIO-BRIEF.md:129",
+   "src/game/ears.js:3"
+  ],
+  "evidence": "ASSET-BRIEF: no 4K textures, cap 2048 (the Ultra sets are 4096); bay_modern.lod1 has more triangles than its base (now 616 against 168); 112 assets (136). AUDIO-BRIEF: footsteps, jump and landing all missing (ears.js and audio.js have them).",
+  "how": "read",
+  "effect": "A contributor would redo finished work.",
+  "fix": "Mark both with a date and strike what is done.",
+  "effort": "S",
+  "phase": "docs"
+ },
+ {
+  "id": "8-29",
+  "title": "Seven dated plans and reviews overlap",
+  "severity": "P2",
+  "kind": "docs",
+  "where": [
+   "docs/REVIEW-2026-08-31.md:1",
+   "docs/REVIEW-2026-09-09-GTA.md:1",
+   "docs/PLAN-BUILDINGS-LIGHTS-2026-09-08.md:1",
+   "docs/GTA-VISUALS-RESEARCH.md:3",
+   "docs/PLAYTEST-2026-09-05.md:5",
+   "docs/superpowers/plans/2026-09-04-felt-gta-bar.md:1",
+   "TASKS.md:5"
+  ],
+  "evidence": "They cover the same ground as ROADMAP and the directive at different dates. GTA-VISUALS-RESEARCH cites .firecrawl/ texts that are git-ignored; PLAYTEST and FPS-MATRIX name the Workers address as live; TASKS.md stopped on 2026-09-25 and still speaks of Sketchfab assets.",
+  "how": "read",
+  "effect": "Several lists claim to be the plan.",
+  "fix": "Move them to docs/history with one line each; one live list.",
+  "effort": "S",
+  "phase": "docs"
+ },
+ {
+  "id": "8-30",
+  "title": "The city inspector reports faults but always exits 0",
+  "severity": "P2",
+  "kind": "test",
+  "where": [
+   "tools/inspect.mjs:349"
+  ],
+  "evidence": "A full compact run took 23 s and listed 40 or so failures (kerb furniture 10, building 9, signal 6, bench 6, tree 3, parked car 2, lamp, sign) and ended with exit code 0. The line is process.exit(0) whatever was found.",
+  "how": "ran",
+  "effect": "It cannot guard anything in an automatic check.",
+  "fix": "Exit 1 when a count rises above a recorded baseline.",
+  "effort": "S",
+  "phase": "tests"
+ },
+ {
+  "id": "8-31",
+  "title": "The Riviera asset check prints PASS for tests it does not make",
+  "severity": "P2",
+  "kind": "test",
+  "where": [
+   "tools/inspect_riviera_frontage.py:127",
+   "tools/inspect_riviera_frontage.py:123"
+  ],
+  "evidence": "For the canopy and the palm the script sets feature_pass = True and prints fixed text with measured-looking numbers (5.5 cm sag, 36 degrees). Both models were removed from the game as well.",
+  "how": "read",
+  "effect": "A printed PASS that proves nothing.",
+  "fix": "Delete the script, or measure.",
+  "effort": "S",
+  "phase": "tools"
+ }
+]

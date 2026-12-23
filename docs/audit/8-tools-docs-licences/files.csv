@@ -1,0 +1,278 @@
+path,lines,read,what it does (one line),state,worst finding id
+.agents/plugins.json,8,read,"Lists agent plugins (Blender bridge)",sound,
+.agents/plugins/blender-mcp/mcp_config.json,13,read,"Starts the Blender MCP bridge with uvx",partial,
+.agents/plugins/blender-mcp/plugin.json,6,read,"Name and version of that plugin",sound,
+.gitignore,56,read,"What git leaves out",sound,
+AVATAR-PIPELINE.md,50,read,"How the avatar wardrobe was made; wrongly says the source GLBs are not included",partial,8-03
+CLAUDE.md,2288,read,"Rules plus a dated diary of the whole project",partial,8-26
+CONTRIBUTING.md,17,read,"How to contribute",sound,
+LICENSE,22,read,"MIT licence for the code",sound,8-22
+README.md,105,read,"Front page: play / run / licence",sound,8-10
+TASKS.md,97,read,"Task list that stopped on 2026-09-25",partial,8-29
+THIRD_PARTY.md,50,read,"Licence ledger; wrong or silent on several families",broken,8-02
+assets/README.md,34,read,"What is in assets",sound,
+assets/source/README.md,17,read,"Rules for source files",sound,
+assets/source/avatar/vendor/NOTICE.md,35,read,"Says the two avatar GLBs have no licence",sound,8-03
+assets/source/vendor/kenney/blocky-characters/License.txt,28,read,"CC0 licence text of a Kenney kit",sound,8-06
+assets/source/vendor/kenney/city-kit-industrial/License.txt,28,read,"CC0 licence text of a Kenney kit",sound,
+assets/source/vendor/kenney/kenney_car-kit/License.txt,28,read,"CC0 licence text of a Kenney kit",sound,
+assets/source/vendor/kenney/kenney_city-kit-commercial_2.1/License.txt,28,read,"CC0 licence text of a Kenney kit",sound,
+assets/source/vendor/kenney/kenney_city-kit-roads/License.txt,28,read,"CC0 licence text of a Kenney kit",sound,8-06
+assets/source/vendor/kenney/kenney_city-kit-suburban_20/License.txt,28,read,"CC0 licence text of a Kenney kit",sound,
+assets/source/vendor/kenney/train-kit/License.txt,29,read,"CC0 licence text of a Kenney kit",sound,
+assets/source/vendor/quaternius/realistic-car-pack/License.txt,13,read,"CC0 licence text of a Quaternius kit",sound,
+assets/source/wardrobe/README.md,82,read,"Plan for a licensed wardrobe that was never filled",placeholder,
+assets/source/wardrobe/mpfb2/PUT-MPFB2-ZIP-HERE.txt,2,read,"Empty drop folder marker",placeholder,
+assets/source/wardrobe/packs/PUT-PACKS-HERE.txt,2,read,"Empty drop folder marker",placeholder,
+docs/ART_BIBLE.md,115,read,"Style rules and material names; lacks the six human materials",partial,
+docs/ASSET-BRIEF.md,275,read,"Asset wish list; several items done",partial,8-28
+docs/AUDIO-BRIEF.md,183,read,"Sound wish list; steps and landing exist now",partial,8-28
+docs/BRIEF-2026-09-11.md,72,read,"Dated brief for one pass",dead,8-29
+docs/BUDGETS.md,126,read,"Budgets; its Current column is far too low",partial,8-25
+docs/FPS-MATRIX.md,39,read,"Empty table for the owner to fill in by hand; names the Workers site",placeholder,8-10
+docs/GTA-VISUALS-RESEARCH.md,169,read,"Research notes; sources not in the repository",partial,8-29
+docs/LOOKS.md,69,read,"How to write a person's look",sound,
+docs/MIXAMO-CLIPS.md,55,read,"Which Mixamo clips were wanted; not used by the game now",dead,
+docs/MOBILE.md,86,read,"Phone controls and pixels; one line on desktop pixels is out of date",partial,
+docs/PEOPLE.md,41,read,"Sources and numbers for reactions; says faces do not move",partial,8-24
+docs/PIPELINE.md,161,read,"How an asset gets in; wrong on KTX2 and counts",partial,8-27
+docs/PLAN-BUILDINGS-LIGHTS-2026-09-08.md,151,read,"Dated plan",dead,8-29
+docs/PLAYTEST-2026-09-05.md,246,read,"Dated play-test list",dead,8-29
+docs/PROFILE-2026-09.md,38,read,"Dated profile notes",partial,8-29
+docs/REF-REGENT-STREET.md,104,read,"Real-street figures for Regent Street",sound,
+docs/REF-SHIBUYA.md,147,read,"What the Shibuya photos show",sound,
+docs/REF-TOKYO-STREETS.md,127,read,"Real and built Tokyo street sizes",sound,
+docs/REVIEW-2026-08-31.md,136,read,"Dated review",dead,8-29
+docs/REVIEW-2026-09-09-GTA.md,452,read,"Dated review with file and line",dead,8-29
+docs/ROADMAP.md,194,read,"Old roadmap; finished tiers read as open",partial,8-27
+docs/SENSES.md,95,read,"How to measure the game as numbers",sound,
+docs/STORY.md,83,read,"Cast and how to add a job; HOOK advice stale",partial,8-27
+docs/VISION.md,44,read,"The dream table; says faces do not move",partial,8-24
+docs/VISUAL-BRIEF.md,124,read,"Brief for look work",partial,
+docs/engineering.md,120,read,"Architecture notes; lighting and layout stale",partial,8-27
+docs/licenses/ocean-drive-LICENSE.txt,22,read,"MIT text for ported camera code; not shipped",sound,8-04
+docs/superpowers/plans/2026-09-04-felt-gta-bar.md,359,read,"Dated plan",dead,8-29
+prototypes/drive-prototype.html,1686,skimmed,"Single-file early prototype; not built",dead,8-15
+prototypes/gaslight.html,1371,skimmed,"Single-file early prototype; not built",dead,8-15
+public/_headers,26,read,"Cache rules for hosts that read it",sound,
+public/basis/basis_transcoder.js,20,not read,"Minified third-party KTX2 decoder; no licence text beside it",sound,8-06
+public/fonts/OFL.txt,94,read,"Font licence",sound,8-06
+public/licenses/Strada.txt,22,read,"MIT text for Strada",sound,8-06
+public/manifest.webmanifest,25,read,"Install manifest",sound,
+public/models/avatar/README.md,13,read,"What the avatar GLBs are",sound,8-03
+public/models/characters/LICENSE-Quaternius.txt,25,read,"CC0 note for six files; two others in the folder are not covered",partial,8-02
+public/models/humans/LICENSE-motion.txt,22,read,"CMU motion terms; states the page was not opened",partial,8-21
+public/models/humans/LICENSE.txt,21,read,"MakeHuman CC0 with an open AGPL question",partial,8-21
+public/models/lib/README.md,25,read,"Describes files that are gone",dead,8-06
+public/models/vegetation/forest/EZ-TREE-LICENSE.txt,22,read,"MIT text for the leaf pictures",sound,
+public/models/vegetation/forest/NOTICE.md,5,read,"What was taken from ez-tree",sound,8-06
+public/models/vendor/kenney/cars/LICENSE.txt,28,read,"CC0 licence text of a Kenney kit",sound,
+public/models/vendor/kenney/commercial/LICENSE.txt,28,read,"CC0 licence text of a Kenney kit",sound,
+public/models/vendor/kenney/industrial/LICENSE.txt,28,read,"CC0 licence text of a Kenney kit",sound,
+public/models/vendor/kenney/suburban/LICENSE.txt,28,read,"CC0 licence text of a Kenney kit",sound,
+public/models/vendor/kenney/train/LICENSE.txt,29,read,"CC0 licence text of a Kenney kit",sound,
+public/models/vendor/polyhaven/NOTICE.md,72,read,"CC0 notice for files no longer there",dead,8-06
+public/models/vendor/quaternius/cars/LICENSE.txt,13,read,"CC0 licence text of a Quaternius kit",sound,
+public/sw.js,68,read,"Service worker: network first for the page and cache first for assets",sound,
+public/terrain/NOTICE.md,204,read,"Mapzen attribution terms",sound,8-04
+tools/asphalt-textures.py,117,read,"Draws the three asphalt maps",sound,8-11
+tools/assets/README.md,115,read,"How to write a kit module; counts stale",partial,
+tools/assets/characters/README.md,40,read,"Notes on generated characters",partial,
+tools/assets/facade/balcony.mjs,16,read,"Kit asset: Cantilevered slab balcony with a glazed balustrade.",sound,
+tools/assets/facade/bay_brick_residential.mjs,15,read,"Kit asset: Brick bay, sash proportions, stone sill and lintel.",sound,
+tools/assets/facade/bay_glass_office.mjs,18,read,"Kit asset: Curtain-wall bay",sound,
+tools/assets/facade/bay_modern.mjs,21,read,"Kit asset: Little Tokyo commercial bay with asymmetric glazing and projecting ceramic fins.",partial,8-17
+tools/assets/facade/bay_plaster_upper.mjs,14,read,"Kit asset: Plain rendered upper bay",sound,
+tools/assets/facade/bay_precast_office.mjs,15,read,"Kit asset: Precast panel bay with a punched window and a cast sill.",sound,
+tools/assets/facade/bay_residential.mjs,24,read,"Kit asset: Compact Little Tokyo residential bay: a shallow balcony, rails and a wall AC unit.",sound,
+tools/assets/facade/bay_tenement.mjs,15,read,"Kit asset: Tall period brick bay with a string course at head height.",sound,
+tools/assets/facade/bay_warehouse.mjs,16,read,"Kit asset: Industrial bay: wide steel-mullioned glazing under a steel lintel.",sound,
+tools/assets/facade/cornice_ornate.mjs,24,read,"Kit asset: Period cornice: cyma, fascia, deep corona with a drip, dentils under.",sound,
+tools/assets/facade/cornice_simple.mjs,18,read,"Kit asset: Modern cornice: a stepped precast section with a drip throat under the nose.",sound,
+tools/assets/facade/downpipe.mjs,11,read,"Kit asset: Cast downpipe on brackets",sound,
+tools/assets/facade/fire_escape.mjs,40,read,"Kit asset: Rear fire escape: platform, rails and a run of stair down to the yard.",sound,
+tools/assets/facade/ground_cafe.mjs,16,read,"Kit asset: Shopfront plus pavement tables",sound,
+tools/assets/facade/ground_garage.mjs,15,read,"Kit asset: Roller-shutter opening for service and industrial frontages.",sound,
+tools/assets/facade/ground_lobby.mjs,19,read,"Kit asset: Commercial entrance: recessed doors under a stone canopy.",partial,8-17
+tools/assets/facade/ground_retail.mjs,28,read,"Kit asset: Dense Little Tokyo storefront: deep glazing, a raised fascia and a tiled awning.",sound,
+tools/assets/facade/ground_service.mjs,16,read,"Kit asset: Blank service frontage with a door, a louvre and a meter box.",sound,
+tools/assets/facade/ground_shopfront.mjs,20,read,"Kit asset: Retail ground floor: stallriser, glazing, fascia",sound,
+tools/assets/facade/ground_shopfront_awning.mjs,16,read,"Kit asset: Shopfront with a fabric awning on struts.",sound,
+tools/assets/facade/mansard.mjs,20,read,"Kit asset: Mansard roof storey: steep slate slope, flat deck behind, one dormer.",sound,
+tools/assets/facade/parapet.mjs,21,read,"Kit asset: Solid parapet with a weathered stone coping",sound,
+tools/assets/facade/pilaster.mjs,11,read,"Kit asset: Applied pilaster with base and cap",sound,
+tools/assets/facade/quoin_corner.mjs,15,read,"Kit asset: Alternating stone quoins for a period building corner.",sound,
+tools/assets/facade/string_course.mjs,13,read,"Kit asset: Moulded band",sound,
+tools/assets/props/a_frame_sign.mjs,30,read,"Kit asset: Café A-board: framed blackboards, chalked lines, both faces.",sound,
+tools/assets/props/aerial_mast.mjs,18,read,"Kit asset: Guyed aerial mast",sound,
+tools/assets/props/bandstand.mjs,22,read,"Kit asset: Bandstand",sound,
+tools/assets/props/banner_pole.mjs,12,read,"Kit asset: Lamp-standard banner pole.",sound,
+tools/assets/props/barrier.mjs,12,read,"Kit asset: Plastic roadworks barrier.",sound,
+tools/assets/props/basketball_hoop.mjs,13,read,"Kit asset: Backboard and hoop on a post.",sound,
+tools/assets/props/bench.mjs,27,read,"Kit asset: Street bench: cast scroll ends with armrests, shaped timber seat and back.",sound,
+tools/assets/props/bike_rack.mjs,22,read,"Kit asset: Sheffield cycle stands: bent hoops on floor flanges.",sound,
+tools/assets/props/billboard_freestanding.mjs,18,read,"Kit asset: Freestanding billboard on twin posts.",sound,
+tools/assets/props/billboard_wall.mjs,11,read,"Kit asset: Wall-mounted billboard.",sound,
+tools/assets/props/bin.mjs,19,read,"Kit asset: Street litter bin: a drum under a domed hood, open all round.",sound,
+tools/assets/props/bollard.mjs,15,read,"Kit asset: Cast pavement bollard: stepped foot, neck ring, domed head, white band.",sound,
+tools/assets/props/bus_shelter.mjs,21,read,"Kit asset: Bus shelter: glazed rear, perch seat, timetable panel.",sound,
+tools/assets/props/cafe_umbrella.mjs,12,read,"Kit asset: Parasol on a weighted base.",sound,
+tools/assets/props/climbing_frame.mjs,20,read,"Kit asset: Cube climbing frame with monkey bars.",sound,
+tools/assets/props/cone.mjs,20,read,"Kit asset: Traffic cone: orange, two white sleeves, black rubber foot.",sound,
+tools/assets/props/container.mjs,13,read,"Kit asset: ISO shipping container.",sound,
+tools/assets/props/container_stack.mjs,15,read,"Kit asset: Stacked containers",sound,
+tools/assets/props/crates.mjs,25,read,"Kit asset: Loose timber crates, battened and stacked slightly out of square.",sound,
+tools/assets/props/dock_crane.mjs,25,read,"Kit asset: Portal dock crane",sound,
+tools/assets/props/drain_grate.mjs,10,read,"Kit asset: Gully grate",sound,
+tools/assets/props/fence_panel.mjs,16,read,"Kit asset: Galvanised palisade fence panel.",sound,
+tools/assets/props/ferry_ramp.mjs,20,read,"Kit asset: Vehicle ferry ramp: hinged apron sloping down to the water, with side rails.",sound,
+tools/assets/props/flower_bed.mjs,33,read,"Kit asset: Kerbed planting bed, mounded soil, mixed low planting.",sound,
+tools/assets/props/fountain.mjs,17,read,"Kit asset: Tiered fountain basin.",sound,
+tools/assets/props/goalposts.mjs,14,read,"Kit asset: Full-size goal frame.",sound,
+tools/assets/props/hedge_run.mjs,24,read,"Kit asset: Clipped hedge over a low kerb",sound,
+tools/assets/props/helipad.mjs,23,read,"Kit asset: Elevated helicopter landing pad with perimeter safety rim and corner lights.",sound,
+tools/assets/props/hoarding.mjs,13,read,"Kit asset: Timber site hoarding with a signage panel.",sound,
+tools/assets/props/hvac_unit.mjs,17,read,"Kit asset: Rooftop air handling unit on anti-vibration rails.",sound,
+tools/assets/props/hydrant.mjs,24,read,"Kit asset: Kerbside hydrant: flanged barrel, bonnet, two side caps and a pumper cap.",sound,
+tools/assets/props/junction_box.mjs,23,read,"Kit asset: Roadside services cabinet: two doors, louvres, overhanging lid.",sound,
+tools/assets/props/lamp_arterial.mjs,29,read,"Kit asset: 8 m arterial lamp: stepped base with a service door, tapered column and a bent swan-neck",sound,
+tools/assets/props/lamp_local.mjs,26,read,"Kit asset: 6 m local street lamp: fluted base, collar, short bracket, flat LED head",sound,
+tools/assets/props/litter_bin_park.mjs,20,read,"Kit asset: Timber-slat park bin with a steel liner and rim.",sound,
+tools/assets/props/manhole.mjs,10,read,"Kit asset: Flush manhole cover",sound,
+tools/assets/props/market_stall.mjs,19,read,"Kit asset: Covered market stall.",sound,
+tools/assets/props/mooring_bollard.mjs,11,read,"Kit asset: Cast mooring bollard.",sound,
+tools/assets/props/notice_board.mjs,23,read,"Kit asset: Glazed notice board: posts, framed case, pinned sheets, pitched cap.",sound,
+tools/assets/props/pallet_stack.mjs,16,read,"Kit asset: Stacked pallets.",sound,
+tools/assets/props/park_bench.mjs,25,read,"Kit asset: Park bench: tapered stone ends, timber slats, a raked back.",sound,
+tools/assets/props/park_gate.mjs,21,read,"Kit asset: Piered park entrance with iron gates.",sound,
+tools/assets/props/parking_meter.mjs,21,read,"Kit asset: Pay-and-display head on a post: solar cap, screen, keypad, card slot.",sound,
+tools/assets/props/path_junction.mjs,13,read,"Kit asset: Park path junction piece.",sound,
+tools/assets/props/path_segment.mjs,18,read,"Kit asset: Park path with moulded kerb edging",sound,
+tools/assets/props/phone_box.mjs,21,read,"Kit asset: Glazed telephone kiosk.",sound,
+tools/assets/props/picnic_table.mjs,17,read,"Kit asset: Picnic table with attached benches.",sound,
+tools/assets/props/plant_enclosure.mjs,18,read,"Kit asset: Louvred screen that hides rooftop plant.",sound,
+tools/assets/props/planter.mjs,29,read,"Kit asset: Precast planter: tapered tub, moulded rim, clipped shrubs and flowers.",sound,
+tools/assets/props/pond_edge.mjs,11,read,"Kit asset: Pond retaining edge with a timber lip.",sound,
+tools/assets/props/pontoon.mjs,13,read,"Kit asset: Floating timber pontoon on guide piles.",sound,
+tools/assets/props/post_box.mjs,21,read,"Kit asset: Red pillar box: black plinth, banded cap, slot, collection plate.",sound,
+tools/assets/props/quay_edge.mjs,26,read,"Kit asset: Quay wall section: battered concrete face, granite coping, timber fenders.",sound,
+tools/assets/props/quay_ladder.mjs,14,read,"Kit asset: Recessed quay ladder.",sound,
+tools/assets/props/railing.mjs,15,read,"Kit asset: Pedestrian guard railing.",sound,
+tools/assets/props/roadblock_jersey.mjs,19,read,"Kit asset: Heavy concrete Jersey barrier for roadblocks and perimeter security.",sound,
+tools/assets/props/roof_hut.mjs,12,read,"Kit asset: Roof access hut.",sound,
+tools/assets/props/scaffold_bay.mjs,20,read,"Kit asset: One bay of scaffold with boarded lifts.",sound,
+tools/assets/props/shrub_mass.mjs,24,read,"Kit asset: Low shrub mass",sound,
+tools/assets/props/sign_gantry.mjs,20,read,"Kit asset: Overhead sign gantry for arterial junctions.",sound,
+tools/assets/props/sign_projecting.mjs,11,read,"Kit asset: Projecting shop sign on a bracket.",sound,
+tools/assets/props/sign_wall_box.mjs,11,read,"Kit asset: Illuminated wall-mounted fascia box.",sound,
+tools/assets/props/skylight.mjs,10,read,"Kit asset: Pitched rooflight.",sound,
+tools/assets/props/slide.mjs,17,read,"Kit asset: Platform slide with a step ladder.",sound,
+tools/assets/props/street_sign.mjs,26,read,"Kit asset: Street-name plate over a round regulatory disc, on a capped post.",sound,
+tools/assets/props/swing_set.mjs,21,read,"Kit asset: Two-bay swing frame.",sound,
+tools/assets/props/traffic_signal.mjs,40,read,"Kit asset: Three-aspect signal on a post, one face toward the traffic (+Z) and one toward the far side",sound,
+tools/assets/props/tree_broadleaf.mjs,50,read,"Kit asset: * Broadleaf street tree",sound,
+tools/assets/props/utility_pole.mjs,17,read,"Kit asset: Timber utility pole with crossarms.",sound,
+tools/assets/props/vent_stack.mjs,12,read,"Kit asset: Brick vent stack with flue pipes.",sound,
+tools/assets/props/water_tank.mjs,17,read,"Kit asset: Timber water tank on a steel frame",sound,
+tools/audio-audit.html.js,56,skimmed,"Page part: renders each sound offline and measures it",sound,
+tools/audio-audit.mjs,17,read,"Runs the sound audit in Chromium",partial,8-16
+tools/avatar/avatar.mjs,331,read,"Browser library that dresses the avatar",partial,8-03
+tools/avatar/build.mjs,7,read,"Builds the wardrobe GLBs; import path wrong",broken,8-15
+tools/avatar/fbx2glb.py,108,read,"FBX to GLB through Blender",partial,
+tools/avatar/presets.mjs,58,read,"Avatar presets",sound,
+tools/avatar/preview.html,120,read,"Avatar preview page",partial,
+tools/avatar/scan.mjs,118,read,"Lists a GLB's joints and morphs; runs",sound,
+tools/avatar/shapes.mjs,43,read,"Shape helpers for the wardrobe",sound,
+tools/avatar/wardrobe.mjs,336,read,"Makes hair and clothes shells from the avatar mesh",partial,8-03
+tools/bake-city.mjs,23,read,"Pre-builds city cells; part of every build",sound,8-07
+tools/bake-forest.mjs,117,read,"Makes the tree levels; same output again",sound,
+tools/bake-people.mjs,34,read,"Makes the crowd sheet; same output again",sound,
+tools/bake-range.py,42,read,"Makes the mountain mesh from terrain data",sound,
+tools/bicycle/preview.js,50,read,"Page part of the bicycle pictures",sound,
+tools/bicycle/preview.mjs,43,read,"Contact sheets of bicycles and riding",sound,8-16
+tools/blender/README.md,58,read,"How the Blender scripts are run",partial,8-14
+tools/blender/build.py,222,read,"Builds kit assets with relative paths",sound,
+tools/blender/build_10_masterpiece_trees.py,686,skimmed,"Makes ten trees; fixed desktop path",partial,8-14
+tools/blender/build_hero_supercar.py,722,skimmed,"Makes the old player car; fixed desktop path",dead,8-14
+tools/blender/build_riviera_props.py,301,skimmed,"Makes parasol / planter and other promenade props",sound,
+tools/blender/build_sexy_facades.py,436,skimmed,"Makes two facades over genkit's; fixed desktop path",partial,8-17
+tools/blender/build_tokyo_neon_building.py,343,skimmed,"Makes the neon towers; fixed desktop path",partial,8-14
+tools/blender/build_trees.py,217,skimmed,"Earlier tree script; fixed desktop path",dead,8-14
+tools/blender/improvise_hero.py,233,skimmed,"Made the removed hero from navy_jacket.glb",dead,8-14
+tools/blender/rig_hero.py,209,skimmed,"Rigged the removed hero",dead,8-14
+tools/blender_riviera_frontage.py,750,skimmed,"Makes the Riviera buildings (two of its outputs are removed)",partial,8-31
+tools/car-shots.mjs,80,skimmed,"Pictures and counts of cars in the game",sound,8-16
+tools/car-studio.js,55,skimmed,"Page part of the car studio",sound,
+tools/car-studio.mjs,14,read,"Car pictures in seconds",sound,8-16
+tools/car-table.mjs,67,read,"Handling numbers of each car; runs",sound,
+tools/characters.mjs,150,read,"Generates character sources; rewrites all nine files",partial,
+tools/check_gantry.py,9,read,"Prints one model's size",dead,8-15
+tools/check_gantry_mesh.py,14,read,"Prints one model's vertices",dead,8-15
+tools/check_gantry_orientation.py,13,read,"Prints one model's direction",dead,8-15
+tools/check_signal.py,7,read,"Prints one model's size",dead,8-15
+tools/city-textures.py,502,read,"Draws the pavement / kerb / brick and wall maps",sound,8-11
+tools/cloth-light.mjs,49,read,"Lightens the human cloth atlas",sound,
+tools/export-game-models.mjs,222,read,"Exports code-built models to assets/models",sound,
+tools/framediff.mjs,64,read,"Compares two pictures",sound,
+tools/genkit.mjs,105,read,"Writes the kit sources; overwrites two Blender facades",partial,8-17
+tools/humans-motion/README.md,28,read,"How the clips are made",sound,
+tools/humans-motion/build.py,329,read,"Motion capture to motion.bin",sound,
+tools/humans-motion/clean.py,344,skimmed,"Filters / loops and foot locking for the clips",sound,
+tools/humans-motion/clips.json,61,skimmed,"Which take gives which clip",sound,
+tools/humans-motion/draw.py,71,skimmed,"Stick-figure sheets of clips",sound,
+tools/humans-motion/rig.py,214,skimmed,"Maps CMU joints to ours",sound,
+tools/humans-motion/sources.json,53,read,"Download list with checksums",sound,
+tools/humans/README.md,34,read,"How the bodies are made",sound,
+tools/humans/build.py,702,read,"Builds twelve dressed people from MakeHuman",sound,8-21
+tools/humans/demo-clips.mjs,47,read,"Hand-written test poses",sound,
+tools/humans/mh.py,174,read,"Reads MakeHuman files",sound,
+tools/humans/pack.mjs,251,read,"Levels of detail and the shipped humans.glb",sound,
+tools/humans/people.py,78,read,"Who the twelve are",sound,
+tools/humans/preview.js,65,read,"Page part of the people sheets",sound,
+tools/humans/preview.mjs,98,skimmed,"Contact sheets of people",sound,8-16
+tools/humans/rig.py,148,read,"The 26-joint body skeleton",sound,
+tools/humans/textures.sh,9,read,"Packs the human atlases",sound,
+tools/ingest.mjs,307,read,"Checks and packs assets; writes a broken manifest on failure",broken,8-09
+tools/inspect-world.mjs,116,read,"Builds the city in node for the inspector",sound,
+tools/inspect.mjs,350,skimmed,"Checks every placement; always exits 0",partial,8-30
+tools/inspect_riviera_frontage.py,146,skimmed,"Checks Riviera models; two tests are hard-coded PASS",partial,8-31
+tools/ktx2-textures.mjs,26,read,"Packs library maps to KTX2; needs toktx",sound,
+tools/lib/body.mjs,391,skimmed,"Mesh helpers for generated characters",sound,
+tools/lib/facade-parts.mjs,41,read,"Shared facade pieces",sound,
+tools/lib/gltf.mjs,79,read,"Writes a Mesh as GLB",sound,
+tools/lib/mesh.mjs,704,read,"Mesh builder for the whole kit",sound,
+tools/lib/rig.mjs,162,read,"Skeleton for generated characters",sound,
+tools/lib/texture.mjs,196,read,"Texture drawing helpers; needs undeclared pngjs",broken,8-11
+tools/materials.mjs,601,read,"Draws the material library; brings old textures back",broken,8-11
+tools/offline-list.mjs,26,read,"Writes offline.json; skips only avatar and ultra",partial,8-01
+tools/optimise-glb.mjs,36,read,"Shrinks a GLB; uses undeclared sharp",partial,8-16
+tools/pack-gltf.mjs,21,read,"glTF folder to one GLB",sound,
+tools/polyhaven.mjs,86,read,"Downloads Poly Haven models",sound,
+tools/preview/index.html,25,read,"Kit preview page",sound,
+tools/preview/lib.mjs,136,read,"Loader and lights for the preview",sound,
+tools/preview/main.mjs,92,read,"Preview controls",sound,
+tools/preview/materials.mjs,86,read,"Material board",sound,
+tools/preview/scenes.mjs,270,skimmed,"Assembled test streets",sound,
+tools/record-tour.mjs,162,read,"Records a tour; Mac graphics flags",broken,8-15
+tools/record-virtual.mjs,78,read,"Records video on a frozen clock",sound,8-16
+tools/robot.mjs,482,skimmed,"Walks and drives the city looking for traps; runs",sound,
+tools/sense/body.mjs,104,read,"Poses bodies in node",sound,
+tools/sense/events.mjs,167,read,"Turns a run into events",sound,
+tools/sense/feel.mjs,65,read,"Judges a run against wanted numbers (library)",sound,
+tools/sense/marks.mjs,56,read,"Finds touch points on the bodies; runs",sound,
+tools/sense/motion.mjs,135,read,"Measures hand habits; runs and reports one fault",sound,
+tools/sense/play.mjs,268,skimmed,"Plays the game in node as numbers; runs",sound,
+tools/sense/ride.mjs,66,read,"Measures the riding pose; runs",sound,
+tools/sense/view.mjs,103,read,"What the camera sees as numbers",sound,
+tools/showroom-cars.mjs,62,read,"Makes the garage display cars; five differ from the shipped ones",partial,8-18
+tools/sim/city.mjs,142,read,"Builds the real city in node",sound,
+tools/sim/handling.mjs,436,skimmed,"Handling numbers; runs",sound,
+tools/sim/kin.mjs,18,read,"One slide measurement; runs",sound,
+tools/sim/police.mjs,68,read,"A police chase in node; runs",sound,
+tools/sim/trace.mjs,23,read,"One handbrake trace; runs",sound,
+tools/smoke-boot.mjs,37,read,"Boots a build and reports errors",sound,8-16
+tools/ultra-ktx2.mjs,55,read,"Packs the Ultra maps; needs toktx",sound,8-23
+tools/ultra-textures.py,581,read,"Draws the Ultra maps",sound,8-23
+tools/webgpu-check.mjs,16,read,"Counts WebGPU errors on a software adapter",sound,8-16
+vercel.json,11,read,"Vercel build settings; no hosted flag or pruning",partial,8-01
+wrangler.jsonc,13,read,"Cloudflare settings: uploads dist as it is",partial,8-01
