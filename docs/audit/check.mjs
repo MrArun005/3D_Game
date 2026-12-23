@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 const SHA = 'a23e3a499d14946fe640531d6e19a2651a273ee8', known = new Map();
-const lines = (p) => { if (!known.has(p)) { let n = -9; try { n = execFileSync('git', ['cat-file', 'blob', `${SHA}:${p}`], { maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }).toString().split('\n').length; } catch { if (p.startsWith('docs/audit/') && fs.existsSync(p)) n = fs.readFileSync(p, 'utf8').split('\n').length; } known.set(p, n); } return known.get(p); };
+const lines = (p) => { if (!known.has(p)) { let n = -9; try { n = execFileSync('git', ['cat-file', 'blob', `${SHA}:${p}`], { maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }).toString().split('\n').length; } catch { if (/^(docs\/audit|node_modules)\//.test(p) && fs.existsSync(p)) n = fs.readFileSync(p, 'utf8').split('\n').length; } known.set(p, n); } return known.get(p); };
 const s = process.argv[2], dir = `docs/audit/${s}`, bad = [], say = (m) => bad.push(m);
 const list = fs.readFileSync(`docs/audit/slices/${s}.txt`, 'utf8').trim().split('\n'), rows = fs.readFileSync(`${dir}/files.csv`, 'utf8').trim().split('\n').slice(1), seen = new Map();
 for (const r of rows) { const p = r.split(',')[0].replaceAll('"', ''); if (seen.has(p)) say(`twice: ${p}`); seen.set(p, r); }

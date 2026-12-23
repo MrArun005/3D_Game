@@ -14,7 +14,7 @@ CONTRIBUTING.md,860,17,e8b8e95ebf,8-tools-docs-licences,read,sound,8-22
 LICENSE,1074,22,c32858bddc,8-tools-docs-licences,read,sound,8-22
 README.md,5517,105,52cd19db02,8-tools-docs-licences,read,sound,8-10 8-22
 TASKS.md,5203,97,77cb2cc4e4,8-tools-docs-licences,read,partial,8-29
-THIRD_PARTY.md,3855,50,0e6b3805fb,8-tools-docs-licences,read,broken,8-01 8-02 8-03 8-04 8-05 8-06 8-10 8-20
+THIRD_PARTY.md,3855,50,0e6b3805fb,8-tools-docs-licences,read,broken,7-12 8-01 8-02 8-03 8-04 8-05 8-06 8-10 8-20 8-33
 assets/README.md,1827,34,df8d8cbc96,8-tools-docs-licences,read,sound,
 assets/art/app_icon.jpg,767891,,bce9061c03,,asset or its data: accounted for by family in 8-tools-docs-licences,,
 assets/art/building_brick_warehouse.jpg,1078538,,993831e05b,,asset or its data: accounted for by family in 8-tools-docs-licences,,
@@ -940,7 +940,7 @@ docs/ASSET-BRIEF.md,11294,275,de9be07216,8-tools-docs-licences,read,partial,8-28
 docs/AUDIO-BRIEF.md,7571,183,9f17b01b37,8-tools-docs-licences,read,partial,8-28
 docs/BRIEF-2026-09-11.md,4731,72,bf6c56097c,8-tools-docs-licences,read,dead,
 docs/BUDGETS.md,6181,126,296b75c50b,8-tools-docs-licences,read,partial,7-04 7-11 8-07 8-12 8-23 8-25
-docs/FPS-MATRIX.md,1736,39,bee767736b,8-tools-docs-licences,read,placeholder,8-10
+docs/FPS-MATRIX.md,1736,39,bee767736b,8-tools-docs-licences,read,placeholder,8-10 8-33
 docs/GTA-VISUALS-RESEARCH.md,10991,169,c770998e4b,8-tools-docs-licences,read,partial,8-29
 docs/LOOKS.md,3622,69,1a6a2bd594,8-tools-docs-licences,read,sound,
 docs/MIXAMO-CLIPS.md,2450,55,2fec74ee04,8-tools-docs-licences,read,dead,
@@ -951,7 +951,7 @@ docs/PLAN-BUILDINGS-LIGHTS-2026-09-08.md,9645,151,abaee258ec,8-tools-docs-licenc
 docs/PLAYTEST-2026-09-05.md,14134,246,abc3ddbbed,8-tools-docs-licences,read,dead,8-29
 docs/PROFILE-2026-09.md,2438,38,9475a1847f,8-tools-docs-licences,read,partial,
 docs/REF-REGENT-STREET.md,6287,104,9d45d32742,8-tools-docs-licences,read,sound,
-docs/REF-SHIBUYA.md,7539,147,50c837ce7f,8-tools-docs-licences,read,sound,
+docs/REF-SHIBUYA.md,7539,147,50c837ce7f,8-tools-docs-licences,read,sound,2-31
 docs/REF-TOKYO-STREETS.md,7489,127,45264ab08e,8-tools-docs-licences,read,sound,
 docs/REVIEW-2026-08-31.md,8317,136,c6f3f52f48,8-tools-docs-licences,read,dead,8-29
 docs/REVIEW-2026-09-09-GTA.md,28853,452,801705e776,8-tools-docs-licences,read,dead,8-29
@@ -1183,10 +1183,10 @@ halstead-bay.district.json,826814,,464f16319b,,generated city data,,7-23
 index.html,13400,172,35bba2dbc7,1-engine,read,sound,8-05 8-23
 package-lock.json,62477,,a71df08a94,,generated: lock file,,
 package.json,1239,35,6ddad5cced,7-tests,read,partial,1-10 7-11 7-22 8-16 8-22
-prototypes/drive-prototype.html,77684,1686,d2742e68f2,8-tools-docs-licences,skimmed,dead,8-15
-prototypes/gaslight.html,62178,1371,3f5c04a613,8-tools-docs-licences,skimmed,dead,8-15
+prototypes/drive-prototype.html,77684,1686,d2742e68f2,8-tools-docs-licences,read,dead,8-15
+prototypes/gaslight.html,62178,1371,3f5c04a613,8-tools-docs-licences,read,dead,8-15
 public/_headers,832,26,6dedede0e6,8-tools-docs-licences,read,sound,
-public/basis/basis_transcoder.js,57529,20,6f02a4ac85,8-tools-docs-licences,not read,sound,
+public/basis/basis_transcoder.js,57529,20,6f02a4ac85,8-tools-docs-licences,compared,sound,
 public/basis/basis_transcoder.wasm,527333,,bc64682561,,asset or its data: accounted for by family in 8-tools-docs-licences,,
 public/boot/splash-phone.jpg,97567,,d5a699663c,,asset or its data: accounted for by family in 8-tools-docs-licences,,
 public/boot/splash.jpg,236735,,fddd9babe2,,asset or its data: accounted for by family in 8-tools-docs-licences,,
@@ -1994,8 +1994,8 @@ src/game/habits.js,31895,316,ffeac8b6b1,4-people,read,sound,
 src/game/helicopter.js,11439,249,012793bf75,6-movement-and-vehicles,read,sound,
 src/game/hero.js,7494,106,3e2203a256,4-people,read,partial,4-07 4-09 4-18
 src/game/humanMotion.js,33772,639,cffa623f1e,4-people,read,partial,4-07 4-08 4-09
-src/game/improv.js,13841,173,d769c13f88,5-city-and-story,read,sound,5-07
-src/game/input.js,17150,345,4f254cc1f4,1-engine,read,sound,1-08
+src/game/improv.js,13841,173,d769c13f88,5-city-and-story,read,sound,1-02 5-07
+src/game/input.js,17150,345,4f254cc1f4,1-engine,read,sound,1-08 8-34
 src/game/intel.js,8400,215,68ccb60854,5-city-and-story,read,partial,
 src/game/jobs.js,11358,240,f57966b1f9,5-city-and-story,read,partial,1-05 5-09 5-31 7-07
 src/game/leftCars.js,8302,130,7229048121,6-movement-and-vehicles,read,sound,
@@ -2047,12 +2047,12 @@ src/game/video.js,2780,64,51781a2472,6-movement-and-vehicles,read,sound,
 src/game/wager.js,19011,373,ee6bb8f2b9,5-city-and-story,read,dead,5-23 7-21
 src/game/weapon.js,15640,349,df61f28b64,5-city-and-story,read,partial,5-10 5-21
 src/game/weapons.js,10532,221,0202897481,5-city-and-story,read,partial,5-10
-src/main.js,258904,4311,a1aff8bb6b,1-engine,read,partial,1-02 1-03 1-04 1-05 1-06 1-07 1-08 1-09 1-12 1-13 1-15 1-16 1-18 1-19 1-20 2-04 2-10 2-16 3-01 3-05 3-07 3-09 3-11 3-13 3-14 3-18 3-24 4-01 4-18 5-03 5-10 5-11 5-16 5-20 5-21 5-31 6-02 6-03 6-11 6-12 6-13 6-14 6-19 6-20 6-27 6-28 7-02 7-07 7-08 8-19 8-27
+src/main.js,258904,4311,a1aff8bb6b,1-engine,read,partial,1-02 1-03 1-04 1-05 1-06 1-07 1-08 1-09 1-12 1-13 1-15 1-16 1-18 1-19 1-20 2-04 2-10 2-16 3-01 3-05 3-07 3-09 3-11 3-13 3-14 3-18 3-24 4-01 4-18 5-03 5-10 5-11 5-16 5-20 5-21 5-31 6-02 6-03 6-11 6-12 6-13 6-14 6-19 6-20 6-27 6-28 7-02 7-07 7-08 8-19 8-27 8-34
 src/phone/aim.js,2491,49,1ee2f3b835,1-engine,read,sound,
-src/phone/buzz.js,1133,27,b7b59f1dad,1-engine,read,sound,
+src/phone/buzz.js,1133,27,b7b59f1dad,1-engine,read,sound,1-02
 src/phone/kit.js,5583,99,9689d5ba6b,1-engine,read,sound,1-19
 src/phone/phone.css,11990,142,22bdbd8297,1-engine,read,sound,
-src/phone/pixels.js,2885,52,5fda05c116,1-engine,read,sound,1-17
+src/phone/pixels.js,2885,52,5fda05c116,1-engine,read,sound,1-02 1-17
 src/phone/words.js,1440,32,76a896d686,1-engine,read,sound,
 src/style.css,14283,185,3b3bb507db,1-engine,read,sound,
 src/ui/bikeHud.js,4055,29,dccc96e7ca,1-engine,read,sound,
@@ -2097,7 +2097,7 @@ src/world/beach.js,40660,754,3f242be599,3-world,read,sound,
 src/world/bikeModel.js,38920,347,1be44698c8,6-movement-and-vehicles,read,sound,
 src/world/bikePark.js,12627,148,63dbdd0d6c,6-movement-and-vehicles,read,sound,
 src/world/bikeRamps.js,6029,67,e94cc9c472,6-movement-and-vehicles,read,partial,
-src/world/billboards.js,8448,250,d3dc7cdf5e,2-little-tokyo,read,broken,2-04 2-10 2-29
+src/world/billboards.js,8448,250,d3dc7cdf5e,2-little-tokyo,read,broken,2-04 2-10 2-29 2-32
 src/world/birds.js,17640,368,5f86d8fefc,4-people,read,sound,
 src/world/boulevard.js,2323,56,8d48c04cf2,2-little-tokyo,read,sound,
 src/world/breakables.js,21131,500,c7962a2bf1,3-world,read,partial,3-17
@@ -2111,7 +2111,7 @@ src/world/city.js,31760,666,f5ee4dcd59,3-world,read,partial,
 src/world/cityPack.js,3693,89,f6170df0b7,3-world,read,partial,3-22
 src/world/decals.js,19532,399,6ad27ca636,3-world,read,sound,
 src/world/district.js,86512,1599,442d0ecfb5,3-world,read,sound,1-01 6-28 8-32
-src/world/districtWorld.js,175808,2967,3607b4bd42,3-world,read,partial,1-03 2-02 2-11 2-13 2-15 2-22 2-24 3-02 3-03 3-04 3-15 3-16 3-19 3-21 3-24 7-17
+src/world/districtWorld.js,175808,2967,3607b4bd42,3-world,read,partial,1-03 1-21 2-02 2-11 2-13 2-15 2-22 2-24 2-31 3-02 3-03 3-04 3-15 3-16 3-19 3-21 3-24 7-17
 src/world/dressing.js,47837,967,eda0bfd233,2-little-tokyo,read,partial,2-19 2-20 2-25 2-28
 src/world/eyeContact.js,1331,22,2883a2b18d,4-people,read,sound,
 src/world/facades.js,20891,479,dda6f48797,2-little-tokyo,read,sound,
@@ -2124,7 +2124,7 @@ src/world/forestMaterials.js,2999,57,b4c1e50dc8,3-world,read,sound,
 src/world/frontage.js,5063,97,52b30c68f1,3-world,read,sound,
 src/world/geometryQueue.js,2065,56,24dbfd2091,3-world,read,partial,3-23
 src/world/geometryWorker.js,1684,33,f268e7a81c,3-world,read,sound,
-src/world/glare.js,7521,135,b2c5a34aac,3-world,read,partial,2-22 3-16
+src/world/glare.js,7521,135,b2c5a34aac,3-world,read,partial,1-21 2-22 3-16
 src/world/headBeam.js,4110,60,70eccbf972,3-world,read,sound,
 src/world/heliModel.js,25123,511,0cc3d51337,4-people,read,sound,
 src/world/highPass.js,11976,259,134e9b591a,3-world,read,sound,8-08
@@ -2150,7 +2150,7 @@ src/world/officerHuman.js,15520,241,a06851e03f,4-people,read,partial,4-07 4-09 4
 src/world/officerSkinned.js,29502,642,a8678ec298,4-people,read,partial,4-20
 src/world/passSurface.js,3240,76,939561f2b8,3-world,read,sound,8-08
 src/world/placeNames.js,1720,23,ff49fc0cbf,2-little-tokyo,read,sound,
-src/world/places.js,4508,124,d0907c5537,2-little-tokyo,read,broken,2-05 2-06 2-29
+src/world/places.js,4508,124,d0907c5537,2-little-tokyo,read,broken,2-05 2-06 2-29 8-36
 src/world/playArea.js,25906,522,2a5a7a4cba,3-world,read,sound,3-15
 src/world/port.js,15699,283,e6e0743f58,3-world,read,sound,
 src/world/props.js,11885,347,1f92189c94,2-little-tokyo,read,sound,
@@ -2180,7 +2180,7 @@ src/world/shopRooms.js,39102,318,56c7631c93,2-little-tokyo,read,sound,2-26
 src/world/shopWindows.js,2786,63,9f7c0aacb3,2-little-tokyo,read,sound,
 src/world/showroom.js,18183,349,e26560fb66,2-little-tokyo,read,partial,2-21 2-23
 src/world/signals.js,2108,59,f2f557d5ed,3-world,read,sound,
-src/world/signs.js,13850,285,6139eb466b,2-little-tokyo,read,sound,2-24 2-26
+src/world/signs.js,13850,285,6139eb466b,2-little-tokyo,read,sound,2-24 2-26 8-36
 src/world/skidmarks.js,5346,123,f52604bc6c,3-world,read,sound,
 src/world/skyline.js,35020,529,63c1eebac5,3-world,read,sound,
 src/world/spans.js,43463,781,a463170b68,3-world,read,partial,3-01
@@ -2279,7 +2279,7 @@ test/garageText.test.js,1617,27,b2b016ea62,7-tests,read,sound,
 test/get_out_freeze.test.js,724,18,1cbdc70665,7-tests,read,partial,7-09
 test/grenade.test.js,1859,39,efdb8dcd14,7-tests,read,sound,
 test/habits.test.js,3640,54,f4bd84a6b2,7-tests,read,sound,
-test/handling-gta.test.js,15957,275,2b721b150a,7-tests,read,sound,
+test/handling-gta.test.js,15957,275,2b721b150a,7-tests,read,sound,8-34
 test/handling.test.js,6122,100,a0bd7989ea,7-tests,read,sound,
 test/heliModel.test.js,2647,48,36b4f0a00b,7-tests,read,sound,
 test/high-pass.test.js,1254,32,10126d21f1,7-tests,read,sound,
@@ -2479,7 +2479,7 @@ tools/assets/props/tree_broadleaf.mjs,2064,50,d168955038,8-tools-docs-licences,r
 tools/assets/props/utility_pole.mjs,555,17,f4c557b9ee,8-tools-docs-licences,read,sound,
 tools/assets/props/vent_stack.mjs,450,12,a796ad7c5b,8-tools-docs-licences,read,sound,
 tools/assets/props/water_tank.mjs,573,17,9219a06126,8-tools-docs-licences,read,sound,
-tools/audio-audit.html.js,7288,56,2d05d0e5d0,8-tools-docs-licences,skimmed,sound,
+tools/audio-audit.html.js,7288,56,2d05d0e5d0,8-tools-docs-licences,read,sound,
 tools/audio-audit.mjs,1397,17,ad91a4bd7b,8-tools-docs-licences,read,partial,8-16
 tools/avatar/avatar.mjs,12535,331,e0a79dc76e,8-tools-docs-licences,read,partial,
 tools/avatar/build.mjs,579,7,559ef6717f,8-tools-docs-licences,read,broken,8-15
@@ -2497,17 +2497,17 @@ tools/bicycle/preview.js,4825,50,a973b98183,8-tools-docs-licences,read,sound,
 tools/bicycle/preview.mjs,6718,43,0c8a92ef27,8-tools-docs-licences,read,sound,
 tools/blender/README.md,2816,58,ceaa8c8c1f,8-tools-docs-licences,read,partial,
 tools/blender/build.py,8101,222,83d0d904b4,8-tools-docs-licences,read,sound,
-tools/blender/build_10_masterpiece_trees.py,28931,686,7bf467a186,8-tools-docs-licences,skimmed,partial,8-13 8-14
-tools/blender/build_hero_supercar.py,24802,722,8d2b79e689,8-tools-docs-licences,skimmed,dead,8-14
-tools/blender/build_riviera_props.py,12572,301,446d94bd4d,8-tools-docs-licences,skimmed,sound,8-13
-tools/blender/build_sexy_facades.py,15457,436,926b877d9e,8-tools-docs-licences,skimmed,partial,8-14 8-17
-tools/blender/build_tokyo_neon_building.py,16490,343,44af171d73,8-tools-docs-licences,skimmed,partial,8-13 8-14
-tools/blender/build_trees.py,8139,217,b43ffea196,8-tools-docs-licences,skimmed,dead,8-14
-tools/blender/improvise_hero.py,8656,233,b9581606f7,8-tools-docs-licences,skimmed,dead,8-14
-tools/blender/rig_hero.py,7257,209,e6bd43bc69,8-tools-docs-licences,skimmed,dead,8-14
-tools/blender_riviera_frontage.py,39393,750,3f45bc006d,8-tools-docs-licences,skimmed,partial,8-13
-tools/car-shots.mjs,8070,80,3a9bd6e9f1,8-tools-docs-licences,skimmed,sound,
-tools/car-studio.js,6174,55,62899cc3ed,8-tools-docs-licences,skimmed,sound,
+tools/blender/build_10_masterpiece_trees.py,28931,686,7bf467a186,8-tools-docs-licences,read,partial,8-13 8-14 8-35
+tools/blender/build_hero_supercar.py,24802,722,8d2b79e689,8-tools-docs-licences,read,dead,8-14
+tools/blender/build_riviera_props.py,12572,301,446d94bd4d,8-tools-docs-licences,read,sound,8-13
+tools/blender/build_sexy_facades.py,15457,436,926b877d9e,8-tools-docs-licences,read,partial,8-14 8-17
+tools/blender/build_tokyo_neon_building.py,16490,343,44af171d73,8-tools-docs-licences,read,partial,8-13 8-14 8-36
+tools/blender/build_trees.py,8139,217,b43ffea196,8-tools-docs-licences,read,dead,8-14 8-35
+tools/blender/improvise_hero.py,8656,233,b9581606f7,8-tools-docs-licences,read,dead,8-14
+tools/blender/rig_hero.py,7257,209,e6bd43bc69,8-tools-docs-licences,read,dead,8-14
+tools/blender_riviera_frontage.py,39393,750,3f45bc006d,8-tools-docs-licences,read,partial,8-13 8-31
+tools/car-shots.mjs,8070,80,3a9bd6e9f1,8-tools-docs-licences,read,sound,
+tools/car-studio.js,6174,55,62899cc3ed,8-tools-docs-licences,read,sound,
 tools/car-studio.mjs,2054,14,fa83f27cc9,8-tools-docs-licences,read,sound,
 tools/car-table.mjs,4179,67,0deabdf1ad,8-tools-docs-licences,read,sound,
 tools/characters.mjs,7335,150,0534f28d40,8-tools-docs-licences,read,partial,
@@ -2522,10 +2522,10 @@ tools/framediff.mjs,3495,64,956e062b40,8-tools-docs-licences,read,sound,7-05
 tools/genkit.mjs,4066,105,ae248c1091,8-tools-docs-licences,read,partial,8-17
 tools/humans-motion/README.md,1538,28,743b981eb9,8-tools-docs-licences,read,sound,
 tools/humans-motion/build.py,19719,329,12c63e185f,8-tools-docs-licences,read,sound,
-tools/humans-motion/clean.py,19995,344,3a56f43d25,8-tools-docs-licences,skimmed,sound,
-tools/humans-motion/clips.json,7627,61,b665a04f53,8-tools-docs-licences,skimmed,sound,
-tools/humans-motion/draw.py,4462,71,da5d3d0856,8-tools-docs-licences,skimmed,sound,
-tools/humans-motion/rig.py,9483,214,b727b7cb73,8-tools-docs-licences,skimmed,sound,
+tools/humans-motion/clean.py,19995,344,3a56f43d25,8-tools-docs-licences,read,sound,
+tools/humans-motion/clips.json,7627,61,b665a04f53,8-tools-docs-licences,read,sound,
+tools/humans-motion/draw.py,4462,71,da5d3d0856,8-tools-docs-licences,read,sound,
+tools/humans-motion/rig.py,9483,214,b727b7cb73,8-tools-docs-licences,read,sound,
 tools/humans-motion/sources.json,3946,53,01b8a1e16c,8-tools-docs-licences,read,sound,
 tools/humans/README.md,1897,34,bd7efa9294,8-tools-docs-licences,read,sound,
 tools/humans/build.py,40511,702,569da8a150,8-tools-docs-licences,read,sound,
@@ -2534,15 +2534,15 @@ tools/humans/mh.py,7896,174,905bb23d86,8-tools-docs-licences,read,sound,
 tools/humans/pack.mjs,18088,251,e88bb19cf7,8-tools-docs-licences,read,sound,
 tools/humans/people.py,7545,78,381ce26e03,8-tools-docs-licences,read,sound,
 tools/humans/preview.js,6030,65,c3092a5526,8-tools-docs-licences,read,sound,
-tools/humans/preview.mjs,13364,98,7d48784a52,8-tools-docs-licences,skimmed,sound,
+tools/humans/preview.mjs,13364,98,7d48784a52,8-tools-docs-licences,read,sound,
 tools/humans/rig.py,6209,148,b06efafdb3,8-tools-docs-licences,read,sound,
 tools/humans/textures.sh,557,9,1b3c6390f9,8-tools-docs-licences,read,sound,
 tools/ingest.mjs,11394,307,3bda05ba20,8-tools-docs-licences,read,broken,7-04 7-11 8-09 8-12
 tools/inspect-world.mjs,7840,116,3155325447,8-tools-docs-licences,read,sound,
-tools/inspect.mjs,32661,350,16ca9c9222,8-tools-docs-licences,skimmed,partial,8-30
-tools/inspect_riviera_frontage.py,5961,146,aeee31bba4,8-tools-docs-licences,skimmed,partial,8-31
+tools/inspect.mjs,32661,350,16ca9c9222,8-tools-docs-licences,read,partial,8-30
+tools/inspect_riviera_frontage.py,5961,146,aeee31bba4,8-tools-docs-licences,read,partial,8-31
 tools/ktx2-textures.mjs,1703,26,6cef5d0209,8-tools-docs-licences,read,sound,
-tools/lib/body.mjs,18147,391,bfb55de1ed,8-tools-docs-licences,skimmed,sound,
+tools/lib/body.mjs,18147,391,bfb55de1ed,8-tools-docs-licences,read,sound,
 tools/lib/facade-parts.mjs,2072,41,406ee589f5,8-tools-docs-licences,read,sound,
 tools/lib/gltf.mjs,3743,79,400955be82,8-tools-docs-licences,read,sound,
 tools/lib/mesh.mjs,31756,704,dc5b72a850,8-tools-docs-licences,read,sound,
@@ -2557,21 +2557,21 @@ tools/preview/index.html,1131,25,edd7acfef3,8-tools-docs-licences,read,sound,
 tools/preview/lib.mjs,5534,136,2f1a4b8d1d,8-tools-docs-licences,read,sound,
 tools/preview/main.mjs,3777,92,9b25e5f80a,8-tools-docs-licences,read,sound,
 tools/preview/materials.mjs,3335,86,0efad3c068,8-tools-docs-licences,read,sound,
-tools/preview/scenes.mjs,11699,270,41e22f5b30,8-tools-docs-licences,skimmed,sound,
+tools/preview/scenes.mjs,11699,270,41e22f5b30,8-tools-docs-licences,read,sound,
 tools/record-tour.mjs,8186,162,21c04e33df,8-tools-docs-licences,read,broken,8-15 8-16
 tools/record-virtual.mjs,6122,78,293dc62c66,8-tools-docs-licences,read,sound,7-05
-tools/robot.mjs,49459,482,be7c00ef1e,8-tools-docs-licences,skimmed,sound,6-26
+tools/robot.mjs,49459,482,be7c00ef1e,8-tools-docs-licences,read,partial,6-26 8-30
 tools/sense/body.mjs,6509,104,6e53d02afa,8-tools-docs-licences,read,sound,
 tools/sense/events.mjs,12582,167,e84c8251d7,8-tools-docs-licences,read,sound,
 tools/sense/feel.mjs,7665,65,2f7bf01f01,8-tools-docs-licences,read,sound,
 tools/sense/marks.mjs,4481,56,b865173d7c,8-tools-docs-licences,read,sound,
 tools/sense/motion.mjs,10436,135,eade732edb,8-tools-docs-licences,read,sound,
-tools/sense/play.mjs,32769,268,f750d73dcb,8-tools-docs-licences,skimmed,sound,
+tools/sense/play.mjs,32769,268,f750d73dcb,8-tools-docs-licences,read,sound,8-30
 tools/sense/ride.mjs,7089,66,d3d501b349,8-tools-docs-licences,read,sound,
 tools/sense/view.mjs,9290,103,87f5363263,8-tools-docs-licences,read,sound,
 tools/showroom-cars.mjs,6033,62,9e3a66b73e,8-tools-docs-licences,read,partial,8-18
 tools/sim/city.mjs,8428,142,9b0f6869e4,8-tools-docs-licences,read,sound,
-tools/sim/handling.mjs,24082,436,ddd8cdd152,8-tools-docs-licences,skimmed,sound,
+tools/sim/handling.mjs,24082,436,ddd8cdd152,8-tools-docs-licences,read,partial,8-34
 tools/sim/kin.mjs,1189,18,7498a18366,8-tools-docs-licences,read,sound,
 tools/sim/police.mjs,3719,68,a27656ea75,8-tools-docs-licences,read,sound,
 tools/sim/trace.mjs,1402,23,51751e5d2f,8-tools-docs-licences,read,sound,
@@ -2579,7 +2579,7 @@ tools/smoke-boot.mjs,2642,37,fb8bafb164,8-tools-docs-licences,read,sound,7-03
 tools/ultra-ktx2.mjs,3455,55,9fadfb8fb9,8-tools-docs-licences,read,sound,
 tools/ultra-textures.py,38447,581,494f4f7c27,8-tools-docs-licences,read,sound,
 tools/webgpu-check.mjs,3315,16,6773a632b0,8-tools-docs-licences,read,sound,7-03
-vercel.json,411,11,9fc6b1d619,8-tools-docs-licences,read,partial,8-01 8-10
+vercel.json,411,11,9fc6b1d619,8-tools-docs-licences,read,partial,7-01 7-12 8-01 8-10
 viewer.html,531,15,48d6421c8e,1-engine,read,sound,
 vite.config.js,4307,86,13a9072563,1-engine,read,sound,8-01
-wrangler.jsonc,532,13,f484964c4c,8-tools-docs-licences,read,partial,8-01 8-10
+wrangler.jsonc,532,13,f484964c4c,8-tools-docs-licences,read,partial,7-01 8-01 8-10 8-33

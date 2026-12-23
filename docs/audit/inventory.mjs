@@ -16,12 +16,14 @@ for (const s of slices) {
   for (const l of csv ? csv.trim().split('\n').slice(1) : []) { const c = l.split(','); rows.set(c[0].replaceAll('"', ''), { read: c[2]?.replaceAll('"', '').trim(), state: c.at(-2)?.replaceAll('"', '').trim() }); }
   try { for (const f of json ? JSON.parse(json) : []) for (const w of new Set([].concat(f.where).map((x) => x.replace(/:\d.*$/, '')))) finds.set(w, [...(finds.get(w) ?? []), f.id]); } catch (e) { console.log(`${s}: findings.json: ${e.message}`); }
 }
+/* Built code of others is compared, not read: byte for byte what the package we lock ships. */
+const same = (p, blob) => { const m = /(?:^|\/)(basis_transcoder\.(?:js|wasm))$/.exec(p), f = m && `node_modules/three/examples/jsm/libs/basis/${m[1]}`; return !!f && fs.existsSync(f) && fs.readFileSync(f).equals(git('cat-file', 'blob', blob)); };
 /* What nobody reads line by line, and why. */
 const why = (p) => /package-lock\.json$/.test(p) ? 'generated: lock file' : /^(public|assets)\//.test(p) ? 'asset or its data: accounted for by family in 8-tools-docs-licences' : /^docs\/(shots|media)|\.(png|jpe?g|webp|gif|mp4|webm)$/.test(p) ? 'picture or recording' : /district\.json$/.test(p) ? 'generated city data' : null;
-const n = { read: 0, skimmed: 0, 'not read': 0, waiting: 0, asset: 0, orphan: 0 }, out = [`# commit ${SHA}`, 'path,bytes,lines,blob,reviewer,status,state,findings'];
+const n = { read: 0, compared: 0, skimmed: 0, 'not read': 0, waiting: 0, asset: 0, orphan: 0 }, out = [`# commit ${SHA}`, 'path,bytes,lines,blob,reviewer,status,state,findings'];
 for (const f of all) {
   const s = who.get(f.path), r = rows.get(f.path), reason = s ? null : why(f.path), lines = s ? text('cat-file', 'blob', f.blob).split('\n').length : '';
-  const status = s ? r?.read ?? 'waiting' : reason ? 'asset' : 'orphan'; n[status] = (n[status] ?? 0) + 1;
+  const status = s ? (r?.read === 'not read' && same(f.path, f.blob) ? 'compared' : r?.read ?? 'waiting') : reason ? 'asset' : 'orphan'; n[status] = (n[status] ?? 0) + 1;
   out.push([/,/.test(f.path) ? `"${f.path}"` : f.path, f.size, lines, f.blob.slice(0, 10), s ?? '', s ? status : reason ?? 'ASSIGNED TO NOBODY', r?.state ?? '', (finds.get(f.path) ?? []).join(' ')].join(','));
 }
 fs.writeFileSync('docs/audit/INVENTORY.csv', out.join('\n') + '\n');

@@ -15,11 +15,11 @@ Licence files stay as they are until ownership, contributor agreements and third
 ## Audit: open until every line is done
 | | Requirement | Who | State |
 |---|---|---|---|
-| A1 | All session reports recovered on GitHub | all | open |
+| A1 | All session reports recovered on GitHub | all | 1 to 8 and 11 to 14 to be confirmed by the table below; 9 and 10 waiting (10 needs the owner's yes in its own session) |
 | A2 | Slices 9 and 10 finished | 9, 10 | open |
 | A3 | Phone texture memory: 219 MB or 483 to 490 MB | 9 with 14 | open |
 | A4 | Every finding in `DEBT.md` | lead | open |
-| A5 | `inventory.mjs --strict` passes | 8, lead | open |
+| A5 | `inventory.mjs --strict` passes | 8, lead | **done**: 734 read whole, 1 third-party file identical to its package, 1,848 assets, none left |
 | A6 | Every P0 checked by a second session | lead | open |
 | A7 | Findings of 9 and 10 cross-checked | 11 | open |
 | A8 | Hosting audit: purpose, configuration, duplication | 8 | open |
@@ -32,7 +32,7 @@ Licence files stay as they are until ownership, contributor agreements and third
 | T1 release waits for the owner; CI runs the built game | 1, 2 | `review/01-release` | `.github/`, `tools/smoke*`, tests | 7 | 8 | open |
 | T2 memory leak | 9 | `review/09-leak` | `districtWorld.js`, `cityInstances.js`, chunk retirement | 3 | 1 | open |
 | T3 true counters | priority | `review/00-counters` | `ui/stats.js`, `photo.js`, `commands.js`, one line of `main.js` | 13 | 9 | open |
-| T4 benchmark suite for the M2 and iPhone 15 | priority | `audit/13-hardware-suite` | its own folder | 13 | 11 | open |
+| T4 benchmark suite for the M2 and iPhone 15 | priority | `audit/13-hardware-suite` at 79f1fd1 | its own folder | 13 | 11 | ready for the owner; check open |
 
 ## Wave 2 (starts when wave 1 is integrated)
 | Task | Batch item | Files | Who | Needs |
