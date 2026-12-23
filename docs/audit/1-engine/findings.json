@@ -14,7 +14,7 @@
   ],
   "evidence": "fetchCached answers from the browser cache 'halstead-bay-assets-v1' first, with no version and no expiry. It loads the district JSON, manifest.json, library.json and every kit GLB. The service worker empties only 'hb-offline-*' on a new build, and clearAssetCache() has no caller. Ran in Chromium with the real assetCache.js and sw.js: load twice as build A, publish build B, load four more times. The page was B every time, the district was A every time.",
   "how": "ran",
-  "effect": "After any change to the plan or kit, returning players run new code on old data: wrong positions, missing assets, or a crash if a field changed. No reload fixes it, only clearing site data. New visitors, and anyone testing in a clean browser, never see it.",
+  "effect": "After any change to the plan or kit, returning players run new code on old data: wrong positions, missing assets, or a crash if a field changed. No reload fixes it, only clearing site data. New visitors, and anyone testing in a clean browser, never see it. Graded P1, not P0: no crash or lost progress was shown, and the harm starts with the first deploy that changes these files after a player's visit. It should still be fixed before the next such release.",
   "fix": "Remove the page-side cache (the service worker already caches these files and handles new builds), and delete 'halstead-bay-assets-*' in the worker's activate. Test: the two-build load above.",
   "effort": "S",
   "phase": "Phase 0"
@@ -22,7 +22,7 @@
  {
   "id": "1-02",
   "title": "The game cannot start when the browser blocks site storage",
-  "severity": "P1",
+  "severity": "P0",
   "kind": "bug",
   "where": [
    "src/main.js:410",
@@ -33,7 +33,7 @@
   ],
   "evidence": "main.js:410 reads localStorage at module top level with no guard. Ran the built game in headless Chromium with a localStorage getter that throws SecurityError, as Chrome does with site data blocked: 'The game could not start', stuck at 35% for the 90 s watched. garage.js:89 and default parameters such as 'store = globalThis.localStorage' (outside any try) look set to throw next once 410 is fixed; those were read, not reached.",
   "how": "ran",
-  "effect": "Players with cookies and site data blocked, or in an embed where storage is denied, never get in. The loading card shows an error that tells them nothing useful.",
+  "effect": "Players with cookies and site data blocked, or in an embed where storage is denied, never get in. The loading card shows an error that tells them nothing useful. Graded P0 on the shared scale because the player cannot go on at all; few players are affected (share not known).",
   "fix": "One storage module that never throws (falls back to memory), used by every reader. Add the throwing-getter boot to the smoke test.",
   "effort": "S",
   "phase": "Phase 0"
@@ -52,7 +52,7 @@
   ],
   "evidence": "currentVehicle is the car whenever you are on foot (3539), and world.update gets its position (3903-3909). Ran the built game (Low, WebGL) in headless Chromium: got out at (2354, 1408), 9 chunks loaded, building walls found around the player. Put the player at (2700, 2100), inside the compact city, chunk 10,8, which is on the list of chunks to build. After 18 s the same 9 chunks were loaded, 10,8 was not, and no building wall existed near the player. The player was moved by hand, not walked. Control: moving the car to the same spot loaded 10,8 and 497 wall hits within 30 s.",
   "how": "ran",
-  "effect": "Walk, cycle or ride the train beyond the chunks loaded round your car and there is only the far stand-in city: no detailed street and no building walls to stop you. Every preset below High loads a 3x3 ring, so the edge is 256 to 512 m from the car. The sky dome (3764), weather (3868) and the clock's player (3805) also use the car's position.",
+  "effect": "Walk, cycle or ride the train beyond the chunks loaded round your car and there is only the far stand-in city: no detailed street and no building walls to stop you. Every preset below High loads a 3x3 ring, so the edge is 256 to 512 m from the car. The sky dome (3764), weather (3868) and the clock's player (3805) also use the car's position. Graded P1: most players who walk far would notice, but nobody was shown to get stuck.",
   "fix": "Work out one 'where the player is' per frame (it exists as playerTarget, main.js:3565) and pass it to world.update and the others. Test: exit, move 700 m, expect the chunk and its solids.",
   "effort": "S",
   "phase": "Phase 0"

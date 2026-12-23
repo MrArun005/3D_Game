@@ -1,6 +1,7 @@
 # 1-engine: how the game is held together
 
-Looked at on branch `audit/base` (232f6ce), 23 December 2026. All 54 files read whole. 20 findings: 0 P0, 10 P1, 10 P2.
+Code at a23e3a4 (what is live). All 54 files read whole. 20 findings: 1 P0, 9 P1, 10 P2; 11 proposals.
+Numbers here are `counted` unless they say otherwise; the headless runs used a `software renderer` and give no frame rates.
 All 1,173 tests pass and the build succeeds. The built game was started three ways (normal, storage blocked, damaged saves) in headless Chromium with software drawing.
 
 ## How it works

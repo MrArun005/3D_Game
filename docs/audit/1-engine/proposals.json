@@ -1,0 +1,185 @@
+[
+ {
+  "id": "1-P01",
+  "title": "One cache for downloaded files, emptied by every new build",
+  "answers": [
+   "1-01"
+  ],
+  "current": "Two browser caches hold the same files: the page's 'halstead-bay-assets-v1' and the service worker's 'hb-offline-v1'.",
+  "limitation": "Only the second is emptied by a new build. Ran: four loads after a new build still returned the old city plan.",
+  "solution": "Delete src/core/assetCache.js and use fetch. In the worker's activate, delete every cache named halstead-bay-assets-*. Give the plan and manifest the build's version in their address, so the first load after a deploy cannot mix old and new.",
+  "quality": "Everybody plays the version that was released.",
+  "cost": "Frame: none (estimate, no code runs during play). Download: the changed files once after a deploy. Disk: the duplicate copy goes away (size not counted).",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "Yes/no: after build B is published, the first load runs B's page with B's city plan, and no halstead-bay-assets cache is left.",
+  "verify": "In Chromium: serve build A, load twice, serve build B with a changed plan, load once, read district data and caches.keys()."
+ },
+ {
+  "id": "1-P02",
+  "title": "A save store that never throws, with a version",
+  "answers": [
+   "1-02",
+   "1-05"
+  ],
+  "current": "About 30 hb.* keys, read and written from at least 10 files, some without a guard.",
+  "limitation": "Ran: with storage blocked the game stops at 35%. Ran: damaged values are survived but fall back without a word. Read: no version anywhere, purchases in several writes.",
+  "solution": "src/core/saves.js: memory fallback, one versioned document, a migration for each version, validation as in settings.js, one write per change, a listener for other tabs. Old keys are read once and kept as a backup.",
+  "quality": "The game starts for everybody, and progress survives updates.",
+  "cost": "Frame: none expected (estimate: a few small writes a minute). Memory and download: a few kB (estimate).",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "Built game starts with localStorage throwing; a save made at a23e3a4 gives the same cash, cars, story and weapons after the change; 16 damaged keys give defaults.",
+  "verify": "Three headless boots (normal, throwing getter, damaged keys) and a node test with a recorded old save."
+ },
+ {
+  "id": "1-P03",
+  "title": "One answer to 'where is the player'",
+  "answers": [
+   "1-03"
+  ],
+  "current": "main.js works out currentVehicle, quarry, playerTarget and hud.you side by side.",
+  "limitation": "Ran: on foot at (2700, 2100) with the car at (2354, 1408), chunk 10,8 never loaded and there were no walls. Moving the car there loaded it.",
+  "solution": "One player position per frame, used by world.update, the sky dome, weather, the clock and far traffic. While a car is close behind you nothing changes.",
+  "quality": "The street is there when you walk, cycle or ride the train.",
+  "cost": "Frame and memory: the same number of chunks as when driving (counted: 9 at a time on Low). Going back to a car left far away streams its street again.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "Yes/no: 20 s after arriving 700 m from the car on foot, your chunk is loaded and its walls stop you.",
+  "verify": "Headless Low build: exit, move the player, read world.chunks and nearbyBuildings; then one walk by a person along the railway to the beach."
+ },
+ {
+  "id": "1-P04",
+  "title": "Split main.js in nine stages, code unchanged",
+  "answers": [
+   "1-04"
+  ],
+  "current": "4,310 lines (counted), about 17 jobs, 94 top-level let lines, 68 window names.",
+  "limitation": "Read: no test runs the file. 26 test files mention it; those that read it as text break when lines move.",
+  "solution": "The stage table in REPORT.md: saves, player position, scheduler, firing, crash and death, vehicles in and out, city loader, actions and menu, then frameBody as an ordered list.",
+  "quality": "Nothing visible. Later changes break less.",
+  "cost": "Frame: none expected (estimate). Download: the same code in more files, one bundle.",
+  "complexity": "L",
+  "dependsOn": [
+   "1-P02",
+   "1-P03"
+  ],
+  "accept": "main.js under 1,000 lines; all tests pass; draw count and triangles at three fixed spots unchanged; the smoke boot passes after every stage.",
+  "verify": "wc -l, npm test, tools/smoke-boot.mjs, counted draws before and after."
+ },
+ {
+  "id": "1-P05",
+  "title": "Shooting and crash damage as pure, tested functions",
+  "answers": [
+   "1-06",
+   "1-07"
+  ],
+  "current": "Both live inside main.js and read a dozen shared variables.",
+  "limitation": "Read: the pad's bent direction is dropped at 1295; car contacts are charged at 4195 and again at 4201. Neither was played.",
+  "solution": "aimFor(source, direction, targets) returns the direction used by both pad and thumb. chargeContact(car) returns one damage event for each contact.",
+  "quality": "Pad players get the aim help that was meant; hitting a car costs what hitting a wall costs.",
+  "cost": "None expected (estimate).",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "Pad shot 2 degrees off a target inside the cone hits it. One contact at 10 m/s adds 0.164 x the difficulty scale once.",
+  "verify": "Two node tests, then a person with a real pad."
+ },
+ {
+  "id": "1-P06",
+  "title": "Replay of a drive, then of the rest",
+  "answers": [
+   "1-08"
+  ],
+  "current": "The car has a fixed 1/120 s step and input arrives as one struct.",
+  "limitation": "Read and counted: other actors step by frame time; about 184 Math.random calls, 128 performance.now and 54 setTimeout in src.",
+  "solution": "Stage 1: record input per step and replay the car alone. Stage 2: game clock and seeded streams (rules apart from effects). Stage 3: fixed step for traffic, crowd and foot, drawn between steps. Stage 4: wait for loading in replay mode.",
+  "quality": "None directly; repeatable bug reports and honest before-and-after pictures.",
+  "cost": "Recording: about 10 kB a minute (estimate, packed changes only). Stage 3 can cost processor time at low frame rates because steps repeat; must be measured on a real machine.",
+  "complexity": "XL",
+  "dependsOn": [
+   "1-P04"
+  ],
+  "accept": "Stage 1: a 60 s drive ends within 1 mm of the recording, at 30 and 144 Hz. Stage 3: same positions of every car and person.",
+  "verify": "A node test for stage 1; for stage 3 a hash of positions every second in two runs."
+ },
+ {
+  "id": "1-P07",
+  "title": "Survive a lost graphics device",
+  "answers": [
+   "1-09"
+  ],
+  "current": "WebGPU shows a reload button. WebGL has no listener.",
+  "limitation": "Read: frameGate has no device to watch on WebGL and no webglcontextlost listener exists. Not forced.",
+  "solution": "Listen for webglcontextlost as well, save at once, show the same button, and put the player back where they were after the reload.",
+  "quality": "A driver reset costs a reload, not the session.",
+  "cost": "None (estimate).",
+  "complexity": "S",
+  "dependsOn": [
+   "1-P02"
+  ],
+  "accept": "After a forced loss: message within 2 s, and after the reload the same money, weapons and place.",
+  "verify": "WebGL: WEBGL_lose_context.loseContext() in headless Chromium. WebGPU: device.destroy() on a real card."
+ },
+ {
+  "id": "1-P08",
+  "title": "Patches to three.js in one place, exact version pinned",
+  "answers": [
+   "1-10"
+  ],
+  "current": "Five patches in four files; two check the version and turn off silently.",
+  "limitation": "Read: package.json allows ^0.185.1 (the lock file holds it today).",
+  "solution": "Pin 0.185.1. src/core/threePatches.js holds all five, each with what it expects, and says so loudly when it does not find it.",
+  "quality": "None now; no surprise at an upgrade.",
+  "cost": "None.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "With one private name changed in a copy of three, boot reports which patch failed.",
+  "verify": "A node test with stub renderers, and tools/webgpu-check.mjs."
+ },
+ {
+  "id": "1-P09",
+  "title": "Measure the frame properly: graphics time, memory, a fixed benchmark",
+  "answers": [],
+  "current": "F3 has processor timings, F9 drives a route. Findings 1-11 and 1-15 (P2).",
+  "limitation": "Read: the compile counter always shows 0, memory is guessed, F9 is not repeatable, and there is no graphics time.",
+  "solution": "Use three's timestamp queries for graphics time where the browser has them; read info.memory for programs and bytes; F9 fixes hour, weather, seed, resolution and start, and saves p50, p95, p99, 1% low, draws and memory as JSON.",
+  "quality": "None directly; it is what every performance decision in the directive needs.",
+  "cost": "Timestamp queries cost a little while switched on (not known; keep them off by default). Falls back to processor time without them.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "Two F9 runs on the owner's computer differ by less than 5% in p95.",
+  "verify": "The owner runs F9 twice and sends both files."
+ },
+ {
+  "id": "1-P10",
+  "title": "A second lever besides resolution",
+  "answers": [],
+  "current": "When frames are late only pixels are reduced. The code that thinned traffic is dead (1-16).",
+  "limitation": "Read: ScreenPixels is the only lever. When the processor is late, fewer pixels do not help.",
+  "solution": "Tell the two cases apart (graphics time from 1-P09), then thin far traffic, traffic and crowd in small steps, out of sight only. Bring it back the way ScreenPixels does.",
+  "quality": "Steadier frames on slower computers, sharper pictures when the processor was the cause.",
+  "cost": "Saves draws; how many is not known until measured on a real GPU.",
+  "complexity": "M",
+  "dependsOn": [
+   "1-P09"
+  ],
+  "accept": "On the reference machine with the processor slowed 4x, p95 frame time falls and pixels stay as they were.",
+  "verify": "F9 with DevTools processor throttling, before and after."
+ },
+ {
+  "id": "1-P11",
+  "title": "Smooth edges over time (temporal anti-aliasing)",
+  "answers": [],
+  "current": "SMAA on some presets; the scene pass already has colour, normal and emissive outputs.",
+  "limitation": "Read: there is no motion output and no temporal pass, so thin wires, railings and signs can shimmer in motion. Not seen on a real screen.",
+  "solution": "Try three's own temporal pass (TRAA) with a velocity output, on High first. The vertex-stage people, wheels and wind need their own previous position, or they smear. Upscaling from fewer pixels is a later step.",
+  "quality": "Calm edges on wires, railings and signs while moving.",
+  "cost": "One more output and a history picture: at 2.6 MP about 21 MB each at 8 bytes a pixel (estimate). Frame cost not known. Falls back to SMAA on WebGL and lower presets.",
+  "complexity": "L",
+  "dependsOn": [
+   "1-P09"
+  ],
+  "accept": "Difference between neighbouring frames on a still scene with a slowly moving camera falls by half, with no trails behind people or cars.",
+  "verify": "Recorded replay on a real GPU, looked at by the owner; needs 1-P06 stage 1."
+ }
+]
