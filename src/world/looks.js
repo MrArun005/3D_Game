@@ -30,10 +30,13 @@ const OWN = { marcus: 'short', raj: 'slick', andre: 'painted', walter: 'slick', 
 /** Three heads have no scalp at the back (their hair hid it), so only hair that covers it fits. */
 const COVERS = ['bob', 'bob2', 'long', 'bun'];
 export const fits = (body, hair) => !['yuki', 'priya', 'ruth'].includes(body) || COVERS.includes(hair);
+/** Three came in clothes with their own openings (an open jacket, a suit, dungarees): a garment drawn across those is cut up by them, so it stays plain. */
+const ONLY = { walter: ['plain', 'suit', 'check', 'combat'], kenji: ['plain', 'suit', 'check'], omar: ['plain', 'stripes'] };
+export const suits = (body, top) => !ONLY[body] || ONLY[body].includes(top);
 
 export const CAST = {
   mika: { body: 'emma', age: 30, build: -0.1, skin: '#d8a680', hair: ['bob', '#17110f'], top: ['jacket', '#c94f0e'], trim: '#7d3410', shirt: '#24262b', bottom: ['plain', '#23272f'], shoes: ['boots', '#1b1816'], long: true, face: [-0.5, -0.4, -0.2, 0.5] },
-  teddy: { body: 'marcus', age: 52, build: 0.75, skin: '#d99a7c', hair: ['slick', '#8d6c40'], thin: 0.62, stubble: 0.15, top: ['suit', '#1d3260'], trim: '#8c2f2a', shirt: '#e6e4de', bottom: ['tailored', '#1d3260'], shoes: ['leather', '#4a2c1a'], face: [0.7, 0.5, -0.4, 0.7] },
+  teddy: { body: 'marcus', age: 52, build: 0.75, skin: '#d99a7c', hair: ['slick', '#8d6c40'], thin: 0.48, stubble: 0.15, top: ['suit', '#1d3260'], trim: '#8c2f2a', shirt: '#e6e4de', bottom: ['tailored', '#1d3260'], shoes: ['leather', '#4a2c1a'], face: [0.7, 0.5, -0.4, 0.7] },
   oda: { body: 'ruth', age: 71, build: 0.25, skin: '#cf9d78', hair: ['bun', '#a3a09b'], top: ['plain', '#5b6d86'], trim: '#e9e4d8', bottom: ['plain', '#33383f'], shoes: ['leather', '#1f1c1a'], gear: 'apron', face: [0.2, -0.6, -0.3, 0.4], size: 0.96 },
   pip: { body: 'leo', age: 19, build: -0.6, skin: '#dba383', hair: ['spiky', '#3b2415'], top: ['hoodie', '#2f6a38'], trim: '#e6e2d6', shirt: '#dcd8cc', bottom: ['cargo', '#4a4a44'], shoes: ['trainers', '#d9d6cf'], gear: 'hood', face: [-0.6, 0.2, -0.3, -0.5], size: 0.97 },
   vale: { body: 'emma', age: 41, build: 0.2, skin: '#a87350', hair: ['bun', '#2b1c14'], top: ['combat', '#77754f'], trim: '#6a5a3a', shirt: '#4b4632', bottom: ['camo', '#77754f'], shoes: ['boots', '#6b5236'], long: true, hat: 'fieldCap', face: [0.5, 0.1, 0.2, 0.3], size: 1.02 },

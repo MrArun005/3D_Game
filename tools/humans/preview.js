@@ -31,6 +31,11 @@ window.fleet = fleet; window.names = fleet.variants.map(v => v.name);
 
 /** shot({ w, h, who: [{ v, seed, x, z, yaw, clip, t, lod, curl, look }], cam: [x,y,z], at: [x,y,z], fov, ortho }) -> PNG data URL */
 window.shot = async (o) => {
+  if (o.rows) {        // one row at a time, so nobody stands in front of anybody
+    const C = document.createElement('canvas'), H = o.h / o.rows.length; C.width = o.w; C.height = o.h; const g = C.getContext('2d'); let last;
+    for (const [i, who] of o.rows.entries()) { last = await window.shot({ ...o, rows: undefined, h: H, who }); const im = new Image(); im.src = last.url; await im.decode(); g.drawImage(im, 0, i * H); }
+    return { ...last, url: C.toDataURL('image/png') };
+  }
   R.setSize(o.w, o.h, false); cam.aspect = o.w / o.h; cam.fov = o.fov ?? 20; cam.updateProjectionMatrix();
   cam.position.set(...o.cam); cam.lookAt(...o.at); cam.updateMatrixWorld();
   for (let i = 0; i < fleet.capacity; i++) fleet.release(i);
@@ -38,7 +43,8 @@ window.shot = async (o) => {
   for (const p of o.who) {
     const L = typeof p.wear === 'string' ? CAST[p.wear] : p.wear, v = p.v ?? names.indexOf(L.body), id = fleet.spawn(v, p.seed ?? 0); if (L) fleet.dress(id, v, p.seed ?? 0, wear(L));
     if (p.curl !== undefined) fleet.setHands(id, p.curl); if (p.look) fleet.setLook(id, p.look, p.nod ?? 0);
-    fleet.setPose(id, p.x ?? 0, p.y ?? 0, p.z ?? 0, p.yaw ?? 0, real[p.clip?.replace('real_', '')] && p.clip.startsWith('real_') ? real[p.clip.slice(5)] : p.clip ?? 'idle', p.t ?? 0, p.clipB, p.tB, p.mix);
+    const eye = o.eye === undefined ? 0 : fleet.at[v].eye[1] + o.eye;      // sheets of heads: `y` is where the eyes go
+    fleet.setPose(id, p.x ?? 0, (p.y ?? 0) - eye, p.z ?? 0, p.yaw ?? 0, real[p.clip?.replace('real_', '')] && p.clip.startsWith('real_') ? real[p.clip.slice(5)] : p.clip ?? 'idle', p.t ?? 0, p.clipB, p.tB, p.mix);
     if (p.habit) { const H = new Habits(fleet.variants[p.v], p.hs ?? 3); H.lefty = false; H.start(p.habit); H.t = p.u * H.T; fleet.setHook(id, (q, h) => H.apply(q, h)); }   // game/habits.js, `u` of the way through
   }
   const t0 = performance.now(); fleet.flush(cam.position); const ms = performance.now() - t0;

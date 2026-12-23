@@ -21,10 +21,10 @@ try {
   if (process.env.EVAL) console.log(await p.evaluate(process.env.EVAL));
   const names = await p.evaluate('names'), N = names.length, D = Math.PI / 180;
   const shots = {};
-  const row = (yaw, clip, t, from, to) => names.slice(from, to).map((_, i) => ({ v: from + i, z: (i - (to - from - 1) / 2) * 1.05, yaw: yaw * D, clip, t }));
+  const line = (yaw, clip, t, from, to) => names.slice(from, to).map((_, i) => ({ v: from + i, z: (i - (to - from - 1) / 2) * 1.05, yaw: yaw * D, clip, t }));
   const half = Math.ceil(N / 2);
   for (const [k, yaw] of [['front', 0], ['side', 90], ['back', 180]]) for (const [n, a, z] of [['a', 0, half], ['b', half, N]])
-    shots[`people-${k}-${n}`] = { w: 1920, h: 760, who: row(yaw, 'idle', .3, a, z), cam: [18, 1.5, 0], at: [0, .93, 0], fov: 7.6, r: 4, lod: 0 };
+    shots[`people-${k}-${n}`] = { w: 1920, h: 760, who: line(yaw, 'idle', .3, a, z), cam: [18, 1.5, 0], at: [0, .93, 0], fov: 7.6, r: 4, lod: 0 };
   names.forEach((n, v) => {
     const hh = p.evaluate(v => fleet.variants[v].offsets.slice(0, 6).reduce((s, o) => s + o[1], 0) + .09, v);
     shots[`face-${n}`] = async () => { const y = await hh; return { w: 640, h: 720, who: [{ v, clip: 'idle' }], cam: [1.9, y + .02, -.75], at: [.0, y - .02, 0], fov: 11, r: 1, lod: 0 }; };
@@ -44,6 +44,18 @@ try {
   // the cast of the story (src/world/looks.js), and passers-by out of the first seeds
   const CASTED = ['mika', 'teddy', 'oda', 'pip', 'vale', 'strake'];
   for (const [k, yaw] of [['front', -20], ['back', 160]]) shots[`cast-${k}`] = { w: 1920, h: 800, who: CASTED.map((wear, i) => ({ wear, z: (2.5 - i) * 1.0, yaw: yaw * D, clip: 'idle', t: .3 })), cam: [18, 1.5, 0], at: [0, .93, 0], fov: 7.2, r: 4, lod: 0 };
+  // every hair on every head and every top on every body, from the distance a scene looks from: heads-<body>, tops-<body>; the cast: heads-cast
+  const STYLES = ['short', 'parted', 'slick', 'spiky', 'crew', 'afro', 'ponytail', 'bob', 'bob2', 'long', 'bun'], HOLED = ['yuki', 'priya', 'ruth'];
+  const row = (list, S, rowH, eye, yaws) => { const n = list.length, H = 2 * Math.round(950 * rowH / (n * S)); return { w: 1900, h: H * yaws.length, r: 6, lod: 0, eye, cam: [16, 6, 0], at: [0, 6, 0], fov: 2 * Math.atan(rowH / 2 / 16) / D, rows: yaws.map((y) => list.map((wear, i) => ({ wear, y: 6, z: (n / 2 - .5 - i) * S, yaw: y * D, clip: 'idle', t: .3 }))) }; };
+  const heads = (list) => row(list, .36, .42, 0, [-20, 40, 100, 180, -100]);
+  for (const body of names) {
+    const hairs = STYLES.filter((h) => !HOLED.includes(body) || ['bob', 'bob2', 'long', 'bun'].includes(h));
+    shots[`heads-${body}`] = heads(hairs.map((h, i) => ({ body, hair: [h, ['#1b1512', '#4a2f1c', '#b98d4f', '#c4c0b8'][i % 4]], top: ['plain', '#7d8791'] })));
+  }
+  shots['heads-cast'] = heads(CASTED.slice());
+  shots['heads-top'] = { ...heads(CASTED.slice()), cam: [12, 14, 0], at: [0, 6.05, 0] };
+  const TOPKINDS = ['plain', 'stripes', 'check', 'print', 'jacket', 'hoodie', 'suit', 'combat', 'dress', 'shirt', 'raglan', 'cardigan'];
+  for (const body of names) shots[`tops-${body}`] = row(TOPKINDS.map((k, i) => ({ body, top: [k, ['#ece8e0', '#d9a63a', '#2f3a52', '#2f7f79'][i % 4]], trim: '#c0392b', shirt: '#f0efe9', long: true, gear: k === 'hoodie' ? 'hood' : undefined })), .56, .62, -.2, [-25, 60, 155]);
   // people at work: the cap, the helmet, the vests (officerHuman.js, railPeople.js)
   const WORK = [
     { body: 'marcus', top: ['shirt', '#26375c'], bottom: ['cargo', '#1a2030'], shoes: ['boots', '#14161a'], trim: '#14161a', hat: 'policeCap', gear: 'policeKit', long: true },

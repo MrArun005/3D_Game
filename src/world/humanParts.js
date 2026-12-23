@@ -38,8 +38,10 @@ export function measure(m, r, sex) {
   eye[1] /= n; eye[2] /= n;
   for (let i = 0; i < m.n; i++) if (m.look[i * 4] === REG.skin && m.pos[i * 3 + 1] > eye[1] + 0.03) front = Math.max(front, m.pos[i * 3]);
   const depth = sex === 'f' ? 0.19 : 0.203, hx = depth / 2, foot = j(20), arm = j(11);
+  let wide = 0; const up = top - eye[1], mid = front - hx;
+  for (let i = 0; i < m.n; i++) if (m.look[i * 4] === REG.skin) { const x = (m.pos[i * 3] - mid) / hx, y = (m.pos[i * 3 + 1] - eye[1]) / up; if (y > 0.27 && y < 0.5 && x > -0.5 && x < 0.3) wide = Math.max(wide, Math.abs(m.pos[i * 3 + 2]) / (depth * 0.345)); }
   return {
-    eye, hemY, collarY, sleeveZ, shoulderZ: Math.abs(arm[2]), armY: arm[1], wristZ: Math.abs(j(13)[2]), hipY: j(18)[1], ankleY: foot[1], footZ: Math.abs(foot[2]),
+    ear: Math.max(1, wide || 1.06) * 1.03, eye, hemY, collarY, sleeveZ, shoulderZ: Math.abs(arm[2]), armY: arm[1], wristZ: Math.abs(j(13)[2]), hipY: j(18)[1], ankleY: foot[1], footZ: Math.abs(foot[2]),
     skull: { c: [front - hx, eye[1], 0], h: [hx, top - eye[1], depth * 0.345] }, chest: { c: j(CHEST), h: sex === 'f' ? [0.93, 0.93, 0.9] : [1, 1, 1] }, hips: { c: j(HIPS), h: sex === 'f' ? [0.95, 0.95, 0.95] : [1, 1, 1] },
   };
 }
@@ -92,12 +94,18 @@ export function hairOf(m, at, under = false) {
   const hair = isReg(m, REG.hair), { c, h } = at.skull, y = (v) => (m.pos[v * 3 + 1] - c[1]) / h[1];
   return cut(m, (a, b, d) => hair(a) && (!under || Math.max(y(a), y(b), y(d)) < 0.42), (g, i) => toBox(g, i, at.skull), { anchor: ANCHOR.skull });
 }
+/** A vertex of plain cheek: where to take skin colour from. */
+function cheekOf(m, { c, h }) {
+  let cheek = 0, best = 9;
+  for (let i = 0; i < m.n; i++) if (m.look[i * 4] === REG.skin) { const d = Math.hypot((m.pos[i * 3] - c[0]) / h[0] - 0.25, (m.pos[i * 3 + 1] - c[1]) / h[1] + 0.7, m.pos[i * 3 + 2] / h[2] - 0.8); if (d < best) { best = d; cheek = i; } }
+  return cheek;
+}
 /** The back of `from`'s head and neck on somebody whose own was cut away under their hair (leo: open behind the ears, and seen as soon as he wears another's). */
-function napeOf(from, a, to, b) {
+function napeOf(from, a, to, b, slim = 0, front = 0.42) {
   const q = (v) => [(from.pos[v * 3] - a.skull.c[0]) / a.skull.h[0], (from.pos[v * 3 + 1] - a.skull.c[1]) / a.skull.h[1], from.pos[v * 3 + 2] / a.skull.h[2]], skin = isReg(from, REG.skin);
-  let cheek = 0, best = 9; for (let i = 0; i < to.n; i++) if (to.look[i * 4] === REG.skin) { const d = Math.hypot((to.pos[i * 3] - b.skull.c[0]) / b.skull.h[0] - 0.25, (to.pos[i * 3 + 1] - b.skull.c[1]) / b.skull.h[1] + 0.7, to.pos[i * 3 + 2] / b.skull.h[2] - 0.8); if (d < best) { best = d; cheek = i; } }
-  return cut(from, (...t) => t.every((v) => { const [x, y, z] = q(v); return skin(v) && x < 0.02 && y < 0.35 && y > -1.5 && Math.abs(z) < 1.02; }), (g, i) => {
-    toBox(g, i, a.skull); const out = g.pos[i * 3 + 1] > -0.75 ? -0.005 : 0.0015; for (let k = 0; k < 3; k++) g.pos[i * 3 + k] = g.pos[i * 3 + k] * b.skull.h[k] + b.skull.c[k] + g.nrm[i * 3 + k] * out;      // inside the hair, over the neck
+  const cheek = cheekOf(to, b.skull);
+  return cut(from, (...t) => t.every((v) => { const [x, y, z] = q(v); return skin(v) && x < (y < -0.3 && Math.abs(z) > 0.45 ? front : 0.02) && y < 0.35 && y > -1.5 && Math.abs(z) < 1.02; }), (g, i) => {
+    toBox(g, i, a.skull); const low = Math.min(1, Math.max(0, (-0.45 - g.pos[i * 3 + 1]) / 0.6)), out = g.pos[i * 3] > -0.12 || g.pos[i * 3 + 1] > -0.75 ? -0.005 : slim ? -0.001 : 0.0015; g.pos[i * 3 + 2] *= 1 - slim * low; for (let k = 0; k < 3; k++) g.pos[i * 3 + k] = g.pos[i * 3 + k] * b.skull.h[k] + b.skull.c[k] + g.nrm[i * 3 + k] * out;      // inside the hair, over the neck
     g.uv[i * 2] = to.uv[cheek * 2]; g.uv[i * 2 + 1] = to.uv[cheek * 2 + 1]; g.look[i * 4 + 1] = 235;
   });
 }
@@ -279,6 +287,21 @@ function farShell(mm, under) {
 /** The knot of a bun, in skull boxes. */
 const knot = (l) => piece(new THREE.SphereGeometry(1, [14, 8, 5][l], [9, 5, 3][l]).scale(0.46, 0.33, 0.62).translate(-1.22, 0.42, 0), 0, S, HEAD, 0.7, REG.hair, 225);
 
+/** Heads that are open under the hair they came with (the scalp it hid was cut away), and those open down to the neck. */
+export const OPEN = new Set(['marcus', 'kenji', 'omar', 'leo', 'emma', 'yuki', 'priya', 'ruth']), OPEN_NAPE = new Set(['leo', 'yuki', 'priya', 'ruth']);
+/** A plain skull just inside theirs, so that nothing is seen through other hair but a scalp. */
+function linerOf(m, { skull: { c, h } }, l, nape) {
+  const g = new THREE.SphereGeometry(1, [16, 8][l], [10, 4][l]), p = g.attributes.position, src = g.index.array, keep = [];
+  for (let i = 0; i < p.count; i++) { let [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)]; if (y < 0) { const r = (0.94 - 0.24 * y * y) / Math.max(0.3, Math.hypot(x, z)); x *= r; z *= r; y *= 0.85; } const k = 0.95 + 0.08 * Math.min(1, Math.max(0, overHairline(x, y, z) * 2.5)); p.setXYZ(i, x * k, y * k, z * k); }      // the shader tucks it in with the rest of the skull
+  // open down to the neck: the patch behind does the rest
+  const want = (x, y, z) => y > (nape ? -0.1 : -0.8) && overHairline(x, y, z) > (x > 0.2 ? -0.02 : -0.4);
+  for (let t = 0; t < src.length; t += 3) if ([0, 1, 2].every((k) => want(p.getX(src[t + k]), p.getY(src[t + k]), p.getZ(src[t + k])))) keep.push(src[t], src[t + 1], src[t + 2]);
+  g.setIndex(keep); g.computeVertexNormals();
+  const o = piece(g, 0, ANCHOR.body, HEAD, 0, REG.skin, 235), cheek = cheekOf(m, { c, h });
+  for (let i = 0; i < o.n; i++) { for (let k = 0; k < 3; k++) o.pos[i * 3 + k] = o.pos[i * 3 + k] * h[k] + c[k]; o.uv[i * 2] = m.uv[cheek * 2]; o.uv[i * 2 + 1] = m.uv[cheek * 2 + 1]; }
+  return o;
+}
+
 /**
  * Every piece at every level: { name: [near, mid, far] }, names `body:marcus`,
  * `hair:bob`, `under:bob` (what a hat leaves showing), `head:policeCap`,
@@ -288,12 +311,35 @@ export function buildParts(people, lods, at) {
   const out = {}, put = (name, make) => { out[name] = [0, 1, 2].map((l) => { const p = make(l); return p.anchors ? p : tagged(p); }); };
   const who = (n) => people.findIndex((p) => p.name === n);
   const a = Math.max(0, who('andre'));
-  people.forEach((p, v) => put('body:' + p.name, (l) => (l < 2 && p.name === 'leo' ? join([bodyOf(lods[l][v]), napeOf(lods[l][a], at[a], lods[l][v], at[v])]) : bodyOf(lods[l][v]))));
+  people.forEach((p, v) => put('body:' + p.name, (l) => {
+    const m = lods[l][v], list = [bodyOf(m)];
+    if (l < 2 && OPEN_NAPE.has(p.name)) list.push(napeOf(lods[l && p.sex === 'f' ? 2 : l][a], at[a], m, at[v], p.sex === 'f' ? 0.22 : 0, l ? 0.02 : 0.42));
+    if (OPEN.has(p.name) && l < (OPEN_NAPE.has(p.name) && p.sex === 'f' ? 1 : 2)) list.push(linerOf(m, at[v], l, OPEN_NAPE.has(p.name)));
+    return list.length > 1 ? join(list) : list[0];
+  }));
   for (const [style, name] of Object.entries(HAIR_FROM)) { const v = who(name); if (v < 0) continue; put('hair:' + style, (l) => hairOf(lods[l][v], at[v])); put('under:' + style, (l) => hairOf(lods[l][v], at[v], true)); }
   const shell = (l, mm, under = false) => (l === 2 ? farShell(mm, under) : shellOf(lods[l][a], at[a], mm, under));
   put('hair:crew', (l) => shell(l, 9)); put('under:crew', (l) => shell(l, 7, true));
   put('hair:bun', (l) => joinTagged([shell(l, 15), knot(l)].map(tagged))); put('under:bun', (l) => joinTagged([shell(l, 12, true), knot(l)].map(tagged)));
   for (const [name, make] of Object.entries(MAKERS)) put((HEADWEAR.has(name) ? 'head:' : 'gear:') + name, (l) => { const list = make(l); return list.length ? joinTagged(list.map(tagged)) : tagged(Object.assign(blank(0), { index: new Uint32Array(0) })); });
+  return out;
+}
+/** Which way out of the skull each style has hair close over it: COVER_W longitudes by COVER_H latitudes a style, 0..255, soft at the edge and with the notches between locks closed. */
+export const COVER_W = 64, COVER_H = 32, STYLES = [...Object.keys(HAIR_FROM), ...HAIR_MADE];
+export function coverMap(parts) {
+  const W = COVER_W, H = COVER_H, out = new Uint8Array(W * H * STYLES.length);
+  const spread = (a, r, best) => { const o = new Float32Array(W * H); for (let y = 0; y < H; y++) { const c = Math.max(0.2, Math.cos(((y + 0.5) / H - 0.5) * Math.PI)), rx = Math.min(W / 2, Math.ceil(r / c)); for (let x = 0; x < W; x++) { let v = a[y * W + x]; for (let j = -r; j <= r; j++) for (let i = -rx; i <= rx; i++) { if ((i * c) ** 2 + j * j > r * r + 0.5) continue; const Y = Math.min(H - 1, Math.max(0, y + j)); v = best(v, a[Y * W + ((x + i + W) % W)]); } o[y * W + x] = v; } } return o; };
+  STYLES.forEach((style, k) => {
+    const g = parts['hair:' + style]?.[0]; if (!g) return;
+    let a = new Float32Array(W * H); const N = 9;
+    for (let t = 0; t < g.index.length; t += 3) for (let i = 0; i <= N; i++) for (let j = 0; j <= N - i; j++) {
+      const w = [i / N, j / N, 1 - (i + j) / N], p = [0, 1, 2].map((e) => w.reduce((s, f, n) => s + f * g.pos[g.index[t + n] * 3 + e], 0)), r = Math.hypot(...p);
+      if (r < 0.6 || r > 1.75) continue;
+      const x = Math.floor((Math.atan2(p[2], p[0]) / (2 * Math.PI) + 0.5) * W) % W, y = Math.min(H - 1, Math.floor((Math.asin(p[1] / r) / Math.PI + 0.5) * H)); a[y * W + x] = 1;
+    }
+    const shut = style.startsWith('bob') ? 5 : 3; a = spread(spread(a, shut, Math.max), shut, Math.min);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0, n = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { s += a[Math.min(H - 1, Math.max(0, y + j)) * W + ((x + i + W) % W)]; n++; } out[(k * H + y) * W + x] = Math.round((s / n) * 255); }
+  });
   return out;
 }
 export const HEADWEAR = new Set(['policeCap', 'dressCap', 'fieldCap', 'helmet', 'baseballCap', 'beanie', 'sunHat', 'glasses', 'shades']);

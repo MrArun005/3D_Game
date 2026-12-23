@@ -6,8 +6,8 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { restPositions } from '../src/world/humanSkeleton.js';
-import { buildParts, measure, packParts, overHairline, HEADWEAR, MAKERS, REG } from '../src/world/humanParts.js';
-import { BODIES, CAST, HAIRS, crowdLook, fits, uniform, wear } from '../src/world/looks.js';
+import { buildParts, measure, packParts, overHairline, coverMap, COVER_W, COVER_H, HEADWEAR, MAKERS, OPEN, REG, STYLES } from '../src/world/humanParts.js';
+import { BODIES, CAST, HAIRS, crowdLook, fits, suits, uniform, wear } from '../src/world/looks.js';
 import { MotionLibrary } from '../src/game/humanMotion.js';
 import { HumanOfficers } from '../src/world/officerHuman.js';
 import { placePerson } from '../src/game/castPeople.js';
@@ -87,4 +87,35 @@ test('looks: one of the cast is placed, walks to a point, faces you and gives th
   mika.look(5, -8); for (let i = 0; i < 120; i++) mika.update(1 / 60);
   assert.ok(Math.abs(mika.yaw - Math.PI / 2) < 0.05, 'towards -Z is a quarter turn');
   mika.leave(); assert.ok(seen.back);
+});
+
+/** Directions out of a skull (24 round, 6 from the brow up) with skin of this body in them. */
+const skinRound = (name) => {
+  const g = parts['body:' + name][0], { c, h } = at[people.findIndex((p) => p.name === name)].skull, seen = new Set();
+  for (let t = 0; t < g.index.length; t += 3) {
+    const v = [0, 1, 2].map((k) => g.index[t + k]); if (g.look[v[0] * 4] !== REG.skin) continue;
+    for (let i = 0; i <= 24; i++) for (let j = 0; j <= 24 - i; j++) {
+      const w = [i / 24, j / 24, 1 - (i + j) / 24], p = [0, 1, 2].map((k) => v.reduce((s, a, n) => s + w[n] * (g.pos[a * 3 + k] - c[k]) / h[k], 0)), r = Math.hypot(...p), lat = Math.asin(p[1] / r);
+      if (r > 0.5 && r < 1.8 && lat > 0) seen.add(Math.min(5, Math.floor(lat / Math.PI * 12)) * 24 + Math.floor((Math.atan2(p[2], p[0]) / 2 / Math.PI + 0.5) * 24) % 24);
+    }
+  }
+  return seen.size;
+};
+
+test('looks: no head is open under somebody else\'s hair', () => {
+  for (const p of people) assert.ok(skinRound(p.name) >= 138, `${p.name}: skin in ${skinRound(p.name)} of 144 directions${OPEN.has(p.name) ? ' with a skull put in' : ''}`);
+});
+
+test('looks: the hair map covers the crown for every style and never the chin', () => {
+  const map = coverMap(parts); assert.equal(map.length, COVER_W * COVER_H * STYLES.length);
+  STYLES.forEach((s, k) => {
+    const row = (y) => map.subarray((k * COVER_H + y) * COVER_W, (k * COVER_H + y + 1) * COVER_W), front = COVER_W / 2;
+    assert.ok(row(COVER_H - 3).every((v) => v > 200), `${s}: the crown`); assert.ok(row(COVER_H * 0.3 | 0)[front] === 0, `${s}: hair on the chin`);
+  });
+});
+
+test('looks: a drawn garment is not put over an opening of the body\'s own', () => {
+  assert.ok(!suits('omar', 'suit') && !suits('kenji', 'hoodie') && suits('emma', 'jacket'));
+  for (const [n, l] of Object.entries(CAST)) assert.ok(suits(l.body, l.top[0]), n);
+  for (const { name } of people) for (let s = 0; s < 200; s++) { const k = crowdLook(name, s).topKind; assert.ok(!k || suits(name, k), `${name}: ${k}`); }
 });

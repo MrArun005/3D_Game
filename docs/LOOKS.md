@@ -47,8 +47,10 @@ in that table, or the same object passed in place of the name:
 
 One hat and one piece of gear a person. yuki, priya and ruth have no scalp at
 the back of the head, so they take only bob, bob2, long and bun (`fits`).
-walter, kenji, omar, raj and priya keep the garment they were modelled in:
-a drawn jacket goes best on leo, emma, andre and marcus.
+walter, kenji and omar wear a garment that is open down the front, so they take
+only the tops that go with it (`suits`: walter plain suit check combat, kenji
+plain suit check, omar plain stripes); any other falls back to plain. raj and
+priya keep their collars: a drawn jacket goes best on leo, emma, andre, marcus.
 
 ## How it is drawn
 
@@ -56,5 +58,11 @@ a drawn jacket goes best on leo, emma, andre and marcus.
   fits any head (each skull is a box); hats, bags and kit are built in code.
 - `humanLook.js`: the material. A garment is arithmetic in the body's rest pose,
   so it needs no texture and stays sharp close to.
+- Hair that was made for another head: `coverMap` knows which way out of the skull
+  each style has hair, the skull is drawn in 11 mm there and painted the colour of
+  the hair, and heads that were open under their own hair (`OPEN`) get a plain
+  skull inside. So a gap in a hair piece shows a scalp, never a hole.
 - `humans.js`: four pieces a person (body, hair, hat, gear), one draw a level.
-- Look at them: `node tools/humans/preview.mjs <out> 'cast-|seeds-'`.
+- Look at them: `node tools/humans/preview.mjs <out> 'cast-|seeds-'`;
+  close up, every hair on a body `heads-<body>`, every top `tops-<body>`, the
+  story's six `heads-cast`.

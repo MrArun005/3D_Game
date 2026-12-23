@@ -6,8 +6,8 @@ import { mulberry32 } from '../core/rng.js';
 import { ViewCone } from '../core/viewCone.js';
 import { SHADOW_ONLY_LAYER } from '../core/renderer.js';
 import { humanMaterial, ROOT, LOOK, TINT, ANCHORS, STYLE, SIZES, FACE, SKIN, TEX_W, TOPS, BOTTOMS, SHOES } from './humanLook.js';
-import { buildParts, measure, packParts, SKIN_OF, HATS, VERT_W, INDEX_W } from './humanParts.js';
-import { crowdLook, fits } from './looks.js';
+import { buildParts, coverMap, measure, packParts, COVER_W, COVER_H, STYLES, SKIN_OF, HATS, VERT_W, INDEX_W } from './humanParts.js';
+import { crowdLook, fits, suits } from './looks.js';
 import { NB, NJ, prepareClip, restPositions, samplePose, writePalette } from './humanSkeleton.js';
 
 /**
@@ -130,6 +130,9 @@ export class HumanFleet {
       this.parent.add(mesh); this.trash.push(mat);
       return { mesh, attrs: a, rows: a[0].array, base: a[1].array, end: a[2].array, range: level.range, most: level.most, far: level.far, n: 0, max: 0, tris: 0 };
     };
+    const cover = new THREE.DataTexture(coverMap(parts), COVER_W, COVER_H * STYLES.length, THREE.RedFormat, THREE.UnsignedByteType);
+    cover.minFilter = cover.magFilter = THREE.LinearFilter; cover.wrapS = THREE.RepeatWrapping; cover.unpackAlignment = 1; cover.name = 'humans-hair-cover'; cover.needsUpdate = true;
+    maps = { ...maps, cover }; this.trash.push(cover);
     const make = (l, name, n) => {
       const k = packParts(parts, l), geo = { verts: floatTex(k.verts, VERT_W, k.vertRows, name + '-verts'), index: floatTex(k.index, INDEX_W, k.indexRows, name + '-index', THREE.RedFormat) };
       this.trash.push(geo.verts, geo.index);
@@ -186,15 +189,15 @@ export class HumanFleet {
 
     const style = fits(who.name, W.hairStyle) ? W.hairStyle : 'bob2', piece = style !== 'none' && style !== 'painted', hat = W.hat && HATS.has(W.hat), P = this.parts[id];
     P[0] = 'body:' + who.name; P[1] = piece ? (hat ? 'under:' : 'hair:') + style : ''; P[2] = W.hat ? 'head:' + W.hat : ''; P[3] = W.gear ? 'gear:' + W.gear : '';
-    const top = Math.max(0, TOPS.indexOf(W.topKind)), tunic = W.topKind === 'suit' || W.topKind === 'dress', a = at ?? { skull: { c: [0, 0, 0], h: [1, 1, 1] }, chest: { c: [0, 0, 0], h: [1, 1, 1] }, hips: { c: [0, 0, 0], h: [1, 1, 1] }, eye: [0, 0, 0] };
-    [[[0, 0, 0], [1, 1, 1]], [a.skull.c, a.skull.h], [a.chest.c, a.chest.h], [a.hips.c, a.hips.h]].forEach(([c, h], i) => { put(ANCHORS + i * 2, ...c, 0); put(ANCHORS + i * 2 + 1, ...h, 0); });
+    const top = Math.max(0, TOPS.indexOf(suits(who.name, W.topKind) ? W.topKind : 'plain')), tunic = W.topKind === 'suit' || W.topKind === 'dress', a = at ?? { skull: { c: [0, 0, 0], h: [1, 1, 1] }, chest: { c: [0, 0, 0], h: [1, 1, 1] }, hips: { c: [0, 0, 0], h: [1, 1, 1] }, eye: [0, 0, 0] };
+    [[[0, 0, 0], [1, 1, 1]], [a.skull.c, a.skull.h], [a.chest.c, a.chest.h], [a.hips.c, a.hips.h]].forEach(([c, h], i) => { put(ANCHORS + i * 2, ...c, 0); put(ANCHORS + i * 2 + 1, ...h, i === 1 ? a.ear ?? 1.1 : 0); });
     const crop = W.long && a.hemY > a.hipY + .15, f = W.face ?? [0, 0, 0, 0], long = W.hem ?? (tunic ? a.hipY - .075 : W.topKind === 'combat' ? a.hipY - .02 : crop ? a.hipY + .015 : 0);
     put(STYLE, top, Math.max(0, BOTTOMS.indexOf(W.bottomKind)), W.long ? 1 : 0, W.trousers || W.tights ? 1 : 0);
     put(STYLE + 1, W.build ?? 0, W.thin ?? 0, W.stubble ?? 0, W.wrinkles ?? (who.name === 'ruth' || who.name === 'walter' ? .8 : 0));
     _c.set(W.trim ?? '#8d9196'); put(STYLE + 2, _c.r, _c.g, _c.b, !piece ? 0 : style === 'crew' ? 2 : W.thin > .25 ? 0 : 1);
-    put(STYLE + 3, Math.max(0, drawnShoe), (seed * .6180339887) % 1, long && a.hemY > long ? long : 0, 0);
+    put(STYLE + 3, Math.max(0, drawnShoe), (seed * .6180339887) % 1, long && a.hemY > long ? long : 0, piece ? STYLES.indexOf(style) + 1 : 0);
     put(SIZES, a.wristZ, a.ankleY, a.shoulderZ, a.hipY); put(SIZES + 1, crop ? long : a.hemY < a.hipY - .2 ? a.hipY - .03 : a.hemY, a.sleeveZ, a.collarY, a.footZ);
-    put(FACE, ...a.eye, W.hairStyle === crowdLook(who.name, 0).hairStyle ? 0 : who.name === 'leo' ? 2 : 1); put(FACE + 1, ...f); put(SKIN, ...own, style === 'painted' ? 0 : 1);
+    put(FACE, ...a.eye, W.hairStyle === crowdLook(who.name, 0).hairStyle ? 0 : who.name === 'leo' ? 2 : who.name === 'yuki' || who.name === 'ruth' ? 3 : 1); put(FACE + 1, ...f); put(SKIN, ...own, style === 'painted' ? 0 : 1);
   }
 
   /**

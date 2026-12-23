@@ -4,7 +4,7 @@ import {
   varying, dFdx, dFdy, cameraViewMatrix, cameraPosition, positionView, positionWorld, mx_noise_float,
 } from 'three/tsl';
 import { NB } from './humanSkeleton.js';
-import { REG, VERT_W, INDEX_W, HAIRLINE } from './humanParts.js';
+import { REG, VERT_W, INDEX_W, HAIRLINE, COVER_H, STYLES } from './humanParts.js';
 
 /**
  * How a person looks, close and far: one material whose corners are pulled from
@@ -33,6 +33,11 @@ const lum = (c) => dot(c, vec3(.3, .55, .15));
 
 /** How far a point of the skull box is above the hairline: humanParts.js overHairline, the same numbers. */
 const hairline = (q) => { const f = max(0, q.x).toVar(), a = min(1, abs(q.z)); return q.y.sub(float(HAIRLINE[0]).add(f.mul(f.sqrt()).mul(HAIRLINE[1])).sub(min(1, max(0, q.x.negate()).mul(1.6)).mul(.62)).add(a.mul(f).mul(HAIRLINE[2]))); };
+/** How far hair of style `k` (1.. ; 0 none) lies over a point of the skull box: humanParts.js coverMap. */
+const coverAt = (map, q, k) => {
+  const lat = atan(q.y, length(q.xz)).div(Math.PI).add(.5).clamp(.5 / COVER_H, 1 - .5 / COVER_H);
+  return texture(map, vec2(atan(q.z, q.x).div(2 * Math.PI).add(.5), k.sub(1).max(0).add(lat).div(STYLES.length))).level(0).x.mul(step(.5, k));
+};
 /** Four-colour camouflage at a point of the body, on ground colour T. */
 const camo = (p, T, S, seed, px) => {
   const c1 = mx_noise_float(p.mul(vec3(15, 21, 13)).add(seed.mul(9))).toVar(), c2 = mx_noise_float(p.mul(vec3(26, 34, 24)).add(31)).toVar(), e = px.mul(4);
@@ -72,7 +77,7 @@ export function humanMaterial(people, maps, geo, { bones, detail, shadow = false
       const push = S1.x.mul(trunk.mul(.017).add(limb.mul(.004))).add(belly.mul(.03)).toVar();
       // cloth where there was skin, and room in a jacket
       const skin = select(reg.equal(REG.skin), 1, 0).toVar(), roomy = step(3.5, S0.x).mul(step(S0.x, 8.5));
-      push.addAssign(skin.mul(S0.z).mul(step(y, Z1.z.sub(.03))).mul(step(Z0.w, y)).mul(smoothstep(Z0.x.sub(.004), Z0.x.sub(.022), az)).mul(smoothstep(Z1.y.sub(.004), Z1.y.add(.018), az).mul(bump(az, Z1.y, .11)).mul(step(Z1.y.add(.06), Z0.x)).mul(.007).add(.011)).mul(max(smoothstep(Z1.y.sub(.016), Z1.y.add(.004), az), step(az, Z0.z.sub(.02)))));
+      push.addAssign(skin.mul(S0.z).mul(step(y, Z1.z.sub(.03))).mul(step(Z0.w, y)).mul(smoothstep(Z0.x.sub(.004), Z0.x.sub(.022), az)).mul(smoothstep(Z1.y.sub(.004), Z1.y.add(.018), az).mul(bump(az, Z1.y, .11)).mul(step(Z1.y.add(.06), Z0.x)).mul(.007).add(.011)).mul(max(smoothstep(Z1.y.sub(.016), Z1.y.add(.004), az), step(az, Z0.z.sub(.02)).mul(max(smoothstep(-.02, -.045, rest.x), smoothstep(Z1.z.sub(.23), Z1.z.sub(.255), y))))));
       push.subAssign(select(reg.equal(REG.top), 1, 0).mul(S0.z).mul(step(Z1.y.add(.06), Z0.x)).mul(smoothstep(Z1.y.sub(.06), Z1.y, az)).mul(.003));       // a short sleeve drawn long: no step where it ended
       push.addAssign(skin.mul(S0.w).mul(step(y, Z0.w.add(.05))).mul(smoothstep(Z0.y.sub(.012), Z0.y.add(.02), y)).mul(.012));
       push.addAssign(select(reg.equal(REG.top), 1, 0).mul(roomy).mul(smoothstep(Z1.z, Z1.z.sub(.07), y)).mul(.005));
@@ -80,11 +85,15 @@ export function humanMaterial(people, maps, geo, { bones, detail, shadow = false
       const loose = select(S0.y.greaterThan(3.5).or(S0.y.sub(1).abs().lessThan(.5)), 1, 0);
       push.addAssign(max(select(reg.equal(REG.bottom), 1, 0), skin.mul(S0.w)).mul(loose).mul(smoothstep(Z0.y.add(.02), Z0.y.add(.1), y)).mul(smoothstep(Z0.w.sub(.02), Z0.w.sub(.14), y)).mul(.014));
       push.addAssign(select(S0.x.sub(7).abs().lessThan(.5), .006, 0).mul(max(select(reg.equal(REG.top), 1, 0), skin.mul(S0.z).mul(step(Z0.w, y)).mul(step(.1, az)))).mul(smoothstep(Z1.z, Z1.z.sub(.07), y)));
+      push.subAssign(select(reg.equal(REG.accent), 1, 0).mul(smoothstep(.06, .08, az)).mul(.012));       // a shirt stays under its jacket
       p.addAssign(n0.mul(push.mul(body)));
       if (detail) {
         // no two faces alike: jaw, nose, chin, cheeks; and the lids come down to blink
         const F = cell(int(FACE)).toVar(), M = cell(int(FACE + 1)).toVar(), Sc = cell(int(ANCHORS + 2)), Sh = cell(int(ANCHORS + 3));
         const q = rest.sub(Sc.xyz).div(Sh.xyz).toVar(), head = body.mul(step(-1.7, q.y)).mul(step(az, .13)).mul(max(skin, select(reg.equal(REG.eye), 1, 0))).toVar();
+        // a skull rounder than the one the hair was cut for comes through it: tuck it in where hair lies over it
+        const tuck = max(coverAt(maps.cover, q, S3.w), step(.5, S3.w).mul(smoothstep(.1, .3, hairline(q)))).mul(smoothstep(-.12, .22, hairline(q))).mul(step(Sh.w, abs(q.z)).mul(step(q.y, .19)).oneMinus()).mul(skin).mul(head).toVar();
+        p.subAssign(normalize(q.add(vec3(0, .15, 0))).mul(tuck).mul(.011));
         const jaw = smoothstep(-.1, -.8, q.y).mul(smoothstep(-1.65, -1.0, q.y)), front = smoothstep(.55, .95, q.x), dy = y.sub(F.y).toVar();
         const nose = bump(rest.z, 0, .013).mul(smoothstep(-.058, -.036, dy)).mul(smoothstep(.012, -.02, dy)).mul(front);
         const cheek = bump(dy, -.036, .017).mul(smoothstep(.2, .8, q.x)), chin = bump(dy, -.104, .02).mul(front);
@@ -304,13 +313,13 @@ export function humanMaterial(people, maps, geo, { bones, detail, shadow = false
       if (detail) {
         const F = cellF(FACE), q = p.sub(cellF(ANCHORS + 2).xyz).div(cellF(ANCHORS + 3).xyz).toVar(), dy = y.sub(F.y).toVar(), face = step(-1.75, q.y).mul(step(az, .12)).toVar(), age = S1.w;
         // the scalp the atlas paints for one haircut is wrong for any other: clear it, then draw this one
-        const ear = step(1.1, abs(q.z)).mul(step(q.y, .35)), line = hairline(q).toVar();
-        const scalp = smoothstep(-.03, .1, line.add(mx_noise_float(vec3(q.z.mul(11), q.x.mul(11), q.y.mul(8))).mul(.09))).mul(face).mul(ear.oneMinus()).toVar(), mode = S2.w;
+        const ear = step(cellF(ANCHORS + 3).w, abs(q.z)).mul(step(q.y, .19)).mul(step(-.8, q.y)).mul(step(abs(q.x.add(.1)), .34)), line = hairline(q).toVar(), hairy = max(coverAt(maps.cover, q, S3.w), smoothstep(-.02, .09, line).mul(step(.5, S3.w)).mul(step(.5, abs(S3.w.sub(STYLES.indexOf('spiky') + 1))))).toVar();
+        const scalp = smoothstep(.3, .62, hairy.add(mx_noise_float(vec3(q.z.mul(11), q.x.mul(11), q.y.mul(8))).mul(.12))).mul(smoothstep(-.2, -.06, line)).mul(face).mul(ear.oneMinus()).toVar(), mode = S2.w;
         const side = smoothstep(.05, .06, az).mul(smoothstep(-.06, -.03, dy)), clear = max(max(smoothstep(-.42, -.1, line), max(smoothstep(.021, .031, dy), side)), smoothstep(.2, 0, q.x).mul(smoothstep(-1.75, -1.35, q.y))).mul(face).mul(ear.oneMinus()).mul(smoothstep(.021, .031, dy).max(smoothstep(.55, .3, q.x)).max(side)).mul(G.w);
-        c.assign(mix(c, G.xyz, max(clear, step(1.5, F.w).mul(smoothstep(.0055, .0085, dy)).mul(face).mul(step(.2, q.x)))));
+        c.assign(mix(c, G.xyz, max(clear, step(1.5, F.w).mul(max(smoothstep(.0055, .0085, dy), step(2.5, F.w).mul(step(F.z, p.z)).mul(smoothstep(.98, 1.12, length(vec2(p.z.sub(F.z).div(.0145), dy.div(.0085))))).mul(smoothstep(-.075, -.05, dy)))).mul(face).mul(step(.2, q.x)))));
         const grain = mx_noise_float(p.mul(620)).mul(smoothstep(.0022, .0008, px)).toVar(), H = tint(2).mul(.5);
         c.assign(c.mul(T));
-        // leo's fringe is painted into his right brow: under other hair both brows are drawn again
+        // a fringe is painted into the right brow of leo, yuki and ruth: under other hair both brows are drawn again
         const bt = clamp(az.sub(.013).div(.038), 0, 1), arch = sin(bt.mul(bt.mul(.45).add(.55)).mul(3.1416)).mul(.0042).add(.0108).sub(bt.mul(.001)), bw = mix(float(.0031), float(.0011), bt.mul(bt)), strand = sin(p.z.mul(5200).add(dy.mul(3400).mul(sign(p.z)))).mul(.25).add(.8);
         c.assign(mix(c, H.mul(.55), smoothstep(1.25, .45, abs(dy.sub(arch)).div(bw)).mul(smoothstep(.0105, .017, az)).mul(smoothstep(.053, .047, az)).mul(step(1.5, F.w)).mul(step(.5, q.x)).mul(strand).mul(.82)));
         c.assign(mix(c, H.mul(.62), scalp.mul(select(mode.lessThan(.5), 0, select(mode.lessThan(1.5), .8, float(.6).add(grain.mul(.5)))))));
@@ -360,19 +369,20 @@ export function humanMaterial(people, maps, geo, { bones, detail, shadow = false
   })().toVar();
   const metal = step(4, surf.x).toVar(), clad = step(4, surf.y).toVar(), base = vec3(surf.x.sub(metal.mul(4)), surf.y.sub(clad.mul(4)), surf.z);
 
-  const bare = flag(REG.skin), ao = vMat.y.mul(mix(mix(float(1), data.z, .7), float(1), max(max(hair, flag(REG.kit)), bare.mul(vTint.w).mul(.8))));
+  const bare = flag(REG.skin), ao = max(vMat.y, clad.mul(.88)).mul(mix(mix(float(1), data.z, .7), float(1), max(max(hair, flag(REG.kit)), bare.mul(vTint.w).mul(.8))));
   // occlusion darkens skin toward red, not grey: light that gets in there has been through skin
   const aoC = mix(vec3(ao), vec3(mix(float(1), ao, .62), ao, ao), bare);
   m.colorNode = vec4(base.mul(mix(vec3(1), aoC, .55)), 1);
   m.aoNode = ao;
   m.metalnessNode = metal;
   // lips and eyes are wet, a nose and a brow shine a little, cloth does not
-  const wet = smoothstep(.12, .4, texel.x.div(max(texel.y, .02)).div(1.75).sub(1));
+  const wet = smoothstep(.12, .4, texel.x.div(max(texel.y, .02)).div(1.75).sub(1)).mul(detail ? step(vP.y, cellF(FACE).y) : 1);
   m.roughnessNode = mix(select(is(REG.skin), mix(mix(float(.56), float(.34), wet), float(.86), clad), select(is(REG.hair), .6, select(is(REG.eye), .08, select(is(REG.shoe), .45, select(is(REG.kit), fract(min(vTint.w, 1.99)), .86))))), float(.3), metal);
 
   const geoN = normalize(vN);
   m.normalNode = Fn(() => {
     const N = normalize(cameraViewMatrix.mul(vec4(geoN, 0)).xyz).toVar();
+    N.assign(select(dot(N, normalize(positionView)).greaterThan(.3), N.negate(), N));      // the inside of a bob or a collar: seen from behind it would mirror the sky
     if (!detail) return N;
     // tangent frame from screen derivatives (works for pulled vertices and mirrored islands alike)
     const dp1 = dFdx(positionView).toVar(), dp2 = dFdy(positionView).toVar(), du1 = dFdx(uv).toVar(), du2 = dFdy(uv).toVar();

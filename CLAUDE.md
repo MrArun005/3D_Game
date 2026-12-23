@@ -111,6 +111,11 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 - **People look like people, and are not twelve of them (2026-12-23; Arun: "assets needs
   mega improvements").** How to write a look, and the story's six: docs/LOOKS.md. Pictures:
   docs/shots/better-people/. Tests: test/looks.test.js.
+  - **Close-up fixes the same day:** no bald patches or holes under borrowed hair (`coverMap`,
+    `OPEN` in humanParts.js), no torn necklines (chest skin is pushed out only where cloth is
+    painted over it), `suits(body, top)` in looks.js for bodies with an open garment. Look at
+    `heads-<body>`, `tops-<body>` and `heads-cast` of tools/humans/preview.mjs after any change.
+    Cost: same draws, crowd sheet 175,758 triangles (174,763 before any of this, 175,398 before the fixes).
   - **A person is four pieces** (body, hair, hat, gear; `world/humanParts.js`) in ONE draw a
     level: the vertex stage pulls its corners out of a texture (`humans.js #put`). Hair is cut
     off the shipped bodies and fits any skull; hats, bags, aprons and police kit are code.
