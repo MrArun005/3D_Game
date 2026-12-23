@@ -35,6 +35,7 @@ Checked by the lead at a23e3a4 by reading the code, apart from the cross-check f
 **Rulings:** 5-02 stays P1 (the race can be finished, not won) and goes in the first batch. 4-30, no emergency services, goes up to P1: the directive asks for them.
 | slice 11, rendering | session 3, `cross-11.json`, three r185 run in Chromium with a software renderer | 11-01, 11-03 confirmed; 11-02, 11-04, 11-05 partly; temporal AA works on both backends if bundled objects refresh every frame, people write their own last position, and High gives up MSAA |
 | 3-25 (new) `?ssr` darkens wet road and reflects nothing | run by session 3, not yet repeated by another | `src/core/grade.js:396`: stochastic mode without an environment map |
+| 2-02 to 2-07 | counts repeated by the lead with session 2's own scripts, and seen in its pictures; session 8 checks them independently | 822 buildings: lane 419, street 215, pencil 98, walkup 83, 7 others; signs over the roof, a machine across a door and a place sign in the road are in `audit/2-little-tokyo` pictures |
 
 **Rulings on duplicates:** every crowd fall uses one clip (11-08, 4-18) is one finding, P1. Saves without a version (1-05, 5-28, 11-10) is one finding, P1, owned by slice 1.
 
