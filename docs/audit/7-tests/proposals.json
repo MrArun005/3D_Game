@@ -30,9 +30,9 @@
   ],
   "current": "Node tests of the parts; tools/smoke-boot.mjs and tools/webgpu-check.mjs run by hand.",
   "limitation": "Ran: six faults planted in main.js survived the 26 test files that mention it (repro/faults.json). Boot 94 s and WebGPU check 0 errors, both software renderer.",
-  "solution": "playwright in CI. Job 1: the play gate on WebGL. Job 2: the same on WebGPU, not possible reliably without a GPU so far. Job 3: get out, walk, get in, open the map, take a job, fire, save and reload, camera and HUD included; state through ?debug hooks, no page errors, no failed request.",
+  "solution": "playwright in CI. Job 1: the play gate on WebGL. Job 2: frames and picture on WebGPU, alone on its machine, with a limit of 700 s. Job 3: get out, walk, get in, open the map, take a job, fire, save and reload, camera and HUD included; state through ?debug hooks, no page errors, no failed request.",
   "quality": "A black screen or dead controls is found before players meet it.",
-  "cost": "Nothing in the game (no shipped file changes). CI: job 1 about 4.5 minutes (measured, software renderer, machine shared with other work); jobs 2 and 3 not measured.",
+  "cost": "Nothing in the game (no shipped file changes). CI: job 1 about 4.5 minutes (measured, software renderer, machine shared with other work); job 2 about 5.3 to 7 minutes (measured, software renderer); job 3 not measured.",
   "complexity": "M",
   "dependsOn": [
    "7-P01"

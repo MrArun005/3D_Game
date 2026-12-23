@@ -108,7 +108,7 @@ A missing entry, one that is not "pass", or one for another commit blocks the re
 
 1. 7-01: a push to `main` is public in minutes at GitHub Pages, Cloudflare and Vercel; no approval step at any.
 2. 7-02: the suite stays green with the game broken.
-3. 7-03, 7-04, 7-05: CI never opens the game, and its two browser tools pass a dead game. Driving on WebGL, counts and pictures can be checked without a GPU; WebGPU not reliably.
+3. 7-03, 7-04, 7-05: CI never opens the game, and its two browser tools pass a dead game. Driving on WebGL, counts and pictures can be checked without a GPU; WebGPU (frames and picture) too, when it runs alone.
 4. 7-07: four of seven planted save losses went unnoticed, in code that Phase 0 will move.
 5. 7-09: thirteen tests must be replaced before `main.js` can be split.
 
