@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CAR,H,openField,settled} from '../tools/sim/handling.mjs';
-import {getVehicleProfile,HANDLING} from '../src/vehicle/config.js';
+import {getVehicleProfile,VEHICLE_PROFILES,HANDLING} from '../src/vehicle/config.js';
 import {stepVehicle} from '../src/vehicle/dynamics.js';
 import {driveSteer} from '../src/game/input.js';
 
 openField();
 CAR.assist=HANDLING.gta;
-for(const id of ['riva-6','kestrel-r','lumen-t','alpine-rs','alpine-s','vela-gt','s-camaro-350']){
+for(const id of ['riva-6','kestrel-r','lumen-t','alpine-rs','alpine-s','vela-gt','muscle']){
   test(id+' keeps contact during hard turns and braking on level tarmac',()=>{
-    CAR.profile=getVehicleProfile(id);
+    CAR.profile=VEHICLE_PROFILES[id]??getVehicleProfile(id);
     for(const km of [60,110,160])for(const braking of [false,true]){
       const c=settled();
       c.wantsForward=true;c.throttle=1;

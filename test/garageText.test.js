@@ -9,7 +9,7 @@ const { KENNEY_CARS } = await import('../src/world/vendorCars.js');
 const { clockText } = await import('../src/game/commands.js');
 
 test('every car you can take from the street has its own name over the speedometer', () => {
-  for (const [style, id] of Object.entries(KENNEY_CARS)) { const t = carTag(id); assert.ok(t && t !== 'CAR', style); if (id !== 's-camaro-350') assert.notEqual(t, carTag('s-camaro-350'), style); }
+  for (const [style, id] of Object.entries(KENNEY_CARS)) { const t = carTag(id); assert.ok(t && t !== 'CAR', style); }
   assert.ok(carTag('h-saloon').startsWith(CATALOGUE.find((c) => c.file === 'h-saloon').name)); assert.ok(carTag('l-cab').startsWith('BLACK CAB'));
   const hud = { flash() {} }, g = new Garage({ cash: 0, persist() {} }, {}, { userData: {} }, null, hud);
   assert.equal(hud.garage, g, 'the HUD reads what is fitted');

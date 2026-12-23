@@ -55,8 +55,7 @@ export function bayAt(bays, lx, lz, out) {
   return best;
 }
 
-export const displayFile = (id) => (id.startsWith('s-')
-  ? `/models/vendor/sketchfab/show/${id.slice(2)}.glb` : `/models/garage/${id}.glb`);
+export const displayFile = (id) => `/models/garage/${id}.glb`;
 
 /** A box with UVs in metres, so a library texture keeps its real size on every face. */
 function box(w, h, d, x, y, z, hex = 0xffffff) {

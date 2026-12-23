@@ -53,11 +53,11 @@ test('the handling profile survives a reset and a body swap (main.js sets it onc
      fits hb.body onto the car with the same `this.car.profile =
      getVehicleProfile(file)` line that #fit and equipRaceCar run (garage.js
      :68 and :187; #fit itself needs a loaded skin, which node cannot fetch). */
-  const store = { 'hb.body': 's-porsche-gt3r' }, orig = globalThis.localStorage;
+  const store = { 'hb.body': 'drayman' }, orig = globalThis.localStorage;
   globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } };
   try {
     new Garage({ cash: 0, persist() {} }, {}, { userData: {} }, null, { flash() {} }, c);
-    assert.equal(c.profile, getVehicleProfile('s-porsche-gt3r'), 'the garage fitted the GT3');
+    assert.equal(c.profile, getVehicleProfile('drayman'), 'the garage fitted the pickup');
     assert.notEqual(c.profile, VEHICLE_PROFILES.muscle, 'the body really changed');
     assert.equal(c.assist, HANDLING.gta, 'and the handling profile did not');
   } finally {

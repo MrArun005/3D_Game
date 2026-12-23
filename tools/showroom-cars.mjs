@@ -1,20 +1,17 @@
 /* Display copies of the player cars for the garage (world/showroom.js):
-     node tools/showroom-cars.mjs                  all of them (needs sharp)
+     node tools/showroom-cars.mjs                  all of them
      node tools/showroom-cars.mjs bracken riva-6   only these built cars
-   12k triangles (built cars) to 24-46k (liveries), one mesh per material, doors shut, wheels on.
-   The eight vendor cars come from their light files and stay in that folder
-   (same licences); those built in code are baked with vertex colours. */
+   12k triangles, baked with vertex colours, one mesh per finish, doors shut, wheels on. */
 import { Document, NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS, EXTTextureWebP, KHRMaterialsClearcoat } from '@gltf-transform/extensions';
+import { ALL_EXTENSIONS, KHRMaterialsClearcoat } from '@gltf-transform/extensions';
 import { quantize, prune, dedup } from '@gltf-transform/functions';
 import { MeshoptSimplifier } from 'meshoptimizer';
-import { mkdirSync, statSync, readdirSync } from 'node:fs';
+import { mkdirSync, statSync } from 'node:fs';
 import * as T from 'three';
-import { readCar } from './lib/carmesh.mjs';
 
-const only = process.argv.slice(2), sharp = only.length ? null : (await import('sharp')).default;
-const DIR = 'public/models/vendor/sketchfab/', OUT = DIR + 'show/', OWN = 'public/models/garage/';
-mkdirSync(OUT, { recursive: true }); mkdirSync(OWN, { recursive: true });
+const only = process.argv.slice(2);
+const OWN = 'public/models/garage/';
+mkdirSync(OWN, { recursive: true });
 await MeshoptSimplifier.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 
@@ -40,24 +37,6 @@ async function write(file, groups, doc, budget) {
   await doc.transform(dedup(), prune({ keepAttributes: true }), quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeTexcoord: 13 }));
   await io.write(file, doc);
   console.log(file, (statSync(file).size / 1e6).toFixed(2) + ' MB', tris, 'tris', all.length, 'draws');
-}
-
-for (const f of only.length ? [] : readdirSync(DIR).filter((n) => n.endsWith('.glb'))) {
-  const { parts } = await readCar(DIR + f, { pose: false }), doc = new Document(), groups = new Map(), tex = new Map();
-  doc.createExtension(EXTTextureWebP).setRequired(true); const ccx = doc.createExtension(KHRMaterialsClearcoat);
-  const shrink = async (t, max) => { if (!t) return null; if (!tex.has(t)) tex.set(t, doc.createTexture(t.getName()).setMimeType('image/webp').setURI('t.webp').setImage(new Uint8Array(await sharp(Buffer.from(t.getImage())).resize(max, max, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82, alphaQuality: 90 }).toBuffer()))); return tex.get(t); };
-  for (const p of parts) {
-    const m = p.mat, glass = m.getAlphaMode() === 'BLEND', cut = m.getAlphaMode() === 'MASK', key = m.getName();
-    let g = groups.get(key);
-    if (!g) {
-      const o = doc.createMaterial(key).setBaseColorFactor(m.getBaseColorFactor()).setRoughnessFactor(m.getRoughnessFactor()).setMetallicFactor(m.getMetallicFactor()).setAlphaMode(m.getAlphaMode()).setAlphaCutoff(0.5).setDoubleSided(true);
-      o.setBaseColorTexture(await shrink(m.getBaseColorTexture(), glass ? 256 : 1024)).setMetallicRoughnessTexture(await shrink(m.getMetallicRoughnessTexture(), 512));
-      if (key === 'CarPaint') { o.setExtension('KHR_materials_clearcoat', ccx.createClearcoat().setClearcoatFactor(0.6).setClearcoatRoughnessFactor(0.1)); if (f === 'camaro-350.glb') { const c = new T.Color(0x125bb4); o.setBaseColorFactor([c.r, c.g, c.b, 1]).setRoughnessFactor(0.24).setMetallicFactor(0.56); } }
-      groups.set(key, (g = { mat: o, P: [], N: [], U: [], I: [], C: p.col ? [] : null, cut }));
-    }
-    const b = g.P.length / 3; for (const v of p.pos) g.P.push(v); for (const v of p.nor) g.N.push(v); for (const v of p.uv) g.U.push(v); for (const i of p.idx) g.I.push(i + b); if (g.C) for (let i = 0; i < p.pos.length; i++) g.C.push(p.col ? p.col[i] : 1);
-  }
-  await write(OUT + f, groups, doc, 24000);
 }
 
 // those built in code: every opaque finish becomes a vertex colour, so a car is two or three draws

@@ -198,12 +198,11 @@ async function stores(w) {
 
 /* ---------------------------------------------------------------- the doors of every car you can own */
 async function doors() {
-  const { CATALOGUE } = await import('../src/game/garage.js'), { isBuilt, builtKit } = await import('../src/vehicle/sedans.js'), { BODIES } = await import('../src/world/vendorCars.js'), { rigDoors } = await import('../src/vehicle/carRig.js');
+  const { CATALOGUE } = await import('../src/game/garage.js'), { isBuilt, builtKit } = await import('../src/vehicle/sedans.js');
   const lamp = () => new THREE.MeshStandardMaterial();
   for (const c of CATALOGUE) {
     let group, set, wheels = null;
     if (isBuilt(c.file)) { const k = await builtKit(c.file, { headMat: lamp(), tailMat: lamp(), reverseMat: lamp() }); group = k.group; set = k.doors; }
-    else if (c.file.startsWith('s-')) { group = new THREE.Group(); const g = shell(ROOT + 'public/models/vendor/sketchfab/' + BODIES[c.file].file + '.glb'); group.add(g); g.updateMatrixWorld(true); wheels = ['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR'].map((n) => g.getObjectByName(n)); set = rigDoors(group, g); }
     else { mark('car without doors that open', c.file, null); continue; }
     group.updateMatrixWorld(true);
     const all = new THREE.Box3().setFromObject(group, true), half = Math.max(-all.min.z, all.max.z);
@@ -220,16 +219,6 @@ async function doors() {
       if (outside(now) - outside(was) < 0.4) say(`opens only ${(outside(now) - outside(was)).toFixed(2)} m outward`);
     }
   }
-}
-/** A GLB as bare geometry: nodes and positions (KHR_mesh_quantization undone), no textures. */
-function shell(file) {
-  const b = readFileSync(file), n = b.readUInt32LE(12), g = JSON.parse(b.subarray(20, 20 + n)), bin = b.subarray(28 + n), T = { 5120: [Int8Array, 127], 5121: [Uint8Array, 255], 5122: [Int16Array, 32767], 5123: [Uint16Array, 65535], 5126: [Float32Array, 1] };
-  const geo = (i) => { const a = g.accessors[i], v = g.bufferViews[a.bufferView], [A, k] = T[a.componentType], st = (v.byteStride ?? 3 * A.BYTES_PER_ELEMENT) / A.BYTES_PER_ELEMENT, off = (v.byteOffset ?? 0) + (a.byteOffset ?? 0), src = new A(new Uint8Array(bin.subarray(off, off + v.byteLength - (a.byteOffset ?? 0))).buffer.slice(0, Math.floor((v.byteLength - (a.byteOffset ?? 0)) / A.BYTES_PER_ELEMENT) * A.BYTES_PER_ELEMENT)), p = new Float32Array(a.count * 3);
-    for (let j = 0; j < a.count; j++) for (let q = 0; q < 3; q++) p[j * 3 + q] = src[j * st + q] / (a.normalized ? k : 1);
-    return new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(p, 3)); };
-  const node = (i) => { const q = g.nodes[i], o = new THREE.Group(); o.name = q.name ?? ''; if (q.matrix) { o.matrix.fromArray(q.matrix); o.matrix.decompose(o.position, o.quaternion, o.scale); } if (q.translation) o.position.fromArray(q.translation); if (q.rotation) o.quaternion.fromArray(q.rotation); if (q.scale) o.scale.fromArray(q.scale);
-    if (q.mesh !== undefined) for (const p of g.meshes[q.mesh].primitives) o.add(new THREE.Mesh(geo(p.attributes.POSITION))); for (const c of q.children ?? []) o.add(node(c)); return o; };
-  const root = new THREE.Group(); for (const i of g.scenes[g.scene ?? 0].nodes) root.add(node(i)); return root;
 }
 
 /* ---------------------------------------------------------------- the railway */
@@ -309,10 +298,9 @@ async function markers(w) {
 }
 
 /* ---------------------------------------------------------------- every file the code asks for */
-const NOT_SHIPPED = ['/models/vendor/sketchfab/', '/models/avatar/', '/models/lib/', '/models/metro/'];      // THIRD_PARTY.md, .github/workflows/pages.yml
+const NOT_SHIPPED = ['/models/avatar/', '/models/lib/', '/models/metro/'];      // THIRD_PARTY.md, .github/workflows/pages.yml
 /* A path may be in the source if the hosted edition never asks for it; where that is decided: */
 const GUARDED = {
-  '/models/vendor/sketchfab/': 'vendorCars.js HOSTED (s- becomes q-sports), garage.js drops s- cars, main.js makes no Landmarks',
   '/models/avatar/': 'character.js shippedPersonas()',
   '/models/metro/': 'main.js builds world/metro.js only for ?metro, and it has box carriages of its own when the file is absent',
 };
@@ -329,10 +317,9 @@ async function assets() {
   walk(ROOT + 'src', (f) => { if (!/\.(js|css)$/.test(f)) return; const t = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, ''); for (const [, p] of t.matchAll(/["'`(](\/(?:models|textures|fonts|icons|terrain|basis|boot|halstead)[^"'`$)?]*\.[a-z0-9]{2,5})(?:\?[^"'`]*)?["'`)]/g)) file('path in the source', p, f.slice(ROOT.length)); });
   for (const [, p] of readFileSync(ROOT + 'index.html', 'utf8').matchAll(/(?:href|src)="(\/(?!src\/)[^"]+\.[a-z0-9]+)"/g)) file('path in the source', p, 'index.html');
   const put = (p, by) => file('path put together at run time', p, by), { BODIES } = await import('../src/world/vendorCars.js'), { CATALOGUE } = await import('../src/game/garage.js'), { sedans, isBuilt } = await import('../src/vehicle/sedans.js'), { displayFile } = await import('../src/world/showroom.js'), { CHARACTERS } = await import('../src/game/character.js');
-  for (const b of Object.values(BODIES)) { if (b.src === 'q') { put(`/models/vendor/quaternius/cars/${b.file}.obj`, 'BODIES'); put(`/models/vendor/quaternius/cars/${b.file}.mtl`, 'BODIES'); } if (b.src === 'k') put(`/models/vendor/kenney/cars/${b.file}.glb`, 'BODIES'); if (b.src === 's') put(`/models/vendor/sketchfab/${b.file}.glb`, 'BODIES'); }
-  for (const c of CATALOGUE) { mark('car for sale', c.file, c.file in BODIES || isBuilt(c.file) ? null : 'no such body'); if (c.file in sedans || c.file.startsWith('s-')) put(displayFile(c.file), 'showroom'); }
+  for (const b of Object.values(BODIES)) { if (b.src === 'q') { put(`/models/vendor/quaternius/cars/${b.file}.obj`, 'BODIES'); put(`/models/vendor/quaternius/cars/${b.file}.mtl`, 'BODIES'); } if (b.src === 'k') put(`/models/vendor/kenney/cars/${b.file}.glb`, 'BODIES'); }
+  for (const c of CATALOGUE) { mark('car for sale', c.file, c.file in BODIES || isBuilt(c.file) ? null : 'no such body'); if (c.file in sedans) put(displayFile(c.file), 'showroom'); }
   for (const c of CHARACTERS) put(c, 'CHARACTERS');
-  for (const n of ['gun-shop', 'supermarket', 'street-set']) put(`/models/vendor/sketchfab/props/${n}.glb`, 'landmarks');
   for (const n of ['humans.glb', 'skeleton.json', 'humans_color.ktx2', 'humans_data.ktx2', 'motion.json', 'motion.bin']) put('/models/humans/' + n, 'humans');
   for (const n of ['basis_transcoder.js', 'basis_transcoder.wasm']) put('/basis/' + n, 'KTX2Loader');
   const src = (f) => readFileSync(ROOT + 'src/' + f, 'utf8'), kits = src('world/kitBuildings.js').matchAll(/(\w+): *\[?\s*((?:'[a-z0-9-]+',?\s*)+)\]/g);

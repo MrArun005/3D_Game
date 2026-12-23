@@ -20,7 +20,7 @@ import { warmArtMaterials } from './world/artBuildings.js';
 import { ultraOffer } from './ui/ultraOffer.js';
 import { setAnisotropy, setTexScale, wetTarmacLook } from './world/textures.js';
 import { createAssets } from './world/assets.js';
-import { HOSTED, loadVendorCars, preloadBody, loadHeroSkin, KENNEY_CARS, DEFAULT_BODY, tooHeavy, modern, heroBrake } from './world/vendorCars.js';
+import { HOSTED, loadVendorCars, preloadBody, loadHeroSkin, KENNEY_CARS, DEFAULT_BODY, isGone, modern } from './world/vendorCars.js';
 import { loadTreeModels } from './world/treeModels.js';
 import { LightPool } from './game/lighting.js';
 import { Jobs, onPavementAtSpeed } from './game/jobs.js';
@@ -405,7 +405,7 @@ const grade = createGrade(renderer, scene, camera, {
   blur: (new URLSearchParams(location.search).has('blur') || (!new URLSearchParams(location.search).has('noblur') && Q.blur)),   // high-speed radial blur: 7-tap full-screen pass; high preset only (was !isLite)
   post: !new URLSearchParams(location.search).has('nopost'),
 });
-const initialBody = (() => { const b = modern(localStorage.getItem('hb.body')); return b && !tooHeavy(b) ? b : DEFAULT_BODY; })();
+const initialBody = (() => { const b = modern(localStorage.getItem('hb.body')); return b && !isGone(b) ? b : DEFAULT_BODY; })();
 // Start the selected body while procedural textures are being painted.
 preloadBody(initialBody).catch(() => {}); // loadHeroSkin handles failure on the shared promise
 if (kit && pixels) kit.shareTextures(renderer, shareCompressed);
@@ -1823,7 +1823,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
      before the first chunk (which reads them). The sedans plus the vendor cars
      this machine may wear; the rest of the catalogue stays on B. */
   if (!RACE_MODE && !new URLSearchParams(location.search).has('noshowroom')) {
-    const player = CATALOGUE.filter((c) => (c.file in sedans || c.file.startsWith('s-')) && !tooHeavy(c.file));
+    const player = CATALOGUE.filter((c) => c.file in sedans);
     showroom = new Showroom(scene, district, world, player, { prepare: prepareLandmark });
   }
   if (!RACE_MODE && !new URLSearchParams(location.search).has('nobase')) window._base = base = new MilitaryBase(scene, district, world, { prepare: prepareLandmark, lite: quality.name === 'mobile' || quality.name === 'low' });   // the army base (world/militaryBase.js)
@@ -2119,15 +2119,7 @@ car.lightsUser = false;
 const hero = buildCar(assets.carMats, 0x5b636d);
 scene.add(hero);
 // the damage model marks the real bodywork, so it needs the real meshes
-// the hero's visible body is the high-poly Corvette C8 ZR1 PBR model
-/* The deep blue Camaro is the default car (2026-09-15). Identified by its
-   material rather than by eye: of the eight shipped Sketchfab bodies, only
-   camaro-350 has a saturated BODY material -- `CarPaint` at #001b8a, a deep
-   navy. Every other car's most-saturated material is lights, glass or brake
-   calipers (corvette-c6r #ff0000 is `glass_lights`, porsche-gt3r #ff0000 is
-   `EXT_CALIPER`), so none of them is actually a blue car.
-   A saved choice still wins: if you have ever picked a body in the garage,
-   localStorage 'hb.body' holds it and this default never applies. */
+/* A saved choice wins (localStorage 'hb.body'); without one it is DEFAULT_BODY. */
 await loadHeroSkin(assets, hero, initialBody).catch((e) => console.warn('hero skin:', e.message));
 damageModel.attach(hero);
 // Soft contact under the chassis even when the preset disables sun shadows.
@@ -3748,7 +3740,6 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   if (focusAllowed() && !onFoot.active) focus.cruise(Math.hypot(car.vx || 0, car.vz || 0) * 3.6, dt);
   focusHud.update(focus.state, focusAllowed(), FOCUS.minStart);
   grade.setFocus?.(focus.state.k);
-  heroBrake.value += (((car.brake || 0) > 0.1 ? 1 : 0) - heroBrake.value) * Math.min(1, dt * 20);   // vendorCars.decodeLampMasks: the brake lens
   if (beach) { if (districtRef?.railEnd) { const q = onFoot.active ? onFoot : car, [ex, ez] = districtRef.railEnd[0]; beach.group.visible = Math.hypot(q.x - ex, q.z - ez) < 1000 && !rail?.hidden; } if (beach.group.visible) beach.update(dt, camera); }
   if (water) water.update(dt);
   if (birds) birds.update(dt, onFoot.active ? onFoot.x : car.x, onFoot.active ? onFoot.z : car.z, onFoot.active ? (onFoot.speed || 0) : Math.abs(car.speed || 0));

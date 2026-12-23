@@ -80,18 +80,9 @@ test('vehicleDynamics: aerodynamic downforce increases tire normal loads at spee
 });
 
 test('vehicleDynamics: vehicle profiles differentiate car classes', () => {
-  const gt3 = getVehicleProfile('s-porsche-gt3r');
-  const c6r = getVehicleProfile('s-corvette-c6r');
-  const f40 = getVehicleProfile('s-f40-comp');
-  const zr1 = getVehicleProfile('s-corvette-zr1');
-  const camaro = getVehicleProfile('s-camaro-350');
-  const street = getVehicleProfile('q-normal1');
-
-  assert.equal(gt3, VEHICLE_PROFILES.gt3_race);
-  assert.equal(c6r, VEHICLE_PROFILES.gt3_race);
-  assert.equal(f40, VEHICLE_PROFILES.gt3_race);
-  assert.equal(zr1, VEHICLE_PROFILES.supercar);
-  assert.equal(camaro, VEHICLE_PROFILES.muscle);
+  const gt3 = VEHICLE_PROFILES.gt3_race, street = getVehicleProfile('q-normal1');
+  assert.equal(getVehicleProfile('q-sports2'), VEHICLE_PROFILES.supercar);
+  assert.notEqual(getVehicleProfile('kestrel-r'), getVehicleProfile('riva-6'));
   assert.equal(street, VEHICLE_PROFILES.street);
 
   // Check GT3 track credentials
@@ -109,7 +100,7 @@ test('vehicleDynamics: high-rev engine torque curve scales past 8000 RPM', () =>
   assert.ok(raceTorque7000 > 150, `race engine should produce strong power at 7000 RPM: got ${raceTorque7000}`);
 });
 
-test('raceCircuit: auto-equips GT3 race car when starting circuit race', () => {
+test('raceCircuit: auto-equips a race car when starting circuit race', () => {
   let equipped = null;
   const mockGarage = {
     fitted: 'k-van', // civilian van
@@ -125,8 +116,8 @@ test('raceCircuit: auto-equips GT3 race car when starting circuit race', () => {
 
   circuit.startCircuitRace(car);
 
-  assert.equal(equipped, 's-porsche-gt3r', 'must auto-equip Porsche 992 GT3 R');
-  assert.equal(mockGarage.fitted, 's-porsche-gt3r');
+  assert.equal(equipped, 'kestrel-r', 'the raceway lends you its racing car');
+  assert.equal(mockGarage.fitted, 'kestrel-r');
 });
 
 test('vehicleDynamics: stepVehicle records prevX, prevZ, prevYaw for sub-step visual interpolation', () => {

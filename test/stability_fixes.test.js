@@ -72,10 +72,10 @@ test('3. Garage has ownedCars getter and buyCar method', async () => {
   assert.ok(garage.ownedCars.includes('riva-6'), 'ownedCars includes default car');
 
   // Buy a supercar
-  const bought = await garage.buyCar('s-corvette-zr1', null, 25000);
+  const bought = await garage.buyCar('h-police', null, 4200);
   assert.equal(bought, true, 'buyCar should succeed when cash is sufficient');
-  assert.ok(garage.ownedCars.includes('s-corvette-zr1'), 'bought car must now be owned');
-  assert.equal(garage.cash, 25000, 'cash should be deducted');
+  assert.ok(garage.ownedCars.includes('h-police'), 'bought car must now be owned');
+  assert.equal(garage.cash, 45800, 'cash should be deducted');
 });
 
 test('4. HUD accurately branches on vehicleType for helicopter and tank', () => {

@@ -22,7 +22,7 @@ const { sedans } = await import('../src/vehicle/sedans.js');
 const { CATALOGUE } = await import('../src/game/garage.js');
 const { ChaseCamera, RIGS } = await import('../src/game/camera.js');
 
-const cars = CATALOGUE.map((c) => c.file).filter((f) => !f.startsWith('s-'));
+const cars = CATALOGUE.map((c) => c.file);
 const seen = (u) => { const on = []; u.body.traverseVisible((o) => { if (o.isMesh) on.push(o); }); return on; };
 const quiet = async (fn) => { const w = console.warn, i = console.info; console.warn = console.info = () => {}; try { return await fn(); } finally { console.warn = w; console.info = i; } };
 const assets = { mat: {}, carMats: buildMaterials() }, hero = buildCar(assets.carMats, 0x888888), u = hero.userData;

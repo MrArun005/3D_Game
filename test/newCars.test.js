@@ -13,7 +13,7 @@ import { getVehicleProfile } from '../src/vehicle/config.js';
 import { CATALOGUE, carTag, carName, inGarage } from '../src/game/garage.js';
 import { displayFile } from '../src/world/showroom.js';
 import { CAR, openField, settled, H } from '../tools/sim/handling.mjs';
-import { HANDLING } from '../src/vehicle/config.js';
+import { HANDLING, VEHICLE_PROFILES } from '../src/vehicle/config.js';
 import { stepVehicle } from '../src/vehicle/dynamics.js';
 import { measureBody, measureDrive } from '../tools/car-table.mjs';
 import { District } from '../src/world/district.js';
@@ -126,19 +126,19 @@ const BEFORE = {
   'alpine-s/sim': [254.15255767212653, -97.31643591486893, 0.3760463031558524, 0.005380937843905933],
   'vela-gt/gta': [207.53454723298825, -126.02618595835054, -0.31836591811208215, 0.034430047200660285],
   'vela-gt/sim': [215.0961447817065, -90.26495814032285, 0.42997383008018397, 0.010536962703409805],
-  's-camaro-350/gta': [226.84025760956172, -132.24264582697262, -0.2871459961851538, 0.04084314099164343],
-  's-camaro-350/sim': [233.24077828797374, -91.34705195834312, 0.3920868498237493, 0.004034400870548037],
-  's-porsche-gt3r/gta': [237.4120781927656, -190.18055824364387, -0.361582407017094, 0.06631873501376673],
-  's-porsche-gt3r/sim': [288.3612373964545, -138.85442226054317, 0.5041314667051816, 0.02550038464310394],
-  's-monza/gta': [237.5029443593343, -166.37474240931394, -0.33934861596628013, 0.05837763065962637],
-  's-monza/sim': [276.3649963160489, -115.34952420095446, 0.388493876991778, 0.023388483616579223],
+  'muscle/gta': [226.84025760956172, -132.24264582697262, -0.2871459961851538, 0.04084314099164343],
+  'muscle/sim': [233.24077828797374, -91.34705195834312, 0.3920868498237493, 0.004034400870548037],
+  'gt3_race/gta': [237.4120781927656, -190.18055824364387, -0.361582407017094, 0.06631873501376673],
+  'gt3_race/sim': [288.3612373964545, -138.85442226054317, 0.5041314667051816, 0.02550038464310394],
+  'supercar/gta': [237.5029443593343, -166.37474240931394, -0.33934861596628013, 0.05837763065962637],
+  'supercar/sim': [276.3649963160489, -115.34952420095446, 0.388493876991778, 0.023388483616579223],
   'q-sports/gta': [203.24683055884122, -124.3332327582984, -0.23062718848813565, 0.03779021972264383],
   'q-sports/sim': [225.5298885443094, -87.75999197360166, 0.36825043864494783, 0.07053945410912192],
 };
 test('the cars that were here before drive exactly as they did', () => {
   openField();
   for (const [key, want] of Object.entries(BEFORE)) {
-    const [id, a] = key.split('/'); CAR.assist = HANDLING[a]; CAR.profile = getVehicleProfile(id);
+    const [id, a] = key.split('/'); CAR.assist = HANDLING[a]; CAR.profile = VEHICLE_PROFILES[id] ?? getVehicleProfile(id);
     for (const k of ['cgH', 'rearGrip', 'betaMax']) assert.equal(CAR.profile[k], undefined, `${id} carries no ${k}`);
     const c = settled(); c.wantsForward = true;
     for (let i = 0; i < 1800; i++) { c.throttle = i < 900 ? 1 : i < 1200 ? .6 : 0; c.steerTarget = i > 600 && i < 1000 ? 1 : i >= 1000 && i < 1200 ? -1 : 0; c.hand = i > 1200 && i < 1320 ? 1 : 0; c.brake = i > 1500 ? 1 : 0; stepVehicle(c, H); }

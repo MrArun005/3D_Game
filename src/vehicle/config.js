@@ -403,14 +403,8 @@ Object.assign(touring, {
 export function getVehicleProfile(bodyFile) {
   if (Object.hasOwn(touring,bodyFile)) return touring[bodyFile];
   if (!bodyFile) return VEHICLE_PROFILES.street;
-  if (['s-porsche-gt3r', 's-corvette-c6r', 's-f40-comp'].includes(bodyFile)) {
-    return VEHICLE_PROFILES.gt3_race;
-  }
-  if (['s-corvette-zr1', 's-monza', 'q-sports2'].includes(bodyFile)) {
+  if (bodyFile === 'q-sports2') {
     return VEHICLE_PROFILES.supercar;
-  }
-  if (['s-camaro-350', 's-camaro-jewel', 's-camaro-patrol'].includes(bodyFile)) {
-    return VEHICLE_PROFILES.muscle;
   }
   return VEHICLE_PROFILES.street;
 }

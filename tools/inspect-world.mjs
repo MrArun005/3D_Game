@@ -96,7 +96,7 @@ export async function bootWorld({ full = false, landmarks = true } = {}) {
       keep: district.wall ? (x, z) => district.wall.probe(x, z).d < 128 || !!rail?.nearLine(x, z, 140) : null,
     });
     const lm = landmarks ? new Landmarks(scene, district, world, { search: '' }) : null;
-    const showroom = new Showroom(scene, district, world, CATALOGUE.filter((c) => c.file in sedans || c.file.startsWith('s-')));
+    const showroom = new Showroom(scene, district, world, CATALOGUE.filter((c) => c.file in sedans));
     const base = new MilitaryBase(scene, district, world);
     const stores = new Stores(scene, district, world);
     rail = new TokyoRail(scene, district, world, {});

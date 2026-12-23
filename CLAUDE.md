@@ -127,8 +127,12 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
     (`things.top`). A new prop with a body needs a line in `SHAPE`. Officers are not solid.
   - **`world/eyeContact.js`**: captured clips turn the head (`idle` by 70 degrees); while
     somebody speaks to you `p.eyes` holds the face on you.
-  - The car and shop models from the model site are gone from the repository
-    (THIRD_PARTY.md, Removed); they are still in the git history.
+  - **The eight `s-` cars and three shop models from the model site are gone** from the
+    repository (THIRD_PARTY.md, Removed); they are still in the git history. Every edition has
+    the same garage now, `DEFAULT_BODY` is `riva-6`, `isGone(id)` knows an old save's car
+    (its price comes back once). Notes below that speak of `s-` bodies, `tooHeavy`,
+    `lighten-cars.mjs` or `?precache` are history. The avatars, `models/lib` and the metro
+    train file are still in the repository and still not ours to pass on.
 - **Stunts on a bicycle (2026-12-23; Arun: "bycycle should do more stunts").** Tests:
   test/bikeStunts.test.js. Look: `tools/bicycle/preview.mjs <out> '^(stunts|flip|kicker)'`.
   - **Keys** (`HINTS`, cycling.js; a thumb's words in bikes.js): Space tapped is the old hop, held

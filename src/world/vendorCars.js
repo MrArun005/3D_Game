@@ -1,16 +1,13 @@
 import { streetBuilding, streetMaterials, paced, originOf } from '../vehicle/bodies.js';   // not import(): see noEntryLoop in vite.config.js
 import { builtKit, isBuilt } from '../vehicle/sedans.js';
 import { detailSheet } from '../vehicle/streetArt.js';
-import { rigWheels, rigDoors } from '../vehicle/carRig.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { clone as skeletonClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { BODY_TYPES, BODY_KEYS } from '../vehicle/config.js';
 import { toTex } from './textures.js';
 import { wearPaint } from './ultraTextures.js';
 import * as TSL from 'three/tsl';
-import { texture, uv, attribute, uniform, vec3, max, mix, materialReference } from 'three/tsl';
 import { isTouchDevice } from '../core/device.js';
 import { drawn } from '../vehicle/bodySpecs.js';
 import { cutKit } from '../vehicle/trafficDoor.js';
@@ -41,7 +38,6 @@ import { londonKit, londonKitFor, londonEnabled, LONDON_SPECS } from './londonVe
  */
 const BASE = '/models/vendor/kenney/cars/';
 const QBASE = '/models/vendor/quaternius/cars/';
-const SBASE = '/models/vendor/sketchfab/';   // owner-supplied bodies, hero-only, see NOTICE.md there
 
 /**
  * Every body the game can wear, from two CC0 sources. Quaternius' Realistic
@@ -63,19 +59,6 @@ export const BODIES = {
   'k-suv-luxury': { src: 'k', file: 'suv-luxury' },
   'k-hatch':   { src: 'k', file: 'hatchback-sports' },
   'k-sedan':   { src: 'k', file: 'sedan' },
-  /* Sketchfab bodies the owner dropped in: full PBR, dozens of materials, so
-     they are worn as a whole textured group (no paint split, no instancing,
-     no dents) and only by the hero. `front` says which local axis the nose
-     is on; flip it if a car drives backwards. NC licences: see NOTICE.md. */
-  's-camaro-jewel':  { src: 's', file: 'camaro-jewel',  front: '+x' },
-  's-corvette-c6r':  { src: 's', file: 'corvette-c6r',  front: '+x' },
-  's-camaro-350':    { src: 's', file: 'camaro-350',    front: '+x' },
-  's-camaro-patrol': { src: 's', file: 'camaro-patrol', front: '+x' },
-  's-corvette-zr1':  { src: 's', file: 'corvette-zr1',  front: '+x' },
-  's-monza':         { src: 's', file: 'monza',         front: '+x' },
-  // 2026-09-13, from Arun's downloads. Long axis Z like the Chevrolets; '+z' is the family default -- flip if one drives backwards.
-  's-porsche-gt3r':  { src: 's', file: 'porsche-gt3r',  front: '+x' },
-  's-f40-comp':      { src: 's', file: 'f40-comp',      front: '+x' },
   /* London's two, authored in code (world/londonVehicles.js): nothing to
      download, built once at boot (~80 ms for both, node, first build) and
      shared by the fleet. */
@@ -83,108 +66,6 @@ export const BODIES = {
   'l-cab': { src: 'l', file: 'cab' },
 };
 /** Traffic / parked style -> body id. */
-/**
- * One mesh per material, not one per part.
- *
- * A Sketchfab body is a parts library: the C8 ZR1 arrives as 978 mesh nodes
- * (29 materials), the Monza 301 (71), the C6.R 100 (20), the '67 Camaro 83
- * (20). Every node is a draw call in the scene pass and again in each shadow
- * cascade it casts into, so the ZR1 alone was ~1,000 direct draws a frame
- * before a single building was drawn -- measured 2026-09-22 (node walk of the
- * GLB JSON: draws/pass = nodes with a mesh). The size gate above already keeps
- * the jewellery out of the shadow pass; this keeps it out of the scene pass.
- *
- * Bake each part's transform (the mixer has already posed the doors and
- * updateMatrixWorld has run) into a float copy of its geometry, expressed in
- * the wrap's frame so the wrap keeps its turn and scale, and merge everything
- * that shares a material, a cast-shadow verdict and an attribute set. Skinned
- * or morphing parts are left alone (none of the eight bodies has any). The
- * source geometries are NOT disposed: fetchGltf caches the parsed scene and
- * the garage re-wears bodies from that cache.
- *
- * Attributes go through toFloat because a quantized (KHR_mesh_quantization)
- * position is a normalized Int16 -- applyMatrix4 on that truncates every
- * coordinate to -1/0/1, the exact trap catalogue.js:deQuantize records.
- */
-/* Lamp masks (2026-09-25). Ddiaz Design's bodies do not paint their lamps:
-   the emissive map is a MASK with each lamp group in its own channel (green
-   = the lamp lenses, blue = the second tail lens, red = the indicators), made
-   to be driven by a shader. Drawn raw, the Camaro's tail lamps glowed green
-   and blue. Decoded here: every lamp behind the car's middle is RED (the blue
-   lens brightens with `heroBrake`), every lamp ahead is warm white, and the
-   red channel is amber either way. Front/rear is a per-vertex attribute from
-   the merged positions along the body's own front axis (BODIES[].front). */
-export const heroBrake = uniform(0);
-function decodeLampMasks(wrap, frontSpec = '+x') {
-  const ax = /z/i.test(frontSpec) ? 'getZ' : 'getX', sg = frontSpec.startsWith('-') ? -1 : 1;   // the body's own front (BODIES[].front), in the merged local frame
-  if (!THREE.MeshPhysicalNodeMaterial) return;   // plain three (node tests): nothing to decode with
-  wrap.traverse((o) => {
-    const m = o.material;
-    if (!o.isMesh || !m || Array.isArray(m) || !m.emissiveMap || !/light|lamp/i.test(m.name || '')) return;
-    const pos = o.geometry.attributes.position, n = pos.count, front = new Float32Array(n);
-    for (let i = 0; i < n; i++) front[i] = pos[ax](i) * sg > 0 ? 1 : 0;
-    o.geometry.setAttribute('aFront', new THREE.BufferAttribute(front, 1));
-    const nm = new THREE.MeshPhysicalNodeMaterial();
-    nm.copy(m);
-    const mask = texture(m.emissiveMap, uv()).rgb;
-    const lens = max(mask.g, mask.b);
-    const rear = vec3(1.0, 0.04, 0.02).mul(mask.g.mul(0.7).add(mask.b.mul(heroBrake.mul(1.8).add(0.5))));
-    const head = vec3(1.0, 0.93, 0.82).mul(lens);
-    const amber = vec3(1.0, 0.45, 0.02).mul(mask.r);
-    nm.emissiveNode = mix(rear, head, attribute('aFront')).add(amber).mul(materialReference('emissiveIntensity', 'float', nm));
-    o.material = nm;
-  });
-}
-
-function mergeByMaterial(wrap, group) {
-  const toFloat = (a) => {
-    if (a.array instanceof Float32Array && !a.normalized) return a.clone();
-    const n = a.count, k = a.itemSize, out = new Float32Array(n * k);
-    for (let i = 0; i < n; i++) {
-      out[i * k] = a.getX(i);
-      if (k > 1) out[i * k + 1] = a.getY(i);
-      if (k > 2) out[i * k + 2] = a.getZ(i);
-      if (k > 3) out[i * k + 3] = a.getW(i);
-    }
-    return new THREE.BufferAttribute(out, k);
-  };
-  const inv = new THREE.Matrix4().copy(wrap.matrixWorld).invert();
-  const local = new THREE.Matrix4();
-  const buckets = new Map();
-  const kept = [];
-  group.traverse((o) => {
-    if (!o.isMesh) return;
-    if (o.isSkinnedMesh || o.morphTargetInfluences?.length || Array.isArray(o.material)) { kept.push(o); return; }
-    const g = o.geometry;
-    const sig = Object.keys(g.attributes).sort().join(',') + (g.index ? '|i' : '|n');
-    const key = `${o.material.uuid}|${o.castShadow ? 1 : 0}|${sig}`;
-    const geo = new THREE.BufferGeometry();
-    for (const name of Object.keys(g.attributes)) geo.setAttribute(name, toFloat(g.attributes[name]));
-    if (g.index) geo.setIndex(g.index.clone());
-    local.multiplyMatrices(inv, o.matrixWorld);
-    geo.applyMatrix4(local);
-    let b = buckets.get(key);
-    if (!b) buckets.set(key, b = { material: o.material, castShadow: o.castShadow, geos: [] });
-    b.geos.push(geo);
-  });
-  if (buckets.size === 0) return;
-  let before = 0;
-  group.traverse((o) => { if (o.isMesh) before++; });
-  wrap.remove(group);
-  for (const o of kept) wrap.attach(o);
-  for (const b of buckets.values()) {
-    const merged = b.geos.length === 1 ? b.geos[0] : mergeGeometries(b.geos, false);
-    if (!merged) { for (const g of b.geos) { const m = new THREE.Mesh(g, b.material); m.castShadow = b.castShadow; m.receiveShadow = true; m.frustumCulled = false; wrap.add(m); } continue; }
-    if (b.geos.length > 1) for (const g of b.geos) g.dispose();   // the parts are copies; the merge owns the result
-    merged.computeBoundingSphere();
-    const m = new THREE.Mesh(merged, b.material);
-    m.castShadow = b.castShadow; m.receiveShadow = true; m.frustumCulled = false;
-    m.geometry.userData.owned = true;
-    wrap.add(m);
-  }
-  console.info(`vendor body merged: ${before} parts -> ${wrap.children.length} draws`);
-}
-
 /* The streets run on the cars this game draws itself (vehicle/bodies.js,
    2026-12-22; Arun: "use only cars with proper detailing"). `?oldcars` brings
    back the downloaded Quaternius and Kenney bodies, which are fetched only then. */
@@ -200,8 +81,6 @@ export const KENNEY_CARS = {
   wagon: 'k-suv-luxury', pickup: 'k-truck',
   taxi: 'q-taxi', police: 'q-cop',
   sports: 'q-sports', sports2: 'q-sports2', hatch2: 'k-hatch',   // extra traffic styles, sedan-sized specs
-  // the owner's Sketchfab cars, the three lightest, as rare traffic (whole textured groups)
-  chev1: 's-camaro-jewel', chev2: 's-corvette-c6r', chev3: 's-camaro-350',
   cab: 'l-cab',   // the black cab: carjack one and you drive one (fitted over the hero hull, a near match at 4.58 m)
   ...(OLD_FLEET ? {} : DRAWN_CARS),
 };
@@ -218,33 +97,22 @@ export const modern = (file) => (OLD_FLEET ? file : NOW[file] ?? file);
 export const FLEET_ONLY = { bus: 'l-bus' };
 /* Spawn weights: the pooled fleet picks a style per car at start, so common
    bodies are listed several times and the heavy textured ones once. */
-/* The Sketchfab cars are OUT of ambient traffic (2026-09-11): 28k-50k
-   triangles each against a 4k traffic budget, and a shadow caster apiece.
-   They stay in the garage as cars you buy; the roads run on the Quaternius
-   and Kenney fleet. */
 /* London (2026-09-23): black cabs are common (4 of 27, ~15% of the pool: 2-3
    in an 18-car fleet, beside the yellow taxis); the bus is weight 0 in the
    RANDOM pick because it is a quota instead -- traffic.js forces pool slot 4
    of every 11 (londonVehicles.fleetStyle), so there are always a few and
    never a race grid of them (rivals use the random pick). */
-const STYLE_WEIGHT = { sedan: 4, hatch: 3, suv: 3, van: 2, wagon: 2, pickup: 2, taxi: 3, hatch2: 2, sports: 1, sports2: 1, chev1: 0, chev2: 0, chev3: 0, cab: 4, bus: 0 };   // explicit 0: the picker defaults a missing key to 1
+const STYLE_WEIGHT = { sedan: 4, hatch: 3, suv: 3, van: 2, wagon: 2, pickup: 2, taxi: 3, hatch2: 2, sports: 1, sports2: 1, cab: 4, bus: 0 };   // explicit 0: the picker defaults a missing key to 1
 /* Never bodywork, whatever else a car is made of -- the fallback below may
    pick a neutral as the paint, but never one of these. */
 const NON_PAINT = new Set(['windows', 'window', 'glass', 'headlights', 'taillights', 'lights', 'chrome', 'tyre', 'tire', 'rubber']);
 const NEUTRAL = new Set(['black', 'grey', 'gray', 'windows', 'window', 'glass', 'headlights', 'taillights', 'chrome', 'silver', 'lights', 'darkgrey', 'darkgray', 'white', 'tyre', 'tire', 'rubber']);
 // styles with no spec of their own borrow the sedan's dimensions
-const SPEC_OF = { taxi: 'sedan', police: 'sedan', sports: 'sedan', sports2: 'sedan', hatch2: 'hatch', chev1: 'sedan', chev2: 'sedan', chev3: 'sedan' };
+const SPEC_OF = { taxi: 'sedan', police: 'sedan', sports: 'sedan', sports2: 'sedan', hatch2: 'hatch' };
 
 const loader = new GLTFLoader();
 const gltfCache = new Map();          // file -> Promise<gltf>; the fleet, the hero skin and the garage share one fetch
 const fetchGltf = (file, base = BASE) => { const k = base + file; let p = gltfCache.get(k); if (!p) { p = new Promise((res, rej) => loader.load(base + file + '.glb', res, undefined, rej)); gltfCache.set(k, p); } return p; };
-/**
- * Is body `id` a download away? Only a Sketchfab (`s-`) body that nothing has
- * asked for yet: the boot's CC0 fleet is in memory, and a body fitted once
- * sits in gltfCache (a failed one too -- asking again fails at once). The
- * garage says "delivering" only then (garage.js #fit).
- */
-export const bodyNeedsDownload = (id) => { const def = BODIES[id]; return def?.src === 's' && !gltfCache.has(SBASE + def.file); };
 const _m = new THREE.Matrix4(), _v = new THREE.Vector3();
 
 function samplePalette(image) {
@@ -433,116 +301,18 @@ function buildKitFromObj(group, spec, { wheels: keepWheels = true } = {}) {
 // Share the parsed scene with fetchKit without cloning or fitting it twice.
 export async function preloadBody(id) {
   if (isBuilt(id)) return;
-  if (HOSTED && id?.startsWith('s-')) id = 'q-sports';
   const def = BODIES[id] ?? BODIES['q-sports'];
   if (def.src === 'q') await fetchObj(def.file);
-  else if (def.src !== 'l') await fetchGltf(def.file, def.src === 's' ? SBASE : BASE);
+  else if (def.src !== 'l') await fetchGltf(def.file);
 }
 
 /** Any body id -> { paint, detail, detailMat, lodBody }, from either source. */
 export async function fetchKit(id, spec, assets, opts = {}) {
-  if (HOSTED && id?.startsWith('s-')) id = 'q-sports';
   const def = BODIES[id] ?? BODIES['q-sports'];
   if (def.src === 'l') {
     // built in code, shared per size; `london` carries what traffic needs beyond the car contract (spec, lamps, paints, LOD)
     const kit = londonKitFor(def.file, spec, opts);
     return { paint: kit.paint, detail: kit.detail, detailMat: kit.detailMat, lodBody: kit.lodBody, london: kit };
-  }
-  if (def.src === 's') {
-    // whole textured model, nose to +X, bottom at 0, scaled by LENGTH so the proportions stay real
-    const gltf = await fetchGltf(def.file, SBASE);
-    /* SkeletonUtils.clone, not Object3D.clone. The F40 Competizione export is
-       SKINNED (wheels rigged to bones); a plain clone(true) leaves each
-       SkinnedMesh bound to the bones under the ORIGINAL, never-placed root, so
-       the body rendered at the world origin -- 155k triangles loaded with no
-       error and nothing on screen but the under-glow. SkeletonUtils rebinds the
-       clone to its own bones; on an unskinned scene it is a plain deep clone. */
-    const group = skeletonClone(gltf.scene);
-    group.updateMatrixWorld(true);
-    const bb = new THREE.Box3().setFromObject(group), size = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
-    const zLong = size.z >= size.x;
-    const len = zLong ? size.z : size.x;
-    const wrap = new THREE.Group();
-    group.position.set(-c.x, -bb.min.y, -c.z);
-    wrap.add(group);
-    const turn = zLong ? (def.front === '-z' ? -Math.PI / 2 : Math.PI / 2) : (def.front === '-x' ? Math.PI : 0);
-    wrap.rotation.y = turn;
-    const k = spec.L / len; wrap.scale.set(k, k, k);
-    /* Shadow casting is gated by SIZE (2026-09-13). A Sketchfab body is a
-       parts library: the C8 arrives as 976 meshes, 656 of them wheel spokes,
-       lug bolts and calliper badges. Every one was a caster, and cascade 0
-       redraws every caster -- measured in the browser as 985 of the frame's
-       2411 direct draws (41%), the single largest consumer in the game.
-       Anything whose world bounding radius is under 0.20 m sits INSIDE the
-       car's own silhouette, so its shadow is never separable from the body's;
-       the measured distribution has its natural break exactly there
-       (183 casters above 0.15 m, 68 above 0.20 m). Panels, glass and tyres
-       stay; the jewellery stops. Do not raise this to "fix" a draw count --
-       the wheel rims live just above it. */
-    wrap.updateMatrixWorld(true);
-    const SHADOW_MIN_R = 0.20;
-    wrap.traverse((o) => {
-      if (o.isMesh) {
-        const g = o.geometry;
-        if (!g.boundingSphere) g.computeBoundingSphere();
-        const e = o.matrixWorld.elements;
-        const scale = Math.hypot(e[0], e[1], e[2]);
-        o.castShadow = (g.boundingSphere?.radius ?? 0) * scale > SHADOW_MIN_R;
-        o.receiveShadow = true;
-        o.frustumCulled = false;
-        if (o.material) {
-          o.material.forceSinglePass = true;   // two-sided glass: one draw, not two
-          if (o.material.metalness !== undefined) {
-            o.material.envMapIntensity = 1.4;
-          }
-        }
-      }
-    });
-    /* Where the driver's eye is IN THIS BODY, for the cockpit camera (camera.js
-       merges it over the loft-tuned numbers). The loft's seat sits at local
-       (2.1, 1.0, +0.36) and the cockpit rig was measured against it; a vendor
-       body puts its seat wherever the real car does -- the F40 and the 911 well
-       forward, the C8 further back -- so a fixed eye ended up in the dash or over
-       the roof: "steering, dashboard not visible properly". Prefer the model's
-       own steering wheel node when it has one (the F40 rig names it), sit 0.42 m
-       behind it and 0.30 m above its hub; otherwise fall back to the box: eye at
-       the car's centre, 0.74 of its height, on the loft's side of the cabin. */
-    wrap.updateMatrixWorld(true);
-    const wb = new THREE.Box3().setFromObject(wrap), ws = wb.getSize(new THREE.Vector3());
-    let eye = null;
-    // Arun's perfect_racing_pov: the head sits ~0.6 m behind the hub, so the whole wheel and cluster fit in the lower half
-    const hub = gltf.scene.userData.steer;            // the tool records where the source file's steering wheel was
-    if (hub) eye = new THREE.Vector3(...hub).multiplyScalar(k).add(new THREE.Vector3(-0.82, 0.22, 0));
-    wrap.traverse((o) => {
-      if (!eye && /steer/i.test(o.name)) eye = o.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(-0.82, 0.22, 0));   // Arun asked for more distance from the wheel: 0.82 m behind the hub
-    });
-    // a low car with a high hub (the F40: roof ~1.1 m) put the eye through its headliner at +0.36; never above 76% of the body
-    if (eye) eye.y = Math.min(eye.y, ws.y * 0.76);
-    /* Fallback, calibrated on the C8 and the 992: 0.74 of the box height put the
-       eye at 0.90 m in both, which read right; the car's CENTRE did not -- the
-       911's seats are ~0.5 m ahead of it (rear engine) and from there you were at
-       the B-pillar looking at roll cage and roof. 6% of the length forward covers
-       both. And -0.36: every vendor body here is left-hand drive; +0.36 was the
-       loft's seat and put the eye in the passenger seat with no wheel in view. */
-    if (!eye) eye = new THREE.Vector3(ws.x * 0.03 - 0.40, ws.y * 0.74, -0.36);   // and 20 cm further back on the box path to match   // 0.06 put the 992's eye past its wheel and 0.74 of the height into its headliner; 0.03 / 0.70 frame both it and the C8
-    const cockpit = { back: -eye.x, up: eye.y - 0.62, side: eye.z };   // camera.js: back is rearward-positive, up is over car.y (= ground + 0.62)
-    const driveRig = opts.hero ? rigWheels(group) : null, doors = opts.hero ? rigDoors(wrap, group) : null;
-    mergeByMaterial(wrap, group);
-    let finish = null;
-    if (id === 's-camaro-350') wrap.traverse((o) => {   // body and doors share the one finish
-      if (o.material?.name !== 'CarPaint') return;
-      if (!finish) {
-        finish = o.material.clone();
-        finish.roughness = .24;
-        finish.metalness = .56;
-        finish.clearcoat = 1;
-        finish.clearcoatRoughness = .12;
-        finish.color.setHex(0x125bb4);
-      }
-      o.material = finish;
-    });
-    decodeLampMasks(wrap, def.front);
-    return { group: wrap, driveRig, doors, finish, paint: null, detail: null, detailMat: null, lodBody: null, cockpit };
   }
   if (def.src === 'q') {
     const group = await fetchObj(def.file);
@@ -561,24 +331,14 @@ export async function fetchKit(id, spec, assets, opts = {}) {
 }
 
 /**
- * The hero car skin loader. Supports both procedural/Quaternius kits and
- * full-fidelity high-poly Sketchfab hero bodies (e.g. Corvette C8 ZR1, Monza).
+ * The hero car skin loader: the drawn cars, and the old fleet with `?oldcars`.
  */
-/* THE default car, in one place (2026-09-15). It used to live in three:
-   here, main.js:initialBody and garage.js:fitted, each hardcoded to
-   's-corvette-zr1'. Changing main.js alone did nothing -- the garage constructs
-   after it, sets its own default, and stamps it into localStorage 'hb.body',
-   so the yellow Corvette came back on every boot. Measured: cleared the key
-   before load, and it read 's-corvette-zr1' again 24 s later.
-   camaro-350 is the deep blue one: `CarPaint` #001b8a, the only shipped body
-   whose most-saturated material is paint rather than lights or calipers. */
-/* A phone wears the RIVA SIX, built on the spot: the Camaro is a
-   7.5 MB textured GLB, and the iPhone tab was being killed for memory. */
 export const PHONE = (() => { try { return isTouchDevice(); } catch { return false; } })();
 export const HOSTED = import.meta.env?.VITE_HOSTED === '1';
-export const DEFAULT_BODY = HOSTED ? 'riva-6' : PHONE ? 'riva-6' : 's-camaro-350';
-/** A saved body this device or edition cannot wear: the Sketchfab GLBs are too big for a phone and not in the public edition at all. */
-export const tooHeavy = (file) => (PHONE || HOSTED) && /^s-/.test(file || '');
+/** THE default car, in this one place: the garage and the boot both read it. */
+export const DEFAULT_BODY = 'riva-6';
+/** A body from before 2026-12-23, when the downloaded sports cars left the game: an old save may still name one. */
+export const isGone = (file) => /^s-/.test(file || '');
 
 /** Wear body `file` on the hero. Resolves true when it is on, false when it failed (the old body stays), null when a newer fit superseded it. */
 export async function loadHeroSkin(assets, hero, file = DEFAULT_BODY) {
@@ -586,7 +346,7 @@ export async function loadHeroSkin(assets, hero, file = DEFAULT_BODY) {
   u.loftHull ??= u.hull;
   if (!u.loftHull) return false;
   /* Two fits can be in flight at once -- the boot skin and the race's
-     equipRaceCar('s-porsche-gt3r') a moment later -- and both used to read
+     equipRaceCar a moment later -- and both used to read
      u.skin as null before their await, so both bodies ended up on the car:
      the census found the Camaro's 24 meshes drawn beside the GT3's 43. The
      generation counter lets the newer fit win and the older one step aside;
@@ -725,10 +485,7 @@ export function wearKit(assets, hero, file, kit) {
 
 /**
  * The traffic styles the boot installs: the ones the fleet can actually spawn
- * (STYLE_WEIGHT > 0, a missing key counting 1 as in the picker below). The
- * three `chev` styles are weight 0 -- the Sketchfab bodies left ambient
- * traffic on 2026-09-11 -- so installing them fetched, parsed and merged
- * 11.9 MB of NC GLBs for three styles nothing picks. The police cruiser has
+ * (STYLE_WEIGHT > 0, a missing key counting 1 as in the picker below).  The police cruiser has
  * no weight key, so it stays.
  */
 /* The London pair (`l-` bodies) install unless `?nolondon`; the bus is
@@ -759,20 +516,6 @@ const drawnKit = (id, assets) => (queue = queue.catch(() => {}).then(async () =>
  */
 export async function loadVendorCars(assets) {
   const installed = [];
-  /* The old boot pre-cached EVERY body in BODIES "so a garage fit is instant":
-     all eight Sketchfab cars, 57 MB, fetched, parsed, skeleton-cloned and
-     merged (~697k triangles of work) and then thrown away -- only the one you
-     drive is ever worn, and main.js's loadHeroSkin fetches that one itself.
-     Measured by recording the loaders' requests (2026-09-23): 'Loading car
-     fleet...' waited on 58.97 MB; it now waits on the 1.72 MB CC0 fleet. A garage fit, the
-     race car and /car fetch their own body when asked (loadHeroSkin keeps the
-     old body on until the new one lands). `?precache` restores the old boot. */
-  if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('precache')) {
-    // the London bodies are built in code: nothing to download, and a sedan-sized bus is nothing to cache
-    const allBodyIds = [...new Set([...Object.values(KENNEY_CARS), ...Object.keys(BODIES)])].filter((id) => BODIES[id]?.src !== 'l');
-    await Promise.all(allBodyIds.map((id) => fetchKit(id, BODY_TYPES.sedan, assets).catch(() => null)));
-  }
-
   await Promise.all(bootStyles().map(async ([key, id]) => {
     try {
       if (isBuilt(id)) { assets.geo.stunt[key] = await drawnKit(id, assets); installed.push(key); return; }

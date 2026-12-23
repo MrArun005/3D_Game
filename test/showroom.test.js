@@ -8,12 +8,12 @@ import { sedans } from '../src/vehicle/sedans.js';
 import { LANDMARKS } from '../src/game/commands.js';
 import { makePlayArea, COMPACT_POLY } from '../src/world/playArea.js';
 
-const files = CATALOGUE.map((c) => c.file).filter((f) => f in sedans || f.startsWith('s-'));
+const files = CATALOGUE.map((c) => c.file).filter((f) => f in sedans);
 const bays = bayPlan(files);
 
 test('every player car has its own bay, clear of its neighbours, the walls and the aisle', () => {
-  assert.equal(files.length, 17); assert.ok(files.length <= 25, 'one plate each in the atlas');
-  assert.equal(new Set(bays.map((b) => b.x + ',' + b.z)).size, 17);
+  assert.equal(files.length, 9); assert.ok(files.length <= 25, 'one plate each in the atlas');
+  assert.equal(new Set(bays.map((b) => b.x + ',' + b.z)).size, 9);
   for (const b of bays) {
     for (const o of bays) if (o !== b && o.row === b.row) assert.ok(Math.abs(o.x - b.x) >= 3.6, 'room to open a door');
     assert.ok(Math.abs(b.z) - 2.45 > 4.5, 'the nose stays out of the aisle');
@@ -58,10 +58,10 @@ test('the building stands on an empty lot in the compact city, off every road, a
 test('N in front of a car takes it, and its bay empties; pointing at nothing takes nothing', async () => {
   const { Garage } = await import('../src/game/garage.js');
   const said = [], g = Object.create(Garage.prototype);
-  Object.assign(g, { hud: { flash: (t) => said.push(t) }, fitted: 's-camaro-350', owned: new Set(['riva-6']), cursor: 0, browsing: false });
+  Object.assign(g, { hud: { flash: (t) => said.push(t) }, fitted: 'morrow-v8', owned: new Set(['riva-6']), cursor: 0, browsing: false });
   g.point('riva-6'); assert.equal(CATALOGUE[g.cursor].file, 'riva-6'); assert.ok(g.browsing); assert.match(said.at(-1), /N TO DRIVE/);
-  g.point('s-monza'); assert.match(said.at(-1), /\$4,500 · N TO BUY/);
-  g.point(null); assert.equal(g.browsing, false); assert.equal(CATALOGUE[g.cursor].file, 's-camaro-350');
+  g.point('h-suv'); assert.match(said.at(-1), /\$2,200 · N TO BUY/);
+  g.point(null); assert.equal(g.browsing, false); assert.equal(CATALOGUE[g.cursor].file, 'morrow-v8');
 });
 
 test('the walls stop a car and the aisle does not', async () => {

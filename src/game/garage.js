@@ -1,6 +1,6 @@
 import { sedans } from '../vehicle/sedans.js';
 import { street } from '../vehicle/bodySpecs.js';
-import { HOSTED, loadHeroSkin, buildHeroKit, wearKit, freeKit,  DEFAULT_BODY, bodyNeedsDownload, tooHeavy, modern, OLD_FLEET } from '../world/vendorCars.js';
+import { loadHeroSkin, buildHeroKit, wearKit, freeKit,  DEFAULT_BODY, isGone, modern, OLD_FLEET } from '../world/vendorCars.js';
 import { LeftCars } from './leftCars.js';
 import { getVehicleProfile } from '../vehicle/config.js';
 import { COMPACT_CHOP } from '../world/playArea.js';
@@ -26,15 +26,6 @@ export function chopValue(file, outlaw = false) {
 
 export const CATALOGUE = [
   ...Object.entries(sedans).map(([file,s])=>({file,name:s.name,price:0})),
-  // Premier High-Poly PBR Hero Sports Cars
-  { file: 's-corvette-zr1',  name: 'CORVETTE C8 ZR1',   price: 0 },
-  { file: 's-monza',         name: 'MONZA SP1',         price: 4500 },
-  { file: 's-corvette-c6r',  name: 'C6.R GT2',          price: 5000 },
-  { file: 's-camaro-jewel',  name: "'67 CAMARO SS",     price: 3500 },
-  { file: 's-camaro-350',    name: "'67 CAMARO 350",    price: 4000 },
-  { file: 's-camaro-patrol', name: 'CAMARO PATROL',     price: 6000 },
-  { file: 's-porsche-gt3r',  name: '992 GT3 R',         price: 7500 },
-  { file: 's-f40-comp',      name: 'F40 COMPETIZIONE',  price: 9000 },
   // Standard & Street Fleet
   ...(OLD_FLEET ? [
     { file: 'q-sports',     name: 'SPORTS COUPE',  price: 0 },
@@ -51,11 +42,9 @@ export const CATALOGUE = [
   ] : []),
   // what the traffic drives (vehicle/bodySpecs.js): take one off the street, or buy it
   ...Object.entries({ 'h-saloon': 600, 'h-hatch': 800, 'h-estate': 1100, 'h-taxi': 1000, 'h-van': 1300, 'h-suv': 2200, 'h-police': 4200 }).map(([file, price]) => ({ file, name: street[file].name, price })),
-].filter(c => !HOSTED || !c.file.startsWith('s-'));
+];
 
-/* The public edition has none of the `s-` bodies (vendorCars.js HOSTED), so
-   nothing may offer, name or lend one there. Everything that names a car asks
-   here: `inGarage` is the one list of cars this edition really has. */
+/* Everything that names a car asks here: `inGarage` is the one list of cars there are. */
 export const inGarage = (file) => CATALOGUE.some((c) => c.file === file);
 export const carName = (file) => CATALOGUE.find((c) => c.file === file)?.name ?? (file === 'l-cab' ? 'BLACK CAB' : 'CAR');
 const TAGS = {
@@ -65,27 +54,15 @@ const TAGS = {
   'h-saloon': 'HALE SALOON · RWD', 'h-hatch': 'PIP HATCH · FWD', 'h-estate': 'HALE ESTATE · RWD', 'h-suv': 'TARN SUV · V6',
   'h-van': 'PORTER VAN · DIESEL', 'h-taxi': 'HALE TAXI · DIESEL', 'h-police': 'HALE CRUISER · PURSUIT', 'l-cab': 'BLACK CAB · DIESEL',
   'q-sports': 'SPORTS COUPE · RWD', 'q-cop': 'CRUISER · POLICE',
-  ...(HOSTED ? {} : {
-    's-camaro-350': 'CAMARO 350 · V8', 's-corvette-zr1': 'CORVETTE C8 ZR1 · RWD', 's-monza': 'FERRARI MONZA SP1 · RWD',
-    's-corvette-c6r': 'CORVETTE C6.R · GT2', 's-camaro-jewel': "'67 CAMARO SS · V8", 's-camaro-patrol': 'CAMARO PATROL · POLICE',
-    's-porsche-gt3r': 'PORSCHE 992 GT3 R · GT3', 's-f40-comp': 'FERRARI F40 COMPETIZIONE · V8T',
-  }),
 };
 /** The line over the speedometer: what you are driving, stolen or not. */
 export const carTag = (file) => TAGS[file] ?? carName(file);
 /** The cars that may start at the raceway, and the one lent to anybody who comes in something else. */
-export const RACE_CLASS = HOSTED ? ['kestrel-r'] : ['s-porsche-gt3r', 's-corvette-c6r', 's-f40-comp', 's-corvette-zr1', 's-monza'];
+export const RACE_CLASS = ['kestrel-r'];
 export const RACE_CAR = RACE_CLASS[0];
-export const RACE_NAME = HOSTED ? carName(RACE_CAR) : 'PORSCHE 992 GT3 R';
+export const RACE_NAME = carName(RACE_CAR);
 /** What the phone delivers: { id, name, cost }. */
-export const PHONE_CARS = HOSTED
-  ? ['kestrel-r', 'alpine-rs', 'lumen-t', 'morrow-v8', 'bracken', 'drayman', 'h-suv', 'h-estate', 'h-police'].map((id) => ({ id, name: carName(id), cost: CATALOGUE.find((c) => c.file === id).price }))
-  : [
-    { id: 's-corvette-zr1', name: 'Corvette ZR1 Supercar', cost: 25000 },
-    { id: 's-camaro-patrol', name: 'Camaro ZL1 Interceptor', cost: 18000 },
-    { id: 's-corvette-c6r', name: 'Corvette C6.R GT2 Race Car', cost: 35000 },
-    ...['morrow-v8', 'bracken', 'drayman'].map((id) => ({ id, name: carName(id), cost: 0 })),
-  ];
+export const PHONE_CARS = ['kestrel-r', 'alpine-rs', 'lumen-t', 'morrow-v8', 'bracken', 'drayman', 'h-suv', 'h-estate', 'h-police'].map((id) => ({ id, name: carName(id), cost: CATALOGUE.find((c) => c.file === id).price }));
 /* The public edition's phone once sold these two and brought a plain coupe. */
 const REFUND = { 's-corvette-zr1': 25000, 's-camaro-patrol': 18000 };
 export const REPAIR = 150;   // the minimum (a scuffed wing); the real price is repairCost below
@@ -105,12 +82,12 @@ export class Garage {
 
     /* The default body and premier race cars are owned by default for instant track readiness.
        Parsed under a guard: a corrupt hb.garage threw inside the district init and the city never loaded. */
-    let owned = HOSTED ? [DEFAULT_BODY] : [DEFAULT_BODY, 's-porsche-gt3r', 's-corvette-c6r'];
+    let owned = [DEFAULT_BODY];
     try { const v = JSON.parse(localStorage.getItem('hb.garage') || 'null'); if (Array.isArray(v)) owned = v.map(modern); } catch { /* corrupt or private mode */ }
-    const gone = HOSTED ? owned.filter((id) => !inGarage(id)) : [];   // an old save's: the driver gets a real car (DEFAULT_BODY below)
+    const gone = owned.filter((id) => !inGarage(id));   // an old save's: the driver gets a real car (DEFAULT_BODY below)
     this.owned = new Set([...owned.filter((id) => !gone.includes(id)),...Object.keys(sedans)]);
     this.fitted = modern(localStorage.getItem('hb.body')) || DEFAULT_BODY;   // ONE default: vendorCars.DEFAULT_BODY
-    if (!inGarage(this.fitted) || tooHeavy(this.fitted)) this.fitted = DEFAULT_BODY;
+    if (!inGarage(this.fitted)) this.fitted = DEFAULT_BODY;
     if (gone.length) {                                                 // and their money back, once: the save is rewritten first
       this.#save();
       const back = gone.reduce((n, id) => n + (REFUND[id] ?? 0), 0);
@@ -260,7 +237,7 @@ export class Garage {
   /** Drive what you stole: fit a body without buying it. */
   async wear(file) {
     file = modern(file);
-    if (!file || file === this.fitted || (HOSTED && file.startsWith('s-'))) return;
+    if (!file || file === this.fitted || isGone(file)) return;
     if (this.owned.has(this.fitted)) this.lastOwned = this.fitted;   // remember what to come back to
     await this.#fit(file);
   }
@@ -304,19 +281,11 @@ export class Garage {
   }
 
   async #fit(file, { quiet = false } = {}) {
-    /* The old body stays ON while the new one loads. This removed the skin
-       before the await, which was harmless while the boot pre-cached every
-       body; now a Sketchfab body downloads on its first fit (1.7-11.7 MB,
-       vendorCars.loadVendorCars), and with the loft already hidden under the
-       old skin the car went invisible for the whole download. loadHeroSkin
-       removes the stale skin itself AFTER its await, behind the skinGen
-       counter, so a later fit still wins over an earlier one. Only a body
-       that is really a download is worth a word (vendorCars.bodyNeedsDownload:
-       a Sketchfab body not fetched yet; the CC0 bodies a carjack fits are in
-       memory), and `quiet` fits (the race grid's equipRaceCar, which flashes
-       its own line) never say it. A fit a later one superseded (null) says
-       nothing either: the later fit reports. Resolves true once it is on. */
-    if (!quiet && bodyNeedsDownload(file)) this.hud?.flash?.('GARAGE · DELIVERING…');
+    /* The old body stays ON while the new one is made: loadHeroSkin takes it off
+       itself after its await, behind the skinGen counter, so a later fit still
+       wins over an earlier one. `quiet` fits (the race grid, which flashes its
+       own line) never say a word, nor does a fit a later one superseded (null).
+       Resolves true once it is on. */
     const ok = await loadHeroSkin(this.assets, this.hero, file);
     if (ok === null) return false;
     if (!ok) { if (!quiet) this.hud.flash('GARAGE CLOSED'); return false; }
