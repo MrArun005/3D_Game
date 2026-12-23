@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MotionLibrary, HumanMotion } from '../src/game/humanMotion.js';
 import { Habits, HABIT_NAMES } from '../src/game/habits.js';
+import { Speaker } from '../src/game/speech.js';
 import { StreetPeople, fleetClips, postureOf, fistHeight } from '../src/game/streetPeople.js';
 
 const DIR = 'public/models/humans/', bin = readFileSync(DIR + 'motion.bin');
@@ -12,8 +13,8 @@ const lib = new MotionLibrary(JSON.parse(readFileSync(DIR + 'motion.json')), bin
 function people(n = 4) {
   const s = Object.create(StreetPeople.prototype);
   Object.assign(s, { count: n, ready: true, lib, clips: lib.clips, ids: Int16Array.from({ length: n }, (_, i) => i), input: { speed: 0, dir: 0, turn: 0, posture: 'normal' },
-    motion: Array.from({ length: n }, (_, i) => new HumanMotion(lib, i + 1)), habits: Array.from({ length: n }, (_, i) => new Habits({ name: 'marcus' }, i + 1)), calm: new Uint8Array(n), env: {},
-    fleet: { live: new Uint8Array(n), poses: [], setPose(...a) { this.live[a[0]] = 2; this.poses[a[0]] = a; }, setHook(id, h) { this.hook = h; }, setHands() {}, hide(id) { this.live[id] = 1; } } });
+    motion: Array.from({ length: n }, (_, i) => new HumanMotion(lib, i + 1)), habits: Array.from({ length: n }, (_, i) => new Habits({ name: 'marcus' }, i + 1)), calm: new Uint8Array(n), chats: new Uint8Array(n), speech: Array.from({ length: n }, (_, i) => new Speaker(i + 1)), env: {},
+    fleet: { live: new Uint8Array(n), poses: [], setPose(...a) { this.live[a[0]] = 2; this.poses[a[0]] = a; }, setMouth(id, o, r) { (this.mouths ??= [])[id] = Math.max(this.mouths[id] ?? 0, o); }, setHook(id, h) { this.hook = h; }, setHands() {}, hide(id) { this.live[id] = 1; } } });
   return s;
 }
 
@@ -66,4 +67,12 @@ test('left standing they fidget; an umbrella, a fright or a phone in the hand an
   const run = (n, state, rain, q = p) => { let k = 0; for (let i = 0; i < n; i++) { s.pace(0, q, 0, 1 / 30); s.write(0, 0, 0, 0, 0, 1 / 30, state, rain); if (s.habits[0].busy) { k++; if (s.fleet.hook !== s.habits[0].hook) assert.fail('hook'); assert.ok(HABIT_NAMES.includes(s.habits[0].name)); if (!s.habits[0].over) assert.ok(!/phone|folded/.test(lib.clips[s.motion[0].clipB].name)); } } return k; };
   assert.ok(run(3600, 0, 0) > 200);
   p.panic = 5; run(30, 0, 0); assert.equal(run(900, 0, 0), 0);
+});
+
+test('two people stopped for a chat: the one whose turn it is moves lips and hands, the other listens; walking on, the hands are their own again', () => {
+  const s = people(2), a = { speed: 0, live: true, talks: true }, b = { speed: 0, live: true, mate: a }; a.mate = b; s.reach = [1, 1];
+  let hands = 0; const said = new Set();
+  for (let i = 0; i < 1800; i++) { for (const [k, p] of [[0, a], [1, b]]) { s.pace(k, p, 0, 1 / 60); s.write(k, 0, 0, 0, 0, 1 / 60, 0, 0); } if (s.habits[0].name?.startsWith('say_')) { hands++; said.add(s.habits[0].name); } assert.ok(!s.habits[1].name?.startsWith('say_')); }
+  assert.ok(s.fleet.mouths[0] > 0.5); assert.equal(s.fleet.mouths[1], 0); assert.ok(hands > 500 && hands < 1750, `${hands}`); assert.ok(said.size > 3);
+  a.mate = null; for (let i = 0; i < 300; i++) { s.pace(0, a, 0, 1 / 60); s.write(0, 0, 0, 0, 0, 1 / 60, 0, 0); } assert.ok(s.habits[0].wait < 100 || s.habits[0].busy);
 });

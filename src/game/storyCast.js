@@ -100,6 +100,8 @@ export class StoryCast {
       a.go = go; const turn = wrap(to - p.yaw);
       if (near) p.yaw += Math.max(-3 * dt, Math.min(3 * dt, turn));
       p.want = go && Math.abs(turn) < 0.7 ? 1.35 : 0; p.posture = p.want ? 'normal' : mine || (this.on && this.last?.who === a.who) ? 'talk' : (speaks || this.on) && near ? 'listen' : 'normal';
+      if (mine && (line !== a.line || T.left > a.left + 0.1)) C.bodies.say?.(a.i, line.text, T.left); else if (!mine && a.line) C.bodies.hush?.(a.i);      // lips and hands (speech.js); a line that comes back after the menu starts again
+      a.line = mine ? line : null; a.left = T.left;
       p.headNod = mine ? Math.sin(this.k * 5.1) * 0.05 + Math.sin(this.k * 2.3) * 0.06 : 0;                // a head moves with what it says
       p.headYaw += ((near && Math.abs(turn) < 1.3 ? turn * 0.7 : 0) - p.headYaw) * Math.min(1, dt * 5);
     }

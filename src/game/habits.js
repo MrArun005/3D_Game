@@ -15,6 +15,7 @@ import { BODY_MARKS } from './bodyMarks.js';
  *             pole  where the elbow points; rub: [x, y, z, hz] the scratching; curl: fingers, 0..1.6
  *   body    keys [u, value] over 0..1: lean (+ forwards), side (+ right), look (+ left),
  *           nod (+ up), tilt (+ right), shrug, dip (knees, metres)
+ *   fit     a point in the air is for a 0.52 m arm: nearer for a shorter one
  *   clear   how far the elbow swings out on the way (radians); slow: longer getting there
  *   w       how often; walk: also done on the move; when: 'rain' | 'cold' only
  * Left-handed people do the mirror image. A `both` habit has its L made from R.
@@ -75,6 +76,16 @@ export const HABITS = {
   are_you_mad: { s: [1.9, 2.5], w: 0, slow: 1.1, R: { at: [5, 0.06, 0.1, 0.17], f: [-0.45, 0.7, -0.5], p: [-0.1, 0, -1], pole: [0.1, -0.8, 1], rub: [0.018, 0.018, 0, 1.7], curl: 0.8 }, body: { nod: [[0.3, 0.08]], lean: [[0.3, 0.07], [0.75, 0.06]], tilt: [[0.35, 0.1]] } },
   calm_down: { s: [2, 2.8], w: 0, walk: true, both: true, R: { at: [3, 0.42, -0.1, 0.2], f: [0.95, 0.3, 0], p: [0.25, -1, 0], pole: [-0.5, -1, 0.7], rub: [0, 0.03, 0, 1.2], curl: 0.15 }, body: { nod: [[0.3, -0.08], [0.6, 0.02]] } },
   wave_off: { s: [1.3, 1.7], w: 0, walk: true, R: { at: [3, 0.4, 0.12, 0.34], f: [0.6, 0.4, 0.6], p: [0.4, -1, 0], pole: [-0.4, -1, 0.7], rub: [0.05, 0.03, 0.05, 1.8], curl: 0.3 }, body: { look: [[0.5, 0.35]], nod: [[0.4, -0.1]] } },
+  /* Hands that go with words (game/speech.js picks): low, elbows by the ribs, wrists straight, palms half up, and the two never in step. */
+  say_open: { fit: true, s: [2.4, 3.3], w: 0, walk: true, R: [{ till: 0.5, at: [3, 0.295, -0.1, 0.21], f: [0.9, 0.2, -0.25], p: [0, 0.75, -0.65], pole: [-0.8, -1, 0.45], rub: [0.01, 0.014, 0, 1.2], curl: 0.45 }, { till: 1, at: [3, 0.325, -0.07, 0.3], f: [0.9, 0.15, 0.2], p: [-0.1, 0.95, -0.3], pole: [-0.8, -1, 0.45], rub: [0.01, 0.012, 0, 1.1], curl: 0.3 }], body: { tilt: [[0.35, 0.06], [0.75, 0.04]], nod: [[0.4, 0.05], [0.6, -0.04]] } },
+  say_both: { fit: true, s: [2.7, 3.4], w: 0, walk: true, R: [{ till: 0.55, at: [3, 0.285, -0.11, 0.21], f: [0.9, 0.2, -0.1], p: [0, 0.75, -0.65], pole: [-0.8, -1, 0.5], rub: [0.008, 0.014, 0, 1.3], curl: 0.45 }, { till: 1, at: [3, 0.305, -0.08, 0.31], f: [0.85, 0.15, 0.3], p: [-0.1, 0.95, -0.2], pole: [-0.8, -1, 0.5], curl: 0.3 }],
+    L: [{ till: 0.45, flip: true, at: [3, 0.255, -0.14, 0.2], f: [0.9, 0.15, -0.15], p: [0, 0.7, -0.7], pole: [-0.8, -1, 0.5], rub: [0.008, 0.01, 0, 1.1], curl: 0.5 }, { till: 1, flip: true, at: [3, 0.275, -0.11, 0.29], f: [0.85, 0.1, 0.25], p: [-0.1, 0.95, -0.3], pole: [-0.8, -1, 0.5], curl: 0.35 }], body: { shrug: [[0.4, 0], [0.62, 0.07], [0.8, 0.04]], tilt: [[0.6, 0.06]] } },
+  say_beat: { fit: true, s: [2, 2.9], w: 0, walk: true, R: { at: [3, 0.315, -0.06, 0.18], f: [0.95, 0.25, -0.1], p: [0, 0.15, -1], pole: [-0.8, -1, 0.5], rub: [0.012, 0.028, 0, 1.7], curl: 0.55 }, body: { nod: [[0.3, -0.06], [0.45, 0.02], [0.6, -0.07], [0.75, 0]], lean: [[0.35, 0.04], [0.7, 0.03]] } },
+  say_low: { fit: true, s: [1.7, 2.4], w: 0, walk: true, R: { at: [3, 0.215, -0.21, 0.28], f: [0.8, -0.3, 0.15], p: [0.1, 0.6, -0.8], pole: [-0.9, -0.7, 0.5], rub: [0.006, 0.012, 0.006, 1], curl: 0.45 }, body: { look: [[0.35, 0.09], [0.7, -0.05]] } },
+  say_weigh: { fit: true, s: [3.1, 3.7], w: 0, R: [{ till: 0.5, at: [3, 0.285, -0.06, 0.23], f: [0.9, 0.2, -0.1], p: [0, 0.95, -0.35], pole: [-0.8, -1, 0.5], curl: 0.4 }, { till: 1, at: [3, 0.275, -0.16, 0.24], f: [0.9, 0.05, -0.1], p: [0, 0.95, -0.35], pole: [-0.8, -1, 0.5], curl: 0.45 }],
+    L: [{ till: 0.48, flip: true, at: [3, 0.265, -0.16, 0.23], f: [0.9, 0.05, -0.1], p: [0, 0.95, -0.35], pole: [-0.8, -1, 0.5], curl: 0.45 }, { till: 1, flip: true, at: [3, 0.285, -0.06, 0.24], f: [0.9, 0.2, -0.1], p: [0, 0.95, -0.35], pole: [-0.8, -1, 0.5], curl: 0.4 }], body: { tilt: [[0.35, 0.08], [0.7, -0.08]], side: [[0.35, 0.02], [0.7, -0.02]] } },
+  say_out: { fit: true, s: [1.9, 2.7], w: 0, walk: true, R: { at: [3, 0.305, -0.02, 0.41], f: [0.8, 0.15, 0.6], p: [-0.3, 0.7, -0.6], pole: [-0.8, -1, 0.4], rub: [0.012, 0.01, 0.012, 1], curl: 0.3 }, body: { look: [[0.3, -0.22], [0.55, -0.18], [0.75, 0]], nod: [[0.35, 0.05]] } },
+  say_self: { fit: true, slow: 1.25, s: [3, 3.6], w: 0, walk: true, R: [{ till: 0.55, at: 'chest', o: [0.014, -0.02, -0.01], f: [-0.3, 0.3, -1], p: IN, pole: [-0.3, -1, 0.8], curl: 0.45 }, { till: 1, at: [3, 0.285, -0.08, 0.25], f: [0.9, 0.15, 0], p: [-0.1, 0.9, -0.4], pole: [-0.8, -1, 0.5], curl: 0.35 }], body: { nod: [[0.3, -0.05], [0.6, 0.04]], tilt: [[0.35, -0.05]] } },
 };
 export const HABIT_NAMES = Object.keys(HABITS);
 /** A phone at the ear or folded arms: the clip needs its hands. */
@@ -85,6 +96,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const ease = (x) => { x = clamp(x, 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
 /** An arm up, an arm down, seconds: longer to the head than to the belt. */
 export const RISE = 0.66, FALL = 0.66, HIGH = 1.35;
+const ARM_M = 0.52;                                             // the arm `fit` movements were written for: shoulder to wrist, metres
 const LIFT = 0.09;                                              // how far off the skin a hand comes in and leaves, metres
 const high = (g) => { g = Array.isArray(g) ? g[0] : g; return !!g && (typeof g.at === 'string' ? BODY_MARKS.marcus[g.at][0] >= 4 : g.at[0] >= 4 || g.at[2] > 0.1); };
 
@@ -219,7 +231,8 @@ export class Habits {
       const t = s > 0 ? 18 : 14; PJ = PT.fromArray(this.who.offsets[t]).applyQuaternion(G[0]).add(P[0]); GJ = GT.copy(G[0]).multiply(q0.fromArray(q, t * 4));
     }
     const z = typeof g.at === 'string' ? (g.other ? -s : s) : f;       // a mark is on this hand's side, or the other
-    goal.set(mark[1], mark[2], mark[3] * z);
+    const fit = HABITS[this.name].fit ? (Math.abs(this.who.offsets[8][2]) + Math.abs(this.who.offsets[9][2])) / ARM_M : 1;      // a short arm reaches less far, not straighter
+    goal.set(mark[1] * fit, mark[2], mark[3] * z);
     if (g.o) goal.add(v0.set(g.o[0], g.o[1], g.o[2] * f));
     if (mark.length > 4) goal.add(v0.set(mark[4], mark[5], mark[6] * z).multiplyScalar(0.004));
     goal.applyQuaternion(GJ).add(PJ);

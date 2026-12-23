@@ -130,7 +130,7 @@ const POSTURES = {
   panic: { stand: 'crouch', walk: 'walk_scared', rungs: ['jog', 'run', 'sprint'] },
   crouch: { stand: 'crouch', walk: 'crouch_walk', rungs: [] },
   cower: { stand: 'cower', rungs: [] },
-  talk: { stand: 'talk', rungs: ['walk_brisk', 'jog'] },
+  talk: { stand: 'idle', rungs: ['walk_brisk', 'jog'] },      // the hands are speech.js's: the captured `talk` holds both arms straight out, `talk_big` directs traffic
   listen: { stand: 'listen', rungs: ['walk_brisk', 'jog'] },
   phone: { stand: 'phone', rungs: ['walk_brisk', 'jog'] },
   guard: { stand: 'guard', rungs: ['walk_brisk', 'jog', 'run'] },

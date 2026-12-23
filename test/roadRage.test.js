@@ -1,3 +1,4 @@
+import { Speaker } from '../src/game/speech.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -20,8 +21,8 @@ const DT = 1 / 30;
 function street(temper, { force = 5, people = 4, seed = 1, you = {} } = {}) {
   const S = Object.create(StreetPeople.prototype), n = people;
   Object.assign(S, { count: n, ready: true, lib, clips: lib.clips, ids: Int16Array.from({ length: n }, (_, i) => i), input: { speed: 0, dir: 0, turn: 0, posture: 'normal' }, reach: new Float32Array(n).fill(1),
-    motion: Array.from({ length: n }, (_, i) => new HumanMotion(lib, i + 1)), habits: Array.from({ length: n }, (_, i) => new Habits(skel[i % 12], i + 1)), calm: new Uint8Array(n), env: {},
-    fleet: { live: new Uint8Array(n), variant: Uint8Array.from({ length: n }, (_, i) => i % 12), variants: skel, poses: [], setPose(...a) { this.live[a[0]] = 2; this.poses[a[0]] = a; }, setHook(id, h) { h?.(new Float32Array(96).fill(0.5), new Float32Array([0, 1, 0])); }, setHands() {}, setLook() {}, hide(id) { this.live[id] = 1; }, flush() {} } });
+    motion: Array.from({ length: n }, (_, i) => new HumanMotion(lib, i + 1)), habits: Array.from({ length: n }, (_, i) => new Habits(skel[i % 12], i + 1)), calm: new Uint8Array(n), chats: new Uint8Array(n), speech: Array.from({ length: n }, (_, i) => new Speaker(i + 1)), env: {},
+    fleet: { live: new Uint8Array(n), variant: Uint8Array.from({ length: n }, (_, i) => i % 12), variants: skel, poses: [], setPose(...a) { this.live[a[0]] = 2; this.poses[a[0]] = a; }, setMouth(id, o, r) { (this.mouths ??= [])[id] = Math.max(this.mouths[id] ?? 0, o); }, setHook(id, h) { h?.(new Float32Array(96).fill(0.5), new Float32Array([0, 1, 0])); }, setHands() {}, setLook() {}, hide(id) { this.live[id] = 1; }, flush() {} } });
   const C = new Crowd(new THREE.Scene(), { graph: { edges: [], nodes: [] } }, n), blank = () => ({ live: false, x: 0, z: 0, yaw: 0, speed: 0, phase: 0, down: 0, height: 1 });
   Object.assign(C, { people: Array.from({ length: n }, blank), bodies: S, clock: 0, rand: Math.random, district: { roadDepth: () => 5, elevationAt: () => 0 }, fleet: { hide() {}, write() {}, flush() {} }, nearEdges: [], edges: [], _nearAt: { x: 0, z: 0 } });
   const spec = BODY_TYPES.sedan, mat = new THREE.MeshBasicMaterial(), body = new THREE.BoxGeometry(spec.L, 1.1, spec.wMax * 2).translate(0, 0.85, 0), glass = body.clone(), mesh = new THREE.Mesh(body, mat), detail = new THREE.Mesh(glass, mat), occupant = new THREE.Mesh(body, mat);

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mouthCode, openMouth } from './humanMouth.js';
 
 /**
  * What a person can wear or have on their head, as pieces the fleet draws in
@@ -313,6 +314,7 @@ export function buildParts(people, lods, at) {
   const a = Math.max(0, who('andre'));
   people.forEach((p, v) => put('body:' + p.name, (l) => {
     const m = lods[l][v], list = [bodyOf(m)];
+    if (!l) { const inside = openMouth(list[0], at[v].eye, blank); if (inside) list.push(inside); }
     if (l < 2 && OPEN_NAPE.has(p.name)) list.push(napeOf(lods[l && p.sex === 'f' ? 2 : l][a], at[a], m, at[v], p.sex === 'f' ? 0.22 : 0, l ? 0.02 : 0.42));
     if (OPEN.has(p.name) && l < (OPEN_NAPE.has(p.name) && p.sex === 'f' ? 1 : 2)) list.push(linerOf(m, at[v], l, OPEN_NAPE.has(p.name)));
     return list.length > 1 ? join(list) : list[0];
@@ -362,7 +364,7 @@ export function packParts(parts, level) {
       verts.set([g.pos[i * 3], g.pos[i * 3 + 1], g.pos[i * 3 + 2], g.look[i * 4],
         g.nrm[i * 3], g.nrm[i * 3 + 1], g.nrm[i * 3 + 2], g.look[i * 4 + 1] / 255,
         J[i * 4] + J[i * 4 + 1] * 64, J[i * 4 + 2] + J[i * 4 + 3] * 64, w[i * 4] / s, w[i * 4 + 1] / s,
-        w[i * 4 + 2] / s, g.uv[i * 2], g.uv[i * 2 + 1], g.anchors[i]], o);
+        w[i * 4 + 2] / s, g.uv[i * 2], g.uv[i * 2 + 1], g.anchors[i] || -mouthCode(g.look[i * 4 + 2], g.look[i * 4 + 3])], o);      // a body's own points have no anchor: how they go with the mouth is there instead
     }
     for (let i = 0; i < g.index.length; i++) index[c0 + i] = v0 + g.index[i];
     range[name] = [c0, g.index.length]; v0 += g.n; c0 += g.index.length;

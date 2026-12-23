@@ -21,6 +21,13 @@ try {
   if (process.env.EVAL) console.log(await p.evaluate(process.env.EVAL));
   const names = await p.evaluate('names'), N = names.length, D = Math.PI / 180;
   const shots = {};
+  // lips and jaw (world/humanMouth.js): shut, ah, ee, oh, oo, half; and one line of Mika's, hands and all, from start to end (game/speech.js)
+  const { CAST } = await import('../../src/world/looks.js'), MOUTHS = [[0, 0], [1, 0], [.35, -1], [.75, .7], [.35, 1], [.4, 0]];
+  for (const w of ['mika', 'teddy', 'oda', 'pip', 'vale', 'strake', ...names]) {
+    const v = names.indexOf(CAST[w]?.body ?? w); if (!only.test('mouth-' + w)) continue; const eye = await p.evaluate((v) => at[v].eye[1], v);
+    shots[`mouth-${w}`] = { w: 1920, h: 340, who: MOUTHS.map((mouth, i) => ({ ...(CAST[w] ? { wear: w } : { v }), z: (2.5 - i) * .17, yaw: -22 * D, clip: 'idle', t: .3, mouth })), cam: [6, eye - .06, 0], at: [0, eye - .06, 0], fov: 1.72, r: 1, lod: 0 };
+  }
+  for (const [n, y] of [['front', -25], ['side', 60]]) shots[`talk-${n}`] = { w: 1920, h: 700, who: ['say_open', 'say_both', 'say_beat', 'say_low', 'say_weigh', 'say_out', 'say_self', 'say_both'].map((habit, i) => ({ v: names.indexOf('emma'), wear: 'mika', z: (3.5 - i) * .95, yaw: y * D, clip: 'real_idle', t: .3 + i * .4, habit, u: i === 7 ? .35 : .62, curl: .35, mouth: MOUTHS[i % 6] })), cam: [18, 1.4, 0], at: [0, .98, 0], fov: 8, r: 5, lod: 0 };
   const line = (yaw, clip, t, from, to) => names.slice(from, to).map((_, i) => ({ v: from + i, z: (i - (to - from - 1) / 2) * 1.05, yaw: yaw * D, clip, t }));
   const half = Math.ceil(N / 2);
   for (const [k, yaw] of [['front', 0], ['side', 90], ['back', 180]]) for (const [n, a, z] of [['a', 0, half], ['b', half, N]])

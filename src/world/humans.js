@@ -80,7 +80,7 @@ export class HumanFleet {
     this.data = new Float32Array(TEX_W * capacity * 4);
     this.live = new Uint8Array(capacity);         // 0 free, 1 hidden, 2 posed
     this.variant = new Uint8Array(capacity); this.lod = new Int8Array(capacity).fill(2);
-    this.pose = Array.from({ length: capacity }, () => ({ a: null, ta: 0, b: null, tb: 0, mix: 0, curl: .15, look: 0, nod: 0, hook: null }));
+    this.pose = Array.from({ length: capacity }, () => ({ a: null, ta: 0, b: null, tb: 0, mix: 0, curl: .15, look: 0, nod: 0, hook: null, mouth: 15 }));
     this.parts = Array.from({ length: capacity }, () => ['', '', '', '']);      // body, hair, headwear, gear
     this._d = new Float64Array(capacity); this._ids = []; this._cone = new ViewCone(0.08);
     this.eye = null;                              // a camera: flush() then only notes the focus and draw() does the work, just before the picture
@@ -159,7 +159,7 @@ export class HumanFleet {
     const id = this.live.indexOf(0);
     if (id < 0) return -1;
     this.live[id] = 1; this.lod[id] = 2; this.dress(id, variantIndex, seed);
-    Object.assign(this.pose[id], { a: null, b: null, mix: 0, curl: .15, look: 0, nod: 0, hook: null });
+    Object.assign(this.pose[id], { a: null, b: null, mix: 0, curl: .15, look: 0, nod: 0, hook: null, mouth: 15 });
     return id;
   }
 
@@ -185,7 +185,7 @@ export class HumanFleet {
     const own = SKIN_OF[who.name] ?? [.6, .4, .3];
     if (W.skin) { _c.set(W.skin); put(TINT + 5, _c.r / own[0], _c.g / own[1], _c.b / own[2], 1); }
     else { const pale = own[0] > .5 ? .84 : 1, s = (W.shade ?? 1) * pale, w = by ? .985 + r() * .03 : 1; put(TINT + 5, s, s * w * (pale < 1 ? .96 : 1), s * (pale < 1 ? .93 : 1), 1); }      // the light faces are painted as light as paper
-    put(LOOK, v, W.size ?? 1, 0, 0);
+    put(LOOK, v, W.size ?? 1, 15, 0);
 
     const style = fits(who.name, W.hairStyle) ? W.hairStyle : 'bob2', piece = style !== 'none' && style !== 'painted', hat = W.hat && HATS.has(W.hat), P = this.parts[id];
     P[0] = 'body:' + who.name; P[1] = piece ? (hat ? 'under:' : 'hair:') + style : ''; P[2] = W.hat ? 'head:' + W.hat : ''; P[3] = W.gear ? 'gear:' + W.gear : '';
@@ -217,6 +217,8 @@ export class HumanFleet {
   setHands(id, curl) { this.pose[id].curl = curl; }
   /** Turn the head (radians, left positive / up positive), shared between neck and head. */
   setLook(id, yaw, pitch = 0) { this.pose[id].look = yaw; this.pose[id].nod = pitch; }
+  /** Lips and jaw: open 0..1, round -1 (ee) .. 1 (oo). Seen within 11 m (game/speech.js). */
+  setMouth(id, open, round = 0) { this.pose[id].mouth = open > 0.01 || round ? Math.floor((Math.max(-1, Math.min(1, round)) + 1) * 15 + .5) + Math.max(0, Math.min(1, open)) * .98 : 15; }
   /** hook(q, hips): edit the 24 local quaternions / hips (metres) after the clips and before skinning. */
   setHook(id, fn) { this.pose[id].hook = fn; }
 
@@ -275,7 +277,7 @@ export class HumanFleet {
       this.#skin(i, D); posed++;
       if (by) this.#put(by, i);
       if (!seen) continue;
-      if (l === 0) { near++; const t = (this._now + i * 1.37) % (3.1 + (i % 5) * .7); D[o + 7] = t < .16 ? Math.sin(t / .16 * Math.PI) : 0; }      // a blink
+      if (l === 0) { near++; const t = (this._now + i * 1.37) % (3.1 + (i % 5) * .7); D[o + 7] = t < .16 ? Math.sin(t / .16 * Math.PI) : 0; D[o + 6] = this.pose[i].mouth; }      // a blink, a word
       this.#put(this.drawn[l], i);
     }
     const S = this.stats; S.near = near; S.mid = this.mid.n; S.far = this.far.n; S.draws = S.triangles = 0;

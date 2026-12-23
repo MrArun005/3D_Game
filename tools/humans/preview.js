@@ -45,6 +45,7 @@ window.shot = async (o) => {
     if (p.curl !== undefined) fleet.setHands(id, p.curl); if (p.look) fleet.setLook(id, p.look, p.nod ?? 0);
     const eye = o.eye === undefined ? 0 : fleet.at[v].eye[1] + o.eye;      // sheets of heads: `y` is where the eyes go
     fleet.setPose(id, p.x ?? 0, (p.y ?? 0) - eye, p.z ?? 0, p.yaw ?? 0, real[p.clip?.replace('real_', '')] && p.clip.startsWith('real_') ? real[p.clip.slice(5)] : p.clip ?? 'idle', p.t ?? 0, p.clipB, p.tB, p.mix);
+    if (p.mouth) fleet.setMouth(id, ...p.mouth);
     if (p.habit) { const H = new Habits(fleet.variants[p.v], p.hs ?? 3); H.lefty = false; H.start(p.habit); H.t = p.u * H.T; fleet.setHook(id, (q, h) => H.apply(q, h)); }   // game/habits.js, `u` of the way through
   }
   const t0 = performance.now(); fleet.flush(cam.position); const ms = performance.now() - t0;

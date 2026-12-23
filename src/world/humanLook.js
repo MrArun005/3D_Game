@@ -102,6 +102,12 @@ export function humanMaterial(people, maps, geo, { bones, detail, shadow = false
         p.y.subAssign(head.mul(M.z.mul(chin).mul(.005)));
         const lid = skin.mul(head).mul(smoothstep(.02, .013, abs(az.sub(F.z)))).mul(smoothstep(.0, .003, dy)).mul(smoothstep(.0155, .009, dy)).mul(front).mul(look.w);
         p.y.subAssign(lid.mul(dy.add(.005))); p.x.addAssign(lid.mul(.0016));
+        if (detail > 1) {
+          // talking: humanMouth.js says how much each point goes with the jaw and with the lips, humans.js setMouth how far (look.z: open in the fraction, round in fifteenths)
+          const code = t3.w.negate().max(0).mul(64).mul(body), jawK = floor(code).div(63).toVar(), lipK = fract(code).toVar(), open = fract(look.z).toVar(), round = floor(look.z).div(15).sub(1).toVar();
+          p.y.subAssign(jawK.mul(open).mul(.0125)); p.x.subAssign(jawK.mul(open).mul(.0055));
+          p.z.mulAssign(float(1).sub(lipK.mul(round).mul(select(round.greaterThan(0), .24, .1)))); p.x.addAssign(lipK.mul(round.max(0)).mul(.0045));
+        }
       }
     }
     const P = vec3(0).toVar(), N = vec3(0).toVar(), h = vec4(p, 1).toVar(), n = vec4(n0, 0).toVar();
@@ -362,7 +368,7 @@ export function humanMaterial(people, maps, geo, { bones, detail, shadow = false
       col.assign(T.mul(l));
     });
     If(is(REG.kit), () => {
-      col.assign(vTint.xyz); if (detail) If(S0.x.sub(7).abs().lessThan(.5).and(y.greaterThan(collar)), () => { col.assign(camo(p, tint(0), trim, seed, px)); }); metal.assign(step(1, vTint.w));
+      col.assign(vTint.xyz); if (detail) If(S0.x.sub(7).abs().lessThan(.5).and(y.greaterThan(collar)).and(az.greaterThan(.032).or(abs(y.sub(cellF(FACE).y).add(.075)).greaterThan(.03))), () => { col.assign(camo(p, tint(0), trim, seed, px)); }); metal.assign(step(1, vTint.w));
       if (detail) { const soft = step(.84, vTint.w).mul(metal.oneMinus()), n = mx_noise_float(vec3(p.z.mul(17), p.y.mul(5), p.x.mul(17)).add(seed.mul(7))); col.mulAssign(float(1).add(n.mul(soft).mul(.16))); h.assign(n.mul(soft).mul(.004)); }
     });
     return vec4(col.x.max(0).min(3.9).add(metal.mul(4)), col.y.max(0).min(3.9).add(max(sleeved, legged).mul(4)), col.z.max(0), h);

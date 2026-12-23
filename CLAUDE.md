@@ -108,6 +108,22 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **People talk with their mouths and their hands (2026-12-23; Arun: "fix mika's stiff arms
+  and make lips move when talking").** `game/speech.js` (pure): a line's letters -> jaw and
+  lips (`mouthAt`), and which hand movement goes with it (`Speaker`). `streetPeople.say(i,
+  text, seconds)` starts it: story lines (storyCast.js), road rage; two people stopped for a
+  chat have words of their own. Tests: test/speech.test.js. Look: `tools/humans/preview.mjs
+  <out> 'mouth-mika|talk-'`.
+  - **The arms** were the captured clip `talk`, which holds both straight out. `talk` now
+    stands in `idle` and the hands are seven `say_` movements in habits.js. `fit: true` scales
+    a reach to the arm; without it a short arm goes straight. `talk`, `talk_big` are unused.
+  - **The mouth** (`world/humanMouth.js`, at load, near mesh only): the lips are already cut
+    apart in the meshes; it finds the cut, weighs each point for jaw and lips (packed into the
+    body's unused anchor number), and adds a dark inside, teeth and a tongue. No draw added.
+    `fleet.setMouth(id, open, round)`; moved in humanLook.js, seen within 11 m.
+  - Not done: not timed to the browser's voice (it follows the text), officers, the player
+    and train passengers stay shut, no smiles or frowns.
+
 - **People look like people, and are not twelve of them (2026-12-23; Arun: "assets needs
   mega improvements").** How to write a look, and the story's six: docs/LOOKS.md. Pictures:
   docs/shots/better-people/. Tests: test/looks.test.js.
@@ -138,7 +154,7 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
     8.6k for somebody with hat and bag within 11 m (was 7-8k). Ninety people, five of them
     that near: 174,763 -> 175,398, all of the rise inside 11 m. The corners are
     8.6 MB of data texture in place of vertex buffers; ~85 ms once at load to cut the pieces.
-  - Not done: folds that move with the limb, lips that move, collars past 34 m, a coat or a
+  - Not done: folds that move with the limb, collars past 34 m, a coat or a
     dress longer than the body it is drawn on. fps on a real GPU: not measured.
 - **Cars worth looking at, lamps that light the road (2026-12-23; Arun: "Make really
   nice cars ... not a bunch of things sticking together").** Test: test/carLook.test.js.
@@ -176,7 +192,7 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   - **`game/improv.js`** (pure): remarks on a crash, a person hit, speed, police, a wrong
     turn, standing about, a bicycle, walking, rain, a wound, by whoever is on the job, 15 s
     apart, never over the plot. The next call opens with a word on the last job (`hb.memo`).
-  - Not done: lips do not move; Strake is never seen; the first train job has no scene.
+  - Not done: Strake is never seen; the first train job has no scene.
 - **Shops you can look into (2026-12-23; Arun: "assets needs mega improvements").** Little
   Tokyo and Regent Street, all in the one facade material: no draw, pass or outside file.
   - **`world/shopRooms.js`**: one 2048 x 3072 atlas painted at boot: eight rooms (ramen, books,

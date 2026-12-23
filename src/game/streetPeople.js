@@ -3,6 +3,7 @@ import { MotionLibrary, HumanMotion, motionInput } from './humanMotion.js';
 import { umbrellaOpen } from '../world/umbrellas.js';
 import { Habits, handsFree } from './habits.js';
 import { scaredArms } from '../world/scaredArms.js';
+import { Speaker } from './speech.js';
 
 /**
  * The crowd's bodies (2026-12-22): MakeHuman people (world/humans.js) moved by
@@ -69,6 +70,8 @@ export class StreetPeople {
     this.ids = new Int16Array(count).fill(-1);
     this.motion = new Array(count).fill(null);
     this.habits = new Array(count).fill(null);        // the scratching, yawning and stretching (habits.js)
+    this.speech = new Array(count).fill(null);        // what their lips and hands are saying (speech.js)
+    this.chats = new Uint8Array(count);               // standing and talking this frame
     this.calm = new Uint8Array(count);                // nothing on their mind this frame
     this.env = { rain: false, cold: false };          // main.js sets `cold`
     this.reach = new Float32Array(count).fill(1);     // how far up each one's umbrella fist is, over the grip's 1.27 m
@@ -86,7 +89,7 @@ export class StreetPeople {
       const style = who.name === 'ruth' || who.name === 'walter' ? 'old' : who.sex === 'f' ? 'woman' : 'man';
       this.motion[i] = new HumanMotion(lib, i + 1, { style, hip: who.hipHeight });
       this.reach[i] = fistHeight(who) / 1.27;
-      this.habits[i] = new Habits(who, i + 1);
+      this.habits[i] = new Habits(who, i + 1); this.speech[i] = new Speaker(i + 1);
     }
     this.ready = true;
     return this;
@@ -96,7 +99,7 @@ export class StreetPeople {
   arrive(i, p) {
     const m = this.motion[i];
     if (!m) return;
-    m.reset(p.speed); p.fell = false; this.habits[i].clear();
+    m.reset(p.speed); p.fell = false; this.habits[i].clear(); this.speech[i].hush();
     if (p.speed > 0.15 && p.speed < 2) p.speed = p.mate?.met ? p.mate.speed : m.pace;       // their own natural walk; a pair keeps one pace
   }
 
@@ -107,7 +110,7 @@ export class StreetPeople {
     I.speed = m.busy ? 0 : want; I.posture = postureOf(p, want > 0.15); I.dir = p.scene ? p.dir : 0; I.turn = 0;
     if (p.scene) this.staged(i, p);
     (this.fighting ??= new Uint8Array(this.count))[i] = I.posture === 'guard' ? 1 : 0;      // fists, not fingers
-    this.calm[i] = I.posture === 'normal' && !m.busy ? 1 : 0;
+    this.calm[i] = I.posture === 'normal' && !m.busy ? 1 : 0; this.chats[i] = I.posture === 'talk' && !m.busy ? 1 : 0;
     m.update(dt, I);
     return m.speed;
   }
@@ -128,9 +131,13 @@ export class StreetPeople {
     this.fleet.setLook(id, p.headYaw, p.headNod);
   }
   /** The scene is over: an ordinary pedestrian again. */
-  unstage(i) { this.stage?.delete(i); this.fleet.setLook(this.ids[i], 0, 0); this.habits[i].clear(); }
+  unstage(i) { this.stage?.delete(i); this.fleet.setLook(this.ids[i], 0, 0); this.habits[i].clear(); this.speech[i].hush(); }
   /** Lay one movement of habits.js over whatever they are doing. */
   gesture(i, name) { return this.habits[i].start(name); }
+
+  /** These words, up for `seconds`: the lips move with them, and the hands if they stand and talk. */
+  say(i, text, seconds) { this.speech[i]?.say(text, seconds); }
+  hush(i) { this.speech[i]?.hush(); }
 
   /** On the ground: knocked back, and staying there. */
   fall(i, p, dt) {
@@ -140,7 +147,7 @@ export class StreetPeople {
       if (Math.hypot(p.vx || 0, p.vz || 0) > 0.5) { p.yaw = Math.atan2(p.vz, -p.vx); this.yawed(i, p.yaw); }   // the clip falls backwards: face what hit you
       m.play('fall_back', { fade: 0.08, rate: 1.35, hold: true });
     }
-    I.speed = 0; I.posture = 'normal'; this.calm[i] = 0;
+    I.speed = 0; I.posture = 'normal'; this.calm[i] = this.chats[i] = 0;
     m.update(dt, I);
   }
 
@@ -156,7 +163,11 @@ export class StreetPeople {
     const holds = state < 3 && !this.stage?.get(i)?.ride && umbrellaOpen(i, rain);
     const H = this.habits[i], eye = this.fleet.eye?.position ?? this.fleet._focus, near = !eye || (eye.x - x) ** 2 + (eye.z - z) ** 2 < HABIT_R * HABIT_R;
     this.env.rain = rain > 0.15;
-    const fidgets = !holds && H.update(dt, (this.stage?.has(i) || (near && this.calm[i] === 1)) && state < 2 && handsFree(this.lib.clips[m.clipB].name), m.speed > 0.15, this.env);
+    /* Words: a scene says which, two people stopped for a chat have their own. */
+    const T = this.speech[i], chat = this.chats[i] === 1, pair = chat && !this.stage?.has(i);
+    if (pair && !near) T.hush(); const [open, round] = T.update(dt, pair && near); this.fleet.setMouth(id, open, round);
+    if (chat && !holds && near && state < 2) { if (!H.busy) H.wait = 1e9; const g = T.hands(dt, H.busy); if (g) H.start(g); } else if (H.wait > 1e6 && !this.stage?.has(i)) H.wait = 3 + (i % 7);
+    const fidgets = !holds && H.update(dt, (this.stage?.has(i) || (near && (chat || this.calm[i] === 1))) && state < 2 && handsFree(this.lib.clips[m.clipB].name), m.speed > 0.15, this.env);
     if (holds) H.clear();
     const S = this.stage?.get(i);
     if (S) { if (!H.busy) H.wait = 1e9; this.fleet.setHook(id, state < 3 ? S.hook : null); } else

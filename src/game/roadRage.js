@@ -1,3 +1,4 @@
+import { lineSeconds } from './dialogue.js';
 import { mulberry32 } from '../core/rng.js';
 import { TrafficDoor, seatOf } from '../vehicle/trafficDoor.js';
 import { inWall } from './crowd.js';
@@ -168,7 +169,7 @@ class Scene {
   stand() { Object.assign(this.p, { want: 0, dir: 0, posture: 'normal', lift: 0, lean: 0, pin: false }); }
   /** crowd.js: is this body really under your car, or standing beside it? */
   under(car, p) { return inCar({ x: car.x, z: car.z, yaw: car.yaw, hl: 2.3, hw: 0.92 }, p.x, p.z, 0.12); }
-  say(key, sub = null) { const pool = sub ? LINES[key][sub] : LINES[key], left = pool.filter((l) => !this.said.has(l)), l = (left.length ? left : pool)[Math.floor(this.rand() * (left.length || pool.length))]; this.said.add(l); this.rage.say(l, this); return l; }
+  say(key, sub = null) { const pool = sub ? LINES[key][sub] : LINES[key], left = pool.filter((l) => !this.said.has(l)), l = (left.length ? left : pool)[Math.floor(this.rand() * (left.length || pool.length))]; this.said.add(l); this.rage.say(l, this); if (this.p) this.rage.crowd.bodies?.say?.(this.i, l, lineSeconds(l)); return l; }
   gesture(name) { if (this.p) this.rage.crowd.bodies?.gesture(this.i, name); }
   /** A one-shot clip; its length in seconds. */
   act(name, o) { return this.motion?.play(name, o) ?? 0.6; }
