@@ -106,6 +106,10 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   off the plan. "Deepest into the road" is the MINIMUM. (tokyo.js's front
   probe maximised it for a day and put every kanban on the back wall.)
 
+## Release rule (2026-12-24, the owner's directive: docs/DIRECTIVE.md)
+**Never push to `main`, deploy or publish without the owner's explicit yes for that release** (`main` deploys itself).
+Work on a branch, show it, wait. No new features until the audit (`docs/audit/`) is done and answered.
+
 ## Current state
 
 - **Swimming (2026-12-23; Arun: "Swimming bruh?").** Tests: test/swim.test.js. Look:
