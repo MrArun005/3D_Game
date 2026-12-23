@@ -1,0 +1,532 @@
+[
+ {
+  "id": "2-01",
+  "title": "None of the 822 generated buildings can be entered",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/world/tokyo.js:746",
+   "src/world/tokyo.js:1342",
+   "src/world/tokyoTypes.js:1457",
+   "src/world/stores.js:35",
+   "src/world/stores.js:38"
+  ],
+  "evidence": "Doors are pictures from the shop atlas (doorGlass, doorSteel) and the rooms behind the glass are ray-cast in the shader (behindGlass). Every generated building gets one closed collision box. What can be entered: five stores (three layouts: market x2, liquor x2, jeweller), the garage and the railway stations.",
+  "how": "read",
+  "effect": "Directive section 5 asks for accessible interiors. On foot, every ordinary shop in the vertical slice stops you at a painted door.",
+  "fix": "Pick 6 to 10 shopfronts near the spawn (ramen, izakaya, bookshop, konbini) and build walk-in rooms with the stores.js shell; let the room kind come from shopRooms so inside matches the window.",
+  "effort": "L",
+  "phase": 1
+ },
+ {
+  "id": "2-02",
+  "title": "Four finished building types never appear in the game",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/world/tokyoTypes.js:1777",
+   "src/world/tokyoTypes.js:1778",
+   "src/world/tokyoTypes.js:1802",
+   "src/world/districtWorld.js:2090",
+   "src/world/tokyoTypes.js:1738"
+  ],
+  "evidence": "Census of the built district (822 buildings, compact and full map alike): lane 419, street 215, pencil 98, walkup 83, tower 2, five one-off corners. Mansion, car park, machiya and department store: 0. pickTokyoType always takes its ctx.near branch, because districtWorld always passes near. That branch leaves out machiya and car park on purpose (its comment quotes the owner, 2026-09-24: old buildings were pulling the district down). Mansion and depato are still meant to appear in it, but no plot of the plan that came later drew one. The weights below the branch are never reached in the game.",
+  "how": "measured",
+  "effect": "About 800 lines of finished generators (tokyoTypes.js 618 to 1280) are invisible to the player, and side streets are made of three types. The type tests call the builders directly, so they pass.",
+  "fix": "Fit mansion and depato to the plot sizes of the new plan so they appear as intended. Ask the owner whether machiya and car park should come back or be deleted. Add a test on the census of the built district.",
+  "effort": "M",
+  "phase": 1
+ },
+ {
+  "id": "2-03",
+  "title": "The commonest building is one template, screen and louvres at the same height every time",
+  "severity": "P1",
+  "kind": "visual",
+  "where": [
+   "src/world/tokyoTypes.js:1433",
+   "src/world/tokyoTypes.js:1472",
+   "src/world/tokyoTypes.js:1477",
+   "src/world/tokyoTypes.js:1483"
+  ],
+  "evidence": "buildTokyoSignStack(street) makes 215 of the 403 non-lane buildings. 97 of them have 8 or more storeys and get the same composition: poster at 6.5 m, louvres from 13.4 m, a bowed screen at 16.2 m, five small windows at 25.5 m. 30 stand within 200 m of the spawn and 26 have another one within 16 m facing the same way. Overall 140 of 393 street-facing buildings (36%) stand beside one of their own type.",
+  "how": "measured",
+  "effect": "A street repeats itself, with giant screens in one line down side streets as well as at the crossing. This works against believable architectural variation.",
+  "fix": "Vary the order and height of the zones by seed, keep screens to corners and the crossing, forbid the same type and composition on neighbouring plots.",
+  "effort": "M",
+  "phase": 1
+ },
+ {
+  "id": "2-04",
+  "title": "Rooftop signs are wider than their buildings and one is inside a wall",
+  "severity": "P1",
+  "kind": "visual",
+  "where": [
+   "src/world/billboards.js:214",
+   "src/world/billboards.js:238",
+   "src/world/billboards.js:213",
+   "src/world/billboards.js:184",
+   "src/main.js:2028"
+  ],
+  "evidence": "The three neon planes are 24 x 6 m. The three roofs chosen are 10, 11 and 8 m wide, so each sign hangs 6.5 to 8 m past both sides. NIGHTFALL TOWER is centred at 41.9 m on a building that is 49.2 m tall. Heights come from the planner (plotHeight) while buildings snap to whole storeys: screens assume 36.6 and 35.9 m, the buildings are 41.2 and 42.5 m.",
+  "how": "measured",
+  "effect": "The largest signs in the district float in the air beside their building, or are hidden in it.",
+  "fix": "Take width and height from the finished building record (tokyoTypes returns height) and size the sign to the frontage.",
+  "effort": "S",
+  "phase": 1
+ },
+ {
+  "id": "2-05",
+  "title": "Half the place signs in the playable city stand in the carriageway",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/world/places.js:48",
+   "src/world/places.js:54",
+   "src/world/places.js:60"
+  ],
+  "evidence": "Of 20 district.places inside the compact play area, 10 have tarmacDepth below 0 at their post (Dunbar Head by 12.3 m, Harbour Filling Station by 7.2 m, Kingsway Fuel by 2.5 m and others) and Shinjuku Capsule Hotel is inside a building. The raw plan point is used with no test. places.js never adds a collision box.",
+  "how": "measured",
+  "effect": "Sign posts and two petrol station canopies stand in traffic lanes, and cars drive through them.",
+  "fix": "Move each one to the nearest free pavement spot (tarmacDepth, laneAt, inBuilding, as dressing.js does) and add solids for posts and canopy legs.",
+  "effort": "S",
+  "phase": 1
+ },
+ {
+  "id": "2-06",
+  "title": "Place signs show the whole sign atlas instead of a name",
+  "severity": "P1",
+  "kind": "visual",
+  "where": [
+   "src/world/places.js:93",
+   "src/world/places.js:95",
+   "src/world/places.js:50"
+  ],
+  "evidence": "The panel box has plain 0 to 1 UVs and its map is the complete 64-tile texSignAtlas, so 64 unrelated shop names are squeezed onto a 3.4 x 1.5 m panel. The place name is not used. It also paints a second 2048 x 2048 copy of an atlas assets.js already has, and its glow is fixed at boot from the start hour, so a game started by day keeps 0.35 at night. Not seen in a picture.",
+  "how": "read",
+  "effect": "Diners, pubs, fuel stations and hotels cannot be told apart, and about 16 MB of texture memory (before mipmaps) is spent on it.",
+  "fix": "Paint one small atlas with the real place names, set UVs per instance, and drive the glow from the clock.",
+  "effort": "S",
+  "phase": 1
+ },
+ {
+  "id": "2-07",
+  "title": "On 39 of 83 walk-ups the vending machine stands across the door",
+  "severity": "P1",
+  "kind": "visual",
+  "where": [
+   "src/world/tokyo.js:744",
+   "src/world/tokyo.js:877",
+   "src/world/tokyo.js:878",
+   "src/world/tokyo.js:748"
+  ],
+  "evidence": "The door centre is at plus or minus (w/2 - 1.3) and is 1.2 m wide; the 1.0 m wide machine is always at -(hd - 0.9), in front of the shop. Run over every walk-up in the game: 39 overlap the door by more than 10 cm (about 0.7 m of its 1.2 m), and 15 more run into the drinks cabinet on the other side.",
+  "how": "measured",
+  "effect": "At eye level the entrance looks blocked. This is one of the most visible things in a close walk.",
+  "fix": "Put the machine on the side away from the door, and drop it when the cabinet is there.",
+  "effort": "S",
+  "phase": 1
+ },
+ {
+  "id": "2-08",
+  "title": "Walls are vertex colour over one small texture, and nothing is metal",
+  "severity": "P1",
+  "kind": "visual",
+  "where": [
+   "src/world/tokyo.js:1266",
+   "src/world/tokyo.js:1449",
+   "src/world/tokyo.js:1501",
+   "src/world/tokyo.js:1504",
+   "src/world/artBuildings.js:147"
+  ],
+  "evidence": "Every Tokyo and Regent wall shares one 512 x 512 canvas texture (plaster or tile, grain, streaks) with a normal map worked out from it. Roughness is a constant for each kind of surface and metalness is 0 for all but the legacy kind, although frames, shutters, pipes and screens are meant as metal. By area, a sample of 200 district buildings is 72% wall and 20% plain paint. The library PBR sets (brick, concrete, plaster, metal, timber) are only used by artBuildings, which in the compact city means the Old Quarter brick rows.",
+  "how": "measured",
+  "effect": "Concrete, tile, render and painted steel answer light much the same way; close up the district reads as coloured boxes. The directive asks for physically based materials.",
+  "fix": "Pack 4 to 6 of the CC0 sets already in public/textures into a texture array, choose the layer from the surf value, and give metal parts metalness and roughness. State the texture cost against the budget.",
+  "effort": "L",
+  "phase": 1
+ },
+ {
+  "id": "2-09",
+  "title": "No cracks, leaks or other wear decals on walls",
+  "severity": "P1",
+  "kind": "missing",
+  "where": [
+   "src/world/tokyo.js:1258",
+   "src/world/tokyo.js:1458",
+   "src/world/tokyoLane.js:27"
+  ],
+  "evidence": "Wear is a rain-streak channel and a darker band at the foot of a wall. Posters exist as shop art, but no crack, patch, rust run, graffiti, sticker or leak was found in the slice, and no decal system for buildings. Streaks are shifted per building but not placed under sills or pipes.",
+  "how": "read",
+  "effect": "Surfaces look new, which the directive lists as a separate item.",
+  "fix": "Add a wear tile set to the shop atlas (cracks, rust, stickers, leaks) and place quads where a cause exists: under sills, air-con units, pipe joints.",
+  "effort": "M",
+  "phase": 1
+ },
+ {
+  "id": "2-10",
+  "title": "The street screens are repainted and uploaded every frame, wherever you are",
+  "severity": "P1",
+  "kind": "performance",
+  "where": [
+   "src/world/billboards.js:246",
+   "src/world/billboards.js:31",
+   "src/world/billboards.js:82",
+   "src/main.js:3323"
+  ],
+  "evidence": "BillboardSystem.update redraws four 512 x 256 canvases with shadowBlur text and sets needsUpdate on each, every frame. There is no distance, visibility or rate test. The cost in milliseconds was not measured on a player machine.",
+  "how": "read",
+  "effect": "Steady main-thread work and four texture uploads (2 MB) a frame, also when the player is at the beach.",
+  "fix": "Repaint at 10 to 15 Hz only when a screen is near and in view, or do the motion in the shader as the tokyoSigns screens do.",
+  "effort": "S",
+  "phase": 1
+ },
+ {
+  "id": "2-11",
+  "title": "Tokyo and Regent buildings have one level of detail",
+  "severity": "P1",
+  "kind": "performance",
+  "where": [
+   "src/world/districtWorld.js:2245",
+   "src/world/regent.js:47",
+   "src/world/tokyo.js:238"
+  ],
+  "evidence": "Triangles in the built compact city: Tokyo 460,002 and Regent 577,456. Worst chunk 10,5 holds 70,611 + 41,462; the worst 3 x 3 ring (round 9,5) holds 761,942, or 19% of the 4.0M ceiling, before cars, people, trees and shadows. Neither merged mesh has a lower level; past the loaded ring only simple far boxes stand in, and Regent says itself it has none.",
+  "how": "measured",
+  "effect": "There is little room to add the detail the directive wants, and the change from full building to far box is abrupt.",
+  "fix": "Build a second, cheaper mesh per chunk from the same generators (no reveals, sills, pipes) for the outer ring, and spend the saving near the camera.",
+  "effort": "L",
+  "phase": 6
+ },
+ {
+  "id": "2-12",
+  "title": "Regent Street shops have no names and Japanese rooms",
+  "severity": "P1",
+  "kind": "visual",
+  "where": [
+   "src/world/regent.js:48",
+   "src/world/regent.js:613",
+   "src/world/regent.js:614"
+  ],
+  "evidence": "The file header says fascia lettering is not built. Shop windows use the books, clothes and cafe rooms painted for Little Tokyo, whose signs are in Japanese.",
+  "how": "read",
+  "effect": "A London street with blank fascias and Japanese shelves; it weakens distinct neighbourhood identity.",
+  "fix": "Add an English fascia tile set (the board mesh already exists for Tokyo) and paint English versions of the three rooms.",
+  "effort": "M",
+  "phase": 1
+ },
+ {
+  "id": "2-13",
+  "title": "The compact city never uses the authored towers but downloads them at boot",
+  "severity": "P2",
+  "kind": "performance",
+  "where": [
+   "src/world/districtWorld.js:194",
+   "src/world/districtWorld.js:2096",
+   "src/world/tokyoTowers.js:30",
+   "src/world/districtWorld.js:225"
+  ],
+  "evidence": "Authored towers need a plot with no plan. Of 822 footprints only the five hero corners have none, and the hero test excludes those, so no tower is ever placed. All eight GLBs are still requested at boot (0.76 MB on disk).",
+  "how": "measured",
+  "effect": "Wasted download and 147 lines of code that do nothing by default; docs that speak of these towers mislead.",
+  "fix": "Place a few of them on wide planned plots, or load them only with ?oldtokyo.",
+  "effort": "S",
+  "phase": 0
+ },
+ {
+  "id": "2-14",
+  "title": "The drum building has its shop windows up to 1.3 m off its walls",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/world/tokyoTypes.js:1685",
+   "src/world/tokyoTypes.js:1686",
+   "src/world/tokyoTypes.js:1677"
+  ],
+  "evidence": "The low wing is a box shifted by 0.3 of the radius away from the crossing, but the shop panes are placed on the unshifted plot faces. For the one that is built (2533, 1439) the shift is 0.16 m and 1.29 m, so the glass floats 1.29 m in front of one wall and is buried behind the opposite one; the wing also leaves its plot by the same distance.",
+  "how": "measured",
+  "effect": "Floating shop glass at a named corner building.",
+  "fix": "Place the panes on faces shifted with the wing, and shrink the wing to stay in the plot.",
+  "effort": "S",
+  "phase": 1
+ },
+ {
+  "id": "2-15",
+  "title": "Kenney kit buildings are turned the wrong way in the full map",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/world/districtWorld.js:2199",
+   "src/world/districtWorld.js:2201",
+   "src/world/districtWorld.js:2961"
+  ],
+  "evidence": "The mesh is turned with Euler(0, bl.angle, 0); every other building goes through mat4, which uses -angle, and so does its own footprint frame. A 20 m wide building in a block at 12.6 degrees has its end wall about 4.4 m from its plan. 61 plots of the full map take this route, all in blocks turned by more than 5 degrees; the compact map has none. The angle error is computed; a turned building was not looked at.",
+  "how": "ran",
+  "effect": "With ?fullmap, suburban and industrial houses stand skewed to their street, and the walls you hit are not where you see them.",
+  "fix": "Use -bl.angle, and add the kit to the inspector check of mesh against box.",
+  "effort": "S",
+  "phase": 7
+ },
+ {
+  "id": "2-16",
+  "title": "The kits of the full map are loaded by the compact city",
+  "severity": "P2",
+  "kind": "performance",
+  "where": [
+   "src/main.js:415",
+   "src/world/kitBuildings.js:1"
+  ],
+  "evidence": "loadKitBuildings runs at every boot unless ?nokit is given. The compact map places no kit building (0 of its footprints), and the boot waits for it in the same Promise.all as the district. The two kits are 41 GLB files, about 5 MB on disk; the network was not measured in a browser.",
+  "how": "ran",
+  "effect": "Boot download and parse time for things that never appear.",
+  "fix": "Load a kit only when a kept block belongs to a district that uses it, as #loadTerraces does.",
+  "effort": "S",
+  "phase": 0
+ },
+ {
+  "id": "2-17",
+  "title": "An 82 m walk-up",
+  "severity": "P2",
+  "kind": "visual",
+  "where": [
+   "src/world/tokyoTypes.js:1735",
+   "src/world/tokyoTypes.js:1777"
+  ],
+  "evidence": "Walk-ups are built by the low-rise generator at any height. The census has one at 82 m (2677, 1656, 17 x 18 m, up to 4,758 triangles) and ten more of 35 to 38 m.",
+  "how": "measured",
+  "effect": "A stair-access flat building of about 25 storeys is a scale error on the skyline.",
+  "fix": "Cap the walk-up at 8 storeys and send taller plots to pencil, mansion or tower.",
+  "effort": "S",
+  "phase": 1
+ },
+ {
+  "id": "2-18",
+  "title": "Two office towers and QFRONT have faces in the same plane",
+  "severity": "P2",
+  "kind": "visual",
+  "where": [
+   "src/world/tokyoTypes.js:316",
+   "src/world/tokyoTypes.js:1287",
+   "src/world/tokyo.js:400"
+  ],
+  "evidence": "Scan of up to 12 buildings of each type for overlapping visible faces within 1.5 mm: the two towers have 8.4 m2 together (one pair 0.4 mm apart, 2.4 m2, at 2743, 32, 1224), the QFRONT roof 1.6 m2, one of 12 street stacks 0.26 m2, one of 12 walk-ups 0.74 m2. Lane houses, pencils and the other corners have none.",
+  "how": "measured",
+  "effect": "These patches can flicker at distance. The rest of the generators are clean, so it is a small job.",
+  "fix": "Set the overlapping parts 2 to 3 cm apart and keep the scan as a test.",
+  "effort": "S",
+  "phase": 1
+ },
+ {
+  "id": "2-19",
+  "title": "Far street-lamp glows with no lamp under them",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/world/dressing.js:934",
+   "src/world/dressing.js:955",
+   "src/world/dressing.js:381"
+  ],
+  "evidence": "farLampHeads replays the lamp rows but leaves out the afloat, rail and inBuilding tests that the real rows apply. 56 of 1,276 heads in built compact chunks (73 of 5,146 in the full map) have no lamp within 3.5 m.",
+  "how": "measured",
+  "effect": "At night a few lights hang over water, track or inside buildings, and vanish as you come near.",
+  "fix": "Use one shared function for the acceptance test in both places.",
+  "effort": "S",
+  "phase": 1
+ },
+ {
+  "id": "2-20",
+  "title": "Light pools lie beside the lamp arm, not under its head",
+  "severity": "P2",
+  "kind": "visual",
+  "where": [
+   "src/world/dressing.js:399",
+   "src/world/dressing.js:413"
+  ],
+  "evidence": "The arm and glowing head go along (sin yaw, cos yaw); the pool on the ground is offset along (cos yaw, -sin yaw), which is at right angles to it, and the second pool goes the opposite way.",
+  "how": "read",
+  "effect": "The bright patch is 1.4 m along the kerb from where the head hangs, and the road side is not favoured.",
+  "fix": "Use the arm direction for both offsets.",
+  "effort": "S",
+  "phase": 1
+ },
+ {
+  "id": "2-21",
+  "title": "Showroom cars are never given back",
+  "severity": "P2",
+  "kind": "performance",
+  "where": [
+   "src/world/showroom.js:270"
+  ],
+  "evidence": "Fourteen display cars load once inside 220 m and stay in memory for the rest of the session; past 90 m they are only hidden. The files are 8.4 MB according to CLAUDE.md; memory was not measured.",
+  "how": "read",
+  "effect": "Memory grows for the session after one visit, which matters on phones.",
+  "fix": "Free them beyond about 400 m; the free() helper already exists in the file.",
+  "effort": "S",
+  "phase": 6
+ },
+ {
+  "id": "2-22",
+  "title": "Glow sprites may leak with every rebuilt chunk",
+  "severity": "P2",
+  "kind": "performance",
+  "where": [
+   "src/world/glare.js:129",
+   "src/world/districtWorld.js:2447",
+   "src/world/districtWorld.js:904"
+  ],
+  "evidence": "Each chunk makes a Sprite with its own node material and instance attributes. The release code retires InstancedMesh and geometry marked owned; a Sprite is neither, and no dispose call exists in glare.js. GPU memory was not measured. The Tokyo, Regent, art, slab, lane, wire and board geometry is released correctly.",
+  "how": "suspected",
+  "effect": "Slow growth of buffers and materials while driving around.",
+  "fix": "Dispose the sprite material and attributes in #releaseChunk; add a test that builds and releases a chunk.",
+  "effort": "S",
+  "phase": 6
+ },
+ {
+  "id": "2-23",
+  "title": "Four geometry writers do the same job",
+  "severity": "P2",
+  "kind": "duplicate",
+  "where": [
+   "src/world/tokyo.js:238",
+   "src/world/tokyoTypes.js:98",
+   "src/world/regent.js:648",
+   "src/world/artKit.js:58",
+   "src/world/showroom.js:61",
+   "src/world/stores.js:72",
+   "src/world/storeDressing.js:36",
+   "src/world/robberyProps.js:81"
+  ],
+  "evidence": "Quads, Shape, Mesher and artKit Parts all write position, normal, metre UV, colour, emit and surf. Four more files carry their own coloured box helper, and the five files in buildings/ repeat the same merge-by-material block.",
+  "how": "read",
+  "effect": "A fix to UVs or to a surface kind has to be made several times. A material upgrade (2-08) would touch all of them.",
+  "fix": "Settle on one writer module before the material work, and move the generators over one at a time with the existing tests.",
+  "effort": "L",
+  "phase": 0
+ },
+ {
+  "id": "2-24",
+  "title": "Two sign systems and two street-wire builders live side by side",
+  "severity": "P2",
+  "kind": "duplicate",
+  "where": [
+   "src/world/tokyo.js:1160",
+   "src/world/districtWorld.js:2558",
+   "src/world/tokyoLane.js:457",
+   "src/world/signs.js:148",
+   "src/world/tokyoSigns.js:206",
+   "src/world/districtWorld.js:2316"
+  ],
+  "evidence": "buildTokyoStreet only runs with ?oldtokyo, where tokyoLane replaced it. The shared sign atlas still paints 32 Tokyo tiles although the district has its own atlas. The old Tokyo rectangle is hard-coded in districtWorld, although blocks carry a district name.",
+  "how": "read",
+  "effect": "Extra texture painting at boot, and changes made in the wrong copy.",
+  "fix": "Retire ?oldtokyo and ?notokyo after the owner agrees, then delete what only they reach.",
+  "effort": "M",
+  "phase": 0
+ },
+ {
+  "id": "2-25",
+  "title": "Dead branches left in the slice",
+  "severity": "P2",
+  "kind": "architecture",
+  "where": [
+   "src/world/dressing.js:363",
+   "src/world/dressing.js:245",
+   "src/world/dressing.js:444",
+   "src/world/tokyoTypes.js:1491",
+   "src/world/storeDressing.js:109",
+   "src/world/tokyoTypes.js:1718",
+   "src/world/buildings/glassTower.js:61"
+  ],
+  "evidence": "const works = -1 switches off the roadworks block for good. A ternary returns the same value twice. The dark slots the drum promises are an empty loop. A framed portrait is built below the floor and filtered out again. glassTower takes an rgb option and ignores it.",
+  "how": "read",
+  "effect": "Readers and later sessions believe things exist that do not.",
+  "fix": "Delete them, or finish the two that were wanted (roadworks, drum slots).",
+  "effort": "S",
+  "phase": 0
+ },
+ {
+  "id": "2-26",
+  "title": "Japanese lettering depends on fonts of the player computer",
+  "severity": "P2",
+  "kind": "visual",
+  "where": [
+   "src/world/tokyoSigns.js:55",
+   "src/world/shopRooms.js:59",
+   "src/world/signs.js:133"
+  ],
+  "evidence": "The canvases ask for system fonts (Hiragino, Yu Gothic, Meiryo, Noto Sans JP). public/fonts holds only a Latin font. On a computer without a Japanese font the signs would be empty boxes; not seen on such a computer.",
+  "how": "suspected",
+  "effect": "The identity of the whole district rests on these signs, and they differ in width and weight from one computer to the next.",
+  "fix": "Ship a subset of an OFL font (Noto Sans JP, only the characters used) and wait for it before painting.",
+  "effort": "S",
+  "phase": 1
+ },
+ {
+  "id": "2-27",
+  "title": "Little Tokyo has 56 sign designs for about 8,000 boards",
+  "severity": "P2",
+  "kind": "visual",
+  "where": [
+   "src/world/tokyoSigns.js:32",
+   "src/world/tokyoSigns.js:33"
+  ],
+  "evidence": "The atlas holds 24 horizontal, 24 vertical and 8 screen tiles. The built district places 8,065 boards, 775 of them screens.",
+  "how": "measured",
+  "effect": "The same names and the same eight films come round many times in one view.",
+  "fix": "Add a second row set, tint and crop per instance, and keep a tile from repeating within a block face.",
+  "effort": "M",
+  "phase": 1
+ },
+ {
+  "id": "2-28",
+  "title": "Plants and clutter in the lanes are plain boxes, scattered at random",
+  "severity": "P2",
+  "kind": "missing",
+  "where": [
+   "src/world/tokyoLane.js:371",
+   "src/world/tokyoLane.js:377",
+   "src/world/dressing.js:360"
+  ],
+  "evidence": "Potted plants are green boxes and bins are boxes, which hard rule 3 of CLAUDE.md does not want within 30 m of the player. The one hand-arranged clutter pass (oldQuarterClusters) runs only for OLD QUARTER. Laundry on walk-up balconies, beer crates and parked bicycles do show use, but they are scattered at random; no arranged scene and no loose litter was found.",
+  "how": "read",
+  "effect": "Lanes are furnished but generic; environmental storytelling hardly exists.",
+  "fix": "Write a cluster pass for Little Tokyo like the Old Quarter one, from authored props, with about ten small scenes.",
+  "effort": "M",
+  "phase": 1
+ },
+ {
+  "id": "2-29",
+  "title": "No tests for billboards and place signs, and none for the built mix",
+  "severity": "P2",
+  "kind": "test",
+  "where": [
+   "src/world/billboards.js:246",
+   "src/world/places.js:48",
+   "test/tokyoTypes.test.js:13"
+  ],
+  "evidence": "144 tests of this slice pass, yet findings 2-02, 2-04, 2-05 and 2-07 exist: the tests check each generator alone, not what stands in the district. No test file names billboards.js or places.js.",
+  "how": "ran",
+  "effect": "Visible errors are not caught before a release.",
+  "fix": "Turn the census into a test: types present, signs inside the frontage, posts off the road, doors clear.",
+  "effort": "S",
+  "phase": 0
+ },
+ {
+  "id": "2-30",
+  "title": "Header counts and notes no longer match the code",
+  "severity": "P2",
+  "kind": "docs",
+  "where": [
+   "src/world/tokyoTypes.js:41",
+   "src/world/regent.js:34",
+   "src/world/tokyoPlan.js:198",
+   "src/world/tokyoPlan.js:213",
+   "src/world/regent.js:1256"
+  ],
+  "evidence": "tokyoTypes says 212 plots with mansion 31, machiya 9, depato 7 and car park 6; now 822 buildings and none of those. regent says 475k triangles; measured 577k. tokyoPlan says a hidden side is covered nine tenths; the code uses 0.8. A comment in regent is dated 2026-09-28. CLAUDE.md speaks of 848 plots; 822 buildings are built.",
+  "how": "measured",
+  "effect": "Planning from these notes gives wrong budgets.",
+  "fix": "Replace counts in comments with the name of a script that prints them.",
+  "effort": "S",
+  "phase": 0
+ }
+]

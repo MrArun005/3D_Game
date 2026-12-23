@@ -1,0 +1,37 @@
+path,lines,read,what it does (one line),state,worst finding id
+src/world/artBuildings.js,187,read,Chooses and merges the authored building families by district; only brickRow is built in the compact city,sound,2-08
+src/world/artKit.js,110,read,Shared parts and metre UV writer for the buildings/ families,sound,2-23
+src/world/bayPosters.js,132,read,Painted poster sheet and frames for bay windows and shelters,sound,
+src/world/billboards.js,249,read,Animated screens and three rooftop neon names,broken,2-04
+src/world/boulevard.js,55,read,Kingsway tree and lamp avenue layout,sound,
+src/world/buildings/brickRow.js,259,read,Old Quarter brick terraces with shopfronts,sound,2-23
+src/world/buildings/glassTower.js,206,read,Curtain wall tower generator; none in the compact census,sound,2-25
+src/world/buildings/loft.js,189,read,Warehouse loft generator; none in the compact census,sound,2-23
+src/world/buildings/officeMidrise.js,205,read,Office mid-rise generator; none in the compact census,sound,2-23
+src/world/buildings/warehouse.js,248,read,Shed and warehouse generator; none in the compact census,sound,2-23
+src/world/dressing.js,966,read,Tables that place kerb furniture and facade and roof props,partial,2-19
+src/world/facades.js,478,read,Painted facade textures with normal and roughness maps for legacy massing,sound,
+src/world/industrialYard.js,150,read,Industrial yards from authored models,sound,
+src/world/kitBuildings.js,179,read,Loads Kenney building kits and picks a model per plot,partial,2-16
+src/world/placeNames.js,22,read,Finds the name of the place you are at,sound,
+src/world/places.js,123,read,Totem signs and fuel canopies for named places,broken,2-05
+src/world/props.js,346,read,Procedural lamps trees and bins; mostly the fallback when the catalogue is missing,sound,
+src/world/regent.js,1464,read,Regent Street plan and buildings with its own mesh writer,partial,2-12
+src/world/riverside.js,200,read,River walk layout and pieces,sound,
+src/world/robberyProps.js,179,read,Till and notes and counter pieces for the stores,sound,2-23
+src/world/shopRooms.js,317,read,Shop atlas: eight painted rooms and wall art,sound,2-26
+src/world/shopWindows.js,62,read,Window display pieces,sound,
+src/world/showroom.js,348,read,Drive-through garage with fourteen display cars,partial,2-21
+src/world/signs.js,284,read,Shared fascia atlas and window quads,sound,2-24
+src/world/storeDressing.js,143,read,Store walls and ceilings and fixtures,sound,2-25
+src/world/stores.js,351,read,Five enterable shops and their collision and stock,partial,2-01
+src/world/terraceModels.js,139,read,Terrace house models; four in the compact city,sound,
+src/world/tokyo.js,1540,read,Base walk-up generator and the district facade material,partial,2-07
+src/world/tokyoLane.js,485,read,Lane houses and lane clutter and poles and hidden wall stripping,partial,2-28
+src/world/tokyoPlan.js,235,read,Cuts blocks into plots and lanes,sound,2-30
+src/world/tokyoRail.js,365,read,Train and metro runtime; dense but tested,sound,
+src/world/tokyoSigns.js,265,read,District sign atlas and instanced boards,partial,2-27
+src/world/tokyoTowers.js,147,read,Bakes eight authored towers that are never placed,dead,2-13
+src/world/tokyoTypes.js,1830,read,Building types and the picker; four types never built,partial,2-02
+src/world/umbrellas.js,157,read,Instanced umbrellas for the crowd,sound,
+src/world/wallPalette.js,52,read,Wall colours by district,sound,
