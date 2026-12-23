@@ -37,6 +37,8 @@ Checked by the lead at a23e3a4 by reading the code, apart from the cross-check f
 | 3-25 (new) `?ssr` darkens wet road and reflects nothing | run by session 3, not yet repeated by another | `src/core/grade.js:396`: stochastic mode without an environment map |
 | 2-02 to 2-07 | counts repeated by the lead with session 2's own scripts, and seen in its pictures; session 8 checks them independently | 822 buildings: lane 419, street 215, pencil 98, walkup 83, 7 others; signs over the roof, a machine across a door and a place sign in the road are in `audit/2-little-tokyo` pictures |
 | 7-01, 7-03 | confirmed by reading | `.github/workflows/pages.yml`: push to main, `npm ci`, `npm test`, build, publish; no approval step, the built game is never opened; it is the only workflow. The repository's own settings could not be read |
+| 11-01, 11-05, 11-08 | now run by session 11 (`repro/log.txt`), software renderer, counts only | Balanced makes no multisampled buffer and loads no SMAA table, High does both; at 22:00 2 street lamps on Balanced, 6 on High; 24 hits from 8 sides at 3 speeds all play `fall_back` |
+| PNG second copies: 23, 29 or 30 files | settled | by preset: 23 (6.24 MB) on Balanced, 29 or 30 (7.60 to 8.03 MB) on High |
 
 **Rulings on duplicates:** every crowd fall uses one clip (11-08, 4-18) is one finding, P1. Saves without a version (1-05, 5-28, 11-10) is one finding, P1, owned by slice 1.
 
