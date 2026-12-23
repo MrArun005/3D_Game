@@ -34,7 +34,7 @@ In the night and rain sheets 6a and mix were drawn again later with stronger con
 |---|---|---|
 | `none` 0 | Clear and crisp | Far range as a cut-out; black hills at sunset |
 | `fog` 1 | Distance, cheaply | Harbour: the snow range is all but gone. Mountain road: hills one flat blue. The old fault again |
-| `?haze`, in the code today | The far plain softens; starts at 260 m, off at night | White mist at the feet of the hills only, ridge as dark as before; sunset hills stay black (12-02) |
+| `?haze`, in the code today | By day **most of the missing distance at the harbour**: lower slopes as strongly veiled as with 2 or more. Starts at 260 m, off at night | Grey-white, not the sky's blue: pale mist on the lower slopes, dark ridge above; sunset hills stay black (12-02) |
 | `height` 2 | Valley in haze, ridge and summits clear; horizon and hills meet | Harbour: tops of the brown hills keep their colour. In rain the night sky turns from blue to brown-violet: the amount wants turning down |
 | `scatter` 3 | Bluer, more layers of depth | A violet cast on the hills in the morning; warm veil over the street at sunset (4 of 255) |
 | `tables` 4 | Most natural fading | Hills **whiter than the sky behind them**: tables and painted sky do not agree |
@@ -84,6 +84,7 @@ march changes (0.33 of 255, its moving grain). A real drive was not filmed. Band
 | mix | 1 | as 2 + shafts | as cones | 1.3 MB | 0.4 to 1.2 | 0.4 to 1.3 |
 
 - The estimates: operations counted by hand, a quarter of the chips' published peak. They can be wrong by a factor of 2 to 3 and are **no measurement**.
+  The cross-check by another audit session has 1 to 3 ms for the light volume and 0.2 to 1 ms for the mix: also estimates, the same within that error.
 - "1 read" is the depth of the scene. The bloom's input goes through the same air, which adds the same again at the bloom's size (1/4 to
   1/16 of the pixels). Without that a sign behind haze would still glow at full strength.
 - The game itself at that moment (counted, Medium): 589 to 626 draws and 15 passes in Little Tokyo, 333 at the harbour. No option comes near the 1,400.
@@ -118,10 +119,12 @@ After the picture (used here) or inside each material (`&airstage=material`, opt
 
 ## What I would do
 
+0. **To try today, with nothing built:** add `?haze` to the game's address and look at the far hills by day. It already gives most of the distance at the
+   harbour. What option 2 adds: the sky's colour, the ridges, sunset and night.
 1. The owner runs `?airbench` on the MacBook Air and the iPhone (12-P03): one address, one page of numbers each.
 2. Option 2 with a setting, off until the owner says yes (12-P01); then cones and shafts (12-P02).
 3. The light volume as a top setting for WebGPU, only if it stays below 2 ms, with less glow on the signs (12-P05).
-4. The tables only together with a new sky that has clouds (12-P04). Not 1, 4, 6b or 6d, and not `?haze` as it is.
+4. The tables only together with a new sky that has clouds (12-P04). Not 1, 4, 6b or 6d; `?haze` as a trial, not for good.
 
 Found along the way, nothing changed: a seam in the noon sky (12-03), a wrong camera in `?ssr` (12-05), contradicting notes (12-04).
 

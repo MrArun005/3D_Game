@@ -9,7 +9,7 @@
    "src/world/surrounds.js:129"
   ],
   "how": "ran",
-  "evidence": "createScene sets no fog. In pictures/harbour.jpg and pictures/mountain.jpg, option 0, the hills behind the city are darker and stronger in colour than the city in front of them.",
+  "evidence": "createScene sets no fog. In pictures/harbour.jpg and pictures/mountain.jpg, option 0, the hills behind the city are darker and stronger in colour than the city in front of them; those two cameras stand on the full map, outside the default one. pictures/sunset.jpg is inside the default map, on the avenue near the start: the hills at its end are a black shape.",
   "effect": "The far range reads as a cut-out standing right behind the city, and the bay looks small. Directive section 5 asks for atmospheric scattering and efficiently approximated fog.",
   "fix": "The owner chooses one of the options compared here (12-P01).",
   "effort": "M",
@@ -17,7 +17,7 @@
  },
  {
   "id": "12-02",
-  "title": "The ?haze already in the code covers only the feet of the hills, in a white the sky does not have, and its header describes it wrongly",
+  "title": "The ?haze already in the code gives the lower slopes distance by day, but in a grey-white the sky does not have, and its header describes it wrongly",
   "severity": "P2",
   "kind": "visual",
   "where": [
@@ -25,10 +25,10 @@
    "src/core/haze.js:16",
    "src/world/surrounds.js:129"
   ],
-  "how": "ran",
-  "evidence": "The amount depends on the height of the surface alone (exp(-y/140)), not on the air the ray went through, and ends at 55 % at 1,400 m. In pictures/what-we-have.jpg the plain and the foot of the hills turn white, the ridge above stays as dark as without it, and the end of the street at sunset stays black. The header says the mountain belt is left out; the hills are an ordinary Lambert material that takes part.",
-  "effect": "Looks like a bank of white mist in front of unchanged hills, not like distance. Off at night.",
-  "fix": "Replace it with the chosen option, or keep its place in the material and give it the arithmetic of option 2 (prototype: ?air=height&airstage=material).",
+  "how": "measured",
+  "evidence": "Software renderer, mean colour of the hills. Harbour, right-hand hills: lower slope 57/69/66 today, 133/139/145 with ?haze, 97/119/147 with option 2; near the ridge 82/85/92, 94/98/105, 97/111/132. Mountain road: lower slope 66/75/50, 142/148/144, 147/154/157; near the ridge 80/79/70, 93/92/87, 132/135/143. The amount falls with the height of the surface (exp(-y/140)) instead of following the air along the ray, and ends at 55 % at 1,400 m. At sunset the hills at the end of the street stay black (pictures/what-we-have.jpg). The header says the mountain belt is left out; the hills are an ordinary Lambert material that takes part.",
+  "effect": "By day most of the missing distance at the harbour, as a bank of pale mist under a darker ridge. Little at sunset, nothing at night.",
+  "fix": "Usable today as a trial. For good, replace it with the chosen option, or keep its place in the material and give it the arithmetic of option 2 (prototype: ?air=height&airstage=material).",
   "effort": "S",
   "phase": 1
  },
