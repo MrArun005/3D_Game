@@ -36,3 +36,8 @@ Checked by the lead at a23e3a4 by reading the code, apart from the cross-check f
 
 ## Consequence for fix/find-the-features (864974c)
 "Swim in the river" puts the player about 640 m from the car, so 1-03 applies: near buildings and walls there are not loaded. The fix should not be released before 1-03 is.
+
+## Corrections by the lead
+- **Where the MIT licence came from.** The lead told the owner that a Claude session added `LICENSE` in 784561a. That was wrong: the lead's clone was shallow, and 784561a was only its oldest commit. The full history has b330d09, 2026-10-28, "chore: MIT license", author name Arun Mallikarjuna, no Claude line. A git name can be set by anybody, so only the owner can confirm it. `UNLICENSED` in `package.json` came from a Claude session (0fdc089, 2026-09-09).
+- 438 of the 831 commits are by a second person, Varun M (2026-08-31 to 2026-09-23). No terms for that work are written down in the repository.
+- `fix/find-the-features` no longer changes `package.json` to MIT (put back in 864974c).
