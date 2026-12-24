@@ -811,11 +811,19 @@ function startHalsteadMile() {
 function startCircuitRace() {
   if (rail?.at) return;                                  // not from a platform or a moving train
   if (!districtRef) { hud.flash('HALSTEAD RACEWAY · CITY STILL LOADING'); return; }
-  if (onFoot?.active) useVehicle();
   if (!raceCircuit) {
     hud.flash('HALSTEAD RACEWAY · CIRCUIT STILL PREPARING');
     return;
   }
+  if (dying > 0 || wastedAnim !== 0) return;
+  if (robbery?.inside) { hud.flash('HALSTEAD RACEWAY · NOT FROM INSIDE A SHOP'); return; }
+  /* Your car goes to the grid, so you go in it, from wherever you stand. Walking up to a door took 7 s and the car had already gone. */
+  if (activeVehicle && activeVehicle !== carVehicle) {
+    if (activeVehicle.type === 'helicopter' && activeVehicle.altitudeAboveGround > 3.5 && !activeVehicle.landed) { hud.flash('HALSTEAD RACEWAY · LAND FIRST'); return; }
+    activeVehicle.exit(); activeVehicle = window._activeVehicle = carVehicle; car.type = 'car';
+  }
+  if (onFoot.active) onFoot.enter();
+  hero.visible = true;
   resetCar(car);
   car.x = 3560;
   car.z = 2457;
@@ -902,7 +910,7 @@ function onDeath() {
   /* The hospital bills you: GTA's rule, and the reason a death costs something
      when the ammo comes back with you. Never more than you have. */
   if (garage && garage.cash > 0) { const fee = Math.min(garage.cash, 500); garage.spendCash(fee); hud.flash(`HOSPITAL FEE · -$${fee}`); }
-  jobs?.fail('WASTED · JOB LOST'); robbery?.lose();
+  jobs?.fail('WASTED · JOB LOST'); robbery?.lose(); raceCircuit?.endRace();
   hud.setDead(true);
   traffic.standDown();
   if (mission && mission.active) mission.stop('WASTED');
@@ -978,7 +986,7 @@ function onBust() {
   weapon.mags.pistol = ARSENAL.pistol.mag; weapon.switchTo('pistol'); held = 'gun';
   grenades.count = 0; armour = 0; refreshHeldGun(); saveArsenal();
   hud.flash('BUSTED · WEAPONS CONFISCATED');
-  jobs?.fail('BUSTED · JOB LOST'); robbery?.lose();
+  jobs?.fail('BUSTED · JOB LOST'); robbery?.lose(); raceCircuit?.endRace();
   bustFlash = 2.6;
   traffic.standDown();
   if (heli) heli.update(car, traffic, 0);
@@ -2871,7 +2879,7 @@ const onInputAction = (action) => {
   if (action === 'use' && !(onFoot.bike ? onFoot.bike.use() : onFoot.active && !onFoot.door && (rail?.use(onFoot) || robbery?.use(onFoot.x, onFoot.z) || bikes?.use()))) useVehicle();
   if (action === 'room') joinRoom(roomFromUrl());
   if (action === 'fire') pullTrigger();
-  if (action === 'run' && isRacewayArea(car.x, car.z)) { startCircuitRace(); return; }
+  if (action === 'run') { const at = onFoot.active ? onFoot : activeVehicle ?? car; if (isRacewayArea(at.x, at.z)) { startCircuitRace(); return; } }      // where you are, not where you left the car
   if (action === 'run' && mission && !photo.on) {   // photo mode uses G to cycle grade filters (photo.js); the run toggle stays out of it
     if (!started) { started = true; hud.dismiss(); }
     if (net) {                                   // a room races; alone you work
@@ -3269,9 +3277,7 @@ function frameBody() {
      are in: pushed back to the inset, the outward speed taken off, no damage,
      no shake, no star. district.wall is the city plus the raceway island and
      null under ?fullmap. It stays ON through a circuit race: every point of
-     the track surface is >= 27 m inside the island's outline (tested), and
-     suspending it on raceCircuit.state switched it off for the session --
-     the state rests at 'finished' after a race, never 'idle' again. Frame
+     the track surface is >= 27 m inside the island's outline (tested). Frame
      scope: the on-foot, tank and helicopter branches below and the car's
      physics steps read it. */
   const wall = districtRef?.wall ?? null;
@@ -3576,7 +3582,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     }
   }
   if (raceCircuit) {
-    raceCircuit.update(dt, car);
+    raceCircuit.update(dt, car, playerTarget);
   }
   if (jobs) jobs.update(playerTarget, dt);
   if (story) {
