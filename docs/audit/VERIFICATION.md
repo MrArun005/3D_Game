@@ -85,4 +85,4 @@ Checked by the lead at a23e3a4 by reading the code, apart from the cross-check f
 - 10-19 stays P1, narrowed: rims, lamps and shine change; length, width, height and wheel radius agree to 1 mm.
 - 10-20 stays P1 and is worse than written: the skin also leaves its lamps, grille and doors, about 160 mm after one hit, 519 to 628 mm after six, on all 11 cars.
 - 10-22 stays P2 with another cause: a white shoulder bag lies on the forearm; the sleeve is right. Seen by the lead in `cross-10.jpg`.
-- Of the plan's tasks, V04, V06, V07, V08, V14, V19 to V21, V23 and V24 are not checked yet.
+- All 24 tasks of the plan checked (d09b7b8). Three of the four "empty" blocks of Little Tokyo are in use (garage, two shops); only 309 is open. Session 4 withdrew its own count of 285 of 571 planted or parked streets: it is 1 of 571.
