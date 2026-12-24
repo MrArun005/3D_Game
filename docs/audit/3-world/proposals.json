@@ -236,5 +236,37 @@
   ],
   "accept": "Public build: exactly the listed pieces stand, no file is fetched for them, none overlaps a road, water or another solid; the heaviest view stays inside the budget; pictures day and night approved by the owner.",
   "verify": "node docs/audit/3-world/repro/skyline-clash.mjs --hosted; repro/skyline-pictures.mjs on a build with the pieces on"
+ },
+ {
+  "id": "3-P15",
+  "title": "A guard rail you can see",
+  "answers": [
+   "3-26"
+  ],
+  "current": "A band of 220 triangles that faces away from the track, on posts.",
+  "limitation": "Invisible from the side it is made for, and nearly the colour of the ground where it does show.",
+  "solution": "Reverse the triangle order so the band faces the track, and make the material two-sided, as the island is also seen from outside. Give it a lighter steel. Make it solid together with 6-04, not before: a barrier that shows and does not hold is worse than one that holds.",
+  "quality": "The track gets an edge the driver can read at speed.",
+  "cost": "No draw and no triangle more. Two-sided drawing of one thin band; time not measured.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "From the middle of the track the band shows along every section where it stands, day and night. With 6-04: no car gets through it at 180 km/h, and nothing solid stands nearer to the track than the rail.",
+  "verify": "A test that counts the faces turned towards the track (0 of 220 today), and pictures from the track before and after"
+ },
+ {
+  "id": "3-P16",
+  "title": "One halo a lamp",
+  "answers": [
+   "3-27"
+  ],
+  "current": "Two halos on each lamp the light pool lights: glare.js and lighting.js.",
+  "limitation": "The second is a wide orange-red disc with a visible rim.",
+  "solution": "Take the halo sprites out of LightPool and keep its lights. glare.js already draws the glow of every lamp and sign in one draw a block. Look at Little Tokyo first, where signs have a halo of their own size: any that relied on this one gets it in glare.js.",
+  "quality": "Lamps look alike near and far, and nothing jumps from lamp to lamp.",
+  "cost": "Up to one draw less for each light of the pool. No download.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "No disc round any lamp in night pictures of Little Tokyo, Regent Street, the lift bridge and the raceway; the light on the road is unchanged; draws are not higher.",
+  "verify": "Night pictures from the same places before and after, and a draw count"
  }
 ]

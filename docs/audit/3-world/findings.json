@@ -421,5 +421,37 @@
   "fix": "Give the node an equirectangular environment with pixel data (a small one drawn from the sky table), or use stochastic: false on WebGPU. The second does not compile on WebGL in r185. Add a test that a red box turns the floor redder.",
   "effort": "S",
   "phase": "3 rendering"
+ },
+ {
+  "id": "3-26",
+  "title": "The race track's guard rail cannot be seen from the track",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/world/raceTrack.js:378",
+   "src/world/raceTrack.js:343"
+  ],
+  "evidence": "All 220 triangles of the band face away from the track, counted on the built mesh, and the material draws front faces only. From the track only the posts show. Trial in the built game: with both sides drawn the band appears. Picture: rail-and-disc.jpg, top row (Balanced, WebGL, software renderer). The band is also not solid: that is finding 6-04, nothing on the raceway has a body, so a car goes through it.",
+  "how": "ran",
+  "effect": "The driver sees loose posts and no barrier, at the edge of the fastest road in the game.",
+  "fix": "Turn the triangles round. See 3-P15.",
+  "effort": "S",
+  "phase": "3 rendering"
+ },
+ {
+  "id": "3-27",
+  "title": "At night an orange-red disc hangs round the lamps nearest to you",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/game/lighting.js:56",
+   "src/game/lighting.js:310"
+  ],
+  "evidence": "The light pool hangs a second halo, 4.2 m wide, on each lamp it lights; glare.js already gives every lamp its own, 1.7 m wide. The halo's picture is orange and is multiplied by the lamp's orange colour again, which leaves red. In the built game at 21:30 hiding only these halos removed the disc; the lamp kept its glow and its light on the road. Picture: rail-and-disc.jpg, bottom row (Balanced, WebGL, software renderer). Seen on the raceway and, on 55d5798, at the lift bridge; Little Tokyo was not looked at.",
+  "how": "ran",
+  "effect": "A coloured ball floats round the nearest lamp and jumps to the next one as you move on.",
+  "fix": "Remove the second halo. See 3-P16.",
+  "effort": "S",
+  "phase": "3 rendering"
  }
 ]
