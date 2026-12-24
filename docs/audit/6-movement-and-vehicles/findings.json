@@ -531,9 +531,9 @@
    "src/vehicle/collision.js:139",
    "src/game/traffic.js:1924"
   ],
-  "evidence": "Public edition (VITE_HOSTED=1, WebGL, Low, software renderer), review/08-lift-bridge at ca3b9d1. resolveBoxes pushes the car out along the shortest way from where its body points are now. Once the car's centre is past the middle of the wall, the shortest way is the far side. Seen 2 times in 35 minutes of game time with police ramming a car beside the lift bridge's wall, both at about 22 km/h, 0 times at 40 to 86 km/h. In node the car comes out on the far side as soon as its centre passes the wall's middle, for every half thickness tried from 0.12 to 0.5 m; other bridges and the quay use walls about as thin (read). Not seen on another wall.",
+  "evidence": "Public edition (VITE_HOSTED=1, WebGL, Low, software renderer), review/08-lift-bridge at ca3b9d1. resolveBoxes pushes the car out along the shortest way from where its body points are now. Once the car's centre is past the middle of the wall, the shortest way is the far side. Seen 2 times in 35 minutes of game time with police ramming a car beside the lift bridge's wall, both at about 22 km/h, 0 times at 40 to 86 km/h. In node the car comes out on the far side as soon as its centre passes the wall's middle, for every half thickness tried from 0.12 to 0.5 m; Where else, counted over the whole bay (T10/thinwalls.mjs), walls under 1.6 m thick: parapets of raised roads, bridges and river banks 22.6 km (11.4 km in the compact city), railway edges 1.0 km, army base fence and walls 0.6 km, the five shops 0.4 km, the garage 0.1 km, the lift bridge 0.7 km. Houses are thick or made of slices side by side, so a shove does not reach their middle. The ramming itself was only seen at the lift bridge.",
   "how": "ran",
-  "effect": "In a slow chase beside a parapet you can end up outside it, over the water, without having driven there.",
+  "effect": "In a slow chase beside a parapet you can end up outside it, over the water or beside a raised road, without having driven there. At a shop, the garage or the army base you could end up on the other side of the wall (not seen).",
   "fix": "6-P15.",
   "effort": "S",
   "phase": "4"
@@ -546,7 +546,7 @@
   "where": [
    "src/world/spans.js:582"
   ],
-  "evidence": "Public edition (VITE_HOSTED=1, WebGL, Low, software renderer), review/08-lift-bridge at ca3b9d1. The bridge builder puts lamps on the edges of each road; here those edges lie inside the wide deck. Counted in node: 8 posts, 79, 110, 114, 166, 218, 270, 322 and 329 m along the deck, 3.5 to 13.5 m from its middle, none with a body. Same in the branch before. On ca3b9d1 the bridge also brings 6 lamps of its own; 4 stand within 6 m of a street lamp, and at 244 m three posts stand within 2 m. T10/lamps.jpg.",
+  "evidence": "Public edition (VITE_HOSTED=1, WebGL, Low, software renderer), review/08-lift-bridge at ca3b9d1. The bridge builder puts lamps on the edges of each road; here those edges lie inside the wide deck. Counted in node: 8 posts, 79, 110, 114, 166, 218, 270, 322 and 329 m along the deck, 3.5 to 13.5 m from its middle, none with a body. Same in the branch before. On ca3b9d1 the bridge also brings 6 lamps of its own; 4 stand within 6 m of a street lamp, and at 244 m three posts stand within 2 m. T10/lamps.jpg. Handed to session 3 for repair on the bridge branch, 2026-12-24.",
   "how": "ran",
   "effect": "Lamp posts in the middle of the road that cars pass through, on the bridge the Halstead Mile is built around.",
   "fix": "6-P16.",
