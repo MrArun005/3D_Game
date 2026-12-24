@@ -72,6 +72,7 @@ import { Airspace } from './world/airspace.js';
 import { Catalogue, dressCarMaterials, spawnEssential } from './world/catalogue.js';
 import { shareCompressed } from './core/pbrTexture.js';
 import { isHandheld, isTouchDevice } from './core/device.js';
+import { FirstLook } from './core/firstLook.js';
 import { mergeDrive, driveSteer } from './game/input.js';
 import { createSkill } from './game/skill.js';
 import { offline } from './core/offline.js';
@@ -221,7 +222,8 @@ const bootPercent = document.getElementById('bootpercent');
    EVERY boot and tore the loading screen away while the city was still
    building. The point is to catch a boot that has STOPPED, so the timer resets
    on every reported phase and only fires after 12 s of no progress at all. */
-function dropBoot() { if (!boot) return; const b = boot; boot = null; b.classList.add('out'); setTimeout(() => b.remove(), 900); }   // the art dissolves into the title shot
+const firstLook = new FirstLook();      // the loading card's pictures meet the city's materials a few at a time
+function dropBoot() { firstLook.done = true; if (!boot) return; const b = boot; boot = null; b.classList.add('out'); setTimeout(() => b.remove(), 900); }   // the art dissolves into the title shot
 let bootStall = null;
 const armBootStall = () => {
   clearTimeout(bootStall);
@@ -4025,7 +4027,8 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   if (above) for (const g of above) g.visible = false;
   camera.updateMatrixWorld();
   bikes?.draw(camera); crowd?.bodies?.fleet.draw();                 // who is in the picture, now that everybody has moved and the lens has settled
-  grade.render(renderer, now / 1000);
+  if (!firstLook.done) firstLook.before(scene);
+  try { grade.render(renderer, now / 1000); } finally { firstLook.after(performance.now() - tRender0); }
   if (above) for (const g of above) g.visible = true;
   gate.submitted();
   const renderMs = performance.now() - tRender0;
@@ -4055,8 +4058,10 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     const ring = (2 * (Q.streamRadius ?? 1) + 1) ** 2, n = Math.min(ring, world.chunks.size);
     if (n !== frame.bootChunks) { frame.bootChunks = n; setBootProgress(70 + Math.round((n / ring) * 25), `Building city blocks… ${n}/${ring}`); }
   }
-  if (!warming && (world.primed ?? true) && (districtRef || districtFailed)) {
-    warming = true;
+  const looking = boot && !firstLook.done && firstLook.waiting > 0;
+  if (looking && !warming && (world.primed ?? true)) setBootProgress(95, `Painting the city… ${firstLook.seen.size}/${firstLook.seen.size + firstLook.waiting}`);
+  if (!warming && !looking && (world.primed ?? true) && (districtRef || districtFailed)) {
+    warming = true; firstLook.done = true;
     // The visible scene has already rendered. On lighter presets, skip the
     // extra compile of hidden effects and vehicles. First use may hitch.
     const precompile = Q.precompile || new URLSearchParams(location.search).has('precompile');
