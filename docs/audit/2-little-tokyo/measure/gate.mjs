@@ -1,0 +1,19 @@
+// node docs/audit/2-little-tokyo/measure/gate.mjs [--full] : the old gate's place against the street as it is now, and possible places for a new one. --full is the map the public edition plays.
+const I = await import('../../../../tools/inspect-world.mjs');
+const { junctionHalves, ZEBRA_DEPTH } = await import('../../../../src/game/traffic.js');
+const W = await I.bootWorld({ full: process.argv.includes('--full') }), d = W.district, g = d.graph, N = new Map(g.nodes.map((n) => [n.id, n])), JH = junctionHalves(g.edges);
+const at = (b, x, z, p = 0) => { const dx = x - b.x, dz = z - b.z, c = Math.cos(b.angle), s = Math.sin(b.angle); return Math.abs(dx * c + dz * s) < b.hw + p && Math.abs(dz * c - dx * s) < b.hd + p; };
+const wall = (x, z) => { for (let r = 0; r < 12; r += 0.05) if (W.solids.some((b) => b.height > 4 && at(b, x, z, r))) return r; return 12; };
+const near = (x, z, r) => W.props.filter((p) => Math.hypot(p.m.elements[12] - x, p.m.elements[14] - z) < r).map((p) => `${p.name}@${Math.hypot(p.m.elements[12] - x, p.m.elements[14] - z).toFixed(1)}`);
+const say = (...a) => console.log(...a);
+for (const e of g.edges) { const a = N.get(e.a), b = N.get(e.b); if (!a || !b) continue; const L = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / L, uz = (b.y - a.y) / L, t = (2356.5 - a.x) * ux + (1378 - a.y) * uz, off = -(2356.5 - a.x) * uz + (1378 - a.y) * ux; if (t < 0 || t > L || Math.abs(off) > 12) continue;
+  say('ROAD edge', e.id, 'width', e.width, 'narrow', !!e.narrow, 'length', L.toFixed(1), 'from', e.a, a.kind, a.x.toFixed(1), a.y.toFixed(1), 'to', e.b, b.kind, b.x.toFixed(1), b.y.toFixed(1), 'districts', d.districtAt(a.x, a.y), '|', d.districtAt(b.x, b.y));
+  say('gate is', t.toFixed(1), 'm from', e.a, ',', (L - t).toFixed(1), 'm from', e.b, ', off the centre line by', off.toFixed(2));
+  for (const [id, dist] of [[e.a, t], [e.b, L - t]]) { const jh = Math.max(e.width / 2, JH.get(id)), z0 = jh + 1.2; say(' node', id, 'junction half', jh, 'zebra band', z0.toFixed(1), '-', (z0 + ZEBRA_DEPTH).toFixed(1), 'stop line', (z0 + ZEBRA_DEPTH + 1.6).toFixed(1), 'gate at', dist.toFixed(1)); }
+  for (const s of [-1, 1]) { const x = 2356.5 + s * 13.5 * Math.cos(0.03), z = 1378 + s * 13.5 * Math.sin(0.03); say(' old post', x.toFixed(1), z.toFixed(1), 'kerb distance', d.tarmacDepth(x, z).toFixed(2), 'to a wall', wall(x, z).toFixed(2), 'inside', W.solids.filter((b) => at(b, x, z)).map((b) => b.height.toFixed(1)).join() || 'nothing', 'props', near(x, z, 2.2).join(' ') || '-'); }
+  for (let q = 14; q < L - 12; q += 4) { const row = [-1, 1].map((s) => { let k = 0, o = null; for (let r = e.width / 2 - 1; r < e.width / 2 + 14; r += 0.05) { const x = a.x + ux * q - uz * r * s, z = a.y + uz * q + ux * r * s; if (o === null && d.tarmacDepth(x, z) > 0) o = r; if (o !== null && W.solids.some((b) => b.height > 3 && at(b, x, z))) { k = r; break; } } const x = a.x + ux * q - uz * (o + 0.9) * s, z = a.y + uz * q + ux * (o + 0.9) * s; return `kerb ${o?.toFixed(1)} wall ${k ? k.toFixed(1) : '-'} lane ${d.laneAt?.(x, z, 1) ? 'mouth' : '-'} [${near(x, z, 1.6).join(' ')}]`; }); say(' at', q, 'm from', e.a, '(', (a.x + ux * q).toFixed(0), (a.y + uz * q).toFixed(0), ')', row.join('  ||  ')); } }
+const sp = N.get(1016); say('scramble node', sp?.x, sp?.y);
+// every place a street enters the district
+const out = []; for (const e of g.edges) { if (e.class === 'freeway' || e.class === 'ramp') continue; const a = N.get(e.a), b = N.get(e.b); if (!a || !b) continue; const A = d.districtAt(a.x, a.y) === 'LITTLE TOKYO', B = d.districtAt(b.x, b.y) === 'LITTLE TOKYO'; if (A !== B) out.push([e.id, e.width, Math.round((a.x + b.x) / 2), Math.round((a.y + b.y) / 2), Math.round(Math.hypot((a.x + b.x) / 2 - 2354, (a.y + b.y) / 2 - 1408)), (A ? d.districtAt(b.x, b.y) : d.districtAt(a.x, a.y))]); }
+say('streets into the district', out.length); for (const o of out.sort((p, q) => p[4] - q[4]).slice(0, 14)) say('  edge', ...o);
+process.exit(0);
