@@ -9,6 +9,7 @@ import { buildCar } from './railCars.js';
 import { carMaterial, paneMaterial, boardOf, goingOf, dropLook } from './railLook.js';
 import { siteMaterial, glassMaterial, setClocks, dropSite } from './railSiteLook.js';
 import { CHUNK, SLEEPER_GAP, lineChunk, tunnelChunk, metroChunk, westBox, sleeperGeometry, clipGeometry } from './railWay.js';
+import { darkAt, glowGeometry, glowMaterial } from './seafrontGlow.js';
 import { HOTELS, SEAWALL, buildHotels, buildSeawall, hotelSolids, wallLine, kerb } from './seafront.js';
 import { buildElevated, buildWay, buildHall, buildSands } from './railStations.js';
 import { seatsOf } from './railPeople.js';
@@ -116,6 +117,7 @@ export class TokyoRail {
     /* the hotels on the front, two to a piece, and the wall by the sand */
     for (let i = 0; i < HOTELS.length; i += 2) { const l = HOTELS.slice(i, i + 2), [x, z] = P.out(q, (l[0].u + l.at(-1).u) / 2, l[0].v - 7); this.#piece(x, z, 26, false, () => kits(buildHotels(l), q, 0, day, 'sands_hotels', true, [1100, 170])); }
     for (let i = 0; i < SEAWALL.length; i += 11) { const l = SEAWALL.slice(i, i + 11), m = (l[0][0] + l.at(-1)[1]) / 2, [x, z] = P.out(q, m, wallLine(m)); this.#piece(x, z, 66, false, () => kits({ kit: buildSeawall(l) }, q, 0, day, 'sands_seawall', true, [380])); }
+    { const [x, z] = P.out(q, -58, 40); this.#piece(x, z, 210, false, () => { const m = this.neonLight = glowMaterial(); this.own.push(m); return [{ mesh: this.#mesh(glowGeometry(), m, 'sands_glow', root, { matrix: at(q, 0) }), range: 420 }]; }); }      // what the neon throws on walls and pavement
     for (const s of this.stations) this.#piece(s.x, s.z, 6, false, () => kits(buildWay(s.id), s.way, 0, day, 'rail_way_down', true, [320, 160]));
     for (const id of [0, 1]) { const pl = this.places[`hall${id}`]; const [hx, hz] = P.out(pl.frame, 0, 5); pl.piece = this.#piece(hx, hz, 50, true, () => { const o = kits(buildHall(id), pl.frame, P.HALL.y, hallM, `rail_hall_${id}`, true, [140, 140]); for (const p of o) this.#warm(p.mesh); return o; }); }
     /* the trains: every length of detail once, shared by all their cars */
@@ -279,7 +281,7 @@ export class TokyoRail {
   /** Once a frame, before OnFoot moves. `me` is OnFoot, `x, z` wherever the player is. */
   update(dt, x, z, me) {
     if (!this.frame) return;
-    this.time += dt; if (this.hooks.hour) setClocks(this.hooks.hour()); const was = this.ride && this.at === 'car' ? { ...this.ride.poses[this.car] } : null;
+    this.time += dt; if (this.hooks.hour) { const h = this.hooks.hour(); setClocks(h); if (this.neonLight) { const k = darkAt(h); this.neonLight.level.value = k; this.neonLight.visible = k > 0.01; } } const was = this.ride && this.at === 'car' ? { ...this.ride.poses[this.car] } : null;
     if (this.at && !me?.active) { this.at = null; this.lights.delete('railHeld'); }              // wasted, busted or sent somewhere else
     for (const t of this.trains) { t.was = t.now; t.clock = (t.clock + dt) % t.table.T; t.now = t.table.at(t.clock); this.#pose(t); }
     for (const r of this.mills ?? []) if (r.visible) r.rotation.x += dt * 1.15;
