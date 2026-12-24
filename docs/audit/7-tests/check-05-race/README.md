@@ -1,6 +1,6 @@
 # Check of T7, the raceway race (`review/05-race`, 1f6e91d, against 5fdf56e)
 
-**Now, at a2824a3: pass, with named limits** ([third check](#third-check-the-follow-up-a2824a3-review05-race-2-on-204c806-pass-with-named-limits)). At e65a08d also a pass: see [the second check](#second-check-e65a08d-pass-with-named-limits) at the end. What follows first is the check of 1f6e91d.
+**Now, at 248abb9 (no race while wanted): pass, with named limits** ([fourth check](#fourth-check-no-race-while-wanted-248abb9-pass-with-named-limits)). Before that, **at a2824a3: pass, with named limits** ([third check](#third-check-the-follow-up-a2824a3-review05-race-2-on-204c806-pass-with-named-limits)). At e65a08d also a pass: see [the second check](#second-check-e65a08d-pass-with-named-limits) at the end. What follows first is the check of 1f6e91d.
 
 **Verdict: fail, for one reason.** A race started on foot beside your car is now always called off before you can drive. On 5fdf56e the same start gave you a race. Everything else asked for holds, with the limits below.
 
@@ -140,3 +140,42 @@ Limits:
 3. Limits 2 and 3 of the second check stand: a missed gate holds your place, and START is a way out of an arrest.
 
 Not checked: a real GPU, WebGPU, a phone, a pad, how the message looks.
+
+## Fourth check, no race while wanted (248abb9): PASS, with named limits
+
+`review/05-race-3` at 248abb9, on 71c506f. The owner's words: "START must refuse race entry while the player is actively wanted. Display a clear explanation. Verify that losing the police restores race eligibility and that existing missions remain functional."
+
+Repeat: `TMPDIR=<scratch> node wanted.mjs <checkout> <dist built with VITE_HOSTED=1> [letters] [folder for pictures]`. The built game, software renderer, Low, our own clock of 30 game frames a second. Ran unless it says read. `npm test` there: 1,199 of 1,199, none skipped.
+
+| Tried with stars | Result |
+|---|---|
+| Shift+T, RACE NOW, CHECKPOINT RUN, MIDNIGHT TOKYO CIRCUIT, `/track`; in the car, on foot, riding a bicycle, in the tank, in the helicopter | 25 of 25 refused, each with the line |
+| `/mile`, Shift+R in the ordinary city and with `?fullmap` (the Halstead Mile itself) | refused; the Mile starts with no stars |
+| G and pad Options at the raceway, in the car and on foot | 4 of 4 refused; the pad starts it with no stars. The pad was a faked `navigator.getGamepads` |
+| A phone, 740 x 360, real taps on PHONE, the tab and the card | 3 of 3 refused; RACE NOW starts it with no stars |
+| 0.01 stars, 5 stars, and 0.0005 (no star left on the screen) | refused |
+| START on every frame while the last star drains | 23 refusals, then the race, never with a star left |
+| Shift+T during a race, 2 stars | refused, the race goes on |
+| In the shop with $570 of loot, THE CREW I on | refused, loot, stars and step untouched |
+
+"Refused" compares before and after: race state, on foot or not, bicycle, vehicle, the car worn, cash, loot, the run, the job and its step, the street job, gun and ammunition, and the places of you, the car and the vehicle. Nothing moved, was paid or was lost by a refusal.
+
+**The online room** (two pages of the real game, joined over WebRTC; the relay between them was ours, not the public ones): wanted, your G starts nothing for either. If the other one starts while you are wanted, they race, you get the line and stay where you are; losing the police halfway does not pull you in, and their finish did not end the job you took meanwhile. With nobody wanted, G starts it for both.
+
+**Losing the police, by the game's own rules** (the car was moved along the roads at 30 m/s by the harness, no star was cleared by a command):
+- HEIST I from its phone card: depot, 2 stars, Shift+T refused, stars gone after 15 s of driving, the other two steps, +$7,500, then Shift+T races.
+- THE CREW I: into BAY MART, the till with F, $570, 2.4 stars, refused, away in 20 s, "CLEAN GETAWAY", stars came back once on the way to Mika and the drop stayed locked until they went, +$1,500, then a race. The harness put the player at the till and back into the car; it did not walk.
+- An arrest also makes you eligible again.
+
+**The line.** "NO RACE WHILE YOU ARE WANTED · LOSE THE POLICE FIRST" is clear. It stands 3 s at the top centre and is repeated in the chat. Looked at: at 1440 x 860 nothing touches it; at 1280 x 720 the widest chat row can reach 44 px under its first word, only when the log is full to the top, and the log then carries the same words; at 740 x 360 it wraps to two lines and is free. Small white letters without a plate: over a white shop front it is weak, as every line there is.
+
+Limits and small things, none a reason to hold it:
+1. **With two police lines already waiting, ours came 4.5 s after the key** at the top of the screen (the queue of `hud.flash`). The chat shows it at once.
+2. **After an arrest is broken off, up to 5 s without a star on the screen still count as wanted** (`bustT` runs down; set to 5 by hand: 5.1 s). It clears by itself, no lock-out.
+3. A star that comes in the countdown or in the race does not stop the race. The owner's words are about entry; as written.
+4. The raceway's panel still says "Press [G] or /track to Race" while you are wanted.
+5. **Not from this change** (the line is the same on 71c506f, read): CHECKPOINT RUN with a street job on takes the job's marker away and leaves the job running, without a refusal and without a race. Seen with a courier job.
+
+**G in the city while wanted**: 160 presses with 2 stars gave courier, fare or getaway, never the street race. That is right: the owner's sentence is about races, a getaway is about being chased, and the others already cost 20% a star.
+
+Not checked: a real pad, phone or thumb; the public relays; sound; frame rate; WebGPU; a job walked by hand.
