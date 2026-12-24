@@ -1422,6 +1422,8 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
     no pointer lock on touch, TAP TO START, rotate card in portrait.
 
 - Tests: `npm test` — 536/536 passing (2026-09-23, after the Shibuya set pieces). Node's built-in runner, no framework.
+- **CI is exact about two things** (docs/RELEASE.md): after adding or removing a test put the new numbers into `COUNT` in `tools/ci.mjs`;
+  after changing a file in `public/` run `node tools/build-check.mjs --list`. No test may be skipped, put off or empty.
 - Publishing: only as docs/RELEASE.md says, with the owner's approval of that commit. No deploy command, from any computer. Heavy vendor
   GLBs go through `tools/optimise-glb.mjs` first (`--keep-nodes` when code
   hides parts by node name); originals live in `assets/source/originals/`.

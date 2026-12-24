@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { blockers, approvalBlockers, workflowProblems, signed, print, GATES, PRINTS } from '../tools/release-check.mjs';
+import { dirname, join, resolve } from 'node:path';
+import { blockers, approvalBlockers, workflowProblems, signed, print, rulesSay, gapsSay, GATES, PRINTS } from '../tools/release-check.mjs';
 import { failed, missing, LOST } from '../tools/play-gate.mjs';
-import { buildProblems, LEFT_OUT } from '../tools/build-check.mjs';
+import { buildProblems, listOf, named, KNOWN_ABSENT, LEFT_OUT } from '../tools/build-check.mjs';
 import { testProblems, partOf, hollow, COUNT } from '../tools/ci.mjs';
 
 const { gates } = JSON.parse(readFileSync('.github/release-gates.json', 'utf8')), sha = 'a'.repeat(40), owner = 'MrArun005', repo = 'MrArun005/game';
@@ -96,16 +97,22 @@ test('a signature is a name, a day and words', () => {
   assert.ok(no((f) => { f.record.gates.phones.date = '2020-01-01'; }).length); assert.ok(no((f) => { delete f.run.head_commit; }).length);
 });
 test('skipped, put off, stopped or vanished tests are not passed tests', () => {
-  const tap = (o = {}) => Object.entries({ tests: 100, pass: 100, fail: 0, cancelled: 0, skipped: 0, todo: 0, ...o }).map(([k, v]) => `# ${k} ${v}`).join('\n');
-  assert.deepEqual(testProblems(tap(), 100), []);
-  for (const o of [{ skipped: 1, pass: 99 }, { todo: 1, pass: 99 }, { cancelled: 1 }, { fail: 1 }, { tests: 99, pass: 99 }, { pass: 99 }]) assert.ok(testProblems(tap(o), 100).length, JSON.stringify(o));
-  for (const f of [undefined, 0, NaN]) assert.ok(testProblems(tap(), f).length); assert.ok(testProblems('', 100).length);
+  const said = (o = {}, ...off) => [...off, { counts: { tests: 100, passed: 100, failed: 0, cancelled: 0, skipped: 0, todo: 0, ...o } }].map((l) => JSON.stringify(l)).join('\n') + '\n';
+  assert.deepEqual(testProblems(said(), 100), []);
+  for (const o of [{ skipped: 1, passed: 99 }, { todo: 1, passed: 99 }, { cancelled: 1 }, { failed: 1 }, { tests: 99, passed: 99 }, { tests: 101, passed: 101 }, { passed: 99 }, { skipped: undefined }]) assert.ok(testProblems(said(o), 100).length, JSON.stringify(o));
+  assert.ok(testProblems(said({}, { off: 'skipped', name: 'g' }), 100).length); for (const t of ['', '{', '{}', '{"off":"only"}']) assert.ok(testProblems(t, 100).length, t);
+  for (const f of [undefined, 0, NaN]) assert.ok(testProblems(said(), f).length);
   assert.equal(COUNT[3].reduce((a, b) => a + b), COUNT[1][0]); assert.ok(COUNT[3].every((n) => n > 200));
-  assert.ok(testProblems(tap({ tests: 101, pass: 101 }), 100).length, 'more than were agreed: the number is put right, so that it means something');
-  for (const l of ['ok 3 - off # SKIP', '    ok 3 - off # SKIP because', 'not ok 3 - idea # TODO']) assert.ok(testProblems(l + '\n' + tap(), 100).length, l);
-  assert.deepEqual(testProblems('ok 3 - a name with \\# SKIP in it\n' + tap(), 100), []);
-  assert.equal(hollow("te" + "st('an idea');").length, 1); assert.equal(hollow("te" + "st('an idea', { timeout: 5 })").length, 1); assert.equal(hollow("te" + "st('real', () => {})").length, 0);
-  const parts = readdirSync('test').filter((f) => f.endsWith('.test.js')).map((f) => partOf(f, 3)); assert.ok(parts.every((p) => p === 0 || p === 1 || p === 2));
+  const T = 'te' + 'st'; for (const [t, n] of [["('an idea');", 1], ["('an idea', { timeout: 5 })", 1], ['("it\\"s", )', 1], ["('real', () => {})", 0], ["('real', { timeout: 5 }, () => {})", 0]]) assert.equal(hollow(T + t).length, n, t);
+  for (const f of readdirSync('test').filter((x) => x.endsWith('.test.js'))) assert.ok([0, 1, 2].includes(partOf(f, 3)));
+});
+test('node itself tells of every way to switch a test off', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'off-')), one = (code) => { writeFileSync(join(dir, 'a.test.js'), "import { test, describe, it } from 'node:test';\n" + code);
+    const env = { ...process.env }; delete env.NODE_TEST_CONTEXT; return spawnSync(process.execPath, ['--test', '--test-reporter=' + resolve('tools/test-events.mjs'), join(dir, 'a.test.js')], { encoding: 'utf8', env }).stdout; };
+  assert.deepEqual(testProblems(one("describe('g', () => { it('a', () => {}); describe('in', () => { it('b', () => {}); }); }); test('c', async (t) => { await t.test('d', () => {}); });"), 4), []);
+  for (const [code, n] of [["describe.skip('g', () => { it('a', () => { throw 1; }); }); it('b', () => {});", 1], ["describe('g', { skip: 'why' }, () => { it('a', () => {}); }); it('b', () => {});", 1], ["describe.todo('g'); it('b', () => {});", 1], ["describe('g', () => {}); it('b', () => {});", 1], ["test.skip('a', () => {});", 1], ["test.todo('a');", 1], ["test('a', (t) => t.skip());", 1], ["test('a', async (t) => { await t.test('b', { skip: true }, () => {}); });", 2], ["test.only('a', () => {}); test('b', () => {});", 2], ["describe.only('g', () => { it('a', () => {}); });", 1], ['', 1]])
+    assert.ok(testProblems(one(code), n).some((l) => !/tests ran/.test(l)), code || 'an empty file');
+  rmSync(dir, { recursive: true, force: true });
 });
 test('the play gate knows a lost model, and that every listed file is there', () => {
   assert.deepEqual(missing(['public']), []); assert.ok(missing(['test']).length); assert.ok(missing([]).length);
@@ -113,13 +120,24 @@ test('the play gate knows a lost model, and that every listed file is there', ()
   for (const t of ['[lag] 94.8s frame 10: 7619.6 ms, 3 asset fetches in flight', 'No available adapters.', '[.WebGL-0x1]GL Driver Message: GPU stall due to ReadPixels', 'THREE.KTX2Loader: Multiple active KTX2 loaders may cause performance issues.']) assert.doesNotMatch(t, LOST);
 });
 test('a build is whole: nothing missing, changed or extra', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'build-')), pub = join(dir, 'public'), made = join(dir, 'dist'), put = (r, f, t) => { mkdirSync(dirname(join(r, f)), { recursive: true }); writeFileSync(join(r, f), t); };
+  const dir = mkdtempSync(join(tmpdir(), 'build-')), list = join(dir, 'list.txt'), pub = join(dir, 'public'), made = join(dir, 'dist'), put = (r, f, t) => { mkdirSync(dirname(join(r, f)), { recursive: true }); writeFileSync(join(r, f), t); };
   const cell = 'x'.repeat(50), bin = createHash('sha256').update(cell).digest('hex').slice(0, 20) + '.bin';
-  const make = () => { rmSync(dir, { recursive: true, force: true }); for (let i = 0; i < 100; i++) for (const r of [pub, made]) put(r, `models/a${i}.glb`, 'm' + i); put(pub, 'models/avatar/x.glb', 'x'); put(pub, '_headers', 'x');
+  const make = () => { rmSync(dir, { recursive: true, force: true }); for (let i = 0; i < 100; i++) for (const r of [pub, made]) put(r, `models/a${i}.glb`, 'm' + i); put(pub, 'models/metro/train_ride.glb', 'x'); put(pub, '_headers', 'x'); writeFileSync(list, listOf(pub));
     put(made, 'index.html', '<script src="./assets/index-AAAAAAAA.js">'); put(made, 'assets/index-AAAAAAAA.js', 'import("./kit-BBBBBBB_.js")'); put(made, 'assets/kit-BBBBBBB_.js', 'kit'); put(made, 'city/' + bin, cell); put(made, 'city/index.json', JSON.stringify({ '1,1': bin })); put(made, '.nojekyll', '');
     put(made, 'offline.json', JSON.stringify({ bytes: 3, files: ['/assets/kit-BBBBBBB_.js'] })); };
-  make(); assert.deepEqual(buildProblems([made], pub), []); assert.deepEqual(LEFT_OUT, ['models/avatar', 'models/lib', 'models/metro', '_headers']);
-  for (const f of ['models/a7.glb', 'index.html', 'assets/index-AAAAAAAA.js', 'assets/kit-BBBBBBB_.js', 'city/' + bin, 'city/index.json', '.nojekyll', 'offline.json']) { make(); rmSync(join(made, f)); assert.ok(buildProblems([made], pub).length, 'gone: ' + f); }
-  for (const [f, t] of [['models/a7.glb', 'mX'], ['models/a7.glb', ''], ['assets/kit-BBBBBBB_.js', 'k'], ['city/' + bin, 'y'], ['city/index.json', '{}'], ['offline.json', '{}'], ['index.html', ''], ['models/avatar/x.glb', 'x'], ['notes.txt', 'x']]) { make(); put(made, f, t); assert.ok(buildProblems([made], pub).length, `${f} = "${t}"`); }
-  assert.ok(buildProblems([join(dir, 'none')], pub).length); assert.ok(buildProblems([], pub).length); assert.ok(buildProblems([made], join(dir, 'none')).length); rmSync(dir, { recursive: true, force: true });
+  make(); assert.deepEqual(buildProblems([made], pub, list), []); assert.equal(Object.keys(LEFT_OUT).length, 6);
+  rmSync(join(made, 'models/a7.glb')); rmSync(join(pub, 'models/a7.glb')); assert.match(buildProblems([made], pub, list).join(), /a7\.glb/, 'gone from both'); assert.ok(buildProblems([made], pub, join(dir, 'none')).length, 'no list');
+  make(); put(pub, 'models/metro/new.glb', 'x'); assert.ok(buildProblems([made], pub, list).length, 'a new file next to those left out');
+  assert.equal(readFileSync('tools/public-files.txt', 'utf8'), listOf(), 'after a change in public/: node tools/build-check.mjs --list'); assert.deepEqual(named(), KNOWN_ABSENT);
+  for (const f of ['models/a7.glb', 'index.html', 'assets/index-AAAAAAAA.js', 'assets/kit-BBBBBBB_.js', 'city/' + bin, 'city/index.json', '.nojekyll', 'offline.json']) { make(); rmSync(join(made, f)); assert.ok(buildProblems([made], pub, list).length, 'gone: ' + f); }
+  for (const [f, t] of [['models/a7.glb', 'mX'], ['models/a7.glb', ''], ['assets/kit-BBBBBBB_.js', 'k'], ['city/' + bin, 'y'], ['city/index.json', '{}'], ['offline.json', '{}'], ['index.html', ''], ['models/metro/train_ride.glb', 'x'], ['notes.txt', 'x']]) { make(); put(made, f, t); assert.ok(buildProblems([made], pub, list).length, `${f} = "${t}"`); }
+  assert.ok(buildProblems([join(dir, 'none')], pub, list).length); assert.ok(buildProblems([], pub, list).length); assert.ok(buildProblems([made], join(dir, 'none'), list).length); rmSync(dir, { recursive: true, force: true });
+});
+test('what the owner reads first: whether the rules changed, and whether a run was deleted', () => {
+  const a = 'a'.repeat(40), t = (o = {}) => ({ truncated: false, tree: Object.entries({ '.github/workflows/ci.yml': '1', 'tools/ci.mjs': '2', 'src/main.js': '3', ...o }).map(([path, sha]) => ({ path, sha, type: 'blob' })) });
+  assert.match(rulesSay(a, t(), t({ 'src/main.js': '9' })), /^The release rules are the same/);
+  for (const [o, f] of [[{ 'tools/ci.mjs': '9' }, 'tools/ci.mjs'], [{ '.github/workflows/x.yml': '9' }, 'x.yml'], [{ 'tools/release-check.mjs': '9' }, 'release-check'], [{ 'vite.config.mjs': '9' }, 'vite'], [{ 'tools/public-files.txt': '9' }, 'public-files']]) { const l = rulesSay(a, t(), t(o)); assert.match(l, /^WARNING: THE RELEASE RULES CHANGED/); assert.ok(l.includes(f)); }
+  assert.match(rulesSay(a, t({ 'tools/ci.mjs': '9' }), { truncated: false, tree: t().tree.slice(0, 1) }), /tools\/ci\.mjs/, 'taken away');
+  assert.match(rulesSay(null), /^THE RELEASE RULES ARE NEW/); for (const [x, y, z] of [[undefined], [a, null, t()], [a, t(), null], [a, { ...t(), truncated: true }, t()], [a, t(), { truncated: false, tree: [] }]]) assert.match(rulesSay(x, y, z), /Treat them as CHANGED/);
+  const n = (...l) => l.map((run_number) => ({ run_number })); assert.match(gapsSay(n(7, 6, 5)), /^No CI run is missing/); assert.match(gapsSay(n(9, 7, 6)), /^WARNING: CI run 8 no longer/); for (const x of [null, [], {}]) assert.match(gapsSay(x), /cannot be told/);
 });

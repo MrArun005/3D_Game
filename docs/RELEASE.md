@@ -40,7 +40,8 @@ From then on nothing goes out until the eight missing gates exist, **an urgent r
    `{ "commit": "<full id>", "gates": { "phones": { "result": "pass", "by": "name", "date": "2026-12-24", "what": "iPhone 15, Safari, 20 minutes" } } }`,
    one entry for each gate with `"person": true` in `.github/release-gates.json`. Name, day and words must be real; a blank is no signature, nor is a day before the commit.
 3. Actions, Release, Run workflow on `main`, with the full commit id and the CI number. It lists every reason against, or waits for you.
-   It also shows who signed for what, and which account wrote the record. Read that before you approve.
+   The page of the run then shows, for you to read **before you approve**: in its first line whether any file of the release rules changed since the last
+   release; whether a CI run was deleted; who signed for what; and which account wrote the record. A warning there does not block, you decide.
 4. The owner opens the run, "Review deployments", "Approve and deploy". The files published are the ones CI built and tested.
    After your approval, right before publishing, everything is read once more. If a tester has taken a pass back or a setting was loosened meanwhile, nothing goes out.
 
@@ -71,7 +72,9 @@ A machine broke down, or a check is flaky. There is no button for it, because th
   put the new values and the new commands in. Actions are held to full commit ids, never to a tag.
 - Skipped and postponed tests fail the job, whole groups included, and so do tests without a body. The number of tests must be exactly `COUNT` in `tools/ci.mjs`:
   **every branch that adds or removes tests puts the new numbers there**, the failure names them. A lower number only for a test removed on purpose.
-- The build must be exactly `public/` without `LEFT_OUT` (`tools/build-check.mjs`), plus what Vite and the two bake steps make. A missing, changed or extra file fails the build job and both play jobs.
+- `public/` must be exactly what `tools/public-files.txt` lists, and the build exactly `public/` without the six files of `LEFT_OUT` (`tools/build-check.mjs`, with the reasons),
+  plus what Vite and the two bake steps make. A missing, changed or extra file fails the build job and both play jobs. After changing `public/`:
+  `node tools/build-check.mjs --list`, and read the difference before you commit it.
 
 ## The eight gates that have no complete check yet
 
@@ -127,7 +130,9 @@ Missing files, tried on WebGL (the same rule holds for both). Before this check 
 
 ## Limits
 
-- The build is compared with `public/`. A file that is already missing or wrong there is only noticed if `manifest.json` or `library.json` names it, or the short drive asks for it.
+- **The lock is the ruleset for `main`, together with your reading of the first line on the release page.** Somebody who may write to the repository can change a rule and
+  the copy held against it in one go, and no check inside the same files can stop that. The page only tells you that it happened.
+- A deleted CI run leaves a hole in the run numbers. The page shows it, for the newest 100 runs, but not which commit it was for, so it does not block.
 - Somebody using the owner's GitHub account is the owner to GitHub, and can approve or change all this.
 - Whoever may write to the repository can change these files, the held copies included, write a record, or delete a red run. The copies make a change visible, not impossible. The ruleset (4) and reading the list before approving are what guard against it.
 - GitHub's software graphics are not a real card: the play checks say nothing about frame rate or real drivers. They do not notice a

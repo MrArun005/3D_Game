@@ -3,7 +3,7 @@
 //   node tools/release-check.mjs approved    in the deploy job, right before publishing: all of that again, and the owner, nobody else, approved this very run
 // Reads GitHub through GH_TOKEN; writes nothing. Test: test/releaseCheck.test.js. How to release: docs/RELEASE.md
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
+import { appendFileSync, readFileSync, readdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 export const CI = '.github/workflows/ci.yml', PLACE = 'github-pages', RECORDS = 'release-records', OWNER = 'MrArun005';
@@ -25,8 +25,8 @@ const MEANT = {
   'ci.yml': { jobs: ['tests', 'build', 'play-webgl', 'play-webgpu'], runs: ['npm ci', 'node tools/ci.mjs tests ${{ matrix.part }} 3', 'npm ci', 'node tools/ci.mjs build', ...INSTALL, 'node tools/ci.mjs play', ...INSTALL, 'node tools/ci.mjs play-webgpu'] },
   'release.yml': { jobs: ['check', 'deploy'], runs: ['node tools/release-check.mjs before', 'tar --dereference --hard-dereference --directory dist -cf "$RUNNER_TEMP/artifact.tar" --exclude=.git --exclude=.github .', 'node tools/release-check.mjs approved'] },
 };
-/** What is wrong with the workflow files ({ name: text }). The fingerprint is the lock and sees every change. The rest only
- * says in words what the commonest changes are, and catches those if somebody renews the fingerprint without looking; it reads text, not YAML, and can be fooled. */
+/** What is wrong with the workflow files ({ name: text }). The fingerprint is the check, and it sees every change. The rest is
+ * kept for accidents only: it says in words what changed, and still speaks up when the fingerprint was renewed without looking. It reads text, not YAML, and is no lock. */
 export function workflowProblems(files, prints = PRINTS) {
   const no = [];
   for (const n of Object.keys(files ?? {})) if (!MEANT[n]) no.push(`an unknown workflow ${n}`);
@@ -43,6 +43,24 @@ export function workflowProblems(files, prints = PRINTS) {
   return no;
 }
 const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a !== '' && a.toLowerCase() === b.toLowerCase();
+
+/** The files that decide what may be published. */
+const RULES = /^(\.github\/|tools\/browser\/|tools\/(release-check|ci|test-events|play-gate|build-check|preview-guard|bake-city|offline-list)\.mjs$|tools\/public-files\.txt$|test\/(releaseCheck|previewGuard)\.test\.js$|(vite\.config\.\w+|package(-lock)?\.json|vercel\.json|wrangler\.\w+)$|docs\/RELEASE\.md$)/;
+/** The first thing the owner reads: did the rules change since the last release? `then` and `now` are GitHub's file trees, `last` the commit released last (null: none yet, undefined: not known). */
+export function rulesSay(last, then, now) {
+  if (last === null) return 'THE RELEASE RULES ARE NEW: nothing has been released with them yet. Read docs/RELEASE.md before you approve.';
+  const map = (t) => (Array.isArray(t?.tree) && t.truncated === false ? new Map(t.tree.filter((f) => f?.type === 'blob' && RULES.test(f.path)).map((f) => [f.path, f.sha])) : null), a = map(then), b = map(now);
+  if (!last || !a?.size || !b?.size) return 'WARNING: GitHub did not let me compare the release rules with the last release. Treat them as CHANGED and look at them before you approve.';
+  const off = [...new Set([...a.keys(), ...b.keys()])].filter((f) => a.get(f) !== b.get(f)).sort();
+  return off.length ? `WARNING: THE RELEASE RULES CHANGED since the last release (${last.slice(0, 10)}): ${off.join(', ')}. Whoever changed them could have loosened a check. Approve only if you know why.` : `The release rules are the same as at the last release (${last.slice(0, 10)}).`;
+}
+/** A deleted CI run leaves a hole in the run numbers. Which commit it was for cannot be known, so this is shown and does not block. */
+export function gapsSay(runs) {
+  const n = Array.isArray(runs) ? runs.map((r) => r?.run_number).filter(Number.isInteger).sort((a, b) => a - b) : [], gone = [];
+  if (!n.length) return 'WARNING: whether CI runs were deleted cannot be told: GitHub did not list them.';
+  for (let i = 1; i < n.length; i++) for (let k = n[i - 1] + 1; k < n[i] && gone.length < 20; k++) gone.push(k);
+  return gone.length ? `WARNING: CI run ${gone.join(', ')} no longer exists. Somebody deleted it; it may have been a red one, of this commit or of another. Ask before you approve.` : `No CI run is missing between number ${n[0]} and ${n.at(-1)}.`;
+}
 
 /** A person's entry: passed, a name, a real day that has come, and words. Blanks and signs nobody can see are nothing. */
 export function signed(e, now = Date.now(), commit = 0) {
@@ -120,7 +138,7 @@ async function main() {
       return await r.json();
     } catch (x) { console.log(`  ${path}: ${x.message}`); return null; }
   };
-  const mode = process.argv[2]; let no;
+  const mode = process.argv[2], page = []; let no;
   if (mode === 'before' || mode === 'approved') {
     const id = /^\d+$/.test(e.CI_RUN ?? '') ? e.CI_RUN : null, commit = e.COMMIT ?? '', full = /^[0-9a-f]{40}$/.test(commit), here = (p) => new URL('../.github/' + p, import.meta.url);
     const jobs = id && await get(`actions/runs/${id}/jobs?filter=latest&per_page=100`), file = full && await get(`contents/${commit}.json?ref=${RECORDS}`);
@@ -133,13 +151,18 @@ async function main() {
       run: id && await get(`actions/runs/${id}`), jobs: jobs && jobs.total_count === jobs.jobs?.length ? jobs.jobs : null, runs: runs && runs.total_count === runs.workflow_runs?.length ? runs.workflow_runs : null, record,
     }, gates);
     if (mode === 'approved') no.push(...approvalBlockers(await get(`actions/runs/${e.GITHUB_RUN_ID}/approvals`), owner));
-    else if (record) {      // for the owner's eyes before approving: who says so, and who put it there
-      const one = (v) => JSON.stringify(String(v ?? '').slice(0, 200)), log = await get(`commits?sha=${RECORDS}&path=${commit}.json&per_page=100`);
-      console.log('Signed by people:'); for (const [k, v] of Object.entries(record.gates ?? {})) console.log(`  ${one(k)}: ${one(v?.result)}, by ${one(v?.by)}, ${one(v?.date)}, ${one(v?.what)}`);
-      console.log(`The record was written by: ${Array.isArray(log) && log.length ? [...new Set(log.map((c) => one(c.author?.login ?? c.commit?.author?.name)))].join(', ') : 'GitHub does not say. Look at the branch ' + RECORDS}`);
+    else {      // for the owner's eyes before approving, the rules first, whatever the result
+      const past = await get('actions/workflows/release.yml/runs?status=success&per_page=1'), known = Array.isArray(past?.workflow_runs) && Number.isInteger(past.total_count), last = known ? (past.total_count === 0 ? null : past.workflow_runs[0]?.head_sha) : undefined;
+      const tree = (c) => (/^[0-9a-f]{40}$/.test(c ?? '') ? get(`git/trees/${c}?recursive=1`) : null);
+      page.push(rulesSay(last, last && await tree(last), last && await tree(commit)), gapsSay((await get('actions/workflows/ci.yml/runs?per_page=100'))?.workflow_runs));
+      const one = (v) => JSON.stringify(String(v ?? '').slice(0, 200)), log = record && await get(`commits?sha=${RECORDS}&path=${commit}.json&per_page=100`);
+      page.push('Signed by people:', ...Object.entries(record?.gates ?? {}).map(([k, v]) => `  ${one(k)}: ${one(v?.result)}, by ${one(v?.by)}, ${one(v?.date)}, ${one(v?.what)}`));
+      page.push(`The record was written by: ${Array.isArray(log) && log.length ? [...new Set(log.map((c) => one(c.author?.login ?? c.commit?.author?.name)))].join(', ') : 'GitHub does not say. Look at the branch ' + RECORDS}`);
     }
   } else no = ['say "before" or "approved"'];
-  console.log(no.length ? `NOT PUBLISHED, ${no.length} reason(s):\n- ${no.join('\n- ')}` : 'Nothing stands in the way.');
+  page.push(no.length ? `NOT PUBLISHED, ${no.length} reason(s):\n- ${no.join('\n- ')}` : 'Nothing stands in the way.');
+  console.log(page.join('\n'));      // and on the page of the run, where the owner approves
+  if (e.GITHUB_STEP_SUMMARY) { try { appendFileSync(e.GITHUB_STEP_SUMMARY, page.map((l) => l.split('\n').map((x) => '    ' + x).join('\n')).join('\n') + '\n'); } catch (x) { console.log(`the summary could not be written: ${x.message}`); no.push('no summary'); } }
   process.exit(no.length ? 1 : 0);
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
