@@ -1,4 +1,59 @@
-# The visual plan: one verdict for each of the 25 tasks
+# The visual plan, third revision: last look
+
+Checked by slice 4: `PLAN.md` and `tasks.json` at **be0debf** (`audit/10-visual-evidence`), 27 tasks. Code at a23e3a4, whole bay. Read, counted in node, and their two new scripts run again. No picture of anything built, no frame rate, no real graphics card.
+
+**21 ready. 4 need one line changed (V00, V16, V19, V25). 2 are not ready: V10 and V09.**
+Earlier verdicts, for 4a93620 and 9ca9992, are below and are history where this part says otherwise.
+
+## Not ready
+
+### V10, the trial street
+The place is well chosen. I searched all of `src/` for places within 150 m: no shop, no story step, no race start. The three crossroads on it can be drawn by chance for a courier, fare or race job (`jobs.js:50`), so play one of each through it.
+But 12 m on paper does not give the street in the picture. I set the width to 12 m in a scratch copy and built the city (`probe-trial.mjs`):
+
+| | Today, 18 m | At 12 m |
+|---|---|---|
+| Wall to wall, middle value | 27.5 m | **27.5 m**, no house moves |
+| Pavement on each side | 4.75 m | 7.75 m |
+| Middle of the driving lane, from the middle of the street | 4.5 m | 3.0 m |
+| Middle of the 8 parked cars | 7.8 m | 4.8 m |
+| Gap between a passing saloon and a parked one | 1.5 m | **4 cm** |
+| Gap for two SUVs | 1.4 m | **6 cm overlap** |
+| Gap for a bus past a saloon | 1.1 m | **36 cm overlap** |
+
+1. **A bus and the larger cars would drive into the parked cars.** (Worked out from the car widths in the code; not driven.) Parking moves with the kerb. Take parking off this street, or cut bays into the wider pavement. New line: at least 0.6 m between moving traffic, bus included, and anything parked.
+2. **"The houses close it in" cannot pass.** The street stays 27.5 m wide between the walls, with very broad pavements. And the southern half has no houses: open block 309 on one side, the park 310 on the other. `STANDARD.md` counts on about 20 m from wall to wall, so it needs the houses to move forward. The plan says nothing about that. Decide: move the building line (more work, `tokyoPlan.js` joins the files), or fill the pavement with stalls, trees and bicycles and change the line to that.
+3. V09 waits for V10, and the southern half of V10 is judged by what V09 puts on 309. Judge the northern half after V10 and the whole street after V09.
+4. The table still offers the edge streets at 18 m "last". `STANDARD.md` now says they stay, because the houses opposite are Regent Street's kind. Use one answer in both papers.
+
+### V09, open ground
+`measure-blocks.mjs` runs and gives the same figures here: 121 open of 125 without a building, in Little Tokyo only 309. The rule for "in use" is sound.
+The 75% rule is still there, and bare paving with one lamp every 16 m still passes it. Use these three lines instead:
+- No open stretch of plain ground larger than 12 x 12 m, unless it is the use itself (pitch, lawn, parking bay). Lamps, bins and bollards do not break up a stretch.
+- At least three kinds of thing that belong to the use, one of them taller than 2.5 m.
+- At least three people use it by day (already in).
+
+## One line to change
+
+| Task | Change |
+|---|---|
+| **V00** figures first | Right idea. But "again after 5-01" is too early: V19, 4-P02, V03, V11 and V12 may all change traffic before V10 starts. Take the "before" on the very commit V10 starts from. Add the width of the gap to parked cars |
+| **V16** bag | "None over the arm when seen from the front" fails a good bag whenever the arm swings behind it. Keep "no point inside the arm" and the picture |
+| **V19** flash | Their picture script gives 7.7 to 9.1% here too; 3% is a fair goal. "One or two frames" is 8 ms on a fast screen and 66 ms on a slow phone. Say 30 to 60 ms, and always at least one drawn frame |
+| **V25** lanes | "More in the evening than at noon" cannot pass before V26, which comes later. Move that line to V26 |
+
+## The queue
+No task waits for itself. The file table settles every pair that shares a file in the same wave. V26 comes after V12 and V25, right.
+Two of V09's needs (V07, V08) belong to wave C only; the text says so, and a script that reads `needs` will see a loop of waves there.
+V24 stands in wave A but waits for Arun's answer D6. If that is late, it must not hold up wave A.
+
+## Ready
+V01, V02, V03, V04, V05, V06, V07, V08, V11, V12, V13, V14, V15 (step one, the list of faults), V17, V18, V20, V21, V22, V23, V24 (after D6), V26.
+V08's figures differ from mine (131 of 474 against 149 of 491 in Vellery Row): they count only houses on a street, I count all. Both are right.
+
+---
+
+# Second revision (4a93620): one verdict for each of the 25 tasks
 
 Checked by slice 4: `PLAN.md` and `tasks.json` at **4a93620** (`audit/10-visual-evidence`), against the code at a23e3a4, whole bay as on the public site. The check of the version before (9ca9992) is below; its list of ways to pass badly still explains the "missing" column.
 Counted in node, or measured in session 10's own pictures (software renderer). No frame rate and no real graphics card. New numbers: `probe-plan3.mjs`, `probe-empty.mjs`, `probe-widths.mjs`.
