@@ -6,20 +6,33 @@ Only the bridge commits are judged. No game code was changed.
 
 ## Verdict: PASS, with named limits
 
-Nothing I tried got a car, a tank, a bicycle or a walker off the bridge or through its walls.
+Driving, riding, walking, jumping and swimming got nobody off the bridge or through its walls.
+**One thing did: a police car ramming a slow car.** It pushed the car through the wall 2 times in 25 minutes of
+game time (limit 1). The branch before has no wall there and lost the car 9 times in 5 minutes, so the
+bridge makes this better, not worse.
+
+*Corrected on 2026-12-24 after the first upload (37866f6). That version said police and traffic had pushed and nothing
+gave way, and that no vehicle could reach the position needed. Both were wrong: the first police test never pressed
+the car against the wall.*
+
 `npm test`: 1,194 of 1,194 pass.
 
-The limits, none of which this branch causes:
+The limits. 1 to 4 are not caused by this branch; 5 is.
 
-1. **The river beside and under the deck can be stood on.** The game treats a strip about 2.5 m
-   beyond each edge, and everything under the deck, as dry ground at 0.1 m, although water is drawn
-   there. Swimmers climb out onto it, pedestrians walk on it, police cars and officers stand on it.
-   A grey sheet (the ground) shows under the deck. The branch before has the same fault.
-   Cause: `district.inWater` calls the band under the lift bridge dry.
-2. **Police cars cross the river to reach you.** At four stars, cruisers off the road drive over the water
-   beside the bridge and wait there. Same in the branch before.
-3. **A shove by a very large vehicle is not settled.** See "Pushed" below.
-4. **Not seen here:** a real graphics card, so no frame rate; and the High preset's count was not repeated.
+1. **Police can ram you through the wall.** Seen twice, at about 22 km/h. The collision code pushes a car out of a wall
+   towards the side its body points are on (`collision.js`, `resolveBoxes`). Once the car's centre is past the wall's middle,
+   that is the far side. Every thin wall in the game uses this rule, so a repair belongs there, not in the bridge.
+2. **The river beside and under the deck can be stood on.** The game treats a strip about 2.5 m beyond each edge, and
+   everything under the deck, as dry ground at 0.1 m, although water is drawn there. Swimmers climb out onto it,
+   pedestrians walk on it, police cars and officers stand on it. A grey sheet (the ground) shows under the deck.
+   Cause: `district.inWater` calls the band under the lift bridge dry. Same in the branch before.
+3. **Police cars cross the river to reach you.** At four stars, cruisers off the road drive over the water beside the
+   bridge and wait there. Same in the branch before.
+4. **Eight small lamp posts stand in the carriageway** and have no body: you drive through them. See "Lamps". Same in the
+   branch before.
+5. **Lamps stand in pairs.** The bridge brings 6 lamps of its own, and 4 of them stand within 6 m of a street lamp. See "Lamps".
+
+Not seen here: a real graphics card, so no frame rate; and the High preset's count was not repeated.
 
 ## What was tried
 
@@ -33,8 +46,9 @@ game in a browser, software renderer. All figures are counted.
 | Bicycle: 2,664 runs, 3 kinds, 4-13 m/s, with and without hops | node | 0 left; 1,393 threw the rider, as designed |
 | On foot: 96 random runs, 20.8 km, sprinting and jumping, at 60, 20 and 15 steps a second | node | 0 left, 0 fell through |
 | Every spot a walker can reach from the deck, on a 0.2 m grid (844,568 spots) | node | no way through the bridge's walls. Water is reached at 6 spots on an open bank 22-25 m from the deck; the same 6 before |
-| Swimming under it: 507 runs | node | nobody passes under; they climb out at the edge (limit 1). 16 were still swimming against a tower after 45 s |
-| Police at four stars, player standing at each wall for 90 s, put back there after each arrest | game | player never beyond 20.1 m of 22.2 m; 4 cruisers on the deck, always at its height |
+| Swimming under it: 507 runs | node | nobody passes under; they climb out at the edge (limit 2). 16 were still swimming against a tower after 45 s |
+| Police at four stars, player standing at each wall for 90 s, put back there after each arrest | game | 4 cruisers on the deck, always at its height. Says nothing about the wall: the parked car was never pressed against it |
+| Police ramming a car that drives along the wall: 5 speeds (22-86 km/h), both sides, 150 s each | game | **through the wall 2 times, both at 22 km/h**; 0 times at the other four speeds. Branch before, 40 km/h only: 9 times over the edge, against 0 here |
 | 30 forced breakages of street furniture beside the car at the wall | game | all 90 wall pieces still there |
 | Traffic for 2 minutes | game | 8 cars crossed, 0 off its height, 0 in the water |
 | Block taken away and rebuilt under a car, standing and driving at the wall | game | walls back after 5 frames; car stayed on the deck, height moved 0.00 m |
@@ -54,14 +68,32 @@ The player cannot drive a bus, and there is no motorbike. By reading: grenades a
 push the player's car (`main.js:1028-1075`); vaulting only works over parked cars and refuses to end
 in a solid or in water (`traversal.js`).
 
-### Pushed
+## Lamps and other doubles
 
-My first test forced a bus-sized body into the wall itself, over and over, and the car came out on the
-other side in 236 of 372 runs. No vehicle in the game can be in that position: this is a fault of the
-test, not a result. In the game, police and traffic pushed for three minutes and nothing gave way.
-By estimate, a bus in its outermost lane overlaps the car by 0.6 m and 0.76 m would be needed. That
-margin is thin and I did not produce the case in the game. If it ever happens it would come from
-the general collision rule, not from this bridge.
+Three sets of lamps stand along the deck, counted in node. "Before" had the first two.
+
+| Set | On or beside the deck | Solid? |
+|---|---|---|
+| The street's tall lamps, just outside the deck edge | 11 | yes, each has a body that stops a car, but the bridge's wall is in front of it |
+| Small dark lamps from the ordinary bridge builder (`spans.js`) | 12: 4 at the east edge, **8 in the carriageway** | no |
+| The bridge's own lamps, on its wall | 6 | no body of their own; they stand on the solid wall |
+
+The 8 in the carriageway stand 79, 110, 114, 166, 218, 270, 322 and 329 m along the deck. `spans.js` puts lamps on the edges
+of each road, and here those edges lie inside the wide deck. A note in that file says it should not dress this bridge.
+
+Closer than 7 m on the same side:
+
+| Along the deck | Which | Apart | New with this branch? |
+|---|---|---|---|
+| 24 m, west | bridge + street | 2.2 m | yes |
+| 68-73 m, east | bridge + street | 5.8 m | yes |
+| 140 m, east | small + street | 2.5 m | no |
+| 244 m, east | **all three**: bridge + small 0.4 m, bridge + street 2.0 m, small + street 1.7 m | 0.4 m | bridge's one is new |
+| 284-288 m, west | bridge + street | 3.8 m | yes |
+
+Other doubles: near the slanting side street (317 and 347 m along, west) a street railing runs 0.7-0.8 m outside the bridge's own.
+At DOCK ROAD the street's railings start 1-3 m outside the edge. I found no railing inside the bridge's railing, and
+no second kerb or sign on the deck; one street sign stands 1.2 m outside it.
 
 ## The changed walls (`spans.js`)
 
@@ -107,10 +139,11 @@ was not traced.
 ## Pictures
 
 - `T10/day-night.jpg`: four views, day left, night right.
+- `T10/lamps.jpg`: the lamps, before (left) and after (right). Row 1 is 24 m along, row 2 the three at 244 m, row 3 is 286 m.
 - `T10/below.jpg`: rows 1 to 3 are the same view before (left) and after (right). Row 4: a police car
-  over the river, and a pedestrian on the water (limits 1 and 2).
+  over the river, and a pedestrian on the water (limits 2 and 3).
 
 ## Doing it again
 
-Scripts are in `T10/`. `attack.mjs`, `swim2.mjs`, `walls.mjs` and `ghost.mjs` take the folder of a checked-out branch;
-`game.mjs` takes a built public edition and `--only=police,streets,stream,blast,mile,counts,pictures,below`.
+Scripts are in `T10/`. `attack.mjs`, `swim2.mjs`, `walls.mjs` and `ghost.mjs`, `lamps3.mjs`, `doubles2.mjs` and `thin.mjs` take the folder of a checked-out branch;
+`game.mjs` takes a built public edition and `--only=police,ram,streets,stream,blast,mile,counts,pictures,below`.
