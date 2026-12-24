@@ -1,5 +1,105 @@
 # 5-01: why the traffic jams, and the repair (proposal 5-P01)
 
+**Unfinished: the session was closed on 2026-12-24 before the last runs.** No game code has changed, and none should before Arun says yes. Not done is marked below.
+
+## Second trial: cars take turns and do not touch
+
+It replaces the repair of the first trial (further down), where the car that "goes first" drove through the one that waited. The rules lie over `traffic.js` in memory (`repro/traffic-manners.mjs`).
+
+![Today and trial, in the game](shots/traffic-in-game.jpg)
+
+Two local browser builds, Low settings with 26 cars, software drawing. The 15 minutes of traffic were stepped by a script, then photographed. A view from above: [shots/traffic-lift-bridge.png](shots/traffic-lift-bridge.png).
+
+### What the numbers say
+
+26 cars. "Jammed" = has stood for over 45 s. Contact = the true rectangles of two cars are more than 5 cm into each other. Near pass = under 40 cm apart at over 1 m/s.
+
+| Trial rules | Runs | Jammed at the end, mean / worst | km/h | Contacts per car and hour | Near passes | Longest stand |
+|---|---|---|---|---|---|---|
+| Whole bay, 7 fixed places, 20 min | 14 | 0.1 / 2 | 23.7 | 0.00 | 0.15 | 95 s |
+| Whole bay, 10 random places, 20 min | 10 | 0.0 / 0 | 21.0 | 0.01 (one) | 0.06 | 124 s |
+| Compact plan, 4 places, 20 min | 8 | 0.0 / 0 | 25.1 | 0.00 | 0.16 | 45 s |
+| People using the crossings, 10 min | 8 | 1.1 / **9** | 21.3 | 0.00 | 0.06 | **408 s** |
+| People on the pavements | 8 | 0.0 / 0 | 22.2 | 0.00 | 0.12 | 67 s |
+| Chase at two stars | 8 | 0.0 / 0 | 20.0 | 0.00 | 0.35 | 67 s |
+| Wreck left in the road | 8 | 1.4 / **11** | 19.9 | 0.00 | 0.14 | **275 s** |
+| Driver who got out | 8 | 0.0 / 0 | 22.1 | 0.03 (one) | 0.12 | 90 s |
+| A car you left in the road | 8 | 0.0 / 0 | 22.2 | 0.00 | 0.12 | 114 s |
+| You standing in the road | 8 | 0.0 / 0 | 24.3 | 0.00 | 0.14 | 59 s |
+| Carjack | 8 | 0.0 / 0 | 24.2 | 0.00 | 0.12 | 59 s |
+
+Nobody turned on the spot in any of these 96 runs. Of 2,988 people who crossed, 1 was driven through and 9 were passed closer than 60 cm.
+
+Today's game, 20 runs each of 10 minutes, whole bay:
+
+| Today | Jammed at the end, mean / worst | km/h | Contacts per car and hour | Near passes | Turned on the spot, per car and hour |
+|---|---|---|---|---|---|
+| Nothing special | 16.0 / 26 | 18.0 | 8.58 (15.58% of the time) | 5.94 | 25.90 |
+| Chase | 17.4 / 26 | 14.1 | 6.98 | 5.00 | 25.00 |
+| Wreck | 21.6 / 23 | 10.6 | 5.62 | 3.14 | 17.67 |
+| Driver who got out | 14.7 / 25 | 16.8 | 7.34 | 4.73 | 23.67 |
+| A car you left | 17.7 / 26 | 16.5 | 9.28 | 6.66 | 22.12 |
+
+**The two tables are not a matched pair.** Today's runs used other seeds (11 to 15), only four places (start, trial, north, regent) and no camera; the trial's used seeds 111 and 112. The matched run of today's game was the part cut off. The difference is far larger than that could explain, but do the matched run before quoting a ratio.
+
+### What still goes wrong
+
+- **Two of 96 runs ended in a jam that was still growing**: people crossing at the lift bridge (9 cars), and a wreck in the west (11 cars). Causes not looked at.
+- Earlier versions of these rules locked up at 1 place in 10 or so, each time from a fault in my own rules, found and mended one by one. After each mend I started again on new seeds. Expect a few more such places.
+- At very tight junctions of the old grid (three within 60 m, near (1078, 2140)) cars on a side road wait long: up to 738 s in one tuning run, while the main road moves.
+- "Put down somewhere else" (`last`) still exists as a last resort: after 90 s, over 60 m away and out of your sight. It was needed 10 times in the 96 runs. If you keep looking at such a knot, it stays.
+- 22 of 13,122 ways through a junction still bend back in one point (today 1,816 of 18,007; compact plan 16 of 2,188 against 479 of 3,109). By my own count of every lane and exit, not session 4's.
+
+### The rules, in plain words
+
+1. **Doubled roads.** Many roads in the plan lie on top of one another, so opposite lanes are the same lane. Traffic keeps off the narrower one. The picture and the map stay as they are.
+2. **No dead ends** while there is another way out.
+3. **Taking turns.** A car leaves its line only when nobody crossing its way is on the junction and there is room behind it. Whoever has waited longest goes next.
+4. **Only what is really in my way holds me**: car, cruiser, wreck, person, you.
+5. **Something that will not move**: wait 3 s, then steer round it if there is room.
+6. **Two that wait for each other**: one steers past, or backs up. Nobody drives through anybody.
+7. **Put down only where there is room**, past the junction and not beside a person.
+8. **A patrol without a call drives by the same rules**, lights included.
+
+### Session 4's points
+
+1. **Dead ends: agreed.** Traffic there turns round and meets nose to nose; by the lift bridge 73% of today's cars stood in dead ends, 3% with the rules. **Do side streets look empty?** Mostly not: of 431 dead-end pieces 380 are under 40 m, and 229 have parked cars (471 in all); only 2 are over 60 m without one. With the doubled roads, 609 of 2,915 pieces get no traffic (27.5 of 235.2 km), 348 of them with parked cars, 9 long ones without. A resident who drives in and stops would be a good later addition; it is not needed for this.
+2. **Drives through the other car:** gone, see rule 6.
+3. **Rectangles, not centres:** done.
+4. **Paths that turn back:** figures above.
+5. **Crossing and turning cars:** rule 3. Two contacts in 96 runs.
+
+### When it is done: what a player can see
+
+- Cars in a queue stand with a gap of about 4 m and set off one after another.
+- At a junction they take turns. Nobody drives in without room to leave.
+- No car turns on the spot. No car drives through a car, a person, a wreck or you.
+- Stand at any junction for ten minutes: nobody waits for more than two minutes, and no queue only ever grows.
+- A crash is steered round when there is room.
+- No car appears or disappears in view.
+
+By numbers: 0 cars jammed after 20 minutes in every run (not reached: two of 96), contacts under 0.05 per car and hour, no contact within 100 m in view, nobody turning on the spot. Whole bay and compact plan.
+
+### Not done
+
+- Trial runs with 8, 14 and 36 cars, on the 12 m streets, and with a third buses. Today's figures for these are in `repro/traffic-watch-runs.json`.
+- Today's game on the trial's seeds and places, and on the compact plan.
+- **Cost.** The rules need more computing: about 1.0 to 1.1 ms a step against 0.45 ms in the browser build here, while other programs were running. On this machine only; it must be measured and brought down before building, or it breaks the frame-rate rule. No draws are added.
+- Frame rate, and anybody playing it.
+
+### Run it again
+
+```
+R=$PWD/docs/audit/5-city-and-story/repro
+RULES=line+pair+fold+bend+place+mine+patrol+people+cross+round+give+last NODE_OPTIONS="--import $R/traffic-rules.mjs --import $R/traffic-manners.mjs" node $R/traffic-watch.mjs --what=plain --places=start,lift,any111 --from=111 --seeds=1 --mins=20
+```
+
+Leave RULES empty for today's game. `--plan=compact`, `--what=cross,people,chase,wreck,rage,left,you,jack`, `--cars=8,14,36`, `--street=12`, `--buses=1`.
+
+---
+
+# The first trial (superseded; its causes A, C and E still hold)
+
 On paper only. No game code has changed, and none should before Arun says yes. Taken on 2026-12-24 with `src/game/traffic.js` as it is in 71c506f (the same file as in a23e3a4). Everything here is counted in node, with no browser and no screen. It says nothing about frame rate.
 
 ## In short

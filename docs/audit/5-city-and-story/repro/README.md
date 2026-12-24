@@ -5,6 +5,9 @@ From the repository root, after `npm ci`. They read the game's code and change n
 |---|---|---|
 | `traffic-jam.mjs PLACE CARS [cure]` | cars standing over 45 s, minute by minute, for 15 minutes. PLACE: spawn, pave, west, regent, north. `cure` tries a 30 s respawn | 5-01 |
 | `traffic-rules.mjs`, `traffic-knots.mjs` | where each jam begins, who holds whom, and the trial repairs one by one; figures in `traffic-runs.json` | 5-01, [JAMS.md](../JAMS.md) |
+| `traffic-manners.mjs`, `traffic-watch.mjs` | second trial: cars that take turns, and what is counted (contacts, near passes, jams, crossings, chase, wreck ...); figures in `traffic-watch-runs.json` | 5-01, [JAMS.md](../JAMS.md) |
+| `traffic-paths.mjs`, `traffic-deadends.mjs` | paths that bend back; what stands in the roads traffic keeps off | 5-01 |
+| `traffic-topview.mjs`, `traffic-topview-draw.mjs` | one junction from above, today and trial | 5-01 |
 | `marker-or-route.mjs` | what is still shown when a G job takes the story's marker: marker, text, route | 5-09, 5-31 |
 | `audio-mixes.mjs` | peaks of 97 sounds and mixes, rendered offline; needs PLAYWRIGHT | cross-11.json (11-11) |
 | `respawn-in-view.mjs PLACE CARS blind\|seen\|cone [turn]` | how often the 30 s respawn would take a car in view, and whether it still clears the jam when it may not | 5-P01, ORDER.md |

@@ -8,7 +8,7 @@ test, which must fail on a23e3a4 (that is 5-P12, done as we go). "New" tests do 
 |---|---|---|---|---|
 | 1a | 5-P02 a race that ends and can be won (5-03 **P0**, 5-02) | nothing | `raceCircuit.js`, `main.js` | `raceTrack.test.js`, changed: idle within 15 s of the flag and of leaving; 1st at 45 m/s, not at 25 |
 | 1b | 5-P03 shops ready for a job (5-04), then 5-P08 one owner for the marker (5-09, 5-31: P2 now, but small and in the same files) | nothing; one after the other | `robbery.js`, `storyMissions.js`, `mission.js`, `jobs.js`, `main.js` | `crewStory.test.js` with the real shop: till $200 or more. New: every pair of activities leaves one active, with its marker and route |
-| 1c | 5-P01 traffic that untangles itself (5-01) | nothing | `traffic.js` | New, from `repro/traffic-knots.mjs`: 15 minutes, 14, 26 and 36 cars, nobody jammed; no path goes back. No car is removed ([JAMS.md](JAMS.md)) |
+| 1c | 5-P01 traffic that untangles itself (5-01) | nothing | `traffic.js` | New, from `repro/traffic-watch.mjs`: 20 minutes, 14, 26 and 36 cars, nobody jammed, no contacts. A car is moved only as a last resort, out of sight ([JAMS.md](JAMS.md); trial unfinished) |
 | 1d | 4-P01 walking rules with a way out (4-01, 4-02, 4-03, 4-05, 4-06) | nothing | `crowd.js` | `crowdWalls.test.js`, longer: calm, a shot, a carjack; nobody turns twice in a second |
 | 1e | 4-P03 hips and feet (4-07, 4-08), then 4-P04 steps when turning (4-09) | nothing; one after the other | `humans.js`, `humanMotion.js`, then `streetPeople.js`, `hero.js`, `officerHuman.js`, `storePeople.js`, `railPeople.js` | `humanMotion.test.js` pointed at the pose the game draws: under 5 cm a step at every angle; a turn in guard as well |
 | 2a | 4-P06 the right driver gets out (4-11) | 4-P01 | `crowd.js`, `main.js` | New: ten carjacks, five bodies or more, nobody in view taken |
@@ -38,7 +38,7 @@ parked cars were not counted as cover, so these are upper figures.
   every 94 s, and 31 in the worst direction. So the respawn must ask first whether the player can see the car.
 - **With that question it is not a cure.** If the player keeps looking at the jam, 18 of 36 cars (north) and 33 of 36
   (Regent Street) stood at the end. If they look round once a minute, none stood over 45 s at any of the five.
-- **So:** the respawn was only ever a safety net. Since 2026-12-24 it is dropped: the repairs of 5-P01 leave nobody jammed without it ([JAMS.md](JAMS.md)).
+- **So:** the respawn was only ever a safety net. In the second trial of 5-P01 it stays only as a last resort, after 90 s and out of your sight ([JAMS.md](JAMS.md)).
   `inView()` in `traffic.js` can ask the question today; it ignores buildings, so it waits longer (2 cars left, west).
 
 ## Corrections to the proposals
