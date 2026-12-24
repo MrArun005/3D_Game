@@ -86,3 +86,12 @@ Checked by the lead at a23e3a4 by reading the code, apart from the cross-check f
 - 10-20 stays P1 and is worse than written: the skin also leaves its lamps, grille and doors, about 160 mm after one hit, 519 to 628 mm after six, on all 11 cars.
 - 10-22 stays P2 with another cause: a white shoulder bag lies on the forearm; the sleeve is right. Seen by the lead in `cross-10.jpg`.
 - All 24 tasks of the plan checked (d09b7b8). Three of the four "empty" blocks of Little Tokyo are in use (garage, two shops); only 309 is open. Session 4 withdrew its own count of 285 of 571 planted or parked streets: it is 1 of 571.
+
+## Slice 9, checked by session 11 (1915d6b, 24 December)
+- 6 confirmed (9-01 to 9-04, 9-07, 9-10), 3 partly (9-05, 9-06, 9-14), none wrong.
+- 9-01 and 9-02 are 1-21. One fault, one grade: P0, because the "no leak in 60 minutes" gate cannot be met with it. Repaired on `review/batch-1`, not on `main`.
+- 9-06 to P2: the new list on every call made 6% and 17% of the garbage, not a third; no stutter is tied to it.
+- 9-14 to P2: only on the branch `fix/find-the-features`, and only the text on screen is wrong. To be repaired before that branch is merged.
+- 9-05 narrowed: "up to 49 MB, at least about 35 (estimate)" before play. Over the 25 MB budget either way. Against slice 14's 38 MB: being settled.
+- Open: three's WebGL `destroyProgram` is empty. Whether shader programs still pile up after the leak repair is being measured.
+- With this, every P0 and P1 in the register has been checked by a second session.

@@ -28,10 +28,10 @@ Licence files stay as they are until ownership, contributor agreements and third
 | A1 | All session reports recovered on GitHub | all | **done** 24 December: all 14 (9 at 9d9ce2f, 11 at e0e0e47) |
 | A2 | Slices 9 and 10 finished | 9, 10 | 10 **done**. 9 uploaded with 15 findings; still owes Ultra on WebGPU, four pictures and the long drive, allowed by the owner, under way |
 | A3 | Phone texture memory | 9 with 14 | **done**: 239 to 254 MB on an emulated iPhone 15. Slice 9's 483 to 490 MB was a desktop page with `?quality=mobile`; the game halves its painted pictures only when it sees touch (`main.js:380`). WebGPU and a real phone: not counted |
-| A4 | Every finding in `DEBT.md` | lead | open |
+| A4 | Every finding in `DEBT.md` | lead | **done** for all 14 slices (314 findings, duplicates marked); the last measurements of slice 9 may add some |
 | A5 | `inventory.mjs --strict` passes | 8, lead | **done**: 734 read whole, 1 third-party file identical to its package, 1,848 assets, none left |
-| A6 | Every P0 checked by a second session | lead | open |
-| A7 | Second check of the findings of 9 and 10 | 4 (for 10), 11 (for 9) | 10 **done** (3382e05); 9 with session 11 since 24 December, 08:15 IST |
+| A6 | Every P0 checked by a second session | lead | **done**: every P0 and every P1 in `DEBT.md` names its second opinion |
+| A7 | Second check of the findings of 9 and 10 | 4 (for 10), 11 (for 9) | **done** (3382e05, 1915d6b) |
 | A8 | Hosting audit: purpose, configuration, duplication | 8 | **done**: `audit/8-tools-docs-licences`, `HOSTING.md` (701748c). Not seen: the three dashboards (plans, visitors, Cloudflare's build command) |
 | A9 | Audit pinned to the reviewed commit | lead | open |
 
