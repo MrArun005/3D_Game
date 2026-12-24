@@ -99,7 +99,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   http.createServer(serve).on('error', busy).listen(PORT, '127.0.0.1', () => console.log(`\nOn this computer, open:   http://localhost:${PORT}/\n`));
   if (PHONE) {
     const ips = wifi();
-    if (!ips.length) console.log('No Wi-Fi address found: the phone cannot reach this computer.');
+    if (!ips.length) console.log('No address in a home or office network found: the phone cannot reach this computer. Is the Wi-Fi on?');
     else {
       let c; try { c = certificate(ips); } catch { console.error('openssl could not make the certificate; see "If it does not work" in HOW-TO.md.'); process.exit(1); }
       for (const ip of ips) https.createServer(c, serve).on('error', busy).listen(PORT + 1, ip, () => console.log(`On the phone (same Wi-Fi), open:   https://${ip}:${PORT + 1}/\n`));
