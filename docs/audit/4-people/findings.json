@@ -539,7 +539,7 @@
   "where": [
    "src/game/damage.js:249"
   ],
-  "evidence": "#dent looks for the panel at a fixed 0.78 m above sea level. Run with the real Damage class and a box for the body (probe-dent.mjs), a 12 m/s hit: road at 0 m 1 dent, at 1.2 m 1 dent, at 7 m 0 dents. Damage is 0.20 in all three.",
+  "evidence": "#dent looks for the panel at a fixed 0.78 m above sea level. Run with the real Damage class and a box for the body (probe-dent-height.mjs), a 12 m/s hit: road at 0 m 1 dent, at 1.2 m 1 dent, at 7 m 0 dents. Damage is 0.20 in all three.",
   "how": "ran",
   "effect": "On the expressway and high bridges the car loses health but its body stays smooth.",
   "fix": "Measure the 0.78 m from the car's own ground, not from sea level.",

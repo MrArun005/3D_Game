@@ -258,7 +258,7 @@
    "6-28"
   ],
   "accept": "A 12 m/s hit leaves one dent at 0, 1.2 and 7 m. The amount of damage stays 0.20.",
-  "verify": "node docs/audit/4-people/probe-dent.mjs, turned into a test."
+  "verify": "node docs/audit/4-people/probe-dent-height.mjs, turned into a test."
  },
  {
   "id": "4-P15",
