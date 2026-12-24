@@ -49,7 +49,7 @@ Not run: START from a helicopter, in the air or landed.
 - Not tried in a browser: the Mile, an online room, a real phone, a pad.
 - **The raceway's panel** gives the same reason in place of "Press G to Race", and the key again when the stars are gone.
 - **Readable whole**, measured in scene 8 with the chat full of dispatch lines: 1280x720 and 960x540 (chat now ends before the middle line: at most half the window less 250 px, `chat.js`), and emulated phones of 844x390 (one line) and 667x375 (two lines). Nothing lies over it. At 1920x1080 the check caught the place name on the line instead; there the chat ends 418 px before the middle.
-- On the 667 px phone the panel lies over the top edge of the DRIFT button. It takes no taps.
+- On small phones the panel lies over part of the DRIFT button (667, 740 and 844 px wide; session 7 tried 69 points: 30 covered at 740x360, 5 at 844x390). It takes no taps: all of them reach the button.
 
 ## The rivals are slower, so that a real car can win
 With the right place shown, the race still could not be won: no car holds 45 m/s through the bends. `rival.topSpeed` in `raceCircuit.js` is now 32 m/s times the rival's skill, not 37 (104 to 127 km/h, was 120 to 147). Nothing else reads that number: no HUD text, story or police.
