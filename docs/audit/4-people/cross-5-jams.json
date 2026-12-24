@@ -1,0 +1,88 @@
+[
+ {
+  "id": "5-P01",
+  "verdict": "not yet a PASS: A, C and E are right, but one cause is missing and 'somebody goes first' must not be built as tried",
+  "how": "ran",
+  "severity": "P1",
+  "evidence": "Counted in node, no screen; live traffic.js, trial rules from 1cfd3b9, buses included. My own places (ten in the whole bay, six in the compact plan) and seeds 101-103, 201-202, 301-302, which session 5 did not use. 26 cars, 30 minutes, 48 runs a row. Cars are compared as rectangles of their real length and width; 'touching' is the mean over the runs. Script probe-jams.mjs, rules jams-rules.mjs, picture shots/jams-let-through.png.",
+  "table": [
+   [
+    "rules",
+    "jammed after 30 min, mean, whole bay / compact",
+    "runs with a jam at some full minute",
+    "km/h, whole bay / compact",
+    "touching another car, % of time, whole bay / compact",
+    "let through, an hour, whole bay / compact"
+   ],
+   [
+    "today",
+    "23.8 / 22.4",
+    "46 of 48",
+    "8.3 / 7.4",
+    "16.50 / 19.61",
+    "0"
+   ],
+   [
+    "A",
+    "14.7 / 14.1",
+    "29 of 48",
+    "17.2 / 18.3",
+    "9.42 / 6.96",
+    "0"
+   ],
+   [
+    "C",
+    "0.3 / 0.0",
+    "6 of 48",
+    "24.9 / 25.8",
+    "3.65 / 2.09",
+    "97.6 / 68.4"
+   ],
+   [
+    "A, C",
+    "0.3 / 0.0",
+    "3 of 48",
+    "25.7 / 27.0",
+    "4.69 / 0.49",
+    "95.9 / 4.9"
+   ],
+   [
+    "A, C, E (proposed)",
+    "0.1 / 0.0",
+    "2 of 48",
+    "26.6 / 27.2",
+    "1.80 / 0.19",
+    "40.3 / 4.6"
+   ],
+   [
+    "A, C, E and no turning into dead ends (mine)",
+    "0.0 / 0.0",
+    "0 of 48",
+    "26.9 / 26.7",
+    "0.15 / 0.12",
+    "2.1 / 1.9"
+   ]
+  ],
+  "right": [
+   "A is a real cause. New seeds, compact plan, 40 runs of 15 minutes: 95 jams, 68 of them with a car that had turned round in the minute before; cars picked by chance would give 33. With A alone 14 jams are left, none with such a car.",
+   "C ends nearly every jam, and C alone hides A (cars turn on the spot about 1,300 times an hour), as session 5 says.",
+   "E: 446 of 530 times two cars came to stand in one place on the compact plan, one had just been put down there.",
+   "It also holds with 8, 14 and 36 cars, at 30 steps a second, while you drive about, at two stars, with a driver out of the car for 40 s, and after you have blocked a lane for five minutes (up to 14 cars wait, all gone afterwards). The queue gap stays about 4 m. Hard braking per kilometre is about the same as today. All 374 tests in the files that name traffic or police pass with the rules on."
+  ],
+  "wrong": [
+   "Missing cause, dead ends. The bay has 426 dead-end pieces of road, 379 under 40 m; the compact plan 87. Cars turn in, turn round at the end and meet the next one nose to nose. Near the lift bridge, at (1946, 2111) and (1880, 2106), up to five cars stood inside each other, one for 717 s, and two of three runs there had jams. The let-throughs by junction 16 come from the same thing: 36, 15 and 19 a run, 3, 2 and 1 once nobody turns into a dead end that has another way out.",
+   "'Go first' does not brush past: the car drives through the whole length of the other one, in about three seconds, and the next car in the queue does the same half a minute later (picture: three times in one minute, 59 to 60 m from you). Seen from under 60 m: 4.6 times an hour on average over all places, far more by junction 16.",
+   "The figure for cars in one another, 0.02%, is too kind: centres under 1.5 m apart misses most contacts of cars 4.6 m long. As rectangles it is 1.80% in the whole bay.",
+   "Not every path is mended by A. Of 33,152 ways through a junction (both lanes, every exit) 3,373 go back on themselves today and 746 still do with A, by up to 7.2 m; in the ones I looked at it was under a metre, inside the turn, before or after a very short road. Cars still flick round 8 to 20 times an hour, always at the same few places: (1920, 2040), (2000, 960), (1880, 1872).",
+   "Not touched by any rule: cars drive through each other while crossing or turning at junctions, 4 times an hour within 60 m of you with the repair (1.2 today, when hardly anybody moves), 0.7 to 1 s each. With cars moving again this will be seen more. It needs cause D done well, or at least a car that waits for one already in its way."
+  ],
+  "to_do": [
+   "Add: nobody turns into, or is put down in, a dead end while there is another way out (I tried only the turning in).",
+   "Build C so that nobody drives through anybody: back up, or steer round; the car goes through only out of the player's sight. With dead ends out it is needed about twice an hour, so it can be careful.",
+   "A: also trim the turn itself where the road before or after it is shorter than the turn.",
+   "Accept by rectangles, not by centres: touching under 0.2% of the time in the mean, under 1% in any run; nobody let through another car within 100 m in view; the acceptance places to include (1905, 2106), (2208, 1451) and (2000, 960) in the whole bay.",
+   "State openly that crossing cars still pass through each other, or take it into the repair."
+  ],
+  "not_checked": "Not seen in the game itself: two attempts in the browser with the trial rules built in ended without a picture (one ran out of memory). Police chases above two stars, carjacking and accidents not run. The dead-end rule is a trial of mine and needs its own second opinion; whether fewer cars in the small side streets looks empty has not been judged."
+ }
+]
