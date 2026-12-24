@@ -32,7 +32,14 @@ Public edition (`VITE_HOSTED=1`), whole bay. "Before" is the build of T8.
 
 The bridge costs 4 to 13 draws and 10 to 30 thousand triangles a view, shadows included, on Balanced. Traffic moves between the runs, so single views carry some noise. The bridge itself is 9,528 triangles.
 
-**Memory**: check still running; the result goes here.
+**Memory**, coming to the bridge and leaving it nine times (225 blocks built), Low, WebGL, `software renderer`, garbage collected:
+
+| after lap | 1 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|
+| page memory, MB | 478 | 483 | 489 | 491 | 490 | 488 | 488 |
+| draw records | 447 | 477 | 577 | 578 | 578 | 578 | 568 |
+
+Level from lap 5 on. The step at lap 5 is not the bridge and not blocks: `--records` names the shops, the garage, the hotels and the sea railing, drawn there for the first time. An earlier run of five laps showed the same step (484 to 490 MB). The bridge stands for the whole session and is built once. WebGPU memory was not run for this route.
 
 **Pictures**, before and after, day and night: `08-lift-bridge.jpg` (Balanced, WebGL, `software renderer`).
 

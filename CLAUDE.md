@@ -108,6 +108,9 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **The lift bridge stands in every edition, once (2026-12-24).** `Landmarks({ bridgeOnly: HOSTED })`: the
+  public edition gets the bridge and its walls, no file, and no other landmark. The span is down and stays
+  down. Tests: test/liftBridgePublic.test.js. Look: `tools/lift-bridge-check.mjs`. Notes: docs/review/08-lift-bridge.md.
 - **Swimming (2026-12-23; Arun: "Swimming bruh?").** Tests: test/swim.test.js. Look:
   `tools/humans/preview.mjs <out> '^swim'`.
   - **`game/swim.js SwimBody`** lays the whole body: treading water (`go` 0) to a front crawl (`go` 1),
