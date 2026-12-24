@@ -45,7 +45,7 @@ Started 24 December, 03:40 IST: T6, T7, T8, T9. T6 goes before T5, because T5 wa
 | T7 a race that ends and can be won | 5 | `raceCircuit.js`, `main.js`. State: **in `review/batch-1` (204c806)**, 1,189 of 1,189 tests after merging. Failed session 7's first check (a race started on foot was always called off), passed the second at e65a08d. Named limits: a missed gate holds your place; START gets a wanted player away from the police (owner's choice). Small follow-up with session 5 (time to go round again, a word on the railway, a missed gate announced). Nobody has driven it by hand | 5 | |
 | T8 streaming round the player | 6 | `game/player.js` (new), position lines in `main.js`, `weather.js`, `drawRecords.js`. State: made on `review/06-streaming` (761cf0a), with session 1 for the check; also closes what T2 owed | 3 | T2 |
 | T9 car body on its wheels | 7 | `main.js` car pose, `vehicle/carPose.js`. State: made (e335249, `review/07-car-height`), waits for the owner's yes in session 6 to upload, then session 3 checks | 6 | |
-| T10 lift bridge in the public game | 8 | `landmarks.js`, `main.js:1835` region. State: started on `review/08-lift-bridge`, cut from T8; the bridge only, session 6 checks | 3 | T8 |
+| T10 lift bridge in the public game | 8 | `landmarks.js`, `main.js:1835` region. State: made on `review/08-lift-bridge` (ca3b9d1), cut from T8, with session 6 for the check. The bridge only; its span stays down, as the game means it (`liftBridge.js`); an opening span would be a separate task | 3 | T8 |
 | T11 quarantine unclear assets | 10 | `public/models`, manifest, ledger, build (plan: `QUARANTINE.md`, 701748c; its group C waits for the owner's word on who made 21 models) | 8 | T5 |
 
 ## Next, not started
