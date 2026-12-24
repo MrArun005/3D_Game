@@ -122,3 +122,7 @@ The owner decided on 24 December 2026 to keep today's budgets until real devices
 - Read whole: assetCache, offline, sw, streamPlan, ultraTextures, cityPack. In part: districtWorld, catalogue, main. `npm test` was not run: no game code changed.
 
 Scripts in `scripts/`, results in `raw/`. `scripts/prototype.patch` is the prototype, against a23e3a4; it is not meant to be merged.
+
+## Added on 24 December
+- **14-17 (P2):** the start-up warm-up runs on after the loading card and draws the shadow map again between frames: 35 times in the first 43 s on High, WebGPU (counted, software renderer). It is not the loading of blocks. Proposal 14-P12.
+- Independent checks: `check-00-counters.md` (pass), `check-13-suite.md` (measuring passes, two small repairs).
