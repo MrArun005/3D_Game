@@ -1,0 +1,10 @@
+[
+ {
+  "id": "1-22",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Public edition built from 570c9d9, WebGL, software renderer, compact map and ?fullmap. Every case started on foot 2 m from the car, then on foot, on a bicycle (got on with F) or aboard the Harbour Line (put in a running train by script); the phone opened with M, the card's own button pressed, /tp typed in the chat; looked again 6 s later (counted). Little Tokyo card: the car went 369 m away, the player on foot and on the bicycle moved 0 m, aboard the train only the train moved them. Lift bridge card (whole bay only): the car went 793 m, the same three results. /tp tokyo: the car went 351 m, the same three results. The screen then says WARPED TO LITTLE TOKYO. One press was repeated with a real mouse click: the same. Raceway card, REPAIRED as said: from foot and from the bicycle you sit in the car on the grid, the bicycle is let go; aboard the train nothing moves, neither you nor the car. No script errors.",
+  "severity": "P1",
+  "note": "Two additions. (1) The phone's DELIVER does not get the car back: its card says YOURS, BROUGHT TO YOU, and the screen says KESTREL R DELIVERED, but on foot the car stays 368 m away (ran). garage.js:120 only changes the body the far car wears (read). Same cause, so worth the same repair. (2) On the public compact map the bridge card is hidden (phone.js:411), so players there meet this with the Little Tokyo card and /tp. The raceway's way in is the right pattern: refuse aboard a train, in a shop or while dying, otherwise put the player in the car first (main.js:832). Not tried: from the tank, the helicopter or a shop. repro/cross1-travel.mjs; picture shots/cross1-warped.jpg."
+ }
+]
