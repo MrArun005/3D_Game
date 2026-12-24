@@ -99,3 +99,4 @@ Checked by the lead at a23e3a4 by reading the code, apart from the cross-check f
 - With this, every P0 and P1 in the register has been checked by a second session.
 - 6-30 to P1 (session 4, 15ee5d3): not only the lift bridge. Along the harbour road and the bay road the pavement line lies outside the parapet; 39 and 40 people in view, 2.6 m above the water, without any chase. 4.3 km of such line over bay and harbour; none within 600 m of the start. Asking `inWater` alone would also empty a real footway by the river road.
 - 6-31 stays P1 (session 4): seen again at three stars on the bay. Its share of a drive is 0 to 9% on easy; the 20 to 55% first given are for driving straight along the bridge.
+- 4-31 and 4-34 stay P1 (session 6, 5499c84, its own two-page run). Also seen: when the friend gets out, the others still see only the car.
