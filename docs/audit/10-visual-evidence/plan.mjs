@@ -5,6 +5,8 @@ const waves = { A: 'small repairs, the opening crossing, the gate, your cars', B
 const areas = [...new Set(t.map((x) => x.area))];
 const plan = `# Implementation plan for the visual findings
 
+Second revision, after the check by session 4 (\`plan-check.md\` on \`audit/4-people\`).
+
 A proposal for the owner and for the lead session, which keeps the only tracker. **Nothing here is started or approved.** Made from \`tasks.json\` by \`plan.mjs\`. Game commit: a23e3a4.
 
 ## Rules for every task
@@ -23,6 +25,7 @@ A proposal for the owner and for the lead session, which keeps the only tracker.
 | People within 30 m of the big crossing, balanced | 5 to 6 on average | 18 | \`measure-crossing.mjs\` |
 | People who cross in 120 s | 0 | 20 | \`measure-crossing.mjs\` |
 | Mean width of ordinary streets, Little Tokyo | 23.5 m | 18 m or less | \`measure-city.mjs\` |
+| Skin away from the lamps and doors it touched, 1 hit / 6 hits | about 160 mm / 628 mm | 10 mm | \`probe-dent.mjs\`, session 4 |
 | Empty blocks in Little Tokyo that are not parks | 4 of 24 | 0 | \`measure-city.mjs\` |
 | Empty blocks in the whole bay that are not parks | 125 of 506 | 25, later | \`measure-city.mjs\` |
 
@@ -46,7 +49,9 @@ Given in the lead session and passed on by it; kept word for word in its tracker
 - **Skyline:** other landmarks stay off. The Little Tokyo gate is approved for the next batch: V24.
 - **Criteria:** numbers only together with what is seen and what is played.
 
-Still open: **D3** rain stays off until Arun has seen it repaired. **D4** V21 and V22 need a run of the hardware suite on the M2 Air.
+Order that must hold: 4-P01 and 5-01, then V11, then 4-P02, then V12, then V25. V16 before V18. V03 before V10. In wave C: V07, V08, V09, V15 one after the other.
+
+Still open: **D1** the old port runs and is about 58,000 triangles, but has no solids; is switching it on repair or expansion? It stays off until answered. **D5** the plain yellow or white drum at the opening crossing is meant to be plain; keep it, or give it an advert? **D3** rain stays off until Arun has seen it repaired. **D4** V21 and V22 need a run of the hardware suite on the M2 Air.
 
 ## Roads by district (V10)
 Width is kerb to kerb, averaged by length, counted with \`measure-city.mjs\`. The goal and the split into commercial, residential and industrial are my proposal for Arun; the first two columns are counted.

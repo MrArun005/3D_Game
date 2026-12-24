@@ -18,27 +18,28 @@
  {
   "id": "10-02",
   "title": "Harbour Point has no harbour",
-  "severity": "P1",
+  "severity": "P2",
   "kind": "missing",
   "where": [
-   "src/world/port.js:93"
+   "src/world/port.js:93",
+   "src/world/beach.js:117"
   ],
-  "evidence": "buildPort has no caller (searched src/). harbour-view.jpg and harbour-quay.jpg show roads and bare paving.",
-  "how": "read",
-  "effect": "One of the named places of the city is an empty field.",
-  "fix": "Call the port builder within budget, or design the quay again.",
+  "evidence": "buildPort has no caller in src/, and beach.js leaves that stretch of shore out for it, so it gets neither. harbour-view.jpg and harbour-quay.jpg show roads and bare paving. Checked by session 4 (audit/4-people, cross-10.json): the port code still runs: one quay of 264 m, 8 meshes, about 58,000 triangles, no solids.",
+  "how": "ran",
+  "effect": "The quay of Harbour Point gets neither port nor sand; sheds and the army base stand further in.",
+  "fix": "Close the bare shore. The port itself waits for the owner.",
   "effort": "M",
   "phase": "world"
  },
  {
   "id": "10-03",
-  "title": "A third of the blocks have no building",
+  "title": "A quarter of the blocks are empty",
   "severity": "P1",
   "kind": "visual",
   "where": [
    "src/world/district.js:1264"
   ],
-  "evidence": "counted: of 506 blocks, 64 vacant (58.7 ha), 56 lots (51.3 ha), 44 parks (33.1 ha) and 5 yards (10.4 ha) have no building. mountain-from-city.jpg gave the same picture with 90 and 900 settling steps.",
+  "evidence": "counted: of 506 blocks, 125 that are not parks have no building: 64 vacant (58.7 ha), 56 lots (51.3 ha), 5 yards (10.4 ha). 44 parks (33.1 ha) have none either. Empty means no building; yards carry some kit. mountain-from-city.jpg gave the same picture with 90 and 900 settling steps.",
   "how": "measured",
   "effect": "Outside the centre the city looks unfinished.",
   "fix": "Give each vacant and lot block a purpose: car park, yard, market, low buildings, planting.",
@@ -47,13 +48,13 @@
  },
  {
   "id": "10-04",
-  "title": "Roads are far too wide outside Little Tokyo",
+  "title": "Many roads are far too wide",
   "severity": "P1",
   "kind": "visual",
   "where": [
-   "src/world/district.js:1264"
+   "src/world/district.js:227"
   ],
-  "evidence": "counted from the plan file, before the code narrows some: 48% of road length is 26 m or wider. Seen in wall-kingsway.jpg, wall-ashmoor.jpg, wall-oldquarter.jpg.",
+  "evidence": "counted from the plan as the game reads it (measure-city.mjs): 46% of road length is 26 m or wider; ordinary streets average 21.9 m, from 14.0 m in the Old Quarter to 30.0 m in Northline; arterials 30.3 m. The line named is where Little Tokyo's streets are narrowed; the widths themselves come from the plan file. Seen in wall-kingsway.jpg, wall-ashmoor.jpg, wall-oldquarter.jpg.",
   "how": "measured",
   "effect": "Tarmac fills half the picture and buildings look small and far away.",
   "fix": "Narrow the streets or put medians, parking, trees and cycle lanes on them.",
@@ -66,7 +67,7 @@
   "severity": "P1",
   "kind": "visual",
   "where": [
-   "src/core/quality.js:104"
+   "src/core/quality.js:83"
   ],
   "evidence": "crowd-crossing.jpg and crowd-day.jpg, after 900 and 600 settling steps: one or two people near the lens, a few far off. measure-crossing.mjs (the game's own crowd, 80 people as on balanced, three seeds, buildings not loaded): 5 to 6 people on average within 30 m of the middle of the big crossing, 9 to 11 at most, 30 to 36 within 60 m; nobody crossed in 120 s. Lanes in tokyo-lane-day.jpg have none.",
   "how": "measured",
@@ -77,7 +78,7 @@
  },
  {
   "id": "10-06",
-  "title": "A blank glowing panel and a blank yellow drum stand at the opening crossing",
+  "title": "A blank glowing panel stands at the opening crossing, beside a plain drum",
   "severity": "P1",
   "kind": "visual",
   "where": [
@@ -87,21 +88,21 @@
   "evidence": "wall-blank-sign.jpg, tokyo-crossing-night.jpg. The panel matches the screen housing, seen from its bare side; source found by reading, not by switching it off.",
   "how": "read",
   "effect": "The brightest object in the first street looks like a missing texture.",
-  "fix": "Give the back a dull casing and the drum a real advertisement.",
+  "fix": "Give the back of the screen a dull casing. The drum is plain on purpose by its comment (tokyoTypes.js:1612): ask the owner.",
   "effort": "S",
   "phase": "world"
  },
  {
   "id": "10-08",
   "title": "When rain is switched on it looks like soft blobs and the night road carries no reflections",
-  "severity": "P1",
+  "severity": "P2",
   "kind": "visual",
   "where": [
    "src/world/weather.js:110"
   ],
   "evidence": "tokyo-street-rain.jpg, tokyo-street-rainday.jpg (blue sky while raining).",
   "how": "ran",
-  "effect": "The rain that exists is not ready to be switched on (it is off on the owner instruction, which is no fault).",
+  "effect": "No player sees it today: rain falls only with ?rain in the address. It becomes P1 the day rain is switched on.",
   "fix": "Thin long streaks, overcast sky, sign reflections on wet tarmac.",
   "effort": "M",
   "phase": "weather"
@@ -216,16 +217,17 @@
  },
  {
   "id": "10-17",
-  "title": "Hair reads as a carved helmet",
+  "title": "The fringe of three men ends in one hard line, like a cap",
   "severity": "P2",
   "kind": "visual",
   "where": [
+   "src/world/humanParts.js:1",
    "src/world/humanLook.js:27"
   ],
-  "evidence": "face-marcus.jpg, face-player.jpg. The place named is the look file, not a proven cause.",
+  "evidence": "face-marcus.jpg, face-player.jpg. Checked by session 4 (audit/4-people, cross-10.json): seen on marcus, raj and kenji; not on walter, amara or leo. The edge is made in the hair cover of humanParts.js and in humanLook.js.",
   "how": "ran",
   "effect": "Faces are good, hair spoils them, the player most of all.",
-  "fix": "Broken hairline, strands at the edge, softer shine.",
+  "fix": "Broken hairline and softer edge on these three.",
   "effort": "M",
   "phase": "people"
  },
@@ -238,7 +240,7 @@
    "src/vehicle/bodies.js:383",
    "src/game/traffic.js:405"
   ],
-  "evidence": "police-close.jpg: a white head without a face in the cruiser. driver-rage.mp4: a red figure at the wheel, a person in a blue suit steps out.",
+  "evidence": "police-close.jpg: a white head without a face in the cruiser. driver-rage.mp4: a red figure at the wheel, a person in a blue suit steps out. The second half is the same fault as 4-11.",
   "how": "ran",
   "effect": "Every car you stop beside or take breaks the illusion.",
   "fix": "Give near cars a driver from the crowd bodies, and let that same person get out.",
@@ -247,33 +249,33 @@
  },
  {
   "id": "10-19",
-  "title": "A taken car turns into a different one in front of you",
+  "title": "Rims, lamps and shine of a taken car change in one frame",
   "severity": "P1",
   "kind": "visual",
   "where": [
-   "src/game/garage.js:268",
-   "src/game/garage.js:273"
+   "src/vehicle/bodies.js:269",
+   "src/game/garage.js:268"
   ],
-  "evidence": "carjack.mp4 around 2.6 s: from one frame to the next rims, grille, lamps and stance change, and the paint is pale green for a moment. The same car in collision.mp4 has other rims from afar than near.",
-  "how": "ran",
+  "evidence": "carjack.mp4 around 2.6 s: thin rims become thick, bumper lamps light up, dull paint becomes shiny, and one frame is greenish (not explained). Checked by session 4 (audit/4-people, cross-10.json): on all 7 cars length, width, height and wheel radius agree to 1 mm (police bar 20 mm), so my earlier 'height' and 'stance' were wrong. What differs is the level of detail and a second set of materials (LOOK and DRAWN in bodies.js).",
+  "how": "measured",
   "effect": "The owner asked for exactly this not to happen; it spoils the best action in the game.",
-  "fix": "Build the street car and the player car from the same wheels, grille, lamps and height; set the colour before the first frame is drawn.",
+  "fix": "Same rim pieces, lamp state and paint shine before and after; find the greenish frame.",
   "effort": "M",
   "phase": "vehicles"
  },
  {
   "id": "10-20",
-  "title": "Crash damage breaks the bonnet into loose triangles",
+  "title": "Crash damage tears the skin into loose triangles and pulls it off the lamps and doors",
   "severity": "P1",
   "kind": "bug",
   "where": [
    "src/game/damage.js:53",
    "src/game/damage.js:83"
   ],
-  "evidence": "damage.jpg: black gaps between shards. measure-bonnet.mjs (counted on geometry): points that share a place before a 12 m/s contact lie up to 139 mm apart after one hit on the RIVA SIX, 103 mm on the saloon, 0 on the SUV, and 810 to 851 mm on all three after six. Each such point is pushed along its own normal, and normals differ across a crease from the start.",
+  "evidence": "damage.jpg: black gaps between shards. measure-bonnet.mjs (counted on geometry): points that share a place before a 12 m/s contact lie up to 139 mm apart after one hit on the RIVA SIX, 103 mm on the saloon, 0 on the SUV, and 810 to 851 mm on all three after six. Each such point is pushed along its own normal, and normals differ across a crease from the start. Checked by session 4 (audit/4-people, cross-10.json), all 11 built cars: only the skin is bent, so it moves about 160 mm away from the lamps, grille, glass and doors it touched after one hit, and 519 to 628 mm after six.",
   "how": "measured",
   "effect": "A crash is what this game shows most, and it looks like a drawing error.",
-  "fix": "Push points at the same place along one shared direction and smooth the result; break lamps and glass, let the plate hang.",
+  "fix": "Move points that share a place together, and move lamps, grille, glass and doors with the skin.",
   "effort": "M",
   "phase": "vehicles"
  },
@@ -295,16 +297,16 @@
  },
  {
   "id": "10-22",
-  "title": "One forearm of a suit is painted as shirt",
+  "title": "The shoulder bag lies on the right forearm",
   "severity": "P2",
   "kind": "bug",
   "where": [
-   "src/world/humanLook.js:171"
+   "src/world/humanParts.js:219"
   ],
-  "evidence": "crowd-walk.mp4 from about 4 s: the right forearm of the man in the blue suit is white from elbow to wrist, the left is blue. The line named is where sleeves are decided, not a proven cause.",
+  "evidence": "crowd-walk.mp4 from about 4 s: a white block over the forearm of the man in the blue suit. I first took it for a sleeve; that was wrong. Checked by session 4 (audit/4-people, cross-10.json): cross-10.jpg makes the same man with his bag; it cuts the arm in the walk on all ten bodies shown; both forearms are jacket on every body. About one man in ten and one woman in four carries one.",
   "how": "ran",
-  "effect": "Looks like a bandage; seen on a main pavement on the first try.",
-  "fix": "Find the body whose sleeve reads as accent or skin on one side, and cover it with a picture test of both arms.",
+  "effect": "Looks like a bandage, on many people.",
+  "fix": "Hang the bag behind the hip or lower.",
   "effort": "S",
   "phase": "people"
  },

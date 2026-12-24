@@ -1,19 +1,19 @@
 [
  {
   "id": "10-P01",
-  "title": "Landmarks and harbour on the public site",
+  "title": "The lift bridge on the public site; the bare quay closed",
   "answers": [
    "10-01",
    "10-02"
   ],
   "current": "Both are switched off or uncalled.",
   "limitation": "The skyline and the port are absent.",
-  "solution": "Split authored landmarks from outside models; build the port.",
-  "quality": "A harbour and a bridge worth driving to.",
+  "solution": "The bridge comes with T10. The bare shore at the quay is closed. The port waits for the owner.",
+  "quality": "A bridge worth driving to, and no hole at the quay.",
   "cost": "Not measured; count draws and triangles first.",
   "complexity": "M",
   "dependsOn": [],
-  "accept": "Bridge towers and cranes are in the harbour stills; no outside model ships.",
+  "accept": "Bridge towers in liftbridge and harbour-view; no bare shore in harbour-quay; no other landmark.",
   "verify": "Remake harbour-view, harbour-quay, liftbridge with remake.mjs and look; count draws and triangles."
  },
  {
@@ -31,7 +31,7 @@
   "cost": "To be counted; views stand well under the ceiling today.",
   "complexity": "XL",
   "dependsOn": [],
-  "accept": "Tarmac takes less than half of each district still.",
+  "accept": "As V09 and V10 in PLAN.md.",
   "verify": "Remake wall-oldquarter, wall-vellery, wall-ashmoor, mountain-from-city with remake.mjs and look; count draws and triangles."
  },
  {
@@ -47,7 +47,7 @@
   "cost": "Same number of people; near-level cost to be counted.",
   "complexity": "M",
   "dependsOn": [],
-  "accept": "At least 25 people in crowd-crossing.",
+  "accept": "As V12 in PLAN.md.",
   "verify": "Remake crowd-day, crowd-crossing, tokyo-lane-day with remake.mjs and look; count draws and triangles."
  },
  {
@@ -93,13 +93,13 @@
    "10-18"
   ],
   "current": "Street and player versions of a car are built separately.",
-  "limitation": "Wheels, face and height jump at the moment of taking it, and the driver changes.",
+  "limitation": "Rims, lamps and shine jump at the moment of taking it, and the driver changes. Sizes already agree.",
   "solution": "One set of wheels, grille and lamps for both; colour applied before showing; the seated driver is the person who gets out.",
   "quality": "The best action of the game without a cut.",
   "cost": "No extra draws expected; count them.",
   "complexity": "M",
   "dependsOn": [],
-  "accept": "Two neighbouring frames of carjack.mp4 around the change differ only in detail, not in rims, height or colour.",
+  "accept": "Two neighbouring frames of carjack.mp4 around the change show the same rims, lamps and paint.",
   "verify": "Remake carjack, driver-rage, collision with remake.mjs and look; count draws and triangles."
  },
  {
@@ -110,13 +110,13 @@
    "10-21"
   ],
   "current": "Points are pushed separately and tear apart.",
-  "limitation": "Damage reads as an error.",
-  "solution": "Shared direction for points on a seam, smoothed normals, broken lamps and glass, better smoke.",
+  "limitation": "The skin tears, and leaves lamps, grille and doors behind.",
+  "solution": "Points at one place move together; lamps, grille, glass and doors follow the skin; better smoke.",
   "quality": "Crashes worth watching.",
   "cost": "The same triangles; one small texture for smoke.",
   "complexity": "M",
   "dependsOn": [],
-  "accept": "No black gap in damage.jpg after two hits in the same place; lamps are broken.",
+  "accept": "As V02 in PLAN.md: 1 mm between points of one place, 10 mm between skin and what it touched.",
   "verify": "Remake damage, collision, shooting with remake.mjs and look; count draws and triangles."
  }
 ]

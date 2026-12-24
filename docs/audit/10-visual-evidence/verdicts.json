@@ -308,7 +308,7 @@
   },
   "crowd-walk": {
    "good": "Varied people, good gait.",
-   "wrong": "The man in the suit has one white forearm; three people on a main pavement."
+   "wrong": "A white shoulder bag cuts through the forearm of the man in the suit; three people on a main pavement."
   },
   "player-behind": {
    "good": "Clear view of player and street.",
@@ -396,11 +396,11 @@
   }
  },
  "summary": [
-  "The harbour is empty paving: the port is written but never built, and the public site switches every landmark off, the lift bridge included.",
-  "The city outside the centre is empty and its roads far too wide.",
+  "The quay is bare: the port is written but never built, and the public site switches every landmark off, the lift bridge included.",
+  "A quarter of the blocks are empty, and many roads are far too wide.",
   "The big crossing has almost no people, almost no cars and no zebra stripes.",
-  "A car you take turns into a different one in front of you: rims, grille, lamps, height.",
-  "Crash damage breaks the bonnet into loose triangles with black gaps.",
+  "A car you take changes rims, lamps and shine in front of you.",
+  "Crash damage breaks the skin into loose triangles and pulls it off the lamps and doors.",
   "Muzzle flash is a hard white ball, smoke a row of white discs.",
   "Drivers are faceless dummies, and somebody else gets out.",
   "A blank glowing panel and a blank drum stand beside the opening street.",

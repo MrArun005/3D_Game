@@ -6,7 +6,7 @@ Taken on 2026-12-23 and 24 (IST) from the public build of a23e3a4.
 - `index.html`: 72 stills and 25 films with captions, marks and findings. Open it from disk.
 - Stills are 1920x1080. Films play at 30 frames a second at normal speed, every frame drawn.
 - `shots.json` holds places, hours and cameras; `remake.mjs` makes them again; `compare.mjs` compares two sets. They are the "before" pictures for repairs.
-- 23 findings, 7 proposals. `PLAN.md`: 24 tasks with numbers, visual and play criteria. `GALLERY.md`: all pictures, readable on GitHub.
+- 23 findings, 7 proposals. `PLAN.md`: 25 tasks with numbers, visual and play criteria. `GALLERY.md`: all pictures, readable on GitHub.
 - `measure-bonnet.mjs`, `measure-crossing.mjs`, `measure-city.mjs`: the starting numbers, counted.
 
 ## How it was made
@@ -16,11 +16,14 @@ Draws and triangles are counted on the graphics API, not taken from the game: it
 
 ## Most important
 1. The public site has no landmarks: `src/main.js:1835` turns them off, the lift bridge with them (10-01, the same as 3-01).
-2. The harbour is written but never built: nothing calls `src/world/port.js` (10-02).
-3. The city outside the centre is empty and its roads are far too wide (10-03, 10-04).
-4. The busiest crossing has almost nobody on it (10-05).
-5. A car you take turns into a different one in front of you (10-19).
-6. Crash damage tears the bonnet into loose triangles (10-20).
+2. A quarter of the blocks are empty and many roads are far too wide (10-03, 10-04).
+3. The busiest crossing has almost nobody on it, and nobody crosses (10-05).
+4. A car you take changes rims, lamps and shine in front of you (10-19).
+5. Crash damage tears the skin and pulls it off the lamps and doors (10-20).
+6. The quay of Harbour Point is bare: neither port nor sand (10-02).
+
+## Corrected after session 4's check
+10-22 is a shoulder bag on the forearm, not a sleeve. 10-19 is not a difference in size. 10-17 concerns three heads, not everybody. 10-02 and 10-08 are P2 now. The full check is `plan-check.md` on `audit/4-people`.
 
 ## Against the directive
 - Good: Tokyo signs and shopfronts, shop interiors, the platform, walking and running, getting in and out of cars, fighting, the pass road.

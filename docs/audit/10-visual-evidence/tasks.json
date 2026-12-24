@@ -7,7 +7,7 @@
   "wave": "A",
   "size": "M",
   "title": "The car you take stays the same car",
-  "do": "Compare the street body and the worn body of all seven drawn street cars, list every difference, then build both from one description. Set paint, finish and plate before the first frame. Keep the level of detail from jumping while the lens is within 6 m.",
+  "do": "The bodies have the same size already. Give both the same rim pieces, the same lamp state and the same paint shine, and find the one greenish frame. Within 6 m of the lens a street car, parked ones included, shows the detail you will drive off in: parked cars are always the middle level today.",
   "files": [
    "src/game/garage.js",
    "src/world/vendorCars.js",
@@ -16,11 +16,12 @@
   ],
   "needs": [],
   "accept": [
-   "For all 7 street cars: wheel radius, hub places, body height above the road and lamp outlines differ by 10 mm or less before and after the swap.",
-   "Rim style and grille are the same piece in both; plate text is equal.",
-   "Paint in the frame before and the frame after differs by 2 of 255 or less per channel, with no frame in another colour."
+   "Both cars drawn in the same light and view, part by part (rim, lamp, grille, paint, glass): mean difference 6 of 255 or less per part. Fails today; today's values are written down first.",
+   "Same rim pieces and spokes in both, for all 7 street cars, driving and parked.",
+   "Lamps on or off as they were; no frame in another colour.",
+   "Length, width, height and wheel radius still agree to 1 mm (they do today; police bar 20 mm)."
   ],
-  "verify": "A new node test measures all seven and must fail on a23e3a4; carjack.mp4 made again and read frame by frame round the swap.",
+  "verify": "probe-swap.mjs of session 4 extended by the part-by-part picture test, which must fail on a23e3a4; carjack.mp4 made again and read frame by frame.",
   "evidence": [
    "films/carjack.mp4"
   ],
@@ -42,18 +43,20 @@
   "priority": 1,
   "wave": "A",
   "size": "M",
-  "title": "Bent metal, not shards",
-  "do": "Push all points that share a place along one common direction, then renew the normals per crease. Keep the depth limits. Breaking lamps, glass and a hanging plate are a second step (6-P05).",
+  "title": "Bent metal that stays one piece",
+  "do": "Points that share a place move together, and lamps, grille, glass and doors move with the skin they touch. Renew the normals per crease. Broken lamps and a hanging plate are a later step (6-P05).",
   "files": [
    "src/game/damage.js"
   ],
   "needs": [],
   "accept": [
-   "Points that share a place stay within 1 mm of each other after 1, 2, 4 and 6 hits at 12 m/s, on every built car. Today up to 139 mm after one hit and 851 mm after six.",
-   "The deepest dent is still at least 60% as deep as today, so the damage has not been hidden.",
+   "Points of the skin that share a place stay within 1 mm after 1, 2, 4 and 6 hits at 12 m/s (today up to 139 mm after one, 851 mm after six).",
+   "No skin point that touched a lamp, grille, glass or door is more than 10 mm from it after 1, 2, 4 and 6 hits (today about 160 mm after one, 519 to 628 mm after six).",
+   "Both on **all 11 built cars**.",
+   "The deepest dent is still at least 60% as deep as today.",
    "Draws and triangles unchanged."
   ],
-  "verify": "measure-bonnet.mjs, kept as a test; damage.jpg and collision.mp4 made again.",
+  "verify": "measure-bonnet.mjs widened to 11 cars together with probe-dent.mjs of session 4, kept as a test; damage.jpg and collision.mp4 made again.",
   "evidence": [
    "stills/damage.jpg",
    "films/collision.mp4"
@@ -61,7 +64,8 @@
   "sameAs": "",
   "see": [
    "damage.jpg: bent and creased metal, no black gap and no loose triangle from any side.",
-   "collision.mp4: a light knock and a hard crash leave clearly different marks, at the place that was hit."
+   "collision.mp4: a light knock and a hard crash leave clearly different marks, at the place that was hit.",
+   "Lamps, grille and doors sit in the bent metal, not in front of it or in the air."
   ],
   "play": [
    "You can tell from the driver's view and from behind that the car is worse off after each hard crash, up to the limit of dents.",
@@ -76,14 +80,14 @@
   "priority": 1,
   "wave": "A",
   "size": "S",
-  "title": "Finish the opening crossing: blank panel and drum",
-  "do": "A dull casing with vents on the back of the screen, a real advertisement on the drum.",
+  "title": "A back for the glowing screen at the opening crossing",
+  "do": "A dull casing with vents on the back of the screen. The drum is plain on purpose, so it stays until Arun has answered D5.",
   "files": [
    "src/world/tokyoTypes.js"
   ],
   "needs": [],
   "accept": [
-   "No lit face without a picture over 2 m2 on the four corners of the big crossing: counted over the built geometry, 0.",
+   "Rule a script can read: on the four corners of the big crossing no lit face larger than 2 m2 that carries neither a tile of the sign atlas nor a screen. The drum is listed as the one known exception.",
    "No draw added; at most 500 triangles more."
   ],
   "verify": "Node test over the corner buildings; wall-blank-sign.jpg and tokyo-crossing-night.jpg made again.",
@@ -93,11 +97,10 @@
   ],
   "sameAs": "",
   "see": [
-   "wall-blank-sign.jpg and tokyo-crossing-night.jpg: a stranger names what each thing is (back of a screen, advertising drum).",
-   "The new advert is not one of those already in the same view."
+   "wall-blank-sign.jpg and tokyo-crossing-night.jpg: a stranger says that this is the back of a screen."
   ],
   "play": [
-   "From the start of the game, turning once round at the crossing shows no blank lit face.",
+   "From the start of the game, turning once round at the crossing shows no blank lit face, the drum apart.",
    "The buildings keep their solids: walking and driving along them is as before."
   ],
   "judge": "another session, side by side; then Arun, for the look"
@@ -152,7 +155,10 @@
   "files": [
    "src/world/districtWorld.js"
   ],
-  "needs": [],
+  "needs": [
+   "T2, T8 merged (districtWorld.js)",
+   "5-01, by the order below"
+  ],
   "accept": [
    "Big crossing: 4 crossings and 2 diagonals. Every other signalled approach with a pavement on both sides: 1 crossing.",
    "Stripes 0.45 to 0.5 m wide, between the stop line and the junction, none on a pavement.",
@@ -167,7 +173,7 @@
    "tokyo-crossing-day.jpg and tokyo-crossing-night.jpg: a stranger recognises the big scramble crossing at once; stripes are worn where tyres run."
   ],
   "play": [
-   "People use the stripes and cars wait behind the line (together with V12).",
+   "Cars wait behind the line. People use the stripes only once 4-P02 is in: until then the crossings are painted and empty, and that is expected.",
    "Grip and sound on the stripes are those of the road."
   ],
   "judge": "another session, side by side; then Arun, for the look"
@@ -185,7 +191,8 @@
    "src/world/districtWorld.js"
   ],
   "needs": [
-   "V11"
+   "V11",
+   "T2, T8 merged (districtWorld.js)"
   ],
   "accept": [
    "Every pedestrian lamp in Little Tokyo touches its housing, and the housing its mast: largest gap 10 mm.",
@@ -219,7 +226,8 @@
    "src/main.js"
   ],
   "needs": [
-   "T10"
+   "T10",
+   "T7 to T9 merged (main.js)"
   ],
   "accept": [
    "In the hosted build both towers and the span are drawn in harbour-view and liftbridge.",
@@ -277,30 +285,29 @@
   "id": "V16",
   "finding": "10-22",
   "area": "character consistency",
-  "priority": 1,
+  "priority": 3,
   "wave": "A",
   "size": "S",
-  "title": "No odd sleeves",
-  "do": "Find the body whose sleeve is read as skin or shirt on one side; cover it with a check over all bodies and tops.",
+  "title": "The shoulder bag off the arm",
+  "do": "Hang the bag behind the hip or lower, so that the arm swings free. Repair shoulderBag, not the sleeves.",
   "files": [
-   "src/world/humanLook.js",
-   "src/world/looks.js"
+   "src/world/humanParts.js"
   ],
   "needs": [],
   "accept": [
-   "All 12 bodies in every long-sleeved top: left and right forearm have the same cloth colour, difference 6 of 255 or less.",
-   "Skin shows on a forearm only where the look says short sleeves."
+   "All 12 bodies, in idle, walk and jog, 20 moments of each clip: no point of the bag inside the arm (0 points), and none over it when seen from the front.",
+   "The strap still touches the shoulder; triangles unchanged."
   ],
-  "verify": "Contact sheet from tools/humans/preview.mjs, read by a script; crowd-walk.mp4 made again.",
+  "verify": "Node test on the posed bodies, which must fail on a23e3a4; the ten-body sheet of cross-10.jpg and crowd-walk.mp4 made again.",
   "evidence": [
    "films/crowd-walk.mp4"
   ],
   "sameAs": "",
   "see": [
-   "crowd-walk.mp4 and a sheet of all bodies: both sleeves match, front and back, arms up and down."
+   "The ten-body sheet, front and side: a bag that hangs from a shoulder, both arms free."
   ],
   "play": [
-   "No change in how anyone moves; the story's people keep their looks."
+   "People with a bag walk, run, sit and fight as before; the bag does not cut through seats or the coat."
   ],
   "judge": "another session, side by side"
  },
@@ -347,7 +354,7 @@
   "priority": 2,
   "wave": "B",
   "size": "M",
-  "title": "The driver you see is the driver who gets out",
+  "title": "The driver you see is the driver who gets out (one task with 4-P06)",
   "do": "Cars within about 25 m carry a body of the street crowd in the seat; the same body steps out. Farther cars keep the simple figure, with skin and hair colour of that same person.",
   "files": [
    "src/game/traffic.js",
@@ -356,7 +363,8 @@
    "src/game/takeCar.js"
   ],
   "needs": [
-   "V01"
+   "V01",
+   "4-P01"
   ],
   "accept": [
    "In 50 of 50 scripted exits (carjack and road rage) the look of the person outside equals the look of the driver before.",
@@ -368,7 +376,7 @@
    "films/driver-rage.mp4",
    "stills/police-close.jpg"
   ],
-  "sameAs": "touches 4-11",
+  "sameAs": "4-11; replaces 4-P06",
   "see": [
    "driver-rage.mp4: the face, hair and coat at the wheel are those of the person who steps out.",
    "police-close.jpg: an officer with a face sits in the cruiser, hands at the wheel, nothing through roof or glass."
@@ -393,11 +401,18 @@
    "src/world/districtWorld.js",
    "src/game/traffic.js"
   ],
-  "needs": [],
+  "needs": [
+   "V03 (shares traffic.js)",
+   "T2, T8 merged (districtWorld.js)",
+   "T5 merged (district.js)",
+   "4-P02 merged (traffic.js)"
+  ],
   "accept": [
    "Widths by district as in the table, measured by length with measure-city.mjs.",
    "The road graph stays one connected piece, with the same start, garage, shops and mission places.",
-   "Streets not on the list of the current district do not move by a centimetre."
+   "Streets not on the list of the current district do not move by a centimetre.",
+   "Arterials that stay wide have a planted median or trees on at least 60% of their length. Parked cars do not count: 285 of 571 stretches would pass with them alone.",
+   "Hard braking with nothing ahead (over 4 m/s2, no car, person or red light within 30 m): a script counts it over 30 simulated minutes; not more often than before the change."
   ],
   "verify": "measure-city.mjs; tools/robot.mjs and tools/inspect.mjs; the mission tests; stills made again. Everything repeated for each district.",
   "evidence": [
@@ -427,25 +442,27 @@
   "priority": 1,
   "wave": "B",
   "size": "M",
-  "title": "People where people gather",
-  "do": "Spawn by weight: crossings, station stairs, shop fronts and lanes first. Groups wait at red and cross on green, on top of the repaired walking rules.",
+  "title": "People where people gather, at the crossings",
+  "do": "Spawn by weight: crossings, station stairs and shop fronts first. Groups wait at red and cross on green, on top of the repaired walking rules. Lanes are V25.",
   "files": [
    "src/game/crowd.js",
    "src/core/quality.js"
   ],
   "needs": [
-   "V11",
    "4-P01",
+   "5-01",
+   "V11 (is 2-31)",
    "4-P02"
   ],
   "accept": [
    "Balanced (80 people): at least 18 on average within 30 m of the middle of the big crossing by day and evening, three seeds (today 5 to 6). **The number alone never passes the task.**",
-   "At least 20 people cross in 120 s, 95% of them on green (today 0).",
-   "At 04:00 clearly fewer than at 18:00, so the city has a day.",
-   "At least 3 people on average in a Little Tokyo lane you stand in (count today's value first).",
+   "At least 20 people cross in 120 s, and **nobody starts on red**: the script reads the light.",
+   "No car drives through a person in 120 s with traffic running.",
+   "Other streets keep at least 70% of the people they have now.",
+   "At 04:00 clearly fewer than at 18:00.",
    "The number of people does not rise, so neither does the most the crowd can draw."
   ],
-  "verify": "measure-crossing.mjs; crowd-crossing.jpg and crowd-walk.mp4 made again.",
+  "verify": "measure-crossing.mjs widened by the light, buildings and traffic; crowd-crossing.jpg, crowd-walk.mp4 and the new film.",
   "evidence": [
    "stills/crowd-crossing.jpg",
    "films/crowd-walk.mp4"
@@ -466,6 +483,43 @@
   "judge": "another session, side by side; then Arun, for the look"
  },
  {
+  "id": "V25",
+  "finding": "10-05, second part",
+  "area": "pedestrian activity",
+  "priority": 2,
+  "wave": "B",
+  "size": "M",
+  "title": "People in the lanes of Little Tokyo",
+  "do": "The crowd walks along the road graph, and lanes are not in it, so nobody can walk in a lane today. Give the crowd a set of walking lines for the lanes, joined to the pavements.",
+  "files": [
+   "src/game/crowd.js",
+   "src/world/tokyoPlan.js"
+  ],
+  "needs": [
+   "V12"
+  ],
+  "accept": [
+   "At least 3 people on average in a lane you stand in, over 5 lanes and three seeds (today 0 can walk there; count first).",
+   "People enter and leave a lane at its mouth; nobody is put down in view.",
+   "No one inside a wall, pole, stall or parked bicycle: 0 in 120 s.",
+   "The number of people does not rise."
+  ],
+  "verify": "Node test over the lanes; tokyo-lane-day.jpg and tokyo-lane-night.jpg made again, and a 30 s film in one lane.",
+  "evidence": [
+   "stills/tokyo-lane-day.jpg",
+   "stills/tokyo-lane-night.jpg"
+  ],
+  "sameAs": "",
+  "see": [
+   "A lane that somebody uses: one reads a menu, one passes, two talk at a door; more in the evening than at noon. No two alike side by side."
+  ],
+  "play": [
+   "They make room for you, and squeeze past each other without sliding or getting stuck longer than 5 s.",
+   "A gun or a fight in a lane sends them out at both ends."
+  ],
+  "judge": "another session, side by side; then Arun, for the look"
+ },
+ {
   "id": "V09",
   "finding": "10-03",
   "area": "city density",
@@ -480,11 +534,15 @@
    "src/world/dressing.js"
   ],
   "needs": [
-   "V10 for the same district"
+   "V10 for the same district",
+   "in wave C also V07 and V08 (share dressing.js)",
+   "T5, T2, T8 merged"
   ],
   "accept": [
-   "Little Tokyo: 0 of its 4 empty blocks (not counting 2 parks) left without a purpose, or named on a list with a reason.",
-   "Other districts later, one at a time; empty blocks in the whole bay 125 today, 25 or fewer at the end. **The number alone never passes the task.**",
+   "**What counts as filled:** at least 75% of the points of a 4 m grid over the block lie within 8 m of something that stands or grows there, it has an entrance, and its use is written in the table. A car park, allotment or playground can be filled; bare paving cannot. Today's share is counted per block first.",
+   "Little Tokyo: all 4 empty blocks filled by this rule, or named on a list with a reason.",
+   "Other districts later, one at a time. **The number alone never passes the task.**",
+   "Built share of at least 0.35 for row and mid blocks only, not for whole districts.",
    "No building kit or plan used more than twice within 150 m.",
    "No solid on a road; tools/inspect.mjs and tools/robot.mjs find nothing new.",
    "Every counted view stays under 1,400 draws and 4.0 million triangles."
@@ -513,8 +571,8 @@
   "priority": 2,
   "wave": "B",
   "size": "S",
-  "title": "No cut-out shoppers",
-  "do": "Take the painted people off the front card of the shop rooms, or move them to the back wall in softer light.",
+  "title": "Shoppers who are not cut-outs",
+  "do": "Move the painted people from the front card to the back of the room, in softer light. Do not just remove them.",
   "files": [
    "src/world/shopRooms.js"
   ],
@@ -523,7 +581,8 @@
   ],
   "accept": [
    "No painted person within 1.5 m of the glass in any of the 8 rooms.",
-   "No draw or texture added."
+   "No draw or texture added.",
+   "At least one figure is still seen in 4 of the 8 rooms, so shops are not simply emptied."
   ],
   "verify": "Check on the room table; painted-shop.jpg made again.",
   "evidence": [
@@ -531,7 +590,7 @@
   ],
   "sameAs": "",
   "see": [
-   "painted-shop.jpg: a shop that looks open and deep, with nobody flat behind the glass."
+   "painted-shop.jpg: a shop that looks open and deep, with people in it, and nobody flat behind the glass."
   ],
   "play": [
    "Walking past at 1 m, nothing in the window gives itself away as a picture."
@@ -587,7 +646,7 @@
   ],
   "needs": [
    "V06",
-   "V10"
+   "V10 for the same district"
   ],
   "accept": [
    "On street-facing ground floors in Vellery Row and Ashmoor, no blank stretch longer than 8 m, and a door on every building.",
@@ -650,16 +709,18 @@
   "wave": "C",
   "size": "S",
   "title": "Harbour: repair what is broken, nothing new",
-  "do": "Owner: deferred until Little Tokyo meets the standard; broken things may be repaired, no expansion. First list the faults in what the public game shows at Harbour Point today, with a picture each. Repair only that list. The unused port in src/world/port.js stays off: switching it on would be expansion as I read it.",
+  "do": "Owner: deferred until Little Tokyo meets the standard; broken things may be repaired, no expansion. First list the faults with a picture each. Known so far: the 264 m quay gets neither port nor sand, because beach.js leaves it out for a port nobody builds. Repair only that list, with a plain quay edge. The old port (src/world/port.js) stays off until Arun answers D1: it runs, but it has no solids.",
   "files": [
+   "src/world/beach.js",
    "src/world/districtWorld.js",
    "src/world/waterEdge.js"
   ],
   "needs": [
-   "list of faults"
+   "V09 in wave C (shares districtWorld.js)",
+   "T2, T8 merged"
   ],
   "accept": [
-   "Every listed fault is closed, with a test or a pair of pictures.",
+   "Every listed fault is closed, with a test or a pair of pictures; the 264 m of shore have a finished edge.",
    "No new building, crane, ship or container: triangles in harbour-view and harbour-quay rise by 1% at most (today 0.72 and 1.38 million).",
    "buildPort still has no caller."
   ],
@@ -685,18 +746,19 @@
   "priority": 3,
   "wave": "C",
   "size": "M",
-  "title": "Hair with a soft edge",
-  "do": "Broken hairline, strands at the edge, softer shine. Within 11 m only.",
+  "title": "A softer fringe for marcus, raj and kenji",
+  "do": "Break the hard fringe line on these three. The other heads stay as they are.",
   "files": [
    "src/world/humanLook.js",
    "src/world/humanParts.js"
   ],
   "needs": [
-   "V16"
+   "V16 (shares humanParts.js)"
   ],
   "accept": [
-   "All 12 heads: no bald spot and no hole in the sheets heads-<body>.",
-   "A second reviewer who is not told which is which prefers the new picture for at least 9 of 12 heads.",
+   "The fringe line is broken over at least half its width on marcus, raj and kenji, measured on the front view of the head sheets.",
+   "The other heads: pictures unchanged.",
+   "All 12: no bald spot, no hole.",
    "At most 1,200 triangles more for a person within 11 m; no draw added."
   ],
   "verify": "Preview sheets before and after; face-marcus.jpg and face-player.jpg made again.",
@@ -706,7 +768,7 @@
   ],
   "sameAs": "",
   "see": [
-   "face-marcus.jpg, face-player.jpg and four more, by day and at night: a hairline that looks grown, no helmet edge."
+   "Head sheets of the three, by day and at night: hair that looks grown, no cap edge. Face-player too."
   ],
   "play": [
    "Hair stays right under hats, in rain and while the person fights or falls."

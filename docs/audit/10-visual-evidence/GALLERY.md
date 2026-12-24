@@ -7,7 +7,7 @@ Software renderer, WebGL, balanced preset, public build of a23e3a4. Looks and mo
 - [walk-run-turn-stop](films/walk-run-turn-stop.mp4). Clean start, turn and stop; natural arms. The run stoops.
 - [feet-walk](films/feet-walk.mp4). Feet stay planted, trousers move.
 - [player-behind](films/player-behind.mp4). Clear view of player and street. The road beside you is empty.
-- [crowd-walk](films/crowd-walk.mp4). Varied people, good gait. The man in the suit has one white forearm; three people on a main pavement.
+- [crowd-walk](films/crowd-walk.mp4). Varied people, good gait. A white shoulder bag cuts through the forearm of the man in the suit; three people on a main pavement.
 - [fist-fight](films/fist-fight.mp4). Punch, stagger, guard, fall and getting up follow each other naturally. The player keeps punching the air once the other is down.
 - [shooting](films/shooting.mp4). Officer steps up, is hit, folds and lies still; it reads. The muzzle flash is a hard white ball wider than the shoulders; smoke is a round blot.
 - [car-out-in](films/car-out-in.mp4). Readable, no popping.
