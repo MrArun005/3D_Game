@@ -1,0 +1,98 @@
+[
+ {
+  "id": "10-02",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "port.js:93 buildPort has no caller anywhere in src/, and beach.js:116-135 leaves that shore out for it, so the shore gets neither sand nor port. Whole bay, own probe (probe-roads.mjs, counted): the untouched function runs, finds one quay of 264 m, and lays 8 meshes, 540 container stacks, 149 single containers, 65 quay edges and 21 bollards; about 58,000 triangles by the manifest. 0 of 543 ground containers in anything solid that stands there now, 0 corners over a road.",
+  "severity": "P2",
+  "note": "The missing harbour is real. \"An empty field\" is too strong: 0.36 of the land in Harbour Point is built, their own harbour-quay still shows sheds, and the army base is there. The dead code is in better shape than the plan assumes; it has no solids. Not drawn or looked at."
+ },
+ {
+  "id": "10-03",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "measure-city.mjs run again on the whole bay, which is what the public site opens: 506 blocks, 125 with no building that are not parks, and 44 parks. Built share 0.15 (Northline) to 0.55 (Little Tokyo). The vacant, lot and yard counts add up to the same 125.",
+  "severity": "P1",
+  "note": "\"A third\" is with parks counted as empty (169); without parks it is a quarter. Empty means no building, not nothing there: yards carry kit. The small map (only ?map off the public site) hardly shows it."
+ },
+ {
+  "id": "10-04",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "measure-city.mjs run again, whole bay: class street 183.9 km, mean 21.9 m, 32% at 26 m or wider; arterial mean 30.3 m.",
+  "severity": "P1",
+  "note": "The 48% in the finding is from the plan before the Tokyo and Regent streets are narrowed; the world as built gives 46%. The named line, district.js:1264, fills blocks with houses and sets no road width. Own count: 68% of the length at 26 m or wider already has a parked car at the kerb."
+ },
+ {
+  "id": "10-05",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "measure-crossing.mjs run again: 6.4, 5.2 and 5.2 people within 30 m of the big crossing, 30 to 36 within 60 m, none crossing. Agrees with my 4-04.",
+  "severity": "P1",
+  "note": "Line named is medium (160 people); Balanced, 80, is quality.js:83. Same root as 4-04: the crowd cannot cross, so more people there would only stand on the pavement. That script leaves buildings and traffic out."
+ },
+ {
+  "id": "10-06",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "Seen in their two stills, in slice 12's and in my own. tokyoTypes.js: the frame of the screen is one box lit magenta on all sides, so its back is a lit blank wall; the drum is written as a flat yellow or white advertisement.",
+  "severity": "P1",
+  "note": "The drum is meant to be plain, says its comment, so that half is a decision, not a fault. Cause read, not proved by changing it."
+ },
+ {
+  "id": "10-08",
+  "verdict": "partly",
+  "how": "read",
+  "evidence": "The thick drops and the blue sky are in their stills. But rain never falls for a player: RAIN_ON is the address switch ?rain and nothing else (main.js:174, 3866).",
+  "severity": "P2",
+  "note": "No player sees this today, so not P1. It becomes P1 the day rain is turned on. The plan already gives it priority 3."
+ },
+ {
+  "id": "10-12",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "painted-shop and wall-tokyo-ground: a flat figure, back turned, hard edges, close behind the glass. Drawn on the front card in shopRooms.js (FRONTS, person()).",
+  "severity": "P2",
+  "note": ""
+ },
+ {
+  "id": "10-17",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "Own sheets of every hair on marcus, plus all six of the cast: the fringe ends in one hard line on marcus, raj and kenji, and looks like a cap. Walter, amara and leo's own hair do not.",
+  "severity": "P2",
+  "note": "\"Everybody\" is too wide. The named line, humanLook.js:27, is the list of tops; the hair edge is made in humanParts.js (cover, hairline) and lower down in humanLook.js."
+ },
+ {
+  "id": "10-18",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "carjack.mp4 read at 10 frames a second: a pale, nearly bald ball-headed driver at the wheel; three tenths of a second later a man with brown hair, a dark suit and a red bag stands outside. Code: four figures without a face (bodies.js COATS), and the person outside comes from the crowd pool.",
+  "severity": "P2",
+  "note": "The second half is my 4-11: one fault, one repair (4-P06), not two."
+ },
+ {
+  "id": "10-19",
+  "verdict": "partly",
+  "how": "measured",
+  "evidence": "Own probe (probe-swap.mjs, counted, all 7 cars): length, width, height, front end and lowest point of the taken car equal the street car to 1 mm (police bar 20 mm), wheel radius to 1 mm. In the film the car does change in one frame: thin rims become thick, bumper lamps light, the paint goes from dull to shiny.",
+  "severity": "P1",
+  "note": "The effect is real; \"another car\" and \"sits differently\" are not in the models. What differs is the level of detail and a second set of materials (LOOK and DRAWN in bodies.js for the street, building() for yours). How the body sits on its springs in the running game was not measured, and the one greenish frame is not explained."
+ },
+ {
+  "id": "10-20",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "measure-bonnet.mjs run again: riva-6 139 mm after one hit, 810 after six; saloon 103 and 829; suv 0 and 851. damage.js crumple() pushes each point along its own normal, and points that share a place have different normals at a crease.",
+  "severity": "P1",
+  "note": "They missed the larger half: only the skin is bent. Own probe (probe-dent.mjs, all 11 built cars): skin points that touched a lamp, grille, glass or door move off it by about 160 mm after one hit and 519 to 628 mm after six. Welding the skin alone leaves the lamps hanging in front of it."
+ },
+ {
+  "id": "10-22",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "It is not a sleeve. The white block is the shoulder bag, light in colour, on the right hip at the height of the forearm. I made the same man in tools/humans/preview.mjs (kenji, seed 44: navy suit, grey hair, white bag) and the same white block cuts through the same forearm (cross-10.jpg). The mesh has both forearms as jacket on every body and level (probe-sleeves.mjs), and the sheets of twelve tops on marcus, raj, kenji and walter show no odd sleeve.",
+  "severity": "P2",
+  "note": "The fault is real and wider than reported: the bag sits on the right forearm in the walk on all ten bodies in my sheet, and about one man in ten and one woman in four carry one (3,000 looks a body, counted). Repair: humanParts.js shoulderBag (place it behind the hip, or lower), not humanLook.js:171."
+ }
+]
