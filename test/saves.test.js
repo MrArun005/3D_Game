@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Saves, saves, KEYS, SAVE_KEY, PREV_KEY, BAD_KEY, KEPT_KEY, WAIT_KEY, GONE_MS, VERSION } from '../src/core/saves.js';
-import { saveNotice, NOTICES, MARK } from '../src/ui/saveNotice.js';
+import { saveNotice, NOTICES, MARK, NO_ROOM } from '../src/ui/saveNotice.js';
 import { Settings } from '../src/game/settings.js';
 import { Coach } from '../src/game/coach.js';
 import { Improv } from '../src/game/improv.js';
@@ -17,6 +17,7 @@ import { resolveQualityMode } from '../src/core/gpu.js';
 import { createBuzz } from '../src/phone/buzz.js';
 import { PixelLadder } from '../src/phone/pixels.js';
 import { readStyle } from '../src/game/streetStyle.js';
+import { takenOver } from '../src/game/takenOver.js';
 
 const OLD = JSON.parse(fs.readFileSync(new URL('./fixtures/save-a23e3a4.json', import.meta.url), 'utf8')).keys;
 const disk = (m = {}, room = Infinity) => ({ m, room, writes: 0, get length() { return Object.keys(m).length; }, key: (i) => Object.keys(m)[i] ?? null, getItem: (k) => m[k] ?? null, removeItem: (k) => { delete m[k]; },
@@ -210,4 +211,59 @@ test('the line on the screen says whose progress stays, folds into a mark, and i
 });
 test('the choice between two releases stays until it is made', () => {
   const d = disk({ ...RICH }); tab(d).setItem('hb.cash', '6000'); d.m['hb.cash'] = '1700'; const at = screen(); let loads = 0; saveNotice(tab(d), at.page, () => loads++); assert.equal(at.words()[0], NOTICES.older.text); assert.equal(at.words().length, 3, 'no OK'); at.press(/OLDER VERSION'S: \$1,700/); assert.equal(loads, 1); assert.equal(doc(d).data['hb.cash'], 1700);
+});
+
+/* ---- after the second check: each of these fails on 27c6bd8 ---- */
+const GUNS = '{"kind":"pistol","ammo":12,"mags":{"pistol":12,"rifle":0},"reserve":{"pistol":60},"grenades":0,"armour":0}', RIFLE = '{"kind":"rifle","ammo":30,"mags":{"pistol":12,"rifle":30},"reserve":{"pistol":60},"grenades":4,"armour":1}';
+/** a and b open the same game; both do something; b is closed and a hears of it. */
+const pair = (inB, inA = {}, more = {}) => {
+  const d = disk({ ...RICH, 'hb.arsenal': GUNS, 'hb.settings': '{"sens":1,"invert":false}', ...more }), a = tab(d, { id: 'a' }), told = []; a.getItem('hb.cash'); a.takes((k) => told.push(...k)); const b = tab(d, { id: 'b' }); b.getItem('hb.cash');
+  a.heard(SAVE_KEY); for (const [k, v] of Object.entries(inB)) b.setItem(k, v); for (const [k, v] of Object.entries(inA)) a.setItem(k, v); b.leave(); a.heard(SAVE_KEY); return { d, a, b, told };
+};
+test('small things done in a second tab: the first takes them over, tells its game, and the other game is put aside', () => {
+  for (const [k, v] of Object.entries({ 'hb.arsenal': RIFLE, 'hb.settings': '{"sens":2,"invert":true}', 'hb.street.v1': '{"body":3}', 'hb.look': '{"file":"riva-6","paint":255}', 'hb.quality': 'low', 'hb.difficulty': 'hard', 'hb.first': '{"step":"till"}', 'hb.muted': '1' })) {
+    const { d, a, told } = pair({ [k]: v }, { 'hb.cash': '6500', 'hb.clock': '3' }); assert.equal(a.state, 'ok', k); assert.equal(doc(d).data['hb.cash'], 6500, k); assert.equal(a.getItem(k), v, k); assert.deepEqual(told, [k]); assert.equal(KEYS[k].text(kept(d)[0][k]), v, `${k} aside`);
+    a.setItem('hb.clock', '4'); assert.equal(tab(d).getItem(k), v, `${k} at the next start`);
+  }
+  const { d } = pair({ 'hb.clock': '9' }, { 'hb.cash': '6500' }); assert.equal(d.m[KEPT_KEY], undefined, 'only the clock: nothing to keep');
+});
+test('the pause menu writes all its choices at once: each tab keeps the one it changed', () => {
+  const { a, told } = pair({ 'hb.settings': '{"sens":1,"invert":true}' }, { 'hb.settings': '{"sens":2,"invert":false}' }); assert.equal(a.state, 'ok'); assert.deepEqual(JSON.parse(a.getItem('hb.settings')), { sens: 2, invert: true }); assert.deepEqual(told, ['hb.settings']);
+});
+test('both changed the same thing, or the other one changed money, cars or story: the player is asked, and sees what is new', () => {
+  let { d, a } = pair({ 'hb.arsenal': RIFLE }, { 'hb.arsenal': GUNS.replace('12', '3') }); assert.equal(a.state, 'elsewhere'); const { here, there } = a.sides(); assert.match(here, /NEW: WEAPONS$/); assert.equal(there, here);
+  assert.equal(a.takeHere(), true); assert.equal(JSON.parse(a.getItem('hb.arsenal')).ammo, 3); assert.equal(kept(d)[0]['hb.arsenal'].kind, 'rifle');
+  ({ d, a } = pair({ 'hb.arsenal': RIFLE }, { 'hb.arsenal': GUNS.replace('12', '3') })); assert.equal(a.dropHere(), true); assert.equal(doc(d).data['hb.arsenal'].kind, 'rifle'); assert.equal(kept(d)[0]['hb.arsenal'].ammo, 3);
+  for (const x of [{ 'hb.cash': '1001' }, { 'hb.body': 'bracken' }, { 'hb.story': '[]' }]) assert.equal(pair(x).a.state, 'elsewhere', JSON.stringify(x));
+  ({ a } = pair({ 'hb.body': 'bracken' }, { 'hb.clock': '1' })); assert.match(a.sides().there, /NEW: CAR$/); assert.match(a.sides().here, /NOTHING NEW$/);
+  ({ a } = pair({ 'hb.coach': '{"used":{"run":1}}', 'hb.px.low': '{"t":2}' }, { 'hb.coach': '{"used":{"run":2}}', 'hb.px.low': '{"t":3}' })); assert.equal(a.state, 'ok', 'what the game writes by itself is no reason to ask');
+});
+test('small games put aside never push out one with money in it', () => {
+  const d = disk({ ...RICH }); let a = tab(d, { id: 'a0' }); a.getItem('hb.cash'); const b = tab(d, { id: 'b' }); b.setItem('hb.cash', '9000'); a.setItem('hb.cash', '7000'); a.takeHere();
+  for (let i = 0; i < 9; i++) { const c = tab(d, { id: 'c' + i }); c.setItem('hb.settings', `{"sens":${1 + i / 10}}`); c.leave(); a.heard(SAVE_KEY); } assert.equal(a.state, 'ok'); assert.ok(kept(d).some((x) => x['hb.cash'] === 9000)); assert.ok(kept(d).length <= 8);
+});
+test('what was taken over reaches the game that is running, so its next autosave does not undo it', () => {
+  const d = disk({ ...RICH, 'hb.arsenal': GUNS }); during(() => d, () => {
+    const weapon = new Weapon({ add() {} }), settings = new Settings(), coach = new Coach(), improv = new Improv(), did = []; weapon.restore(JSON.parse(saves.getItem('hb.arsenal')));
+    const g = { settings, settled: () => did.push('settled'), coach, story: { improv, place: {} }, garage: { redress: () => did.push('redress') }, arsenal: (x) => weapon.restore(x), mute: (on) => did.push(['mute', on]), buzz: { on: true }, quality: (q) => did.push(q) }; saves.takes((k) => takenOver(k, g));
+    const b = tab(d, { id: 'zz' }), was = { 'hb.arsenal': RIFLE, 'hb.settings': '{"sens":2,"invert":true}', 'hb.muted': '1', 'hb.buzz': '0', 'hb.coach': '{"used":{"run":3},"seen":{}}', 'hb.memo': '{"id":"crew_1"}', 'hb.first': '{"step":"till"}', 'hb.look': '{"file":"riva-6","paint":255}', 'hb.quality': 'low' };
+    for (const [k, v] of Object.entries(was)) b.setItem(k, v); b.leave(); saves.setItem('hb.clock', '5'); assert.equal(saves.state, 'ok');
+    assert.equal(weapon.kind, 'rifle'); assert.equal(weapon.mags.rifle, 30); assert.equal(settings.invert, true); assert.equal(settings.sens, 2); settings.set('volume', 0.5); assert.equal(doc(d).data['hb.settings'].invert, true);
+    assert.equal(coach.used.run, 3); assert.equal(improv.memo.id, 'crew_1'); assert.equal(g.story.place.step, 'till'); assert.equal(g.buzz.on, false); assert.deepEqual(did.map(String).sort(), ['low', 'mute,true', 'redress', 'settled']);
+    saves.takes(null);
+  });
+});
+test('what the running game has not written yet counts as well', () => {
+  const d = disk({ ...RICH, 'hb.arsenal': GUNS }), a = tab(d, { id: 'a' }); a.getItem('hb.cash'); let mine = GUNS; const told = []; a.takes((k) => told.push(...k), () => a.setItem('hb.arsenal', mine));
+  let b = tab(d, { id: 'b' }); b.setItem('hb.arsenal', RIFLE); a.setItem('hb.clock', '1'); mine = GUNS.replace('12', '3'); b.leave(); a.heard(SAVE_KEY);
+  assert.equal(a.state, 'elsewhere', 'both fired: asked'); assert.deepEqual(told, []); assert.equal(JSON.parse(a.getItem('hb.arsenal')).ammo, 3); mine = GUNS.replace('12', '2'); assert.equal(a.dropHere(), true); assert.equal(kept(d).at(-1)['hb.arsenal'].ammo, 2);
+});
+test('no room for both games: every button says so and nothing is thrown away; the pointer is free while there is something to choose', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const room = (d) => { d.room = Object.entries(d.m).reduce((n, [k, v]) => n + k.length + v.length, 0) + 60; };
+  let d = disk({ ...RICH }), at = screen(), loads = 0, mouse = []; const a = tab(d, { id: 'a' }); saveNotice(a, at.page, () => loads++, (on) => mouse.push(on)); const b = tab(d, { id: 'b' }); b.setItem('hb.cash', '8000'); a.setItem('hb.cash', '9000'); assert.deepEqual(mouse, [true]); room(d);
+  for (const which of [/OTHER TAB'S/, /THIS TAB'S/]) { const was = JSON.stringify(d.m); at.press(which); assert.equal(at.words()[0], NO_ROOM); assert.equal(loads, 0); assert.equal(JSON.stringify(d.m), was); assert.equal(a.state, 'elsewhere'); at.press(/^OK$/); at.press(new RegExp(MARK)); assert.equal(at.words()[0], NOTICES.elsewhere.text); }
+  assert.deepEqual(mouse, [true, false, true, false, true]); d.room = Infinity; at.press(/THIS TAB'S/); assert.equal(a.state, 'ok'); assert.equal(at.box, null); assert.equal(mouse.at(-1), false);
+  d = disk({ ...RICH }); let s = tab(d); s.setItem('hb.cash', '6000'); d.m['hb.cash'] = '5700'; s = tab(d, { id: 'n' }); at = screen(); saveNotice(s, at.page, () => loads++); room(d);
+  for (const which of [/^THIS ONE/, /OLDER VERSION'S/]) { at.press(which); assert.equal(at.words()[0], NO_ROOM); assert.ok(s.older); assert.equal(doc(d).data['hb.cash'], 6000); } assert.equal(loads, 0);
 });

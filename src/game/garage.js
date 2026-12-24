@@ -253,6 +253,9 @@ export class Garage {
     } catch { /* corrupt or private mode */ }
   }
 
+  /** Another tab sprayed it (game/takenOver.js). */
+  redress() { this.dressed = false; }
+
   /** The cars you left standing in the street (leftCars.js). */
   get left() { return this._left ??= this.hero?.parent ? new LeftCars({ scene: this.hero.parent, assets: this.assets, hero: this.hero }) : null; }
 

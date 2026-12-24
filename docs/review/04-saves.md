@@ -53,6 +53,31 @@ Tests changed: `campaign`, `findTheStory`, `firstTrain`, `publicShop` stand in f
 - After these runs only the wording of the two-tab line changed ("newer tab" to "another tab"); `old`, `mistake`, `crash`, `choice` and the `together` steps were run again on the final build, the others were not.
 - `npm test`: 1,204 of 1,204.
 
+## Third round, after session 7's second check (`84314ed`)
+One point had failed: small things done in a second tab (settings, clothes, paint, rounds, a half-done first job) vanished without a word when it was closed. `review/batch-1` e031fe4 is merged in.
+
+When the other tab has gone, the first compares three games: what both began with, its own, and the save (`saves.js #join`).
+
+| What changed | What happens |
+|---|---|
+| only the other tab changed it, and it is small (weapons, settings, clothes, paint, first job, sound, graphics, difficulty) | taken over, in the save **and in the running game** (`game/takenOver.js`), so the next autosave does not undo it. Difficulty applies at the next start; graphics too, and the menu shows it as pending |
+| money, cars, the car you drive, tuning, story, reputation, safehouses, records | asked, also when only the other tab changed it: they are never swapped under your hands in the middle of play |
+| both tabs changed the same small thing | asked. The pause menu writes all its choices at once, so those are compared one by one. When money, cars and story are equal the buttons say what is new: "NEW: WEAPONS" |
+| both changed what the game writes by itself (clock, key hints, resolution, last job's memory) | this tab's stays |
+| anything but the clock | the other tab's game is put aside in every case. Three places are for games with only small news, so they never push out one of the five with money or story in them |
+
+**Storage nearly full**: a button that cannot keep both games says so ("THAT WAS NOT DONE: ... NONE IS THROWN AWAY"), and nothing changes. Before, two did nothing and one threw this tab's game away.
+
+**The mouse**: while there is something to choose the game lets go of the pointer and does not take it back until you have answered or pressed OK. The older-release question has no OK, so until it is answered you look round with the bare mouse and a click does not shoot.
+
+The sums on the buttons are now at most 1 s old (were 5 s).
+
+The running game writes its weapons only every 5 s. Before the games are compared it hands in what it has not written yet, so that a shot fired in those seconds counts too (found in the built game).
+
+**Tests**: 7 new; 6 of them fail on 27c6bd8's code, the seventh (small games never push out big ones) guards the new places. `npm test` with `--expose-gc`: 1,258 of 1,258, none skipped.
+
+**In the built game** (final build; Chromium, WebGL, Low, software renderer): `tools/saves-check.mjs` `small` (new), `crash`, `older`, `mistake`, `choice` all pass; `old`, `blocked`, `full`, `damaged`, `newer`, `tabs` were not run again. `small`: a rifle taken and the sound muted in the second tab, $5,000 earned in the first, the second closed: the first has all three, still after its autosaves and at the next start; with a gun taken in both it asks. Session 7's `forgotten-small`: the inverted look is kept. In that scene the rifle never reaches the save (`counted`: it is not in it while the second tab is still open), because the tab is closed before its first 5 s of game time are over. `caught`: the button answers without Escape. `forgotten`, `readfails` as they should be.
+
 ## Limits
 1. **Going back to an older release:** it reads the old keys, so the player sees the state from the day of the change. What is earned there is offered as a choice when the new release starts again; the two are not added up.
 2. **Two tabs:** the first tab writes its weapons and the clock every 5 seconds, so up to 5 seconds of those can be missing in the second. Browsers have no lock on localStorage: a write in the same few milliseconds as the other tab's start can be lost. Which tab owns the save always comes out the same. A tab that lost the save to one that was really played cannot go on with that progress without loading again.
@@ -62,4 +87,4 @@ Tests changed: `campaign`, `findTheStory`, `firstTrain`, `publicShop` stand in f
 6. Buying in the paint shop, a car or a tune still makes several writes in a row (money first). A crash between them can take the money without the goods, as before.
 7. What is put aside in `hb.save.kept` can be had back only by hand (it is text in the browser's storage); there is no screen for it. The last five are held.
 8. If only `hb.save` is removed by hand while the game runs, the game writes it again. Clearing all of the site's data is respected.
-9. The figures in a choice are money, cars and story jobs. Weapons and settings are not compared: a second tab in which only rounds were fired counts as not played.
+9. The figures in a choice are money, cars and story jobs. If those are equal, the kinds of things that are new are named, not their amounts.

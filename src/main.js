@@ -5,6 +5,7 @@ import { CityPack } from './world/cityPack.js';
 import './core/base.js';   // FIRST: teaches the loaders and fetch() the site's base path before any module asks for a file
 import { saves } from './core/saves.js';
 import { saveNotice } from './ui/saveNotice.js';
+import { takenOver } from './game/takenOver.js';
 import { createHaze } from './core/haze.js';
 import * as THREE from 'three';
 import { additive } from './core/additive.js';
@@ -1120,11 +1121,13 @@ let vigilante = null;     // { f: fugitive car, t: seconds left } while a patrol
 let hurtPulse = 0;        // the red edge on the frame, decays each frame (grade.setHurt)
 let armour = 0;           // body armour 0..1, bought at Ammu-Nation, soaks 60% of a hit until gone
 /* The arsenal survives a reload of the page like cash and the garage do. */
-try { const d = JSON.parse(saves.getItem('hb.arsenal') || 'null'); if (d) { weapon.restore(d); grenades.count = d.grenades ?? grenades.count; armour = d.armour ?? 0; } else grenades.count = 0; } catch { /* private mode */ }
+function restoreArsenal(d) { if (d) { weapon.restore(d); grenades.count = d.grenades ?? grenades.count; armour = d.armour ?? 0; } else grenades.count = 0; }
+try { restoreArsenal(JSON.parse(saves.getItem('hb.arsenal') || 'null')); } catch { /* private mode */ }
 let arsenalSaveT = 0;
 addEventListener('pagehide', () => { saveArsenal(); try { saves.setItem('hb.clock', (titleClock ?? clock.hour).toFixed(3)); } catch { /* private mode */ }  saves.leave(); });
 addEventListener('storage', (e) => saves.heard(e.key));   // a tab opened after this one has the save now (core/saves.js)
-saveNotice(saves);
+let choosing = false, letMouse = null;            // the line at the top has buttons to press: the pointer is free (screenUp)
+saveNotice(saves, document, undefined, (on) => { choosing = on; letMouse?.(on); });
 let lastArsenalJson = '';
 function saveArsenal() { try { const j = JSON.stringify({ ...weapon.serialize(), grenades: grenades.count, armour }); if (j !== lastArsenalJson) { lastArsenalJson = j; saves.setItem('hb.arsenal', j); } } catch { /* private mode */ } }
 const _rayHit = new THREE.Vector3();
@@ -2924,6 +2927,11 @@ function setView(first, say = false) {
 }
 const cameraFollows = () => { onFoot.follow = chase.follow = settings.follow; };
 cameraFollows(); setView(settings.first);
+/* What another tab changed before it was closed, into the game that is running (game/takenOver.js). */
+saves.takes((keys) => takenOver(keys, {
+  settings, settled() { audio.volume(settings.volume); cameraFollows(); setView(settings.first); }, coach, story, garage, character: onFoot.character, buzz: kit?.buzz,
+  arsenal(d) { restoreArsenal(d); lastArsenalJson = ''; if (held === 'gun') refreshHeldGun(); }, mute(on) { muted = on; audio.mute(on); }, quality(name) { qualityChosen = QUALITY_NAMES.includes(name) ? name : 'auto'; drawQualityLine(); },
+}), saveArsenal);
 addEventListener('mousedown', (e) => { if (e.button !== 1 || menu.open || photo.on) return; e.preventDefault(); if (onFoot.active) onFoot.recentre(); else chase.home(); });
 function look(dx, dy) {
   if (menu.open) return;
@@ -3053,9 +3061,9 @@ function screenUp(open) {
   if (TOUCH) return;
   firing = clicked = aiming = false;
   if (open) { if (document.pointerLockElement === canvas) { freed = letLoose = true; document.exitPointerLock(); } }
-  else if (freed && !hud.mapOpen && !phone?.open && !menu.open) { freed = false; grabPointer(); }
+  else if (freed && !hud.mapOpen && !phone?.open && !menu.open && !choosing) { freed = false; grabPointer(); }
 }
-hud.onMap = screenUp;
+hud.onMap = letMouse = screenUp;
 /* A button let go outside the window is never heard of: without this you came back still aiming, and walked. */
 addEventListener('blur', () => letGo());
 const scripted = () => !!(dying || wastedAnim || performance.now() < controlsLockedUntil);
@@ -3093,7 +3101,7 @@ addEventListener('keydown', (e) => {
 /* With the pointer locked the browser keeps Escape for itself: losing the lock
    with nothing else open IS the Escape. */
 document.addEventListener('pointerlockchange', (e) => {
-  if (document.pointerLockElement) { if (hud.mapOpen || phone?.open || menu.open || closet.open) { letLoose = true; document.exitPointerLock(); } return; }
+  if (document.pointerLockElement) { if (hud.mapOpen || phone?.open || menu.open || closet.open || choosing) { if (choosing) freed = true; letLoose = true; document.exitPointerLock(); } return; }
   const ours = letLoose; letLoose = false;
   if (ours || menu.open || escapeTo(screenNow()) !== 'menu') return;
   lockLostAt = e.timeStamp;
