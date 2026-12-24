@@ -1,5 +1,31 @@
 # Check of review/01-release
 
+## Fourth round, at 84e9811 (24 December 2026, IST)
+
+**Verdict: one thing fails, the list of excused faults (`KNOWN_ABSENT`).** Everything else I was asked to look at holds. The merge of batch 1 broke none of the repairs that held before. This version replaces 813a3ed.
+
+### Fails: `KNOWN_ABSENT` is a way round the gate
+The build finds a model that the code names and that exists nowhere, prints "KNOWN FAULT" and stays green. It excuses exactly one path, and the line stands in a file the approval page watches. But it is a place where a found fault is turned into a pass, and the next one needs one more line. Arun's rule is "no exceptions".
+- The public edition never asks for this model: it builds no landmarks at all (`main.js:1850`, `HOSTED`). So no player of the public game meets it. It is missing in the full development edition only.
+- **Repair:** mend or remove the entry in `landmarks.js:128`, then delete `KNOWN_ABSENT` and the line that prints it. Any absent file then fails.
+
+### Asked, and the answers
+| Question | Answer |
+|---|---|
+| R4: tests judged by the runner's own events | **Holds.** Skipped, put off, `only`, empty groups at any depth, a file without tests: all 10 forms fail |
+| Is the text search for a test without a body easy to fool? | **Yes.** It finds `test('a')`, but not a name from a variable, `undefined` as the body, a comment after the name, or `() => {}`. It also takes `/x/.test('abc')` for one. No tool can tell whether a test proves anything, so treat it as a help against forgetting. The exact number of tests is what makes a new test visible |
+| R5: my build with 320 files taken out | **Fails at once** |
+| R5: a file lost from `public/` and `dist` together | **Seen**, by `public-files.txt` |
+| R5: changed, but the same size | In `dist` only: seen. **In `public/` and `dist` together: not seen.** All bytes of the people's model set to zero, and the build check finds nothing. The play check does catch that one (second round), but not a file the drive never uses. Put a checksum beside the size in the list |
+| Date of a signature | **Holds.** From one day before the commit to one day after today; anything else is refused |
+| First line of the approval page | **Holds for the files it knows.** It says "the same" when any of these is added or changed: `.npmrc`, `.env`, `.env.production`, `postcss.config.js` (all can change the build, none exists today), `index.html`, a new helper in `tools/`, and every test but two. Add the first four and all of `tools/*.mjs`. For tests, one more line: "n test files changed" |
+| Gaps in the run numbers | **Shown**, one or several. A deleted newest run leaves none; known and written down |
+| Did batch 1 break anything? | No. 282 of 282 tries (my 224 untouched), 1,242 tests (398 + 553 + 291), none skipped. Sound build: WebGL 277 s, WebGPU 456 s |
+
+The checksum and the longer list of watched files are improvements, not conditions. Script: `repro/release-round4.mjs`.
+
+---
+
 ## Third round, at 813a3ed (24 December 2026, IST)
 
 **Verdict: PASS.** R4 and R5 are closed, and the eight others still hold. I know of no way to publish without the owner's approval. No gate that is missing, failed, skipped, pending or unreadable gets through, as long as the check itself is not changed.

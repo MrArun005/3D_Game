@@ -1,0 +1,22 @@
+// Fourth look at review/01-release (84e9811). Works in the copy you name and puts it back.
+//   node release-round4.mjs <checkout with node_modules and a finished dist>
+import {writeFileSync,rmSync,readFileSync,cpSync,mkdtempSync} from 'node:fs';import {spawnSync} from 'node:child_process';import {join,resolve} from 'node:path';import {tmpdir} from 'node:os';
+const R=resolve(process.argv[2])+'/',B=await import(R+'tools/build-check.mjs'),C=await import(R+'tools/ci.mjs'),X=await import(R+'tools/release-check.mjs');
+// 1. tests, judged as ci.mjs does, with the count raised by whoever added them
+const I="import {test,describe,it} from 'node:test';",D=mkdtempSync(join(tmpdir(),'t-'));
+const T={'control: a real test':"test('a',()=>{});",'describe.skip':"describe.skip('g',()=>{test('a',()=>{throw 1})});",'describe.todo':"describe.todo('g',()=>{test('a',()=>{throw 1})});",'group in a group':"describe('o',()=>{test('b',()=>{});describe.skip('g',()=>{it('a',()=>{})})});",'t.skip() inside':"test('a',t=>{t.skip('x')});",'t.test skipped':"test('a',async t=>{await t.test('b',{skip:true},()=>{})});",'test.only':"test.only('a',()=>{});test('b',()=>{throw 1});",'empty group':"describe('g',()=>{});",'empty group beside a full one':"describe('f',()=>{test('a',()=>{})});describe('g',()=>{});",'empty group inside a full one':"describe('f',()=>{test('a',()=>{});describe('g',()=>{})});",'file without tests':"",'leaves early':"test('a',()=>{});setTimeout(()=>process.exit(0),0);test('b',()=>new Promise(()=>{}));",
+'no body: plain':"test('a');",'no body: name from a variable':"const n='a';test(n);",'no body: undefined given':"test('a',undefined);",'no body: a comment inside':"test('a'/* later */);",'no body: name put together':"test('a'+'b');",'no body: another name for test':"const t=test;t('a');",'body of nothing':"test('a',()=>{});",'returns at once':"test('a',()=>{return;throw 1});"};
+for(const [n,code] of Object.entries(T)){const f=join(D,'zz.test.js'),o=join(D,'e');writeFileSync(f,I+code);const r=spawnSync(process.execPath,['--test','--test-reporter='+R+'tools/test-events.mjs','--test-reporter-destination='+o,f]);const ev=readFileSync(o,'utf8'),c=JSON.parse(ev.trim().split('\n').at(-1)).counts?.tests;const p=[...C.testProblems(ev,c),...C.hollow(I+code)];if(r.status)p.push('exit '+r.status);console.log(p.length?'closed':'OPEN  ','test:',n,'|',(p[0]??'').slice(0,80))}
+console.log(C.hollow("assert.ok(/a/.test('abc'));").length?'NOTE   /a/.test(\'abc\') in a test file is taken for a test without a body':'');
+// 2. a file changed at the same size, in public/ and dist together
+const W=mkdtempSync(join(tmpdir(),'b-'));cpSync(R+'dist',W+'/dist',{recursive:true});cpSync(R+'public',W+'/public',{recursive:true});const go=()=>B.buildProblems([W+'/dist'],W+'/public');console.log('sound',go().length);
+const f='models/humans/humans.glb',b=readFileSync(join(W,'public',f)),z=Buffer.alloc(b.length);writeFileSync(join(W,'dist',f),z);console.log(go().length?'closed':'OPEN  ','changed in dist only, same size');writeFileSync(join(W,'public',f),z);console.log(go().length?'closed':'OPEN  ','all zeros in public/ and dist, same size');for(const d of ['public','dist'])writeFileSync(join(W,d,f),b);
+rmSync(join(W,'public',f));rmSync(join(W,'dist',f));console.log(go().length?'closed':'OPEN  ','gone from public/ and dist');rmSync(W,{recursive:true});rmSync(D,{recursive:true});
+// 3. the page
+const tree=(o={})=>({truncated:false,tree:Object.entries({'.github/release-gates.json':'1','tools/ci.mjs':'2',...o}).map(([path,sha])=>({path,sha,type:'blob'}))}),old='b'.repeat(40);
+for(const x of ['.github/workflows/new.yml','tools/build-check.mjs','tools/public-files.txt','package-lock.json','.npmrc','.env.production','.env','postcss.config.js','test/robot.test.js','index.html','tools/release-helper.mjs'])console.log(/CHANGED/.test(X.rulesSay(old,tree(),tree({[x]:'9'})))?'said  ':'SILENT','first line,',x);
+for(const [n,r] of [['one gone',[9,7,6]],['two gone',[9,6]],['newest gone',[8,7]],['none',[3,2,1]]])console.log('gaps,',n,'|',X.gapsSay(r.map(run_number=>({run_number}))).slice(0,70));
+// 4. dates
+const now=Date.parse('2026-12-24T12:00:00Z'),made=Date.parse('2026-12-24T01:00:00Z');for(const d of ['2020-01-01','2026-12-22','2026-12-23','2026-12-24','2026-12-25','2026-12-26'])console.log('signed',d,X.signed({result:'pass',by:'A',date:d,what:'played'},now,made));
+// 5. the excuse
+console.log('excused by name:',B.KNOWN_ABSENT,'really absent now:',B.named());
