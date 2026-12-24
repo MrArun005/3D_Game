@@ -17,7 +17,7 @@ The branch was built as the public edition (`VITE_HOSTED=1`). `scripts/counters-
 ## Draws and triangles
 Low, Balanced, High and the phone preset; both backends (Low on both, phone on WebGPU only); 960x540, 1299x731 and an iPhone 15 screen; in the car, driving, on foot, walking, with F3 open, after the menu, in eight far places and back. In a typical run every frame is equal, to the triangle.
 
-The frames that differ all have the same cause. While blocks load, three's `compileAsync` draws the shadow map *between* frames, and three clears its counter before the game reads it. On High with WebGPU that was 23 of 41 frames at the spawn, about 232 draws and 0.8 million triangles each. The figure is right as "this frame"; it is not all the chip did. A note belongs beside `sample()`, and the work itself is worth a look later (it is older than this branch).
+The frames that differ have one cause, traced on High with WebGPU: three's `compileAsync` draws the shadow map *between* frames, and three clears its counter before the game reads it. At the spawn that was 23 of 41 frames, about 232 draws and 0.8 million triangles each. The figure is right as "this frame"; it is not all the chip did. A note belongs beside `sample()`. It is older than this branch, and is finding 14-17: mostly the start-up warm-up that runs on after the loading card, not the loading of blocks, as I first wrote.
 
 ## Texture memory
 

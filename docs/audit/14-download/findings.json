@@ -271,5 +271,23 @@
   "fix": "Measure the boot on the reference machines; then painting in workers and fewer shader variants, which belongs to the engine slice.",
   "effort": "L",
   "phase": "Phase 6"
+ },
+ {
+  "id": "14-17",
+  "title": "The start-up warm-up runs on after the loading card and draws the shadow map again between frames",
+  "severity": "P2",
+  "kind": "performance",
+  "where": [
+   "src/main.js:4094",
+   "src/core/grade.js:664",
+   "node_modules/three/src/renderers/common/Renderer.js (compileAsync)",
+   "node_modules/three/src/nodes/lighting/ShadowNode.js (updateBefore)"
+  ],
+  "evidence": "The card waits 1.5 s for compileAsync of the whole scene, then drops; the warm-up goes on. It prepares one object at a time and yields after each, and the first object after a new frame has begun draws the near shadow map again. Counted at 960x540, software renderer: WebGPU High 35 extra passes among 242 frames in the first 43 s of play (8,107 draws, 29.2 M triangles, 3.3% and 3.7% on top); Medium 35 (2,986 draws, 26.1 M); Balanced 2; WebGL High 3. In six places after that, 9 s each: High 0, Medium 5, Balanced 6. No caller of compileAsync belongs to the block streamer, so this does not explain hitches while driving; the few later passes come with single things that arrive (raw/shadow-between-frames.json). three clears its counters before the game reads them, so F3 never shows it. Time NOT measured. On a real chip the number of passes will differ: at most one a frame until the list is done.",
+  "how": "measured",
+  "effect": "For the first seconds of play on Medium, High and Ultra some frames carry a second shadow pass, about 230 draws and 0.8 M triangles on High, beside the shader building itself.",
+  "fix": "14-P12",
+  "effort": "S",
+  "phase": "Phase 6"
  }
 ]

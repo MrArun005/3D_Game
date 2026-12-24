@@ -205,5 +205,23 @@
   "dependsOn": [],
   "accept": "Same pictures, fewer bytes on the wire after gzip, file by file; keep the old file where it does not win.",
   "verify": "Compare gzip sizes in the build."
+ },
+ {
+  "id": "14-P12",
+  "title": "Warm the shaders without drawing the shadow map again",
+  "answers": [
+   "14-17"
+  ],
+  "current": "three's compileAsync refreshes everything an object depends on, the shadow map included, once in every new frame while it works.",
+  "limitation": "Up to one extra shadow pass a frame until the warm-up is done, seen by no counter.",
+  "solution": "First count such passes and show them (a second figure beside the frame's: 'between frames'). Then, where grade.js already wraps the warm-up's private step (keepTargets), let it leave the shadow map alone once that map exists. The next real frame draws it anyway. Not tried.",
+  "quality": "None lost: the pass draws a picture that the next frame draws over.",
+  "cost": "One more private call of three r185 to wrap, checked by version as in drawRecords.js.",
+  "complexity": "S",
+  "dependsOn": [
+   "T3"
+  ],
+  "accept": "No extra shadow pass after the first in the first 60 s on High and Medium, WebGPU; as many shaders ready as before; the first picture unchanged, with its shadows.",
+  "verify": "scripts/shadow-between-frames.mjs before and after; frame times of the first 60 s on the real M2 before anything is claimed about speed."
  }
 ]
