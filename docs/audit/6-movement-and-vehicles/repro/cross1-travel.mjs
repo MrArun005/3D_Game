@@ -18,7 +18,7 @@ if (GPU) await p.addInitScript(() => {      // no swap chain in headless (tools/
 await p.addInitScript(() => { window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 4); window.cancelAnimationFrame = clearTimeout;      // headless hands out one tick a second when little is drawn
   let r; Object.defineProperty(window, 'renderer', { configurable: true, get: () => r, set(v) { r = v; const s = v.setPixelRatio; v.setPixelRatio = function () { return s.call(this, 1); }; v.setPixelRatio(1);
   const d = v.render; window.drawn = 1; v.render = function (...a) { if ((window.ticks ?? 0) % drawn) return; return d.apply(this, a); }; } }); });      // a software card draws two pictures a second: after boot only every 12th is drawn, the game runs every frame
-await p.goto(`http://localhost:${srv.address().port}/?debug&quality=low&nofirst${process.argv[4]==='full'?'&fullmap':''}&${GPU ? '' : 'webgl'}`, { waitUntil: 'domcontentloaded' });
+await p.goto(`http://localhost:${srv.address().port}/?debug&quality=low&nofirst${process.argv[4]==='full'?'&fullmap':process.argv[4]==='compact'?'&compact':''}&${GPU ? '' : 'webgl'}`, { waitUntil: 'domcontentloaded' });
 await p.waitForFunction(() => window._world?.chunks?.size >= 9 && window._rail && window._bikes && window._dispatch && !document.querySelector('#boot'), null, { timeout: 600000 });
 await p.evaluate(() => {
   drawn = 40; const w = _world, up = w.update; window.car = __car(); window.ticks = 0; window.gt = 0; window.order = []; window.each = null; let last = performance.now(); const live = new Set(w.chunks.values());
@@ -63,6 +63,7 @@ for (const w of Object.keys(ways)) for (const h of ['foot', 'bicycle', 'train'])
   await shot(`${w}-${h}`);
 }
 /* what the game says, and whether the phone's DELIVER brings the car back */
+say('map:', await p.evaluate(() => (window.district?.play ? 'compact' : 'whole bay')));
 await home(); await p.evaluate(() => { window.told = []; const f = hud.flash; hud.flash = function (t, ...a) { if (t) told.push(t); return f.call(this, t, ...a); }; });
 say(await card('#warp-tokyo-btn')); await seconds(2); say('told:', JSON.stringify(await p.evaluate(() => told.splice(0))), JSON.stringify(await st()));
 await key('KeyM', 0.1); await seconds(0.5); say('delivery:', await p.evaluate(() => { document.querySelector('#tab-garage').click(); let b = [...document.querySelectorAll('.buy-car-btn')].find((e) => /DELIVER/.test(e.textContent)); if (!b) return 'no DELIVER button on garage'; const n = b.parentElement.innerText.replace(/\n/g, ' '); b.click(); return n; }));

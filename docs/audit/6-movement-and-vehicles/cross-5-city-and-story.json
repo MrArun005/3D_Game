@@ -3,7 +3,7 @@
   "id": "5-01",
   "verdict": "partly",
   "how": "ran",
-  "evidence": "counted, own script repro/cross5-traffic-jam.mjs, 15 minutes, player beside the road at the spawn. Cars standing over 45 s at the end: 4 of 8, 9 of 14, 25 of 26, 36 of 36. With the player driving a loop through town at 14 m/s: 0 of 18 and 0 of 36 in all 15 minutes. In a scratch copy of traffic.js where the corridor test (2038) skips cars pointing the other way: 0 of 14 and 0 of 18, but still 26 of 26 and 33 of 36.",
+  "evidence": "counted, own script repro/cross5-traffic-jam.mjs, 15 minutes, player beside the road at the spawn. Cars standing over 45 s at the end: 4 of 8, 9 of 14, 25 of 26, 36 of 36. With the player driving a loop through town at 14 m/s: 0 of 18 and 0 of 36 in all 15 minutes. In a scratch copy of traffic.js where the corridor test (2038) skips cars pointing the other way: 0 of 14 and 0 of 18, but still 26 of 26 and 33 of 36. Those runs were on the compact map. Again on the whole bay, which the public edition opens (repro/cross5-traffic-jam-full.mjs, 2026-12-24), at the end: 0 of 8, 14 of 14, 25 of 26, 36 of 36; driving a loop, 0 of 18. The verdict stands; with 8 cars it did not lock there.",
   "severity": "P1",
   "note": "The jam is real. Two corrections. Their 18 and 24 cars belong to no preset: quality.js has 8, 14, 14, 26, 36, 36 (40 at night), and on high it locks in 2 to 4 minutes, not 5 to 10. The face-to-face pair is the cause at 14 to 18 cars, not the only one: at 26 and 36 crossing cars and full queues lock too. So the heading check alone is no fix; the right of way and the respawn are needed. It clears once you drive off, so 'for good' holds only while you stay."
  },

@@ -552,5 +552,21 @@
   "fix": "6-P16.",
   "effort": "S",
   "phase": "4"
+ },
+ {
+  "id": "6-34",
+  "title": "DELIVER on the phone says the car was delivered, and it stays where it was",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/game/garage.js:116",
+   "src/ui/phone.js:249"
+  ],
+  "evidence": "Public edition built from review/batch-1 570c9d9 (VITE_HOSTED=1, WebGL, Low, software renderer), whole bay and ?compact. Player on foot, car 368 m away. On the phone's garage page the card says KESTREL R, YOURS, BROUGHT TO YOU; DELIVER pressed; the screen says KESTREL R DELIVERED; the car is still 368 m away, to the metre. buyCar only changes the body the car wears and never moves it (read). BUY goes through the same lines, so a car bought on foot should stay away too (read, not run). Found while checking 1-22; tied to it.",
+  "how": "ran",
+  "effect": "A player who has lost the car asks for it, is told it has come, and stands in an empty street.",
+  "fix": "6-P17, in the same repair as 1-22 (1-P13).",
+  "effort": "S",
+  "phase": "Phase 1"
  }
 ]

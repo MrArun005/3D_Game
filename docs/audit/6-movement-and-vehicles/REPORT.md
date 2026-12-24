@@ -115,7 +115,7 @@ once a car is given a loose tail, the shared traction cut would hide it on power
 
 - How any of it looks, sounds or feels: no GPU, no speakers, no pad, no phone. No frame rate is given.
 - The cost of the raceway lamps (6-03), and the misplaced body on a screen.
-- The whole bay, except 6-28 and the start of the Halstead Mile: measurements used the compact map.
+- The public edition opens the whole bay; the first round's node runs used the compact map. Repeated there: vaulting (1,479 of 4,239 parked cars), raceway walls (none).
 - `npm test` passes (1,173 of 1,173). None of the P1 findings has a failing test, so none is pinned.
 
 ## Second round: slice 5, city and story
@@ -146,4 +146,4 @@ in the public edition (`software renderer`), at places I chose. P2 because it ne
 ## Added later: from the check of the lift bridge (CHECK-T10-lift-bridge.md)
 6-30 (P1): dozens of people walk over the water at the harbour. 6-31 (P1): police cars drive across the river. 6-32, 6-33 (P2): police can ram
 you through a thin wall, eight lamps stand in the road. Proposals 6-P13 to 6-P16.
-1-22 of the engine slice checked in `cross-1-engine.json`: confirmed, P1; the raceway part is repaired. My run: `repro/cross1-travel.mjs`.
+1-22 of the engine slice checked in `cross-1-engine.json`: confirmed, P1; the raceway part is repaired. My run: `repro/cross1-travel.mjs`. New from it: 6-34 (P1), DELIVER brings no car.

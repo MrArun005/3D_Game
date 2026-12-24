@@ -189,3 +189,5 @@ Not checked: WebGPU, a real GPU, frame rate, traffic and memory again. No race w
 **Verdict for the bridge, its lamps and railings on review/08-lift-bridge at deceb24: PASS.** The branch also carries the T8 streaming repairs and batch 1, merged in at 55d5798 and b273b33: I ran the tests with them in, but did not review those two. Finding 6-33 is closed by it, once it is merged. 6-30, 6-31 and 6-32 are older than the branch and stay open.
 
 Limits: no real GPU, no frame rate. The two minutes of traffic ran on 08192a1, whose bridge code is the same as deceb24. On WebGPU only a few dozen frames a place were drawn, so no traffic was seen there; it was on WebGL. The browser race was driven by a script down the middle of the track. My first WebGPU tries stopped with a lost device on every version, also the one from before the branch: a fault of my script (no canvas surface without a screen), not of the game.
+
+Every build in this check, before and after, was the public edition (VITE_HOSTED=1), so the browser runs, the race among them, were in the whole bay. The race and the bridge in node were the whole bay too.
