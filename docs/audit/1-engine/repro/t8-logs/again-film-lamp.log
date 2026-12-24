@@ -1,0 +1,10 @@
+149s t8 WebGL2, software renderer, whole bay
+437s film started on foot 773 m from the car: 1866 frames of film; the filmed car's block missing in 0, the lens's in 0; lens up to 733 m from you; still filming true
+466s    you on foot at 2700, 2100, car 698 m off, your block stands true
+783s film started on foot beside the car, to its end: 2643 frames; the car's block missing in 0, the lens's in 0
+887s breakables tried: [["props/lamp_arterial","heavy",2313,1279],["props/lamp_arterial","heavy",2377,1312],["props/lamp_arterial","heavy",2430,1310],["props/street_sign","light",2432,1309]]
+1080s props/lamp_arterial (heavy) broken 1, car left on it, walked off and back: standing there again: no, solid 0; car moved 0.00 m, hardest knock 0.0, damage +0.000, stars 0.0
+1302s props/lamp_arterial (heavy) broken 1, car left on it, walked off and back: standing there again: no, solid 0; car moved 0.00 m, hardest knock 0.0, damage +0.000, stars 0.0
+1502s props/lamp_arterial (heavy) broken 1, car left on it, walked off and back: standing there again: no, solid 0; car moved 0.00 m, hardest knock 0.0, damage +0.000, stars 0.0
+1781s props/street_sign (light) broken 1, car left on it, walked off and back: standing there again: no, solid 0; car moved 0.00 m, hardest knock 0.0, damage +0.000, stars 0.0
+1781s errors: none

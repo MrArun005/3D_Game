@@ -388,5 +388,40 @@
   "fix": "When a chunk is released, dispose three's render objects for its meshes. three r185 has no public call for it, so it is one more patch for the single patch file (1-P08). Dispose the lens and glare materials too, or share the lens material (A.mat.signalLamp).",
   "effort": "M",
   "phase": "Phase 6"
+ },
+ {
+  "id": "1-22",
+  "title": "Phone travel, /tp and the raceway from the phone, used on foot, send your car away and leave you behind",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/main.js:2325",
+   "src/main.js:2406",
+   "src/main.js:811",
+   "src/ui/phone.js:337",
+   "src/ui/phone.js:395",
+   "src/game/commands.js:161"
+  ],
+  "evidence": "warpTo, the teleport behind /tp, and startCircuitRace set car.x and car.z and never touch onFoot. Ran in the built game (hosted edition, whole bay) on 5fdf56e and 761cf0a, where these lines are as in a23e3a4: the bridge card pressed on foot moved the car and the player stood where they were; the raceway card pressed on foot and out of reach of the car put the car on the grid and left the player. the bridge card is phone.js:395; the Little Tokyo card (phone.js:337) and /tp go through the same kind of code and were read, not run. The raceway part is already repaired on review/batch-1 (startCircuitRace puts you in the car, read at 71c506f); travel and /tp are not. repro/t8-game.mjs moments; check-10-streaming.md, limit 3.",
+  "how": "ran",
+  "effect": "A player on foot who picks a travel card is not taken anywhere, and has lost the car to the other side of the map.",
+  "fix": "Take the player along: put them in the car first, as the raceway repair does (onFoot.enter), or set them on their feet at the place. Refuse with a word where neither is possible (aboard a train, inside a shop, while dying).",
+  "effort": "S",
+  "phase": "Phase 1"
+ },
+ {
+  "id": "1-23",
+  "title": "If a car's hull circle and an obstacle share the same centre, the car is thrown about 12.7 km",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/vehicle/collision.js:194"
+  ],
+  "evidence": "resolveObstacles guards against dividing by zero with dx = 1, d = 1e-4, and then divides dx by d: the direction is 10,000 long in place of 1. Measured in node with the game's own code: centres equal, the car moves 12,699 m; 1 mm apart, 1.27 m. repro/t8-same-spot.mjs. It happened three times in the built game, when a test set the car down exactly on a lamp.",
+  "how": "measured",
+  "effect": "Very unlikely in play: the centres must agree to within 0.1 mm. Code that places a car on a thing (a warp, a respawn, a save) could meet it, and the car would be far off the map.",
+  "fix": "Set d to 1 for the direction and keep the overlap from the true distance: nx = 1, nz = 0, pen = minD. One line and a test.",
+  "effort": "S",
+  "phase": "Phase 1"
  }
 ]

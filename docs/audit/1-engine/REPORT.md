@@ -1,6 +1,6 @@
 # 1-engine: how the game is held together
 
-Code at a23e3a4 (what is live). All 54 files read whole. 21 findings: 1 P0, 8 P1, 12 P2; 12 proposals.
+Code at a23e3a4 (what is live). All 54 files read whole. 23 findings: 1 P0, 9 P1, 13 P2; 13 proposals (1-22 and 1-23 were added after the T8 check).
 Numbers here are `counted` unless they say otherwise; the headless runs used a `software renderer` and give no frame rates.
 All 1,173 tests pass and the build succeeds. The built game was started three ways (normal, storage blocked, damaged saves) in headless Chromium with software drawing.
 

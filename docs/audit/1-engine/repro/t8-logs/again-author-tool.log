@@ -1,0 +1,22 @@
+141s t8 WebGL2, software renderer, whole bay
+242s F9 at the wheel: started true; 856 frames; the car's block missing in 0, the lens's in 0; lens at most 6.5 m from the car; traffic within 200 m of it, mean 5.3 cars; last cut built in 0 ms on this machine; result shown true
+391s F9 on foot beside the car: started true; 1055 frames; the car's block missing in 0, the lens's in 0; lens at most 6.5 m from the car; traffic within 200 m of it, mean 7.4 cars; last cut built in 25 ms on this machine; result shown true
+447s    15 s later: you on foot at 2356, 1427, car 424 m off, your block stands true, walls near you 56, lens 3.7 m from you
+643s F9 on foot, 773 m from the car: started true; 401 frames; the car's block missing in 0, the lens's in 0; lens at most 6.4 m from the car; traffic within 200 m of it, mean 6.6 cars; last cut built in 245 ms on this machine; result shown true
+695s    15 s later: you on foot at 2700, 2100, car 670 m off, your block stands true, walls near you 18, lens 3.7 m from you
+981s film on foot, 773 m off, F pressed in the middle: still filming true
+1106s    to its end: 2648 frames; the car's block missing in 0, the lens's in 0; lens at most 78.6 m from the car; traffic within 200 m of it, mean 5.4 cars; last cut built in 258 ms on this machine
+1163s    15 s later: you on foot at 2700, 2100, car 789 m off, your block stands true, walls near you 18, lens 3.7 m from you
+1468s film at the wheel: 2904 frames; the car's block missing in 0, the lens's in 0; lens at most 79.4 m from the car; traffic within 200 m of it, mean 6.5 cars; last cut built in 258 ms on this machine, still at the wheel true
+1672s film from aboard the local (car): 824 frames; the car's block missing in 0, the lens's in 0; lens at most 63.1 m from the car; traffic within 200 m of it, mean 7.3 cars; last cut built in 3 ms on this machine; street hidden false
+1683s    back aboard: car 1.9 m and 0.0 m up from where the film began; 4 s later car you on foot at 2633, 1452, car 33 m off, your block stands true
+1808s film from aboard the metro (car): 735 frames; the car's block missing in 0, the lens's in 0; lens at most 63.1 m from the car; traffic within 200 m of it, mean 6.0 cars; last cut built in 9 ms on this machine; street hidden false
+1818s    back aboard: car 1.8 m and 0.0 m up from where the film began; 4 s later car you on foot at 2311, 1281, car 347 m off, your block stands true
+1818s errors: none
+148s t8 WebGPU, software renderer, whole bay
+317s film on foot, 773 m off, F pressed in the middle: still filming true
+500s    to its end: 1933 frames; the car's block missing in 0, the lens's in 0; lens at most 77.1 m from the car; traffic within 200 m of it, mean 4.7 cars; last cut built in 253 ms on this machine
+544s    15 s later: you on foot at 2700, 2100, car 782 m off, your block stands true, walls near you 18, lens 3.7 m from you
+905s film at the wheel: 1992 frames; the car's block missing in 0, the lens's in 0; lens at most 77.3 m from the car; traffic within 200 m of it, mean 4.4 cars; last cut built in 253 ms on this machine, still at the wheel true
+905s errors: none
+DONE

@@ -1,0 +1,8 @@
+150s t8 WebGL2, software renderer, whole bay
+233s film begun while getting in: {"foot":true,"door":false,"script":true,"bike":false,"sit":false,"shown":false,"filming":false,"x":2356,"z":1408,"carOff":2} -> {"foot":false,"door":false,"script":false,"bike":false,"sit":false,"shown":false,"filming":false,"x":2356,"z":1408,"carOff":156} you in a vehicle at 2502, 1465, car 0 m off, your block stands true
+615s hurt to death in a film: {"foot":true,"door":false,"script":false,"bike":false,"sit":false,"shown":false,"filming":true,"x":536,"z":1699,"carOff":1976} you on foot at 536, 1699, car 1976 m off, your block stands false
+690s    film stopped after it: {"foot":true,"door":false,"script":false,"bike":false,"sit":false,"shown":false,"filming":false,"x":536,"z":1699,"carOff":2001} you on foot at 536, 1699, car 2001 m off, your block stands true
+1109s three films on and off quickly: {"foot":true,"door":false,"script":false,"bike":false,"sit":false,"shown":false,"filming":false,"x":2700,"z":2100,"carOff":722} you on foot at 2700, 2100, car 722 m off, your block stands true
+1196s bicycles known near 362 lamp g tint fleet park sound cars you riders ramps ride dark crowd _near
+1196s errors: none
+DONE

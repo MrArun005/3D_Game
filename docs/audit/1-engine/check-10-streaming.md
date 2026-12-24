@@ -85,3 +85,23 @@ The author's tool on WebGPU, `software renderer`: every answer yes, no error. My
 5. Not checked: a real graphics card, a phone, frame rate, pictures, presets above Low, hitches in milliseconds, a death or arrest with police really doing it (both were called by hand).
 
 Run: `node repro/t8-game.mjs <dist> moments,heli,rides,bike,car,film,lamp,memory`. Output: `repro/t8-logs/`.
+
+## Second look, 2026-12-24: limits 1 and 2, repaired at 3ea4371
+
+**Verdict: both closed. Pass.** Only these two points were looked at. Hosted edition, whole bay, Low, `software renderer`, `counted`.
+
+| | 761cf0a | 3ea4371 |
+|---|---|---|
+| film from on foot, 773 m from the car (my harness): frames without the filmed car's block | 3,372 of 3,372 | 0 of 1,866 (its first part) |
+| the same, to its end (the author's tool), WebGL / WebGPU | - | 0 of 2,648 / 0 of 1,933 |
+| film from on foot beside the car (my harness) | 1,350 of 3,033 | 0 of 2,643 |
+| F9 at the wheel, beside the car, 773 m off (WebGL) | not run | 0 of 856, 0 of 1,055, 0 of 401; lens at most 6.5 m from the car |
+| film from aboard the train, the metro (WebGL) | not run | 0 of 824, 0 of 735; back aboard the same car |
+| lamp knocked down, parked on, left, come back to: three lamps and a sign | stands again, car pushed 0.33 m | 4 of 4 stay down, no solid, car moved 0.00 m, no knock, damage or star |
+
+- Tried besides (WebGL): a film begun while getting into the car (you end up at the wheel), three films on and off quickly (you stand where you stood). Pictures at 480 x 300 before, during and after: your body is there, not there, there again; the filmed street is whole.
+- The three new tests fail on 761cf0a. The one that reads `main.js` fails there too: it was updated with it. `npm test`: 1,200 of 1,200.
+- **Small, left open:** if you die during a film, the film goes on after you are put on your feet at the hospital, and the city stays round the filmed car until it ends (your block missing meanwhile; there again after). Forced by hand through the debug hook, not seen in play. Ending the film on death would do.
+- The lamp was not run on WebGPU, F9 neither. Limit 3 is now finding 1-22 (phone travel and `/tp`; the raceway part is already repaired on review/batch-1), limit 4 is finding 1-23. The rest of limit 3 was not filed as a finding.
+
+Output: `repro/t8-logs/again-*.log`.
