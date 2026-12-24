@@ -1,5 +1,36 @@
 # Check of review/01-release
 
+## Eighth round, at e68a9a9 (24 December 2026, IST)
+
+**Verdict: PASS**, for this commit only, with one small mend advised. What the page says about each tool is right today.
+
+**What is new.** The two lists written by hand are gone. The check works out from the files which tools a release and the tests use. A tool is quiet only if nothing leads to it.
+A changed tool that the tests use, or one it does not know, now stands under the first line as "CHECKS CHANGED".
+
+| Point | Result |
+|---|---|
+| Sorting today | 12 tools belong to a release, 22 to the tests, 171 are quiet. `repro/quiet-tools.mjs` finds none that a test runs among the quiet |
+| 23 ways to connect a new tool (`repro/connect-tools.mjs`) | 17 are noticed, by the page or by a red test |
+| Tries against the release check | 292 of 292, my 224 untouched |
+| Tests | 1,271 pass (406 + 557 + 308), none skipped. The build passes |
+| Play checks | not repeated: no game file changed since 762e681, where both passed |
+
+**The mend: a comment in front of an import hides it**
+`codeOf()` drops every line that begins with `/*` or `*`, also when code follows on the same line. So this plain import is not seen, and the page then says "nothing here uses" that tool:
+
+    /* the lights */ import '../tools/quiet.mjs';
+
+This is ordinary writing here: 105 lines of the files it reads begin with a comment and may hold code after it. None of them hides a tool today.
+Drop a line only when nothing follows the comment. I measured the simplest safe form, dropping nothing when it looks for names: 11 more tools become loud, no more.
+
+**The other ways not noticed.** A program started with its ending kept apart (`'tools/quiet.' + e`), a folder that is read and each file started, and a shell script that starts the tool (`.sh` files are not read).
+Reading `.sh` files too closes the last. The rest are far-fetched.
+
+**Why this is still a PASS.** Whoever connects a tool that way must change a test, which the page counts, or a file of the release, which it names in the first line.
+Such a person could spoil the test itself just as well. No check on the page can replace reading the change.
+
+---
+
 ## Seventh round, at 2343028 (24 December 2026, IST)
 
 **Verdict: PASS**, for this commit only. It replaces the earlier verdicts. The open point of the sixth round is mended.
