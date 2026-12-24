@@ -38,7 +38,7 @@ From then on nothing goes out until the eight missing gates exist, **an urgent r
    of this commit, on any branch, was red, cancelled or repeated ("Re-run jobs"), this commit is not published, even if a later run is green.
 2. People have tried this commit. What they found is in `<commit>.json` on the branch `release-records`:
    `{ "commit": "<full id>", "gates": { "phones": { "result": "pass", "by": "name", "date": "2026-12-24", "what": "iPhone 15, Safari, 20 minutes" } } }`,
-   one entry for each gate with `"person": true` in `.github/release-gates.json`. Name, day and words must be real; a blank is no signature.
+   one entry for each gate with `"person": true` in `.github/release-gates.json`. Name, day and words must be real; a blank is no signature, nor is a day before the commit.
 3. Actions, Release, Run workflow on `main`, with the full commit id and the CI number. It lists every reason against, or waits for you.
    It also shows who signed for what, and which account wrote the record. Read that before you approve.
 4. The owner opens the run, "Review deployments", "Approve and deploy". The files published are the ones CI built and tested.
@@ -69,7 +69,9 @@ A machine broke down, or a check is flaky. There is no button for it, because th
   If the two differ, nothing goes out. A new gate job is added in both, and written out once more in `test/releaseCheck.test.js`.
 - `ci.yml` and `release.yml` are fingerprinted (`PRINTS`), and their jobs and commands are listed there too. After an agreed change: `sha256sum .github/workflows/*.yml`,
   put the new values and the new commands in. Actions are held to full commit ids, never to a tag.
-- Skipped and postponed tests fail the job, and so do fewer tests than `FLOOR` in `tools/ci.mjs`. Raise it when tests are added; lower it only for a test removed on purpose.
+- Skipped and postponed tests fail the job, whole groups included, and so do tests without a body. The number of tests must be exactly `COUNT` in `tools/ci.mjs`:
+  **every branch that adds or removes tests puts the new numbers there**, the failure names them. A lower number only for a test removed on purpose.
+- The build must be exactly `public/` without `LEFT_OUT` (`tools/build-check.mjs`), plus what Vite and the two bake steps make. A missing, changed or extra file fails the build job and both play jobs.
 
 ## The eight gates that have no complete check yet
 
@@ -125,7 +127,7 @@ Missing files, tried on WebGL (the same rule holds for both). Before this check 
 
 ## Limits
 
-- A model outside `manifest.json` and `library.json` that the short drive does not ask for (another district, a garage car) can be missing unnoticed.
+- The build is compared with `public/`. A file that is already missing or wrong there is only noticed if `manifest.json` or `library.json` names it, or the short drive asks for it.
 - Somebody using the owner's GitHub account is the owner to GitHub, and can approve or change all this.
 - Whoever may write to the repository can change these files, the held copies included, write a record, or delete a red run. The copies make a change visible, not impossible. The ruleset (4) and reading the list before approving are what guard against it.
 - GitHub's software graphics are not a real card: the play checks say nothing about frame rate or real drivers. They do not notice a

@@ -25,7 +25,8 @@ const MEANT = {
   'ci.yml': { jobs: ['tests', 'build', 'play-webgl', 'play-webgpu'], runs: ['npm ci', 'node tools/ci.mjs tests ${{ matrix.part }} 3', 'npm ci', 'node tools/ci.mjs build', ...INSTALL, 'node tools/ci.mjs play', ...INSTALL, 'node tools/ci.mjs play-webgpu'] },
   'release.yml': { jobs: ['check', 'deploy'], runs: ['node tools/release-check.mjs before', 'tar --dereference --hard-dereference --directory dist -cf "$RUNNER_TEMP/artifact.tar" --exclude=.git --exclude=.github .', 'node tools/release-check.mjs approved'] },
 };
-/** What is wrong with the workflow files ({ name: text }). The fingerprint sees every change; the rest still holds when somebody renews it without looking. */
+/** What is wrong with the workflow files ({ name: text }). The fingerprint is the lock and sees every change. The rest only
+ * says in words what the commonest changes are, and catches those if somebody renews the fingerprint without looking; it reads text, not YAML, and can be fooled. */
 export function workflowProblems(files, prints = PRINTS) {
   const no = [];
   for (const n of Object.keys(files ?? {})) if (!MEANT[n]) no.push(`an unknown workflow ${n}`);
@@ -44,9 +45,10 @@ export function workflowProblems(files, prints = PRINTS) {
 const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a !== '' && a.toLowerCase() === b.toLowerCase();
 
 /** A person's entry: passed, a name, a real day that has come, and words. Blanks and signs nobody can see are nothing. */
-export function signed(e, now = Date.now()) {
+export function signed(e, now = Date.now(), commit = 0) {
   const words = (s) => typeof s === 'string' && /[\p{L}\p{N}]/u.test(s), day = typeof e?.date === 'string' && /^\d{4}-\d\d-\d\d$/.test(e.date) ? Date.parse(e.date) : NaN;
-  return e?.result === 'pass' && words(e.by) && words(e.what) && Number.isFinite(day) && new Date(day).toISOString().startsWith(e.date) && day <= now + 864e5;   // a day's grace: it is already tomorrow in India
+  return e?.result === 'pass' && words(e.by) && words(e.what) && Number.isFinite(day) && new Date(day).toISOString().startsWith(e.date) && day <= now + 864e5   // a day's grace: it is already tomorrow in India
+    && day > commit - 2 * 864e5;      // nobody tried a commit before it was made (again a day's grace, for the clocks west of London)
 }
 
 /** Why not, as a list. Empty means yes. `f` holds what GitHub answered; null is "could not be read". */
@@ -75,6 +77,7 @@ export function blockers(f, gates) {
     if (r.status !== 'completed' || r.conclusion !== 'success') no.push(`the CI run is ${r.conclusion ?? r.status ?? 'unknown'}`);
     if (r.run_attempt !== 1) no.push(`that CI run is attempt ${r.run_attempt ?? 'unknown'}: only the first answer counts`);
   }
+  const made = Date.parse(f.run?.head_commit?.timestamp); if (!Number.isFinite(made)) no.push('the day of the commit cannot be read');
   // Every CI run of this commit, on any branch: one that is red, stopped, unfinished or repeated is an answer too, and a later green one does not take it back.
   if (!Array.isArray(f.runs) || !f.runs.length) no.push('the CI runs of this commit cannot be listed');
   else for (const q of f.runs) {
@@ -95,7 +98,7 @@ export function blockers(f, gates) {
       if (js.length !== 1) no.push(`${g.name}: ${js.length ? 'more than one' : 'no'} job "${name}"`);
       else if (js[0].status !== 'completed' || js[0].conclusion !== 'success') no.push(`${g.name}: "${name}" is ${js[0].conclusion ?? js[0].status ?? 'unknown'}`);
     }
-    if (g.person) { if (!signed(f.record?.gates?.[g.id])) no.push(`${g.name}: no person signed for it`); }
+    if (g.person) { if (!signed(f.record?.gates?.[g.id], undefined, made)) no.push(`${g.name}: no person signed for it`); }
   }
   return no;
 }

@@ -6,6 +6,7 @@
 // smoke-boot.mjs passes a build whose frame loop returns at once (audit 7-03); this one must not. How it was proved: docs/RELEASE.md.
 // It says nothing about frame rate, looks, real graphics drivers, or a camera or display that stands still.
 import http from 'node:http';
+import { buildProblems } from './build-check.mjs';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 
@@ -21,7 +22,7 @@ export function missing(roots) {
   const read = (f) => { for (const r of roots) if (existsSync(join(r, f))) return JSON.parse(readFileSync(join(r, f), 'utf8')); return null; };
   const there = (f) => roots.some((r) => { try { return statSync(join(r, f)).size > 0; } catch { return false; } });
   try {
-    const m = Object.values(read('models/manifest.json')?.assets ?? {}).map((a) => a.url), t = Object.values(read('textures/library.json')?.materials ?? {}).flatMap((a) => [a.albedo, a.orm, a.normal]).filter(Boolean);
+    const m = Object.values(read('models/manifest.json')?.assets ?? {}).flatMap((a) => [a.url, ...(a.lods ?? [])]), t = Object.values(read('textures/library.json')?.materials ?? {}).flatMap((a) => [a.albedo, a.orm, a.normal]).filter(Boolean);
     if (!m.length || !t.length) return ['models/manifest.json or textures/library.json names nothing'];
     return [...new Set([...m, ...t])].filter((f) => typeof f !== 'string' || !there(f));
   } catch (e) { return [`the lists cannot be read: ${e.message}`]; }
@@ -43,7 +44,7 @@ export async function play(roots, { gpu = 'webgl', limit = gpu === 'webgpu' ? 12
   const own = new URL('./browser/node_modules/playwright/index.mjs', import.meta.url);
   const { chromium } = await import(process.env.PLAYWRIGHT || (existsSync(own) ? own.href : 'playwright'));
   const t0 = Date.now(), end = t0 + limit * 1000, sec = () => Math.round((Date.now() - t0) / 1000), ok = {}, note = {}, errors = []; let closing = false;
-  const gone = missing(roots); ok.files = !gone.length; if (gone.length) return { bad: failed(ok, gpu), note: { missing: gone.length }, errors: gone.slice(0, 5), seconds: 0 };
+  const gone = [...missing(roots), ...buildProblems(roots)]; ok.files = !gone.length; if (gone.length) return { bad: failed(ok, gpu), note: { missing: gone.length }, errors: gone.slice(0, 5), seconds: 0 };
   const server = await serve(roots); let browser = null;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   try {

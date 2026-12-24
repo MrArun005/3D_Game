@@ -1,13 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { blockers, approvalBlockers, workflowProblems, signed, print, GATES, PRINTS } from '../tools/release-check.mjs';
 import { failed, missing, LOST } from '../tools/play-gate.mjs';
-import { testProblems, partOf, FLOOR } from '../tools/ci.mjs';
+import { buildProblems, LEFT_OUT } from '../tools/build-check.mjs';
+import { testProblems, partOf, hollow, COUNT } from '../tools/ci.mjs';
 
 const { gates } = JSON.parse(readFileSync('.github/release-gates.json', 'utf8')), sha = 'a'.repeat(40), owner = 'MrArun005', repo = 'MrArun005/game';
 const DIR = '.github/workflows/', files = Object.fromEntries(readdirSync(DIR).map((f) => [f, readFileSync(DIR + f, 'utf8')]));
-const ciRun = () => ({ path: '.github/workflows/ci.yml', head_sha: sha, head_branch: 'main', head_repository: { full_name: repo }, status: 'completed', conclusion: 'success', run_attempt: 1 });
+const ciRun = () => ({ path: '.github/workflows/ci.yml', head_sha: sha, head_branch: 'main', head_repository: { full_name: repo }, status: 'completed', conclusion: 'success', run_attempt: 1, head_commit: { timestamp: '2026-12-01T10:00:00Z' } });
 const good = () => ({
   attempt: '1', workflows: { ...files }, runs: [{ id: 7, ...ciRun() }], commit: sha, head: sha, ref: 'refs/heads/main', repo, owner, branches: [{ name: 'main' }],
   place: { can_admins_bypass: false, protection_rules: [{ type: 'required_reviewers', reviewers: [{ type: 'User', reviewer: { login: 'mrarun005' } }] }, { type: 'branch_policy' }] },
@@ -88,17 +92,34 @@ test('a signature is a name, a day and words', () => {
   for (const k of ['by', 'what', 'date']) for (const v of ['', ' ', '\t\n', '\u200b', '\u00a0', '-', null, undefined, true, 1, {}, ['A']]) assert.ok(!signed({ ...e, [k]: v }, now), `${k} ${JSON.stringify(v)}`);
   for (const d of ['2026-02-30', '2026-13-01', '24.12.2026', '2027-01-01']) assert.ok(!signed({ ...e, date: d }, now), d);
   for (const r of ['PASS', 'fail', '', true, undefined]) assert.ok(!signed({ ...e, result: r }, now)); assert.ok(!signed(null, now));
+  const made = Date.parse('2026-12-24T08:00:00Z'); assert.ok(signed(e, now, made)); assert.ok(!signed({ ...e, date: '2020-01-01' }, now, made), 'before the commit');
+  assert.ok(no((f) => { f.record.gates.phones.date = '2020-01-01'; }).length); assert.ok(no((f) => { delete f.run.head_commit; }).length);
 });
 test('skipped, put off, stopped or vanished tests are not passed tests', () => {
   const tap = (o = {}) => Object.entries({ tests: 100, pass: 100, fail: 0, cancelled: 0, skipped: 0, todo: 0, ...o }).map(([k, v]) => `# ${k} ${v}`).join('\n');
   assert.deepEqual(testProblems(tap(), 100), []);
   for (const o of [{ skipped: 1, pass: 99 }, { todo: 1, pass: 99 }, { cancelled: 1 }, { fail: 1 }, { tests: 99, pass: 99 }, { pass: 99 }]) assert.ok(testProblems(tap(o), 100).length, JSON.stringify(o));
   for (const f of [undefined, 0, NaN]) assert.ok(testProblems(tap(), f).length); assert.ok(testProblems('', 100).length);
-  assert.equal(FLOOR[3].reduce((a, b) => a + b), FLOOR[1][0]); assert.ok(FLOOR[3].every((n) => n > 200));
+  assert.equal(COUNT[3].reduce((a, b) => a + b), COUNT[1][0]); assert.ok(COUNT[3].every((n) => n > 200));
+  assert.ok(testProblems(tap({ tests: 101, pass: 101 }), 100).length, 'more than were agreed: the number is put right, so that it means something');
+  for (const l of ['ok 3 - off # SKIP', '    ok 3 - off # SKIP because', 'not ok 3 - idea # TODO']) assert.ok(testProblems(l + '\n' + tap(), 100).length, l);
+  assert.deepEqual(testProblems('ok 3 - a name with \\# SKIP in it\n' + tap(), 100), []);
+  assert.equal(hollow("te" + "st('an idea');").length, 1); assert.equal(hollow("te" + "st('an idea', { timeout: 5 })").length, 1); assert.equal(hollow("te" + "st('real', () => {})").length, 0);
   const parts = readdirSync('test').filter((f) => f.endsWith('.test.js')).map((f) => partOf(f, 3)); assert.ok(parts.every((p) => p === 0 || p === 1 || p === 2));
 });
 test('the play gate knows a lost model, and that every listed file is there', () => {
   assert.deepEqual(missing(['public']), []); assert.ok(missing(['test']).length); assert.ok(missing([]).length);
   for (const t of ['catalogue: no asset named props/bin', 'catalogue unavailable: x', 'asset props/bin Unexpected end of JSON input', 'texture /a.png failed', 'street people fetch', 'kit building commercial a x', 'district not loaded, staying on the grid: x', 'vendor car q (k) failed: x']) assert.match(t, LOST);
   for (const t of ['[lag] 94.8s frame 10: 7619.6 ms, 3 asset fetches in flight', 'No available adapters.', '[.WebGL-0x1]GL Driver Message: GPU stall due to ReadPixels', 'THREE.KTX2Loader: Multiple active KTX2 loaders may cause performance issues.']) assert.doesNotMatch(t, LOST);
+});
+test('a build is whole: nothing missing, changed or extra', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'build-')), pub = join(dir, 'public'), made = join(dir, 'dist'), put = (r, f, t) => { mkdirSync(dirname(join(r, f)), { recursive: true }); writeFileSync(join(r, f), t); };
+  const cell = 'x'.repeat(50), bin = createHash('sha256').update(cell).digest('hex').slice(0, 20) + '.bin';
+  const make = () => { rmSync(dir, { recursive: true, force: true }); for (let i = 0; i < 100; i++) for (const r of [pub, made]) put(r, `models/a${i}.glb`, 'm' + i); put(pub, 'models/avatar/x.glb', 'x'); put(pub, '_headers', 'x');
+    put(made, 'index.html', '<script src="./assets/index-AAAAAAAA.js">'); put(made, 'assets/index-AAAAAAAA.js', 'import("./kit-BBBBBBB_.js")'); put(made, 'assets/kit-BBBBBBB_.js', 'kit'); put(made, 'city/' + bin, cell); put(made, 'city/index.json', JSON.stringify({ '1,1': bin })); put(made, '.nojekyll', '');
+    put(made, 'offline.json', JSON.stringify({ bytes: 3, files: ['/assets/kit-BBBBBBB_.js'] })); };
+  make(); assert.deepEqual(buildProblems([made], pub), []); assert.deepEqual(LEFT_OUT, ['models/avatar', 'models/lib', 'models/metro', '_headers']);
+  for (const f of ['models/a7.glb', 'index.html', 'assets/index-AAAAAAAA.js', 'assets/kit-BBBBBBB_.js', 'city/' + bin, 'city/index.json', '.nojekyll', 'offline.json']) { make(); rmSync(join(made, f)); assert.ok(buildProblems([made], pub).length, 'gone: ' + f); }
+  for (const [f, t] of [['models/a7.glb', 'mX'], ['models/a7.glb', ''], ['assets/kit-BBBBBBB_.js', 'k'], ['city/' + bin, 'y'], ['city/index.json', '{}'], ['offline.json', '{}'], ['index.html', ''], ['models/avatar/x.glb', 'x'], ['notes.txt', 'x']]) { make(); put(made, f, t); assert.ok(buildProblems([made], pub).length, `${f} = "${t}"`); }
+  assert.ok(buildProblems([join(dir, 'none')], pub).length); assert.ok(buildProblems([], pub).length); assert.ok(buildProblems([made], join(dir, 'none')).length); rmSync(dir, { recursive: true, force: true });
 });
