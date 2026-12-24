@@ -104,6 +104,7 @@ import { DispatchService } from './game/dispatch.js';
 import { groundHeightAt } from './world/metrics.js';
 import { BODY_TYPES, CG_X, WHEEL_R, getVehicleProfile, HANDLING, HANDLING_KEY, pickHandling } from './vehicle/config.js';
 import { ChaseCamera } from './game/camera.js';
+import { keysHere } from './ui/keysHere.js';
 import { createInput, padConnected, rumble } from './game/input.js';
 import { createPadNav } from './ui/padnav.js';
 import { Traffic, policeMaterials } from './game/traffic.js';
@@ -2984,7 +2985,7 @@ function look(dx, dy) {
   const [x, y] = settings.turn(dx, dy);
   if (photo.on) photo.look(x, y); else if (onFoot.active) onFoot.look(x, y); else chase.look(x, y);
 }
-const input = createInput(onInputAction, { chatAllowed: () => !photo.on });
+const input = createInput(onInputAction, { chatAllowed: () => !photo.on }); keysHere(window, TOUCH);
 /* Touch controls (game/touch.js): read each frame and merged over keyboard+pad
    the way the pad merges over the keyboard; look drags feed the same look()
    the pointer-lock mouse does. */

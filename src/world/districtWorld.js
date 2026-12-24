@@ -16,7 +16,8 @@ import { ARCH, TOWER, MID, LOFT, PODIUM, DECK } from './facades.js';
 import { mulberry32 } from '../core/rng.js';
 import { SHADOW_FAR_LAYER, SHADOW_ONLY_LAYER } from '../core/renderer.js';
 import { KIT_DISTRICT, pickKitModel } from './kitBuildings.js';
-import { PAINT_COLOURS, BODY_KEYS } from '../vehicle/config.js';
+import { PAINT_COLOURS } from '../vehicle/config.js';
+import { kerbFleet, NearKerb } from './kerbFleet.js';
 import { signalState, LAMP_COLOURS } from './signals.js';
 import { BREAK_CLASS } from './breakables.js';
 import { ZEBRA_DEPTH, junctionHalves } from '../game/traffic.js';
@@ -261,6 +262,7 @@ export class DistrictWorld {
     this.nodeDegreeById = new Map();    // node id -> how many roads meet there   // chunk key -> [{x,y,z,colour,intensity,range}] block hero lights (game/lighting.js)     // chunk key -> [{x,y,z}] lamp heads (night light pool)
     this.facadeGroups = new Map();
     this.regentMeshes = new Map();     // chunk key -> { mesh, proxy }: the Regent street wall, OUTSIDE the chunk bundle so three culls it by frustum (see the build step)
+    this.nearKerb = new NearKerb(this, scene);
     this.parkedLod = new Map();        // chunk key -> { near, far, byBody } parked-car LOD sets (#cullFar swaps them; #buildSteps sets, releaseChunk deletes). Dropped by the lite/radius constructor edit in 22c1c0c and every chunk build died on .set -- keep it.
     this.isLite = !!opts.lite;
     this.propRadius = opts.lite ? 1 : (opts.propRadius ?? 2);
@@ -654,7 +656,7 @@ export class DistrictWorld {
   update(x, z, vx = 0, vz = 0) {
     // Scatter GPU releases across frames instead of destroying hundreds
     // of buffers together when three adjacent cells retire on a border.
-    this.retirement.tick();
+    this.retirement.tick(); this.nearKerb.update(x, z);
     const ix = Math.floor(x / CHUNK), iz = Math.floor(z / CHUNK);
     /* Compact city: photo mode lifts the clip (every preset still renders),
        and dropping it again releases whatever it built outside -- below. A
@@ -2277,7 +2279,7 @@ export class DistrictWorld {
        rather than a lit street. */
     const lamps = [], heads = [], pools = [], solidParked = laneSolids;
     const grilles = [];
-    const parked = {}, parkedCol = {};       // keyed by silhouette
+    const parked = {}, parkedCol = {}, fleet = kerbFleet(...k.split(',').map(Number), this.assets.geo.stunt ?? {});       // keyed by silhouette; six models a cell
     const dressed = !!this.catalogue;
     // one bucket per species, so a street never plants the same tree twice over
     const trees = { plane: [], pine: [], poplar: [], palm: [], sakura: [], ginkgo: [], willow: [], red_maple: [], autumn_oak: [], cypress: [], magnolia: [] };
@@ -2355,11 +2357,11 @@ export class DistrictWorld {
           if (this.district.tarmacDepth(px, pz, s2) < 1.5) continue;
           if (this.district.laneAt(px, pz, 4.5) || this.district.laneAt(px + nx * side * 2.6, pz + nz * side * 2.6, 2.6)) continue;   // nor across the mouth of a lane
           if (this.district.getawayBay?.(px, pz)) continue;       // where STICK-UP leaves your car (world/stores.js)
-          /* Six silhouettes, not one. BODY_TYPES has had a hatch, wagon, suv,
+          /* Six silhouettes, not one (which six: kerbFleet.js). BODY_TYPES has had a hatch, wagon, suv,
              van and pickup in it the whole time and every parked car in
              Halstead Bay was a sedan -- the colours varied, so the street read
              as one model in eleven paint jobs. */
-          const bk = BODY_KEYS[Math.floor(hash(s2.ax + t * 2.3, s2.bz) * BODY_KEYS.length)];
+          const bk = fleet[Math.floor(hash(s2.ax + t * 2.3, s2.bz) * fleet.length)];
           if (this.takenBays?.has(bayKey(px, pz))) continue;     // you drove this one away: it does not grow back when the street is built again
           (parked[bk] ?? (parked[bk] = [])).push(
             mat4(px, 0, pz, Math.atan2(uz, ux), 1, 1, 1));   // along the street: mat4's angle runs +x towards +z (it was mirrored until 2026-12-22)
@@ -2869,6 +2871,7 @@ export class DistrictWorld {
   }
 
   takeParked(solid) {
+    this.nearKerb.drop(solid);
     const lod = this.parkedLod.get(solid.chunk);
     const meshes = lod?.byBody?.[solid.body];
     if (meshes) {
