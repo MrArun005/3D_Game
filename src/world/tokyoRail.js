@@ -1,3 +1,4 @@
+import { onceOnly } from '../core/letGo.js';
 import * as THREE from 'three';
 import { KERB_H } from './metrics.js';
 import { SHADOW_ONLY_LAYER } from '../core/renderer.js';
@@ -82,7 +83,7 @@ export class TokyoRail {
   }
 
   /* --------------------------------------------------------- building pieces */
-  #mesh(geo, mat, name, into, { cast = false, matrix = null } = {}) { const m = new THREE.Mesh(geo, mat); m.name = name; m.castShadow = cast; m.receiveShadow = true; if (matrix) { m.applyMatrix4(matrix); m.updateMatrix(); } m.matrixAutoUpdate = false; m.visible = false; into.add(m); this.own.push(geo); return m; }
+  #mesh(geo, mat, name, into, { cast = false, matrix = null } = {}) { const m = new THREE.Mesh(geo, mat); m.name = name; m.castShadow = cast; m.receiveShadow = true; if (matrix) { m.applyMatrix4(matrix); m.updateMatrix(); } m.matrixAutoUpdate = false; m.visible = false; into.add(m); this.own.push(geo); onceOnly(geo); return m; }
   /** A piece: drawn within `parts[i].range` of (x, z); `under`: only seen from below ground. */
   #piece(x, z, r, under, make, first = false) { const it = { x, z, r, under, make, parts: null, first }; this.items.push(it); this.jobs.push(it); return it; }
   #build() {
@@ -111,7 +112,7 @@ export class TokyoRail {
     const f = this.places.el.frame, [ex, ez] = P.out(f, 67, -4); this.#piece(ex, ez, 50, false, () => {
       const o = kits(buildElevated(), f, 0, day, 'rail_little_tokyo', true, [700, TRIM]), low = o.find((q) => q.mesh.name.endsWith('_trim')), g = low.mesh.geometry, y = g.attributes.position, up = [], down = [];
       for (let i = 0; i < g.index.count; i += 3) { const t = [g.index.getX(i), g.index.getX(i + 1), g.index.getX(i + 2)]; (y.getY(t[0]) > P.EL.y - 1.5 ? up : down).push(...t); }
-      const top = g.clone(); top.setIndex(up); g.setIndex(down); low.below = P.EL.y + 0.8; o.push({ mesh: this.#mesh(top, day, 'rail_platform_trim', root, { matrix: at(f) }), range: TRIM, above: P.EL.y }); return o;      // the platform's furniture: not seen from the street
+      const top = new THREE.BufferGeometry(); for (const k in g.attributes) top.setAttribute(k, g.attributes[k]); top.setIndex(up); g.setIndex(down); low.below = P.EL.y + 0.8; o.push({ mesh: this.#mesh(top, day, 'rail_platform_trim', root, { matrix: at(f) }), range: TRIM, above: P.EL.y }); return o;      // the platform's furniture: not seen from the street
     });
     const q = this.places.sands.frame, [tx, tz] = P.out(q, -30, 2); this.#piece(tx, tz, 80, false, () => kits(buildSands(), q, 0, day, 'rail_sands', true, [FAR, TRIM + 30]));
     /* the hotels on the front, two to a piece, and the wall by the sand */
@@ -122,10 +123,10 @@ export class TokyoRail {
     for (const id of [0, 1]) { const pl = this.places[`hall${id}`]; const [hx, hz] = P.out(pl.frame, 0, 5); pl.piece = this.#piece(hx, hz, 50, true, () => { const o = kits(buildHall(id), pl.frame, P.HALL.y, hallM, `rail_hall_${id}`, true, [140, 140]); for (const p of o) this.#warm(p.mesh); return o; }); }
     /* the trains: every length of detail once, shared by all their cars */
     this.carMat = carMaterial(); this.paneMat = paneMaterial(); this.shapes = {};
-    for (const fam of ['commuter', 'metro']) for (const head of [true, false]) { const L = [true, 'mid', false].map((l) => { const b = buildCar(fam, head, l); this.own.push(b.body); if (b.pane) this.own.push(b.pane); return b; }); this.shapes[fam + head] = L; }
+    for (const fam of ['commuter', 'metro']) for (const head of [true, false]) { const make = (l) => { const b = buildCar(fam, head, l); this.own.push(b.body); onceOnly(b.body); if (b.pane) { this.own.push(b.pane); onceOnly(b.pane); } return b; }, L = [null, make('mid'), make(false)]; if (this.hooks.reach) { let fine; Object.defineProperty(L, 0, { get: () => (fine ??= make(true)) }); } else L[0] = make(true); this.shapes[fam + head] = L; }      // a phone makes the finest one when a train stands before you
     for (const t of this.trains) t.meshes = t.formation.map((c) => {
       const L = this.shapes[t.family + c.end], u = { doors: new THREE.Vector2(), lamps: 0, under: 0 }, g = new THREE.Group(); g.rotation.order = 'YXZ'; g.name = `rail_${t.id}`; g.visible = false; root.add(g);
-      const body = new THREE.Mesh(L[2].body, this.carMat), pane = new THREE.Mesh(L[0].pane, this.paneMat); body.userData = pane.userData = u; body.receiveShadow = true;
+      const body = new THREE.Mesh(L[2].body, this.carMat), pane = new THREE.Mesh(L[this.hooks.reach ? 1 : 0].pane, this.paneMat); body.userData = pane.userData = u; body.receiveShadow = true;
       const cast = new THREE.Mesh(L[2].body, this.carMat); cast.userData = u; cast.castShadow = true; cast.layers.set(SHADOW_ONLY_LAYER); cast.name = 'rail_cast';      // what it casts, a level below what you see
       g.add(body, pane, cast); return { g, body, pane, cast, u, L, lod: 2, turn: c.turn };
     });
@@ -136,7 +137,8 @@ export class TokyoRail {
   #warm(o) { if (!this.hooks.prepare) return; const v = o.visible; o.visible = true; try { this.hooks.prepare(o); } catch { /* compiled when it is first seen */ } o.visible = v; }
   /** Make what is missing, nearest first: `all` that is within reach, or one piece. */
   #make(x, z, all = 0) {
-    if (!this.jobs.length) return; const d = (j) => Math.hypot(j.x - x, j.z - z) - j.r + (j.under && !this.hidden ? 150 : 0); this.jobs.sort((a, b) => d(b) - d(a));
+    if (!this.jobs.length) return; const reach = this.hooks.reach?.() ?? Infinity, d = (j) => Math.hypot(j.x - x, j.z - z) - j.r + (j.under && !this.hidden ? 150 : 0); this.jobs.sort((a, b) => d(b) - d(a));
+    if (!all && d(this.jobs.at(-1)) > reach) return;                    // a phone builds what it can see and leaves the rest for when you go there
     while (this.jobs.length && (d(this.jobs.at(-1)) < all || all === 0)) { const j = this.jobs.pop(); j.parts = j.make(); if (!all) break; }
   }
 

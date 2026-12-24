@@ -1,3 +1,4 @@
+import { onceOnly } from '../core/letGo.js';
 import { Things, boxesOf, carSolid, CAR } from './footThings.js';
 import { useCityAttributes } from '../core/cityInstances.js';
 import { trackDraws, forgetDraws } from '../core/drawRecords.js';
@@ -2246,7 +2247,7 @@ export class DistrictWorld {
            box a building on SHADOW_FAR_LAYER alone (~12 triangles each, never
            drawn in the main pass) throws the long shadows across the street. */
         const rm = new THREE.Mesh(rg.geo, tokyoFacadeMaterial());
-        rm.name = 'regent';
+        rm.name = 'regent'; onceOnly(rg.geo);
         rm.castShadow = false; rm.receiveShadow = true;
         rm.frustumCulled = true;
         const pg = rg.boxes.length ? mergeGeometries(rg.boxes.map((b) => new THREE.BoxGeometry(2 * b.hw, b.height, 2 * b.hd).applyMatrix4(mat4(b.x, KERB_H + b.height / 2, b.z, b.angle, 1, 1, 1))), false) : null;
@@ -2588,7 +2589,7 @@ export class DistrictWorld {
            a building (12 triangles), as Regent Street does. The far cascades drew
            every sign and window frame again, up to three times over: that is what
            pays for four times as many buildings (2026-12-22). */
-        tm.name = 'tokyo';
+        tm.name = 'tokyo'; onceOnly(merged);
         tm.castShadow = true; tm.receiveShadow = true;
         group.add(tm);
         const pg = tBoxes.length ? mergeGeometries(tBoxes.map((b) => new THREE.BoxGeometry(2 * b.hw, b.height, 2 * b.hd).applyMatrix4(mat4(b.x, KERB_H + b.height / 2, b.z, b.angle, 1, 1, 1))), false) : null;

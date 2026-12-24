@@ -72,6 +72,7 @@ import { Airspace } from './world/airspace.js';
 import { Catalogue, dressCarMaterials, spawnEssential } from './world/catalogue.js';
 import { shareCompressed } from './core/pbrTexture.js';
 import { isHandheld, isTouchDevice } from './core/device.js';
+import { letGo as oneCopy } from './core/letGo.js';
 import { FirstLook } from './core/firstLook.js';
 import { mergeDrive, driveSteer } from './game/input.js';
 import { createSkill } from './game/skill.js';
@@ -354,6 +355,7 @@ districtReady.catch(() => {});   // handled where it is awaited; this only stops
 
 setBootProgress(35, 'Analyzing GPU architecture…');
 const TOUCH = isTouchDevice();   // core/device.js; ?mobile / ?desktop override
+if (TOUCH) oneCopy(renderer);      // one copy of the city on a phone, the graphics device's own
 const kitLoad = TOUCH ? import('./phone/kit.js') : null;   // the overlay, its styles and the rest of the phone's own: a desktop never downloads it
 const gpuInfo = await detectGpuInfo(renderer);
 const qualityChoice = resolveQualityMode(gpuInfo);
@@ -1916,7 +1918,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
     window._robbery = robbery; hud.stores = stores.list;
   }
   if (district.railHoles) {                                                  // the flyover, its trains and the metro under it (world/tokyoRail.js)
-    rail = new TokyoRail(scene, district, world, { flash: (t) => hud.flash(t), blackout: (fn) => hud.blackout(fn), prepare: prepareLandmark, sound: (n, ...a) => audio[n]?.(...a), eye: () => camera.position.y, hour: () => clock.hour });
+    rail = new TokyoRail(scene, district, world, { flash: (t) => hud.flash(t), blackout: (fn) => hud.blackout(fn), prepare: prepareLandmark, sound: (n, ...a) => audio[n]?.(...a), eye: () => camera.position.y, hour: () => clock.hour, ...(TOUCH && { reach: () => 420 }) });
     rail.hooks.fright = (n, x, z) => ears.fright(n, x, z);
     window._rail = rail; hud.rail = rail;
     /* What its people and its own police may know and do (world/railPeople.js). */
@@ -2011,7 +2013,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
     startRage();                                             // from the first second: whoever you hit before the bodies are in answers all the same
     if (params.has('figures')) crowd.startCast();
     else {
-      const bodies = new StreetPeople(scene, crowd.people.length, { shadows: true, officers: 18 + (rail ? 40 : 0) });   // eight police, three in a store, you; six of the story's (castPeople.js); and the railway's (world/railPeople.js)
+      const bodies = new StreetPeople(scene, crowd.people.length, { shadows: true, half: TOUCH, officers: 18 + (rail ? 40 : 0) });   // eight police, three in a store, you; six of the story's (castPeople.js); and the railway's (world/railPeople.js)
       bodies.load(renderer).then(() => bodies.warm(prepareLandmark)).then(() => { 
           crowd.wear(bodies); bodies.fleet.eye = camera;            // drawn where the lens ends up: bodies.fleet.draw() before the render
           const cast = window._people = new HumanOfficers(scene, bodies), shop = storeBodies(cast);      // placePerson(window._people, 'mika', { x, y, z }): docs/LOOKS.md
@@ -3265,6 +3267,8 @@ const gate = frameGate(renderer.backend?.device, status => {
   if (leaving) return;
   gpuNotice?.remove();
   if (!status) return;
+  /* A phone took the graphics device away: start again by itself with the fewest pixels, once (phone/pixels.js lighten). */
+  if (status === 'lost' && pixels?.lighten?.()) { leaving = true; location.reload(); return; }
   gpuNotice = document.createElement('button');
   gpuNotice.style.cssText = 'position:fixed;top:20%;left:50%;transform:translateX(-50%);z-index:2147483647;background:#152232;color:white;padding:18px;border:1px solid #87ccff;border-radius:12px;cursor:pointer';
   gpuNotice.textContent = status === 'lost' ? 'Graphics device disconnected · Reload game' : 'Waiting for graphics · Click to reload';

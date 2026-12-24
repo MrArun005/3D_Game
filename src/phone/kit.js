@@ -57,13 +57,15 @@ export function dressHud(hud) {
 export function createPixels(preset, handheld) {
   if (preset !== 'mobile' || !handheld) return null;
   const q = new URLSearchParams(location.search), fixed = parseFloat(q.get('px')) * 1e6;   // ?px=1.3: this many megapixels, no steps
-  const ladder = new PixelLadder();
+  const ladder = new PixelLadder(); let played = 0;
+  if (!fixed) { ladder.brace(); addEventListener('pagehide', () => ladder.survived()); }
   return {
     ladder,
     get budget() { return fixed || ladder.budget; },
     scale(w, h) { return phoneScale(w, h, devicePixelRatio, this.budget); },
-    frame(ms) { return !fixed && ladder.frame(ms); },
+    frame(ms) { if (played < 30000 && ms > 0 && (played += Math.min(ms, 1000)) >= 30000) ladder.survived(); return !fixed && ladder.frame(ms); },
     reset() { ladder.reset(); },
+    lighten() { return !fixed && ladder.lighten(); },
   };
 }
 

@@ -60,6 +60,14 @@ test('pixels: a 30 fps cap is not their fault, so they come back and stay', () =
   assert.equal(run(l, 33.3, 5000), 0); assert.ok(LATE_MS < 33);
 });
 
+test('pixels: a page the phone took away starts one rung lighter, one that lived or was left does not', () => {
+  const s = store(); let l = new PixelLadder(s, 0); l.brace(0); assert.equal(l.at, 0, 'this start is as it was');
+  l = new PixelLadder(s, 1); assert.equal(l.at, 1, 'it never came to survived()'); l.brace(1); l.survived(2);
+  l = new PixelLadder(s, 3); assert.equal(l.at, 1); l.brace(3); l = new PixelLadder(s, 4); assert.equal(l.at, 2); l.brace(4); assert.equal(new PixelLadder(s, 5).at, 2, 'there is no lower one');
+  const t = store(), k = new PixelLadder(t, 0); assert.ok(k.lighten(1), 'the graphics device was taken: start again'); assert.equal(new PixelLadder(t, 2).lighten(3), false, 'once, not for ever');
+  assert.equal(new PixelLadder({ getItem: () => null, setItem() {} }, 0).lighten(1), false, 'nothing kept: no restart in a circle');
+});
+
 test('pixels: a hitch, a pause or one slow second is nobody\'s fault', () => {
   const l = new PixelLadder(store(), 0);
   for (let i = 0; i < 3000; i++) assert.equal(l.frame(i % 40 ? 16.7 : 180, 0), false);

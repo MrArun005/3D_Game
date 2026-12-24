@@ -3,21 +3,21 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three/webgpu';
 import { FirstLook, lookKey } from '../src/core/firstLook.js';
 
-test('the first pictures take a few new materials each, and in the end every one is in', () => {
-  const scene = new THREE.Scene(), chunk = new THREE.BundleGroup(), geo = new THREE.BoxGeometry(), all = [];
-  scene.add(chunk);
-  for (let i = 0; i < 40; i++) { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial()); m.layers.enable(3); all.push(m); (i % 2 ? chunk : scene).add(m, new THREE.Mesh(geo, m.material)); }
+test('the first pictures take two new kinds or one whole block each, and in the end everything is in', () => {
+  const scene = new THREE.Scene(), geo = new THREE.BoxGeometry(), all = [], blocks = [0, 1, 2].map(() => new THREE.BundleGroup());
+  scene.add(...blocks);
+  for (let i = 0; i < 40; i++) { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial()); m.layers.enable(3); all.push(m); (i % 2 ? blocks[i % 3] : scene).add(m, new THREE.Mesh(geo, m.material)); }
   const hidden = new THREE.Mesh(geo, new THREE.MeshBasicMaterial()); hidden.visible = false; scene.add(hidden);
-  const look = new FirstLook(), met = new Set(); let frames = 0, most = 0;
+  const look = new FirstLook(), met = new Set(), was = blocks.map((b) => b.version); let frames = 0;
   do {
-    const v = chunk.version; look.before(scene); let fresh = 0;
-    scene.traverse((o) => { if (o.material && o.visible && o.layers.mask && !met.has(o.material)) { met.add(o.material); fresh++; } });
-    const missing = chunk.children.some((o) => !o.layers.mask); most = Math.max(most, fresh);
+    look.before(scene); let loose = 0; const up = blocks.filter((b) => b.visible).length;
+    scene.traverseVisible((o) => { if (!o.material) return; assert.ok(o.layers.mask || o.parent === scene, 'a block is never recorded with something missing'); if (o.layers.mask && !met.has(o.material)) { met.add(o.material); if (o.parent === scene) loose++; } });
+    if (look.waiting) assert.ok(loose <= 2 && up <= 1 && !(loose && up), `${loose} kinds and ${up} blocks at once`); else assert.equal(up, 3);
     look.after(frames % 3 ? 20 : 500); frames++;
-    assert.equal(chunk.version > v, missing, 'a chunk recorded with something missing is recorded again');
     for (const m of all) assert.equal(m.layers.mask, 1 | 8, 'its layers are as they were');
+    assert.ok(blocks.every((b) => b.visible)); assert.equal(hidden.visible, false);
   } while (look.waiting && frames < 200);
-  assert.equal(met.size, 40); assert.ok(most <= 2 && frames > 19, `${most} at once, ${frames} pictures`);
+  assert.equal(met.size, 40); assert.deepEqual(blocks.map((b) => b.version), was, 'and never recorded again');
 });
 
 test('one material on two kinds of thing is two things to translate', () => {

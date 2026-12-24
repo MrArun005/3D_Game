@@ -96,6 +96,7 @@ export class HumanFleet {
     const ktx = new KTX2Loader().setTranscoderPath('/basis/').detectSupport(renderer);
     const map = async (u, srgb) => {
       const t = /\.ktx2/.test(u) ? await ktx.loadAsync(u) : await new THREE.TextureLoader().loadAsync(u);
+      if (this.opts.half && t.isCompressedTexture && t.mipmaps.length > 1) { t.mipmaps.shift(); t.image.width = t.mipmaps[0].width; t.image.height = t.mipmaps[0].height; }      // a phone: 2,048 px of everybody's clothes, not 4,096
       t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.flipY = false; t.anisotropy = 4; t.needsUpdate = true;
       return t;
     };
