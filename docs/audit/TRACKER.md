@@ -63,6 +63,8 @@ Proposed batch 2, not approved: startup waste, double textures and texture memor
 
 Visual plan: 23 tasks V01 to V23 with acceptance criteria, `PLAN.md` on `audit/10-visual-evidence`, asked for by the owner on 24 December. The owner's order: vehicle consistency, city density, road proportions, pedestrian activity, harbour construction, character consistency, visual effects; the plan comes before further game changes, and software-rendered films prove nothing about speed. Not started, not approved. The owner decided on harbour and roads (above); revised plan at 9ca9992 (24 tasks, each with numbers, a visual and a gameplay criterion), session 4 checks all of them. Road trial moved from the Old Quarter (ordinary streets already 14.0 m) to Little Tokyo (23.5 m on average). Missing: a written pass mark for Little Tokyo; session 2 drafts `STANDARD.md` for the owner. V14 is T10.
 
+Little Tokyo gate (V24, approved by the owner for the next batch): `GATE.md` on `audit/2-little-tokyo` (6a2b60d). A rebuild: the old one was made for a 27 m street that is now 18 m wide, so its posts stand in the walls. Needs T10 first and a draw and triangle count at the viaduct. The owner chooses the form and the lettering.
+
 Skyline landmarks that are off in public (3-P14, `SKYLINE.md` on `audit/3-world`): held back, because the owner does not want the world expanded before Little Tokyo meets the standard. Seven could be switched on as they are, six need repair, three Kenney models and the statues stay out.
 
 ## Release gates without a check yet (proposed tasks, not approved)
