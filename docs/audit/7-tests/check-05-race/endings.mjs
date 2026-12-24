@@ -36,5 +36,10 @@ const scenes = String(async function scenes() {
   await one('F. Reloaded in lap 1', async (p) => {
     const was = await cash(p); await race(p, 45, 25); await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window._world?.chunks?.size >= 9 && window._nextUp && window.raceCircuit && !document.querySelector('#boot'), null, { timeout: 900000 });
     await p.keyboard.press('KeyW'); await p.waitForTimeout(1500); await p.evaluate(() => { takeClock(); window.blind = true; }); await run(p, 8); await tell(p, 'after the reload'); console.log('  cash', await cash(p) - was); const r = await race(p, 45, 400); console.log('  a race then', JSON.stringify(r), 'paid', await cash(p) - was); });
+  await one('J. A whole race started on foot; then, in lap 1 of new ones: left by car, arrested, killed', async (p) => {
+    await p.evaluate(() => { const h = __hud(), f = h.flash.bind(h); window.said = []; h.flash = (q, ...a) => { said.push(q); return f(q, ...a); }; __warp(2354, 1408, 0); }); await run(p, 3); await key(p, 'KeyF'); await run(p, 4); await tell(p, 'on foot in the city'); const was = await cash(p);
+    /* race() presses START itself, once, and we are on foot */ console.log('  a race', JSON.stringify(await race(p, 45, 400)), 'paid', await cash(p) - was, 'said', JSON.stringify(await p.evaluate(() => said.splice(0)))); await run(p, 12);
+    for (const [how, f] of [['left by car', () => __warp(2354, 1408, 0)], ['arrested', () => { __wanted(2); __traffic().onBust(); }], ['killed', () => __hurt(1)]]) { const had = await cash(p); await race(p, 40, 25); await tell(p, how + ': before'); await p.evaluate(() => said.splice(0)); await p.evaluate(f); await run(p, 20); await tell(p, how + ', 20 s after'); console.log('   money', await cash(p) - had, 'said', JSON.stringify(await p.evaluate(() => said.splice(0)))); }
+  });
 });
 const f = `${process.env.TMPDIR || '/tmp'}/endings-${process.pid}.mjs`; writeFileSync(f, pre + '\nawait (' + scenes + ')();\nawait b.close(); srv.close(); console.log("page errors", bad); process.exit(0);'); await import(pathToFileURL(f).href);

@@ -1,6 +1,6 @@
 # Check of T7, the raceway race (`review/05-race`, 1f6e91d, against 5fdf56e)
 
-**Now, at e65a08d: pass, with named limits.** See [the second check](#second-check-e65a08d-pass-with-named-limits) at the end. What follows first is the check of 1f6e91d.
+**Now, at a2824a3: pass, with named limits** ([third check](#third-check-the-follow-up-a2824a3-review05-race-2-on-204c806-pass-with-named-limits)). At e65a08d also a pass: see [the second check](#second-check-e65a08d-pass-with-named-limits) at the end. What follows first is the check of 1f6e91d.
 
 **Verdict: fail, for one reason.** A race started on foot beside your car is now always called off before you can drive. On 5fdf56e the same start gave you a race. Everything else asked for holds, with the limits below.
 
@@ -106,3 +106,37 @@ Not checked: a real GPU, WebGPU, a phone, a pad, a real train ride, how any of i
 Mistakes of ours on the way: the first bicycle runs were on foot (`nocrowd` also leaves out the player's own body, and without it there is no riding), so they were thrown away; `endings.mjs` had to be told about the new layout of `tools/race-check.mjs`.
 
 Again: `TMPDIR=<scratch> node starts.mjs <checkout> <dist> [letters]`, the same for `endings.mjs`, `node turnback.mjs <checkout>`, `node order.mjs <checkout>`.
+
+## Third check, the follow-up a2824a3 (`review/05-race-2`, on 204c806): PASS, with named limits
+
+Hosted build, software renderer, Low, the game's own clock. `npm test`: 1,191 of 1,191, none skipped. The diff was read in full.
+
+- **A race started on foot** in the city runs to the flag in the public edition and pays $12,000 once (`endings.mjs` J). Nothing about a missed gate was said.
+- **Leaving (the harness moved the car to the city), arrest, death in lap 1** (J): each ends the race, pays nothing, and the story's ring is back. Arrest and death at the flag, and leaving by helicopter, too (A, E, H).
+- **Railway**: START says NOT FROM THE RAILWAY (`starts.mjs` C; `rail.at` set by hand, no real ride).
+- **`order.mjs`**: right on every frame, except while a missed gate holds you, as before.
+- **Time to go round again** (`turnback.mjs`): enough from 11 m/s, not at 10, as the write-up says. Limit 1 of the second check is repaired. Limit 4 too.
+
+**GATE MISSED for somebody who drives badly** (`badly.mjs`, the race code alone; a false alarm is one while the gate is still ahead of you on the track):
+
+| Driver | Runs | With a false alarm |
+|---|---|---|
+| weaves 9, 15, 20, 25 or 35 m off the middle, 15 to 45 m/s | 60 | 0 |
+| spins, slides off up to 22 m, rolls back | 20 | 0 |
+| turns after a gate, drives 60 or 150 m the wrong way | 84 | 0 |
+| the same, 300 m | 42 | 5 |
+| the same, 600 m | 42 | 11 |
+| the same, 1,200 m | 42 | 16 |
+| 20 s over the grass, up to 60 m away, back to the same spot | 105 | 2 |
+| the same, 120 m | 105 | 8 |
+| the same, 200 m | 105 | 20 |
+
+The KESTREL on the game's own physics, taking bends too fast, was never told while it kept taking the gates, even with 22 s off the track.
+
+Limits:
+
+1. **False alarms for a long way backwards or across the infield.** The message then names a gate you have not reached. It costs nothing: place, money and the race are untouched, and taking the gate ends it. Until then it comes back every 15 s. The cause: only the stretch from 6 path points before the gate to 24 after it is searched, so from anywhere else the nearest piece of THAT stretch counts, and it can lie beyond the gate.
+2. **A big short cut is not announced.** With 5 gates left out, 6 of 15 runs were not told within the next 1,030 m; with 8 left out, 7 of 12. With 2 or 3 left out all were told, the latest 15 s after joining the track again. The cause: 200 m past the gate the check stops looking. The place is still held, and the warning at 210 s still comes.
+3. Limits 2 and 3 of the second check stand: a missed gate holds your place, and START is a way out of an arrest.
+
+Not checked: a real GPU, WebGPU, a phone, a pad, how the message looks.
