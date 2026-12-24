@@ -170,3 +170,19 @@ Scripts are in `T10/`. `attack.mjs`, `swim2.mjs`, `walls.mjs` and `ghost.mjs`, `
 Pictures, each pair before then after: `T10/lamps-after.jpg`.
 
 Not checked: WebGPU, a real GPU, frame rate, traffic and memory again. No race was run in the browser; the posts were tested with the game's own car physics in node.
+
+## Third look: the posts repaired (deceb24, game code as in 5eef753), and the open points
+
+| Looked at | Result | How |
+|---|---|---|
+| The 35 posts beside the race track | now 3 m outside the edge, no body. The car on the straight at 0 to 12 m from the middle never falls below 164 km/h, the same digits as before the repair | node, `T10/island.mjs` |
+| The guard rail in front of them | it is only drawn, as it always was: a car drives through rail and lamp without a jolt. Nothing on the island holds you on the track | node |
+| Whole races, 18 (three cars, six drivers from careful to wild) | place and time equal to the second with solid posts at 08192a1 and without; the tidy drivers never came nearer than 9.8 m to a post. A control car pushed to the edge did hit one | node, `T10/racenode.mjs` |
+| Rivals | they follow a fixed line and meet no walls at all; nearest to a post at the old place 8.6 m, so never in the way | node |
+| One whole race in the browser, before (b273b33) and after | the same: laps begin at 4, 70 and 138 s, 3rd at 206 s, no hit, none in the water, no rival stuck | software renderer, Low, WebGL, driven by script |
+| The side streets where a railing went (58, 317-355 m) | 369 cars sent at the four places from every side: none in the water, none over a drop, the same 5 steps up on to the deck's kerb before and after. On foot the same ways to water and drops as before | node, `T10/sides.mjs` |
+| Traffic on the bridge in the browser | 7 cars in two minutes, none off its height or in the water, before and after | software renderer, WebGL |
+| Bodies in the whole bay | 10,689 -> 10,686: only the 3 short doubled walls beside the deck | counted |
+| Tests | 1,223 of 1,223 | node |
+
+WebGPU on the bridge: still running, result to follow.

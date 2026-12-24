@@ -1,0 +1,18 @@
+[
+ {
+  "id": "4-31",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "counted, own script repro/cross4-room-cars.mjs: two pages of the built public edition in one room, local relay, software renderer. On the expressway deck the owner sees the lowest point of their own car at 0.00 m above the road; the friend sees that same car at 0.62 m. In a street: 0.13 m for the owner, 0.77 m for the friend, both measured from the same ground (0.64 m apart). A street car in the friend's own picture stands at 0.00 m. Picture: shots/cross4-room-cars.jpg, right half.",
+  "severity": "P1",
+  "note": "All the time and for everybody in the room. The fix as written is right: take the 0.62 off where the other car is drawn (multiplayer.js:173), not in the packet, so old and new copies agree. Not only the car: the name plate goes down with it."
+ },
+ {
+  "id": "4-34",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "counted, same run. The friend's car is one body in one flat colour with no colours of its own (#daba7c here, wheels and lamps included), 2,712 triangles in all; the owner drove a red RIVA SIX. The street cars in the same picture are the new ones (2,962 and 3,054 triangles). Also run, which 4-34 had only read: after the owner pressed F and was on foot, the friend still saw the car with its name plate and nobody beside it.",
+  "severity": "P1",
+  "note": "By the protocol's wording a P1: a player notices at once. The colour comes from a hash of a new id each visit, so it also changes every time you join. The street set costs about the same triangles, so the fix is not paid for in frames (triangles counted, draws not). Showing a friend on foot is a larger piece than M; it could be its own proposal."
+ }
+]
