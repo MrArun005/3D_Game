@@ -553,3 +553,16 @@ export function shouldFire(stars, quietFor, from = 2) {
 export function patrolCallDue(respondT, dt, rand, allowed = true) {
   return allowed && respondT < -30 && rand() < dt / 25;
 }
+
+/**
+ * Are the police after you? Then no race starts (Arun, 2026-12-24).
+ * True from the first sliver of a star to the last: `wanted` is what the stars on the screen are drawn from, so stars that only
+ * cool down count (they still search for you), and so does an arrest under way (`bustT`). A patrol that drives by does not.
+ * False in the frame the last star goes.
+ */
+export const policeAfter = (traffic) => (traffic?.wanted ?? 0) > 0 || (traffic?.bustT ?? 0) > 0;
+/** Every way into a race asks this before it touches anything. True: refused, and the screen has said why and what to do. */
+export function raceRefused(traffic, hud) {
+  if (!policeAfter(traffic)) return false;
+  hud?.flash?.('NO RACE WHILE YOU ARE WANTED · LOSE THE POLICE FIRST'); return true;
+}

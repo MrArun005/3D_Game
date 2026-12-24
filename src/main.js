@@ -141,7 +141,7 @@ import { HeadlightStreaks, setStreakNight } from './world/streaks.js';
 let streaks = null;   // anamorphic headlight streak pool, built on the first frame that needs it
 import { glow } from './core/additive.js';
 import { titleShot, TITLE_HOUR } from './game/titleShots.js';
-import { absorb, hasLineOfSight } from './game/policeAi.js';
+import { absorb, hasLineOfSight, raceRefused } from './game/policeAi.js';
 import { SkidMarks } from './world/skidmarks.js';
 import { Damage } from './game/damage.js';
 import { signalState } from './world/signals.js';
@@ -598,6 +598,7 @@ let net = null;
 let bustFlash = 0;
 let health = 1;
 
+let sitOut = false;      // the room is racing without you: you were wanted when it started
 /**
  * Join or create a room. The URL is the invite: whoever opens it lands in the
  * same city, on the same course, and can see you drive.
@@ -611,11 +612,12 @@ async function joinRoom(id) {
     hud.setRoom(`ROOM FAILED — ${e.message}`);
     return;
   }
+  sitOut = false;
   net.onRace = (msg) => {
     if (!mission) return;
     // both ends lay the same course from the room's own seed
-    if (msg.k === 'start') mission.start(car, msg.seed);
-    if (msg.k === 'stop') {
+    if (msg.k === 'start') { sitOut = raceRefused(traffic, hud); if (!sitOut) mission.start(car, msg.seed); }
+    if (msg.k === 'stop' && !sitOut) {         // not in it: whatever you are on is yours
       mission.stop(`BEATEN · ${(msg.t ?? 0).toFixed(1)}s`);
     }
   };
@@ -789,6 +791,7 @@ function startHalsteadMile() {
   if (!districtRef) { hud.flash('THE HALSTEAD MILE · CITY STILL LOADING'); return; }
   // six of its eight marks (the lift bridge, the bay) are past the compact city's wall (world/playArea.js)
   if (districtRef.play) { hud.flash('THE HALSTEAD MILE · NEEDS ?fullmap (THE WHOLE BAY)'); return; }
+  if (raceRefused(traffic, hud)) return;
   const start = HALSTEAD_MILE[0];
   resetCar(car);
   car.x = start.x;
@@ -806,6 +809,7 @@ function startHalsteadMile() {
   const line = drivingLine(navigation);
   const n = traffic.startRace?.(line, RIVALS, car.yaw) ?? 0;
   hud.flash(n ? `THE HALSTEAD MILE · ${n} RIVALS · GOLDEN HOUR` : 'THE HALSTEAD MILE · 8 MARKS · GOLDEN HOUR');
+  return true;
 }
 
 function startCircuitRace() {
@@ -816,6 +820,7 @@ function startCircuitRace() {
     return;
   }
   if (dying > 0 || wastedAnim !== 0) return;
+  if (raceRefused(traffic, hud)) return;
   if (robbery?.inside) { hud.flash('HALSTEAD RACEWAY · NOT FROM INSIDE A SHOP'); return; }
   /* Your car goes to the grid, so you go in it, from wherever you stand. Walking up to a door took 7 s and the car had already gone. */
   if (activeVehicle && activeVehicle !== carVehicle) {
@@ -836,6 +841,7 @@ function startCircuitRace() {
   world?.update?.(car.x, car.z);
   spawnSnap = true;
   raceCircuit.startCircuitRace(car);
+  return true;
 }
 window._startCircuitRace = () => startCircuitRace();
 window.startTrackRace = () => startCircuitRace();
@@ -2044,6 +2050,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
   window._mission = mission;
   window.__startRun = () => {
     if (mission.active) { mission.stop('RUN ABANDONED'); return false; }
+    if (raceRefused(traffic, hud)) return false;
     if (jobs?.job) jobs.toggle(car);   // one route marker at a time
     mission.start(car);
     return true;
@@ -2884,7 +2891,7 @@ const onInputAction = (action) => {
     if (!started) { started = true; hud.dismiss(); }
     if (net) {                                   // a room races; alone you work
       if (mission.active) mission.stop('RUN ABANDONED');
-      else { mission.start(car); net.race({ k: 'start', seed: mission.seed }); }
+      else if (!raceRefused(traffic, hud)) { sitOut = false; mission.start(car); net.race({ k: 'start', seed: mission.seed }); }
     } else jobs?.toggle(car);
   }
   if (action === 'chat') {

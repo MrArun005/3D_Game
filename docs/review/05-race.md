@@ -28,6 +28,27 @@ Not run: START from a helicopter, in the air or landed.
 - In the public edition: scene 7 of `race-check.mjs` for the first two, scenes 1, 4 and 5 again. The platform was set by the harness, not walked to.
 - Tests: two new, two longer. Three fail on 204c806; the fourth, that nobody who takes every gate is told off, guards against false alarms.
 
+## No race while you are wanted (`review/05-race-3`, decided 24 December 2026)
+**Wanted** means `traffic.wanted > 0` or an arrest under way (`bustT > 0`): `policeAfter` in `policeAi.js`. It is the number the stars on the screen are drawn from. So the last sliver of a star, and stars that only cool down while they search, still count. A patrol driving by does not. It ends in the frame the last star goes, by losing them, arrest, death or the spray shop.
+**The screen says** NO RACE WHILE YOU ARE WANTED · LOSE THE POLICE FIRST (`05-race-wanted.jpg`), and nothing else happens.
+
+| way into a race | while wanted |
+|---|---|
+| raceway: G there, Shift+T, RACE NOW on the phone, `/track`, `?mode=race` | refused. `?mode=race` itself starts without stars, so only asking again can be refused |
+| THE HALSTEAD MILE: Shift+R, `/mile` (whole bay only) | refused |
+| CHECKPOINT RUN on the phone | refused; a run under way can still be abandoned |
+| MIDNIGHT TOKYO CIRCUIT, and any phone job of type `race` | refused; the job you are on goes on |
+| G in the city, a job at random | no street race among them; courier, fare and getaway as before, so there is nothing to explain |
+| online room, started by you or by somebody else | refused; if somebody else started it, they race without you |
+
+- The chat no longer says "Staging 3-lap race" when START refused, for whatever reason.
+- Stars earned during a race change nothing. START pressed again then is refused, and the race goes on (without stars it starts afresh, as before).
+- Public edition, scene 8 of `race-check.mjs`: six ways in, in the car and on foot, and G at the raceway: nothing moved, paid or lost. HEIST I got its two stars, Shift+T was refused, the game itself drained them after the harness moved the car away from the cruisers, the job paid $7,500, and Shift+T then started a race without a reload.
+- No story or campaign step starts a race or goes to the raceway. The jobs without a robbery are played to their end in the new test; the crew's, the campaign and the first job in the tests they had.
+- `test/noRaceWanted.test.js`, eight tests; six fail on 71c506f, the other two guard what was so. All 1,199 tests pass.
+- Not tried in a browser: the Mile, an online room, a phone, a pad. In a window under about 1,400 px the chat log covers part of the line at the top; the chat says the same words.
+- The panel at the raceway still says "Press G to Race" while you are wanted.
+
 ## The rivals are slower, so that a real car can win
 With the right place shown, the race still could not be won: no car holds 45 m/s through the bends. `rival.topSpeed` in `raceCircuit.js` is now 32 m/s times the rival's skill, not 37 (104 to 127 km/h, was 120 to 147). Nothing else reads that number: no HUD text, story or police.
 `node tools/sim/raceway.mjs [rivals' top speed]` drives the KESTREL, the race's own car, on the game's own physics with a simple driver:
@@ -68,5 +89,4 @@ No page errors in either build.
 - The flag still falls at the last gate, about 85 m before the line, as before. So lap 1 is short, and a best lap can come from it (finding 5-32).
 - The rivals disappear when the race ends, in view if you stay by the track (finding 5-33).
 - Miss a gate and you are held at it, up to five places down, until you come round again; the screen says so (below). It names the distance, not the way, and the gate is not on the map.
-- A race started with police after you takes you away from them, as it did in the car before.
 - R during a race puts you at the nearest junction, as before. If that is off the raceway, the race now ends.
