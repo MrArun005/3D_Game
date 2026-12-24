@@ -89,5 +89,23 @@
   "fix": "Add the chunks only when renderer.backend.beginBundle exists and the chunks are render bundles, in one function that all four places use. The suite's own probe had the same fault and is corrected (suite/probe.js, countOf and replays, with a test).",
   "effort": "S",
   "phase": "0"
+ },
+ {
+  "id": "13-07",
+  "title": "Pictures with 4x smoothing take 0.5 to 1 GB at 4K, more than all textures are allowed",
+  "severity": "P2",
+  "kind": "performance",
+  "where": [
+   "src/core/grade.js:268",
+   "src/core/quality.js:93",
+   "src/core/quality.js:114",
+   "src/core/quality.js:137"
+  ],
+  "evidence": "Memory asked for by buffers as large as the picture, counted at the graphics calls (software renderer, public edition). WebGPU: 4-sample copies cost 60 bytes a pixel, the plain scene targets 16 more; WebGL 80 and 20, because the glow target is rgba16float there and rg11b10 on WebGPU. High adds 48 bytes a pixel for SMAA and the passes after it. Medium at 3840x2133: 594 MB on WebGPU, of which 469 MB were in no figure of the game. High at 3840x2160: about 981 MB. Mobile, Low and Balanced use no 4-sample copies: 127 MB at 4K on Mobile and Balanced.",
+  "how": "measured",
+  "effect": "On Medium, High and Ultra the picture itself can cost more than the 512 MB texture budget, and it grows with the window. Not a phone problem: Mobile at its 1.8 million pixels needs about 27 MB (estimate). Unknown: what a tile-based Apple chip really keeps; it may never write the samples out.",
+  "fix": "First show it (review/00-counters: F3 line and stats.snapshot.pictureMB). Then compare pictures and frame times on the real Mac: High runs 4 samples AND SMAA, one of the two may be enough; and the glow target may not need 4 samples.",
+  "effort": "M",
+  "phase": "1"
  }
 ]

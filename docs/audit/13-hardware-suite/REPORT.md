@@ -68,12 +68,29 @@ Long tasks, script memory and battery. A clock in whole milliseconds, by what is
 Chip time only if its WebGPU offers timestamps, which the report states; if not, "queue" (hand-over until done) is an upper limit, and with WebGL not even that.
 Temperature: no browser. What memory the graphics chip really holds: no browser; the figures are three.js's own sums.
 
-## The five things that matter most
+## The things that matter most
 1. **Run it.** Mac Chrome, Mac Safari, iPhone, Quick each: about a quarter of an hour. Then Full once on the Mac.
 2. **Do not use docs/FPS-MATRIX.md.** Its flags draw 3,840 pixels across whatever the screen, and `res=0.5` changes nothing (13-01, ran).
 3. **On WebGL the game counts its city twice** (13-06): F3 says 4.28 M triangles where 3.17 M are drawn. Counted once, none of 208 views at Medium is over the 4.0 M budget. **Correction:** this report first said one corner was over (13-03, withdrawn); the suite had the same fault, now fixed. Frame times never depended on it.
 4. **Texture memory is far above what F3 shows:** 558 MB by three.js's sum where the overlay's guess gives 112 MB (13-04). A suspect if the iPhone closes the page.
 5. **Keep the first results as the baseline** (13-P06), so that later work is judged against numbers.
+
+## How much memory the picture itself takes (13-07)
+Asked for by buffers as large as the picture, WebGPU, in MB of 1,048,576 bytes. "Copies" are the 4-sample ones that no figure of the game showed before `review/00-counters`.
+
+| Preset | 0.23 million pixels (640x360) | 2.6 million (2160x1200) | 4K (Medium: 3840x2133, others 3840x2160) |
+|---|---|---|---|
+| Low | 3, no copies (counted) | 30 (estimate) | 95 (estimate) |
+| Mobile, Balanced | 4 (estimate) | 40 (estimate) | **127, no copies** (counted) |
+| Medium | 17, of which 13 copies (counted) | **188, of which 148** (counted) | **594, of which 469** (counted) |
+| High | 27, of which 13 (counted) | 306, of which 148 (estimate) | **981, of which 475** (counted) |
+| Ultra | as High (estimate) | as High (estimate) | as High (estimate) |
+
+- WebGL asks for more: copies 18, 198, 625 (Medium) and 633 MB (High, 4K), all counted.
+- A phone on Mobile at 1.8 million pixels: about 27 MB (estimate), so this is a matter for big screens, not for the iPhone.
+- **Not knowable from a page:** what a tile-based chip (Apple's) really keeps. It may hold the samples in tile memory and never write them out. Also not in it: the canvas's own pictures, which the browser makes.
+- Smaller buffers of the bloom chain and shadow maps are not in this table; they are in the texture figure.
+- **Correction:** I had written of three smoothed colour copies. It is two colour copies and the depth.
 
 ## Where the notes are wrong
 `docs/BUDGETS.md`, column "Current" (13-05); `docs/FPS-MATRIX.md` (13-01); triangle and draw figures counted on WebGL with the game's own sum are probably too high (13-06).
