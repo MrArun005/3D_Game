@@ -3,6 +3,9 @@ import { frameGate } from './core/frameGate.js';
 import { installCityInstances } from './core/cityInstances.js';
 import { CityPack } from './world/cityPack.js';
 import './core/base.js';   // FIRST: teaches the loaders and fetch() the site's base path before any module asks for a file
+import { saves } from './core/saves.js';
+import { saveNotice } from './ui/saveNotice.js';
+import { takenOver } from './game/takenOver.js';
 import { createHaze } from './core/haze.js';
 import * as THREE from 'three';
 import { additive } from './core/additive.js';
@@ -186,7 +189,7 @@ const RACE_MODE = new URLSearchParams(location.search).get('mode') === 'race';
    ?fullmap > ?compact > localStorage hb.map > compact. Known here, before the
    district fetch below, because the District clips its gameplay graph as it
    parses. The race run has its own `only` streaming and always loads whole. */
-const MAP_MODE = pickMapMode((HOSTED || new URLSearchParams(location.search).has('pass')) && !location.search.includes('compact') ? '?fullmap' : location.search, (() => { try { return localStorage.getItem(MAP_KEY); } catch { return null; } })());
+const MAP_MODE = pickMapMode((HOSTED || new URLSearchParams(location.search).has('pass')) && !location.search.includes('compact') ? '?fullmap' : location.search, (() => { try { return saves.getItem(MAP_KEY); } catch { return null; } })());
 const COMPACT = MAP_MODE === 'compact' && !RACE_MODE;
 /* Frame-phase marks are ?perf ONLY (2026-09-22). frameBody() called
    performance.mark() eight times a frame and nothing in src/ ever read them;
@@ -370,7 +373,7 @@ window.__quality = quality;
    JUST DRIVE (no patrol calls, far sirens/gunfire or street voices), and any
    title card but Just drive upgrades it with withCity (MENU_MODES); ?city does
    the same from the address. Every reader below reads DIFF when it runs. */
-let DIFF = pickDifficulty(location.search, (() => { try { return localStorage.getItem(DIFFICULTY_KEY); } catch { return null; } })());
+let DIFF = pickDifficulty(location.search, (() => { try { return saves.getItem(DIFFICULTY_KEY); } catch { return null; } })());
 console.info(`difficulty: ${DIFF.name.toUpperCase()} (stars x${DIFF.crimeScale}, max ${DIFF.maxWanted} from crimes, decay x${DIFF.decayScale}, hurt x${DIFF.hurtScale}, crashes x${DIFF.crashScale})`);
 const crowdWanted = !new URLSearchParams(location.search).has('nocrowd') && !RACE_MODE;   // on by default again (2026-09-23): two GPU-posed draws now, see world/figure.js
 console.info(describeQuality(quality.name, `${quality.source}, tier ${isLite ? 'LITE' : 'FULL'}: ${qualityChoice.reason}, gpu ${gpuInfo.gpuDesc || 'unknown'}`, Q, { traffic: RACE_MODE ? 0 : Q.traffic, crowd: crowdWanted ? Q.crowd : 0 }));
@@ -411,7 +414,7 @@ const grade = createGrade(renderer, scene, camera, {
   blur: (new URLSearchParams(location.search).has('blur') || (!new URLSearchParams(location.search).has('noblur') && Q.blur)),   // high-speed radial blur: 7-tap full-screen pass; high preset only (was !isLite)
   post: !new URLSearchParams(location.search).has('nopost'),
 });
-const initialBody = (() => { const b = modern(localStorage.getItem('hb.body')); return b && !isGone(b) ? b : DEFAULT_BODY; })();
+const initialBody = (() => { const b = modern(saves.getItem('hb.body')); return b && !isGone(b) ? b : DEFAULT_BODY; })();
 // Start the selected body while procedural textures are being painted.
 preloadBody(initialBody).catch(() => {}); // loadHeroSkin handles failure on the shared promise
 if (kit && pixels) kit.shareTextures(renderer, shareCompressed);
@@ -595,7 +598,7 @@ const person = new URLSearchParams(location.search).has('person') ? buildHuman()
 if (person) scene.add(person.root);
 const DEBUG_KEYS = new URLSearchParams(location.search).has('debug');
 let muted = false;
-try { muted = localStorage.getItem('hb.muted') === '1'; } catch { /* private mode */ }
+try { muted = saves.getItem('hb.muted') === '1'; } catch { /* private mode */ }
 let firing = false, clicked = false;   // clicked: pressed since the last frame, however short the click
 let mission = null;
 let net = null;
@@ -1121,11 +1124,15 @@ let vigilante = null;     // { f: fugitive car, t: seconds left } while a patrol
 let hurtPulse = 0;        // the red edge on the frame, decays each frame (grade.setHurt)
 let armour = 0;           // body armour 0..1, bought at Ammu-Nation, soaks 60% of a hit until gone
 /* The arsenal survives a reload of the page like cash and the garage do. */
-try { const d = JSON.parse(localStorage.getItem('hb.arsenal') || 'null'); if (d) { weapon.restore(d); grenades.count = d.grenades ?? grenades.count; armour = d.armour ?? 0; } else grenades.count = 0; } catch { /* private mode */ }
+function restoreArsenal(d) { if (d) { weapon.restore(d); grenades.count = d.grenades ?? grenades.count; armour = d.armour ?? 0; } else grenades.count = 0; }
+try { restoreArsenal(JSON.parse(saves.getItem('hb.arsenal') || 'null')); } catch { /* private mode */ }
 let arsenalSaveT = 0;
-addEventListener('pagehide', () => { saveArsenal(); try { localStorage.setItem('hb.clock', (titleClock ?? clock.hour).toFixed(3)); } catch { /* private mode */ } });
+addEventListener('pagehide', () => { saveArsenal(); try { saves.setItem('hb.clock', (titleClock ?? clock.hour).toFixed(3)); } catch { /* private mode */ }  saves.leave(); });
+addEventListener('storage', (e) => saves.heard(e.key));   // a tab opened after this one has the save now (core/saves.js)
+let choosing = false, letMouse = null;            // the line at the top has buttons to press: the pointer is free (screenUp)
+saveNotice(saves, document, undefined, (on) => { choosing = on; letMouse?.(on); });
 let lastArsenalJson = '';
-function saveArsenal() { try { const j = JSON.stringify({ ...weapon.serialize(), grenades: grenades.count, armour }); if (j !== lastArsenalJson) { lastArsenalJson = j; localStorage.setItem('hb.arsenal', j); } } catch { /* private mode */ } }
+function saveArsenal() { try { const j = JSON.stringify({ ...weapon.serialize(), grenades: grenades.count, armour }); if (j !== lastArsenalJson) { lastArsenalJson = j; saves.setItem('hb.arsenal', j); } } catch { /* private mode */ } }
 const _rayHit = new THREE.Vector3();
 const _hand = new THREE.Vector3();   // the skinned hero's palm, when the rig is up
 /* The gun you are actually holding.
@@ -2181,7 +2188,7 @@ car.profile = getVehicleProfile(initialBody);
    a handbrake that throws the tail out. ?sim (or localStorage hb.handling =
    'sim') is the raw tyre model. Set once on the one car state: resetCar,
    every respawn and the garage's body swaps only touch car.profile. */
-const HANDLING_MODE = pickHandling(location.search, (() => { try { return localStorage.getItem(HANDLING_KEY); } catch { return null; } })());
+const HANDLING_MODE = pickHandling(location.search, (() => { try { return saves.getItem(HANDLING_KEY); } catch { return null; } })());
 car.assist = HANDLING[HANDLING_MODE];
 console.info(`handling: ${HANDLING_MODE.toUpperCase()} (${car.assist ? 'grip-limited lock, traction + stability control, handbrake kick; ?sim for the raw tyre model' : 'raw tyre model, no assists; ?gta for the arcade handling'})`);
 const carVehicle = new CarVehicle(car, stepVehicle, hero);
@@ -2395,12 +2402,12 @@ commands = new CommandEngine({
     // low | medium | high are presets; lite | full are the GPU-tier override gpu.js reads from the same key
     try {
       if (mode === 'default' || mode === 'auto') {
-        localStorage.removeItem(QUALITY_KEY);
+        saves.removeItem(QUALITY_KEY);
       } else {
-        localStorage.setItem(QUALITY_KEY, mode);
+        saves.setItem(QUALITY_KEY, mode);
       }
     } catch (_) {}
-    location.reload();
+    if (saves.keeps) location.reload(); else reloadQuality(mode);
   },
   get garage() { return garage; },
   clock,
@@ -2481,7 +2488,7 @@ const saveOffline = () => offline.save();
   });
 }
 const qualityLine = document.querySelector('#hud .quality');
-let qualityChosen = quality.source === 'url' ? quality.name : (() => { try { const s = localStorage.getItem(QUALITY_KEY); return QUALITY_NAMES.includes(s) ? s : 'auto'; } catch { return 'auto'; } })();
+let qualityChosen = quality.source === 'url' ? quality.name : (() => { try { const s = saves.getItem(QUALITY_KEY); return QUALITY_NAMES.includes(s) ? s : 'auto'; } catch { return 'auto'; } })();
 // ?quality= in the URL outranks the toggle (dev flag), so picking AUTO under it is not pending: it would reload forever
 const qualityPending = () => !TOUCH && (qualityChosen === 'auto' ? quality.source === 'saved' : qualityChosen !== quality.name);
 const drawQualityLine = () => {
@@ -2492,19 +2499,20 @@ const drawQualityLine = () => {
 qualityLine?.addEventListener('click', (e) => { e.stopPropagation(); nextQuality(); });
 function nextQuality() {
   qualityChosen = QUALITY_NAMES[(QUALITY_NAMES.indexOf(qualityChosen) + 1) % QUALITY_NAMES.length];
-  try { if (qualityChosen === 'auto') localStorage.removeItem(QUALITY_KEY); else localStorage.setItem(QUALITY_KEY, qualityChosen); } catch { /* private mode */ }
+  try { if (qualityChosen === 'auto') saves.removeItem(QUALITY_KEY); else saves.setItem(QUALITY_KEY, qualityChosen); } catch { /* private mode */ }
   drawQualityLine();
 }
-function reloadQuality() {   // the old URL override would keep winning over the new saved choice
+function reloadQuality(name = qualityChosen) {   // the old URL override would keep winning over the new saved choice
   const url = new URL(location.href);
   url.searchParams.delete('quality');
+  if (!saves.keeps) url.searchParams.set(...(name === 'lite' || name === 'full' ? [name, ''] : ['quality', name === 'default' ? 'auto' : name]));   // no storage: the address carries it
   location.replace(url.href);
 }
 drawQualityLine();
 /* ULTRA 4K on a machine that cannot hold it: say so once and offer High. */
 const slowWatch = ULTRA ? new SlowWatch() : null;
 function offerHigh() {
-  ultraOffer({ fps: slowWatch.rate, onHigh: () => { try { localStorage.setItem(QUALITY_KEY, 'high'); } catch { /* private mode */ } reloadQuality(); } });
+  ultraOffer({ fps: slowWatch.rate, onHigh: () => { try { saves.setItem(QUALITY_KEY, 'high'); } catch { /* private mode */ } reloadQuality('high'); } });
 }
 // the ALL CONTROLS expander on the title card must not count as the first click (075e743 had this; the markup and it were lost in a merge)
 for (const ev of ['click', 'pointerdown']) hud.overlay.querySelector('details')?.addEventListener(ev, (e) => e.stopPropagation());
@@ -2888,7 +2896,7 @@ const onInputAction = (action) => {
   }
   if (action === 'mute') {
     muted = !muted; audio.mute(muted); if (!muted) unlockSound(); hud.flash(muted ? 'MUTED' : 'SOUND ON');
-    try { localStorage.setItem('hb.muted', muted ? '1' : '0'); } catch { /* private mode */ }
+    try { saves.setItem('hb.muted', muted ? '1' : '0'); } catch { /* private mode */ }
   }
   if (action === 'skip') { if (story?.active?.guided) story.abandon(); else if (nextUp?.hide()) hud.flash('STORY HIDDEN UNTIL NEXT TIME · JOBS ARE ON YOUR PHONE (M)'); }
   if (action === 'offline') saveOffline();
@@ -2927,6 +2935,11 @@ function setView(first, say = false) {
 }
 const cameraFollows = () => { onFoot.follow = chase.follow = settings.follow; };
 cameraFollows(); setView(settings.first);
+/* What another tab changed before it was closed, into the game that is running (game/takenOver.js). */
+saves.takes((keys) => takenOver(keys, {
+  settings, settled() { audio.volume(settings.volume); cameraFollows(); setView(settings.first); }, coach, story, garage, character: onFoot.character, buzz: kit?.buzz,
+  arsenal(d) { restoreArsenal(d); lastArsenalJson = ''; if (held === 'gun') refreshHeldGun(); }, mute(on) { muted = on; audio.mute(on); }, quality(name) { qualityChosen = QUALITY_NAMES.includes(name) ? name : 'auto'; drawQualityLine(); },
+}), saveArsenal);
 addEventListener('mousedown', (e) => { if (e.button !== 1 || menu.open || photo.on) return; e.preventDefault(); if (onFoot.active) onFoot.recentre(); else chase.home(); });
 function look(dx, dy) {
   if (menu.open) return;
@@ -3056,9 +3069,9 @@ function screenUp(open) {
   if (TOUCH) return;
   firing = clicked = aiming = false;
   if (open) { if (document.pointerLockElement === canvas) { freed = letLoose = true; document.exitPointerLock(); } }
-  else if (freed && !hud.mapOpen && !phone?.open && !menu.open) { freed = false; grabPointer(); }
+  else if (freed && !hud.mapOpen && !phone?.open && !menu.open && !choosing) { freed = false; grabPointer(); }
 }
-hud.onMap = screenUp;
+hud.onMap = letMouse = screenUp;
 /* A button let go outside the window is never heard of: without this you came back still aiming, and walked. */
 addEventListener('blur', () => letGo());
 const scripted = () => !!(dying || wastedAnim || performance.now() < controlsLockedUntil);
@@ -3096,7 +3109,7 @@ addEventListener('keydown', (e) => {
 /* With the pointer locked the browser keeps Escape for itself: losing the lock
    with nothing else open IS the Escape. */
 document.addEventListener('pointerlockchange', (e) => {
-  if (document.pointerLockElement) { if (hud.mapOpen || phone?.open || menu.open || closet.open) { letLoose = true; document.exitPointerLock(); } return; }
+  if (document.pointerLockElement) { if (hud.mapOpen || phone?.open || menu.open || closet.open || choosing) { if (choosing) freed = true; letLoose = true; document.exitPointerLock(); } return; }
   const ours = letLoose; letLoose = false;
   if (ours || menu.open || escapeTo(screenNow()) !== 'menu') return;
   lockLostAt = e.timeStamp;
@@ -3660,7 +3673,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
       for (const side of [-1, 1]) { const wx = car.x - fx * 1.3 + sx * side * 0.8, wz = car.z - fz * 1.3 + sz * side * 0.8; puffs.puff(wx, groundHeightAt(wx, wz) + 0.15, wz, { r: 0.30, g: 0.30, b: 0.31, life: 0.9, vy: 0.5, vx: -fx * 1.5, vz: -fz * 1.5 }); }
     }
   }
-  arsenalSaveT += dt; if (arsenalSaveT > 5) { arsenalSaveT = 0; saveArsenal(); try { localStorage.setItem('hb.clock', (titleClock ?? clock.hour).toFixed(3)); } catch { /* private mode */ } }
+  arsenalSaveT += dt; if (arsenalSaveT > 5) { arsenalSaveT = 0; saveArsenal(); try { saves.setItem('hb.clock', (titleClock ?? clock.hour).toFixed(3)); } catch { /* private mode */ } }
   /* The time of day persists (GTA does not reset to noon when you come back).
      Restored once, on the first frame, unless the URL pins a time (?night,
      ?dusk) -- those are for looking at something in particular. */
@@ -3668,7 +3681,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     clockRestored = true;
     try {
       const q = new URLSearchParams(location.search);
-      const h = localStorage.getItem('hb.clock');
+      const h = saves.getItem('hb.clock');
       if (h !== null && !q.has('night') && !q.has('dusk') && !q.has('hour') && !q.has('time')) {
         const val = ((+h) % 24 + 24) % 24;
         // Upgrade previous flat noon hours (10.5 - 15.5) to golden hour (16.85)

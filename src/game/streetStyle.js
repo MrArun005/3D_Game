@@ -1,3 +1,4 @@
+import { saves } from '../core/saves.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as THREE from 'three';
@@ -10,7 +11,7 @@ export const STYLE_KEY = 'hb.street.v1';
 export function readStyle() {
   const style = { ...DEFAULT_STYLE };
   try {
-    const saved = JSON.parse(localStorage.getItem(STYLE_KEY));
+    const saved = JSON.parse(saves.getItem(STYLE_KEY));
     if (Number.isInteger(saved?.body) && STYLES[saved.body]) style.body = saved.body;
     for (const key of Object.keys(style)) {
       if (key === 'shades' && typeof saved?.shades === 'boolean') style.shades = saved.shades;

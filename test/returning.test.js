@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { NAMED, PLAIN, releaseOf, short, stamp, stamped } from '../tools/offline-list.mjs';
 
-const HOST = 'https://x.test', ROOT = '/game/', CACHE = 'hb-files:/game/', h = (t) => short(Buffer.from(t));
+const HOST = 'https://x.test', ROOT = '/game/', CACHE = 'hb-files:/game/', at = (p) => ROOT + p, h = (t) => short(Buffer.from(t));
 function world({ stored = {}, site = {}, tabs = 1, full = false } = {}) {
   const w = { site, tabs, full, online: true, asked: [], told: [], stores: new Map() };
   const abs = (k) => new URL(typeof k === 'string' ? k : k.url, HOST).href, bare = (k) => k.split('?')[0];
@@ -24,7 +24,7 @@ function world({ stored = {}, site = {}, tabs = 1, full = false } = {}) {
   for (const [n, files] of Object.entries(stored)) w.stores.set(n, new Map(Object.entries(files).map(([p, t]) => [HOST + p, new Response(t)])));
   const net = async (r) => { const u = new URL(typeof r === 'string' ? r : r.url); w.asked.push(u.pathname); if (!w.online) throw new TypeError('no network'); const t = w.site[u.pathname]; const res = new Response(t ?? 'gone', { status: t === undefined ? 404 : 200, headers: { 'content-type': /(\/|html)$/.test(u.pathname) ? 'text/html' : 'text/plain' } }); Object.defineProperty(res, 'type', { value: 'basic' }); return res; };
   const on = {}, client = (i) => ({ url: HOST + ROOT, postMessage: (m) => w.told.push([i, m.type]) });
-  const self = { registration: { scope: HOST + ROOT }, location: new URL(HOST + ROOT + 'sw.js'), skipWaiting() {}, addEventListener: (k, f) => { on[k] = f; }, clients: { claim: async () => {}, get: async (i) => client(i), matchAll: async () => Array.from({ length: w.tabs }, (_, i) => client(i)) } };
+  const self = { registration: { scope: HOST + ROOT }, location: new URL('sw.js', HOST + ROOT), skipWaiting() {}, addEventListener: (k, f) => { on[k] = f; }, clients: { claim: async () => {}, get: async (i) => client(i), matchAll: async () => Array.from({ length: w.tabs }, (_, i) => client(i)) } };
   vm.runInNewContext(readFileSync('public/sw.js', 'utf8'), { self, location: self.location, URL, Response, Request, Headers, crypto, btoa, Uint8Array, caches, fetch: net });
   const run = async (k, e) => { const waits = []; let answer; on[k]({ ...e, waitUntil: (p) => waits.push(p), respondWith: (p) => { answer = p; } }); let r = null, bad = null; try { r = await answer; } catch (x) { bad = x; } const text = r && await r.text(); await Promise.all(waits); if (bad) throw bad; return r && { status: r.status, text }; };
   w.get = (p, mode = 'cors') => run('fetch', { clientId: 'a', request: { method: 'GET', url: HOST + ROOT + p, headers: new Headers(), mode } });
@@ -44,7 +44,7 @@ test('an old copy is never handed out for a new file, and one that is still righ
 });
 
 test('a page from before, still open or out of the browser\'s own ten minutes, keeps its own files', async () => {
-  const w = world({ stored: { 'hb-offline-v1': { [ROOT + 'models/a.glb']: 'old', [ROOT + 'assets/main-AAAAAAAA.js']: 'old code' } }, site: { [ROOT + 'models/a.glb']: 'new', [ROOT + 'icons/i.png']: 'icon' } });
+  const w = world({ stored: { 'hb-offline-v1': { [ROOT + 'models/a.glb']: 'old', [at('assets/main-AAAAAAAA.js')]: 'old code' } }, site: { [ROOT + 'models/a.glb']: 'new', [ROOT + 'icons/i.png']: 'icon' } });
   assert.equal((await w.get('models/a.glb')).text, 'old'); assert.equal((await w.get('assets/main-AAAAAAAA.js')).text, 'old code');
   assert.equal((await w.get('models/a.glb')).text, 'old', 'and again'); assert.equal((await w.get('icons/i.png')).text, 'icon'); assert.ok(!w.held().includes(ROOT + 'models/a.glb'));
 });
@@ -65,14 +65,14 @@ test('full storage, or none: the game gets its files all the same', async () => 
 });
 
 test('once the game is up the old stores go, and nobody else\'s', async () => {
-  const w = world({ site: { [ROOT]: '<html>"id":"R2"', [ROOT + 'assets/main-BBBBBBBB.js']: 'code' }, stored: {
+  const w = world({ site: { [ROOT]: '<html>"id":"R2"', [at('assets/main-BBBBBBBB.js')]: 'code' }, stored: {
     'hb-offline-v1': { [ROOT + '__version']: 'x', [ROOT + 'models/a.glb']: 'same', [ROOT + 'models/b.glb']: 'old', '/other-folder/models/a.glb': 'theirs' },
     'halstead-bay-assets-v1': { '/models/b.glb': 'old' }, 'another-game': { '/another/x': 'x' }, 'hb-files:/other-folder/': { '/other-folder/models/z.glb?h=1': 'z' },
-    [CACHE]: { [ROOT + 'models/b.glb?h=past']: 'past', [ROOT + 'assets/main-AAAAAAAA.js']: 'past', [ROOT + 'fonts/f.woff2']: 'font' } } });
+    [CACHE]: { [ROOT + 'models/b.glb?h=past']: 'past', [at('assets/main-AAAAAAAA.js')]: 'past', [ROOT + 'fonts/f.woff2']: 'font' } } });
   const m = { type: 'settle', id: 'R2', files: { 'models/a.glb': h('same'), 'models/b.glb': h('new') }, code: ['assets/main-BBBBBBBB.js'], want: ['assets/main-BBBBBBBB.js'] };
-  w.tabs = 2; await w.say(m); assert.ok(w.held().includes(ROOT + 'assets/main-AAAAAAAA.js') && w.stores.has('halstead-bay-assets-v1'), 'another tab may still need them');
+  w.tabs = 2; await w.say(m); assert.ok(w.held().includes(at('assets/main-AAAAAAAA.js')) && w.stores.has('halstead-bay-assets-v1'), 'another tab may still need them');
   w.tabs = 1; assert.deepEqual(await w.say(m), { ok: true });
-  assert.deepEqual(w.held(), [ROOT, ROOT + 'assets/main-BBBBBBBB.js', ROOT + 'fonts/f.woff2', `${ROOT}models/a.glb?h=${h('same')}`]);
+  assert.deepEqual(w.held(), [ROOT, at('assets/main-BBBBBBBB.js'), ROOT + 'fonts/f.woff2', `${ROOT}models/a.glb?h=${h('same')}`]);
   assert.deepEqual([...w.stores.keys()].sort(), ['another-game', 'hb-files:/game/', 'hb-files:/other-folder/', 'hb-offline-v1']);
   assert.deepEqual(w.held('hb-offline-v1'), ['/other-folder/models/a.glb'], 'the same game in another folder keeps its own');
 });

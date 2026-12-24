@@ -70,7 +70,7 @@ if (RELEASE) {
       const now = await fetch('/release.json', { cache: 'no-store' }).then((r) => r.json()).catch(() => null);
       if (now?.version && now.version !== RELEASE.id && window.__again?.(true)) return;
     }
-    try { sessionStorage.removeItem('hb.again'); } catch { /* no storage */ }
+    window.__again?.up();
     await wait(4000);                                // the first moments belong to the player
     let worker = null;
     for (let i = 0; i < 40 && !worker; i++) {        // ten minutes for the old one to go; else the next visit does it

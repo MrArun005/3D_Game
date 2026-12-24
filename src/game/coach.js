@@ -5,6 +5,7 @@
  * the map, the phone. Pure: main.js says what is going on, hud.js draws it.
  * Keyboard only: a thumb has buttons with words on them.
  */
+import { saves } from '../core/saves.js';
 const KEY = 'hb.coach';
 /** How often you do a thing before it is no longer mentioned, and how long it is mentioned to somebody who never does. */
 export const ENOUGH = { ride: 4, run: 3, guns: 3, map: 2, phone: 2 };
@@ -13,7 +14,7 @@ const RIDES = new Set(['RIDE', 'GET OFF', 'GET IN', 'GET OUT', 'TAKE CAR', 'BREA
 const ACTIONS = { map: 'map', phone: 'phone', weapon0: 'guns', weapon1: 'guns' };
 
 export class Coach {
-  constructor(store = globalThis.localStorage) {
+  constructor(store = saves) {
     this.store = store; this.used = {}; this.seen = {}; this.ran = this.walked = 0; this.verb = null; this.list = [];
     try { const o = JSON.parse(store.getItem(KEY) || 'null'); for (const k in ENOUGH) { this.used[k] = +o?.used?.[k] || 0; this.seen[k] = +o?.seen?.[k] || 0; } } catch { /* private mode: it teaches again */ }
   }

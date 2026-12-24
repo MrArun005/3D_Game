@@ -1,3 +1,4 @@
+import { saves } from '../core/saves.js';
 import { REPAIR, PHONE_CARS } from '../game/garage.js';
 import { dropFacingIn, holdInside } from '../world/playArea.js';
 
@@ -354,7 +355,7 @@ export class Phone {
       // Checkpoint run: the seeded timed course, solo (main.js window.__startRun)
       const runCard = document.createElement('div');
       runCard.style.cssText = 'background: rgba(255, 194, 60, 0.12); border: 1px solid rgba(255, 194, 60, 0.45); border-radius: 12px; padding: 12px; display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;';
-      let best = 0; try { best = +(localStorage.getItem('hb.best') || 0); } catch { /* private mode */ }
+      let best = 0; try { best = +(saves.getItem('hb.best') || 0); } catch { /* private mode */ }
       const running = !!(typeof window !== 'undefined' && window._mission?.active && !window._mission.isJob && !window._mission.isStory);
       runCard.innerHTML = `
         <div>

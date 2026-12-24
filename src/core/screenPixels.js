@@ -11,6 +11,7 @@
  * and stay. Never up otherwise, for each step rebuilds the render targets. The
  * rung is remembered for three days. The phone has its own (phone/pixels.js).
  */
+import { saves } from './saves.js';
 export const RUNGS = [8.3e6, 4.6e6, 2.6e6, 1.5e6, 0.95e6];
 export const LATE_MS = 20;
 const LITE_START = 2, FRAMES = 90, MOST = 3000, FEWEST = 12, SETTLE = 1500, KEEP = 3 * 864e5;
@@ -23,7 +24,7 @@ export const screenScale = (w, h, dpr, budget) => Math.min(dpr || 1, 3840 / Math
 const pace = (a) => { const s = a.slice().sort((x, y) => x - y), n = Math.max(1, Math.floor(s.length * 0.9)); let t = 0; for (let i = 0; i < n; i++) t += s[i]; return t / n; };
 
 export class ScreenPixels {
-  constructor({ lite = false, key = 'auto', store = globalThis.localStorage, now = Date.now() } = {}) {
+  constructor({ lite = false, key = 'auto', store = saves, now = Date.now() } = {}) {
     this.key = `hb.px.${key}`; this.store = store; this.at = lite ? LITE_START : 0; this.done = false; this.before = 0;
     try { const s = JSON.parse(store.getItem(this.key)); if (RUNGS[s?.at] && now - s.t < KEEP) this.at = s.at; } catch { /* none yet, or private mode */ }
     this.reset();

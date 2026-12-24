@@ -164,6 +164,7 @@ body.photo #gameplay-prompt-bar, body.photo #wanted, body.photo #ammo, body.phot
         try { var n = +sessionStorage.getItem('hb.again') || 0; if (n > 1) return false; sessionStorage.setItem('hb.again', n + 1); } catch (e) { return false; }
         location.reload(); return true;
       };
+      window.__again.up = function () { try { sessionStorage.removeItem('hb.again'); } catch (e) { /* no storage */ } };   // the game is up: count from nothing next time
       addEventListener('vite:preloadError', function () { window.__again(); });
       addEventListener('error', function (e) {
         var t = e.target;

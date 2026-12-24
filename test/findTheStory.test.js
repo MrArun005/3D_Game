@@ -1,7 +1,8 @@
+import { pageStorage } from './fixtures/storage.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { street } from '../tools/sim/police.mjs';
-let saved = {}; Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k) => saved[k] ?? null, setItem: (k, v) => { saved[k] = v; } } });
+let saved = {}; pageStorage(() => saved);
 const { StoryManager, STORY_MISSIONS } = await import('../src/game/storyMissions.js');
 const { campaign } = await import('../src/game/campaign.js');
 const { firstPlaces, firstTrain, FIRST_ID } = await import('../src/game/firstTrain.js');

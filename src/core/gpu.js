@@ -7,6 +7,7 @@
  * classifies low-power/integrated graphics architectures (Intel UHD/Iris/Xe/Ultra,
  * Apple Silicon, AMD APUs/Radeon 680M/780M, ARM Mali, Qualcomm Adreno).
  */
+import { saves } from './saves.js';
 
 export const INTEGRATED_GPU_REGEX =
   /intel|apple|mali|adreno|qualcomm|arm\b|radeon.*(graphics|vega|680m|780m|890m)|uhd|iris|xe\b/i;
@@ -123,7 +124,7 @@ export function resolveQualityMode(gpuInfo, search = null) {
   }
 
   try {
-    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('hb.quality') : null;
+    const saved = saves.getItem('hb.quality');
     if (saved === 'lite') return { isLite: true, reason: 'Saved preference (localStorage: lite)' };
     if (saved === 'full') return { isLite: false, reason: 'Saved preference (localStorage: full)' };
   } catch (_) {}

@@ -2,10 +2,11 @@
  * Vibration, where the browser has it (Android; Safari on an iPhone has none,
  * and there this does nothing). One switch in the pause menu, kept in hb.buzz.
  */
+import { saves } from '../core/saves.js';
 const KEY = 'hb.buzz';
 export const PULSE = { tick: 8, bump: 22, crash: 60, hurt: [30, 40, 30] };
 
-export function createBuzz(nav = globalThis.navigator, store = globalThis.localStorage) {
+export function createBuzz(nav = globalThis.navigator, store = saves) {
   let on = true, quiet = 0;
   try { on = store.getItem(KEY) !== '0'; } catch { /* private mode */ }
   const has = typeof nav?.vibrate === 'function';

@@ -7,6 +7,7 @@
  * Pure: no DOM, no clock of its own. storyMissions.js feeds it. Tone: docs/STORY.md.
  * {street} {km} {n} are filled in; a line still has to fit MAX_LINE (test/improv.test.js).
  */
+import { saves } from '../core/saves.js';
 export const QUIPS = {
   crash: {
     mika: ['That was a wall. They come in one size.', 'The car has corners. You keep finding them.', 'I heard that from here. I am eating and I heard that.'],
@@ -120,7 +121,7 @@ const fill = (text, v) => text.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 const fresh = () => ({ crashes: 0, hits: 0, stars: 0, top: 0, secs: 0, bike: 0 });
 
 export class Improv {
-  constructor(rand = Math.random, store = globalThis.localStorage) {
+  constructor(rand = Math.random, store = saves) {
     this.rand = rand; this.store = store; this.said = new Set(); this.rest = 6; this.quiet = 0; this.now = {}; this.job = fresh(); this.was = null;
     try { this.memo = JSON.parse(store.getItem('hb.memo')); } catch { this.memo = null; }
   }

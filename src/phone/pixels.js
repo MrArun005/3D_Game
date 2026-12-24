@@ -13,6 +13,7 @@
  * remembered for three days, so a slow phone does not stutter through this at
  * every start, and one bad evening is not for ever. Pure but for the storage.
  */
+import { saves } from '../core/saves.js';
 export const RUNGS = [1.8e6, 1.3e6, 0.95e6, 0.66e6];      // pixels; the last is the mobile preset's own budget
 export const LATE_MS = 20, WINDOW = 90, SETTLE = 60;      // a median over this is late; frames per window; frames ignored after a change
 const KEY = 'hb.px', KEEP = 3 * 864e5;
@@ -23,7 +24,7 @@ export const phoneScale = (w, h, dpr, budget) => Math.min(dpr || 1, Math.sqrt(bu
 const median = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1];
 
 export class PixelLadder {
-  constructor(store = globalThis.localStorage, now = Date.now()) {
+  constructor(store = saves, now = Date.now()) {
     this.store = store; this.at = 0; this.done = false;
     try { const s = JSON.parse(store.getItem(KEY)); if (RUNGS[s?.at] && now - s.t < KEEP) this.at = s.at; } catch { /* none yet, or private mode */ }
     this.reset();

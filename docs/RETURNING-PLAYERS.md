@@ -14,7 +14,7 @@ Two stores in the browser handed out files by name, and a name does not say whic
 - `src/core/release.js` waits, before the first file, until the new worker is in charge. If an old tab holds on to the old worker for more than 4 s, it takes the wrong copies out of the old store and goes on.
 - If a release comes out in the middle of a load, the loading page loads again, twice at most. Never once the game is up, with one exception: a page that no worker checked compares the release right as the loading card goes.
 - When the game is up, the worker keeps what a start without a network needs and removes the old stores. With a second tab open it leaves that to the next visit.
-- The save (localStorage) is not touched by any of it.
+- The save is not touched by any of it: nothing here writes to localStorage. The check compares `hb.save` (the clock apart) and `hb.save.kept` before and after an update, and after a load that was started again in the middle.
 - `src/core/assetCache.js` is gone. `offline.json` is now `release.json`: the old worker empties its store when it finds another version in `offline.json`. **Do not bring that name back** (the build check refuses it).
 
 A new way for a file to leave the game must go through `url()` in `core/base.js`, as before.
@@ -34,7 +34,7 @@ The first line is the check run with a23e3a4 on both sides; it fails there, as i
 `test/returning.test.js` holds the worker's rules without a browser (8 tests).
 
 ## Good to know
-- Within ten minutes of the last visit GitHub Pages lets the browser keep the page: that visit is still the old game, whole. The next one is the new game. Only this once: the new worker always asks for the page.
+- Within ten minutes of the last visit GitHub Pages lets the browser keep the page: a visit in that time can still be the old game, whole, and so can a second one. After the ten minutes it is the new game. Only with this release: the new worker always asks for the page.
 - `index.html` grew from 5 to 18 KB compressed, on every visit in which it changed.
 - Files that changed come down again in full; this release really changes more than the check's two, so a real first visit costs what those files weigh.
 

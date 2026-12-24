@@ -160,8 +160,9 @@ export class Weapon {
   /** Everything about the arsenal worth keeping across a reload of the page. */
   serialize() { return { kind: this.kind, ammo: this.ammo, mags: this.mags, reserve: this.reserve }; }
   restore(d) {
-    if (!d || !ARSENAL[d.kind]) return false;
+    if (!d) return false;
     for (const k of Object.keys(ARSENAL)) { if (d.mags?.[k] !== undefined) this.mags[k] = d.mags[k] | 0; if (d.reserve?.[k] !== undefined) this.reserve[k] = Math.max(0, d.reserve[k] | 0); }
+    if (!ARSENAL[d.kind]) return false;             // not a gun we have: the pistol, and every round stays
     this.kind = d.kind; if (d.ammo !== undefined) this.ammo = Math.max(0, d.ammo | 0);
     return true;
   }

@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { stamp } from '../tools/offline-list.mjs';
-import { blockers, approvalBlockers, workflowProblems, signed, print, rulesSay, workSay, isRule, USED, MEASURES, FIGURES, gapsSay, GATES, PRINTS } from '../tools/release-check.mjs';
+import { blockers, approvalBlockers, workflowProblems, signed, print, rulesSay, workSay, isRule, kindOf, toolsOf, reach, codeOf, FIGURES, gapsSay, GATES, PRINTS } from '../tools/release-check.mjs';
 import { failed, missing, LOST } from '../tools/play-gate.mjs';
 import { buildProblems, listOf, named, LEFT_OUT } from '../tools/build-check.mjs';
 import { testProblems, partOf, hollow, COUNT } from '../tools/ci.mjs';
@@ -149,31 +149,43 @@ test('ordinary work is told quietly, and loudly when something became less', () 
   const tests = (n) => JSON.stringify({ 1: [n], 3: [n - 9, 4, 5] }), files = (o = {}) => Object.entries({ ...Object.fromEntries(Array.from({ length: 1000 }, (_, i) => [`models/a${i}.glb`, '0'])), ...o }).filter(([, v]) => v).map(([f, v]) => `${v.repeat(64)} 5 ${f}`).join('\n') + '\n';
   const was = { tests: tests(1226), files: files() }, say = (is = {}, now = t(), old = was) => workSay(a, t(), now, old, { ...was, ...is }), loud = (l) => l.filter((x) => x.startsWith('WARNING'));
   assert.deepEqual(say(), ['Tests: 1,226, as many as before.', 'Public files: the same.']); assert.deepEqual(workSay(null), []);
-  const l = say({ tests: tests(1249), files: files({ 'new.glb': '1', 'models/a3.glb': '2' }) }, t({ 'test/x.test.js': '2', 'test/y.test.js': '1', 'tools/robot.mjs': '1', 'tools/new.mjs': '1', 'CLAUDE.md': '1' }));
-  assert.deepEqual(l, ['Tests: 1,226 to 1,249.', 'Public files: 1 added (new.glb), 1 changed (models/a3.glb).', '2 test files added or changed.', 'Tools that the tests measure with: tools/robot.mjs. The tests are only as good as these.', 'Tools and notes that neither a release nor a test uses: CLAUDE.md, tools/new.mjs.']);
+  const l = say({ tests: tests(1249), files: files({ 'new.glb': '1', 'models/a3.glb': '2' }) }, t({ 'test/x.test.js': '2', 'test/y.test.js': '1', 'tools/robot.mjs': '1', 'tools/new.mjs': '1', 'tools/genkit.mjs': '1', 'CLAUDE.md': '1' }));
+  assert.deepEqual(l, ['CHECKS CHANGED: these tools decide whether tests pass: tools/new.mjs, tools/robot.mjs. Ask what changed in them.', 'Tests: 1,226 to 1,249.', 'Public files: 1 added (new.glb), 1 changed (models/a3.glb).', '2 test files added or changed.', 'Tools and notes that nothing here uses: CLAUDE.md, tools/genkit.mjs.']);
   assert.match(say({ tests: tests(1225) })[0], /^WARNING: FEWER TESTS .* 1,226 to 1,225/); assert.match(say({ files: files({ 'models/a3.glb': '', 'new.glb': '1' }) })[0], /^WARNING: 1 PUBLIC FILE REMOVED: models\/a3\.glb\./); assert.match(say({}, t({ 'test/x.test.js': '' }))[0], /^WARNING: 1 TEST FILE REMOVED: test\/x\.test\.js/);
   for (const bad of [null, '', '{}', '{"1":[1249],"3":[1,2,3]}', '{"1":["9"],"3":[3,3,3]}', '{"1":[-3],"3":[-1,-1,-1]}']) { assert.equal(loud(say({ tests: bad })).length, 1, bad); assert.equal(loud(say({}, t(), { ...was, tests: bad })).length, 1, bad); }
   for (const bad of [null, '', '5 a.glb', files() + 'x\n', files().slice(0, 400)]) assert.equal(loud(say({ files: bad })).length, 1);
   assert.equal(loud(workSay(undefined, null, null, null, null)).length, 3); assert.equal(loud(say({}, { truncated: true, tree: [] })).length, 1);
 });
-/** Every file that is reached from `todo`: by import, require, new URL, a page's src, and in anything but the game's own code also by a path that is written out. A name put together from pieces cannot be followed. */
-function reach(todo) {
-  const seen = new Set(), known = new Set(TOOLS); todo = [...todo];
-  while (todo.length) { const f = todo.pop(); if (seen.has(f) || !/\.\w+$/.test(f) || f.startsWith('public/') || !existsSync(f)) continue; seen.add(f); if (!/\.(m?js|cjs|ts|html|ya?ml|json)$/.test(f)) continue;
-    let text = readFileSync(f, 'utf8'); if (f === 'package.json') text = Object.entries(JSON.parse(text).scripts).filter(([k]) => /^(pre|post)?(install|prepare|build|test)$/.test(k)).map((e) => e[1]).join('\n');
-    if (/js$/.test(f)) text = text.replace(/^\s*(\/\/|\/?\*).*$/gm, '');
-    for (const [, p] of text.matchAll(/(?:from\s*|import\s*\(?\s*|require\(\s*|new URL\(\s*)['"`](\.[^'"`]+)['"`]/g)) todo.push(join(dirname(f), p).replaceAll('\\', '/')); for (const [, p] of text.matchAll(/new URL\(\s*['"`](\w[^'"`:]*)['"`]/g)) todo.push(join(dirname(f), p).replaceAll('\\', '/'));
-    if (f.endsWith('.html')) for (const [, p] of text.matchAll(/src="\/?([^":]+)"/g)) todo.push(p); if (!f.startsWith('src/')) for (const [p] of text.matchAll(/tools\/[\w\-./]+\.\w+/g)) if (known.has(p)) todo.push(p); }
-  return seen;
-}
-const TOOLS = readdirSync('tools', { recursive: true }).filter((f) => !f.includes('node_modules')).map((f) => 'tools/' + f.replaceAll('\\', '/')), figures = Object.values(FIGURES);
-test('every tool that a release runs counts as a rule', () => {
-  const seen = reach([...readdirSync('.').filter((f) => /^(package\.json|index\.html|\.?[\w.-]*(config|rc)\.\w+)$/.test(f)), ...readdirSync('.github/workflows').map((f) => '.github/workflows/' + f)]), tools = [...seen].filter((f) => f.startsWith('tools/'));
-  assert.ok(tools.length >= 9, tools.join()); assert.ok(seen.has('src/main.js') && seen.has('vite.config.js')); assert.ok(figures.every((f) => existsSync(f)));
-  assert.deepEqual(tools.filter((f) => !isRule(f) && !figures.includes(f)), [], 'name it in USED (tools/release-check.mjs)'); assert.ok(['vite.config.js', 'package.json', '.npmrc', 'index.html', 'tools/browser/package-lock.json'].every(isRule));
-  assert.deepEqual(TOOLS.filter((f) => USED.test(f) && f.endsWith('.mjs') && !seen.has(f)), [], 'no release runs it any more');
+test('a tool is quiet only when it is shown to be used by nothing', () => {
+  const now = toolsOf(resolve('.')), of = (k) => [...now[k]].filter((f) => f.startsWith('tools/'));
+  for (const f of ['tools/ci.mjs', 'tools/release-check.mjs', 'tools/play-gate.mjs', 'tools/test-events.mjs', 'tools/bake-city.mjs', 'tools/preview-guard.mjs', 'tools/avatar/avatar.mjs', 'tools/browser/package-lock.json', 'vite.config.js', 'package.json', '.npmrc', 'index.html']) assert.ok(isRule(f), f);
+  for (const f of ['tools/inspect-world.mjs', 'tools/sim/city.mjs', 'tools/robot.mjs', 'tools/lib/mesh.mjs', 'tools/nobody-knows-it.mjs']) assert.equal(kindOf(f), 'check', f);
+  assert.equal(kindOf('tools/genkit.mjs'), 'aside'); assert.ok(of('idle').length > 20 && of('tests').length > 15); assert.ok(Object.values(FIGURES).every((f) => existsSync(f)));
+  assert.equal(toolsOf(join(tmpdir(), 'nothing-here')), null); assert.equal(kindOf('tools/genkit.mjs', null), 'rule', 'unreadable: nothing is quiet');
+  // one hidden change in the tool that places the traffic lights for inspect.test.js (session 8) is named right under the rules
+  const t = (x) => ({ truncated: false, tree: Object.entries({ 'tools/ci.mjs': '1', 'tools/inspect-world.mjs': x, 'src/world/districtWorld.js': x }).map(([path, sha]) => ({ path, sha, type: 'blob' })) });
+  assert.match(workSay('a'.repeat(40), t('1'), t('2'), null, null)[0], /^CHECKS CHANGED: .*tools\/inspect-world\.mjs/);
 });
-test('every tool that a test measures with is named as one', () => {
-  const seen = reach(readdirSync('test', { recursive: true }).map((f) => 'test/' + f.replaceAll('\\', '/')).filter((f) => f !== 'test/releaseCheck.test.js'));
-  assert.deepEqual([...seen].filter((f) => f.startsWith('tools/') && !isRule(f) && !figures.includes(f)).sort(), [...MEASURES].sort(), 'put the first list into MEASURES (tools/release-check.mjs)');
+test('a comment before an import, or around it, hides nothing, and a shell script is never quiet', () => {
+  const d = mkdtempSync(join(tmpdir(), 'reach-')), put = (f, t) => { mkdirSync(dirname(join(d, f)), { recursive: true }); writeFileSync(join(d, f), t); };
+  const ways = { a: "/* note */ import '../tools/a.mjs';", b: "/* one\n * two */ await import('../tools/b.mjs');", c: "import /* why */ '../tools/c.mjs';", d: "const n = 1\n * (await import('../tools/d.mjs')).default;", e: "import x /* a */ from /* b */ '../tools/e.mjs';", f: "/* */ run('tools/f.mjs');", g: "run('tools/run.sh');" };
+  for (const [k, t] of Object.entries(ways)) { put(`test/${k}.test.js`, t); put(`tools/${k}.mjs`, ''); } put('tools/run.sh', 'node tools/h.mjs\n'); put('tools/h.mjs', ''); put('tools/quiet.mjs', '');
+  try {
+    const seen = reach(Object.keys(ways).map((k) => `test/${k}.test.js`), d); assert.deepEqual([...'abcdefh'].filter((k) => !seen.has(`tools/${k}.mjs`) && k !== 'g'), []); assert.ok(seen.has('tools/run.sh') && !seen.has('tools/quiet.mjs'));
+    put('x.js', '/* a */ one(); // b\n  // tools/no.mjs\n/* c\n * d */\n two();'); assert.equal(codeOf('x.js', d).replace(/\s+/g, ' ').trim(), 'one(); // b two();');
+  } finally { rmSync(d, { recursive: true }); }
+  assert.equal(kindOf('tools/humans/textures.sh'), 'check'); assert.equal(kindOf('tools/any.sh'), 'check');
+});
+/* Read and found harmless. play-gate: the browser's own package. The next four: `src/` + a name, for the game's modules. tokyo: a module of src/ as text for a second node.
+   Names: kit-assets asks only whether a generator is there (one that is gone is loud), robbery reads two files of src/. */
+const KNOWN = { imports: ['test/tokyo.test.js', 'tools/play-gate.mjs', 'tools/robot.mjs', 'tools/sense/play.mjs', 'tools/sim/city.mjs', 'tools/sim/police.mjs'], names: ['test/kit-assets.test.js', 'test/robbery.test.js'] };
+test('nothing is connected in a way that could not be followed', () => {
+  const now = toolsOf(resolve('.')), js = (l) => [...l].filter((f) => /\.[cm]?js$/.test(f) && f !== 'test/releaseCheck.test.js'), scripts = Object.keys(JSON.parse(readFileSync('package.json', 'utf8')).scripts), hits = (l, re) => js(l).filter((f) => re.test(codeOf(f, '.')));
+  assert.deepEqual(scripts.filter((k) => /^(pre|post)|^(install|prepare)/.test(k) && k !== 'preview'), [], 'npm would run these by itself');
+  assert.deepEqual(readdirSync('.').filter((f) => /config|^\..*rc|^\.env/.test(f)), ['vite.config.js'], 'a settings file more');
+  assert.deepEqual([...readFileSync('index.html', 'utf8').matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]), ['/src/main.js']);
+  assert.deepEqual([...new Set(js(now.release).filter((f) => f.startsWith('src/')).flatMap((f) => [...codeOf(f, '.').matchAll(/['"`]([^'"`\s]*tools\/[^'"`\s]+)['"`]/g)].map((m) => `${f} ${m[1]}`)))].sort(), ['src/game/character.js ../../tools/avatar/avatar.mjs', 'src/game/character.js ../../tools/avatar/shapes.mjs'], 'the game takes nothing more from tools/');
+  const both = [...now.release, ...now.tests].filter((f) => !f.startsWith('src/')); assert.deepEqual(hits(both, /\brequire\(|createRequire/), []);
+  assert.deepEqual([...new Set(hits(both, /\bimport\(\s*(?!['"][^'"]*['"]\s*\)|\))/))].sort(), KNOWN.imports, 'import() of a name that is not written out');
+  assert.deepEqual([...new Set(hits(both, /\+\s*['"`][^'"`\n]*\.[cm]?js['"`]|\$\{[^}\n]*\}[\w./-]*\.[cm]?js\b/))].sort(), KNOWN.names, 'a script name put together from pieces');
 });
