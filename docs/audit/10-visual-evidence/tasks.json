@@ -1,5 +1,36 @@
 [
  {
+  "id": "V00",
+  "finding": "",
+  "area": "road proportions",
+  "priority": 1,
+  "wave": "A",
+  "size": "S",
+  "title": "Write down today's figures for traffic, police and missions",
+  "do": "Without these \"no worse than before\" in V10 means nothing. Only measuring: no game code changes. Taken twice: on a23e3a4 now, and again after the traffic repair 5-01, which is the \"before\" that V10 uses.",
+  "files": [
+   "docs/audit/10-visual-evidence (scripts and figures only)"
+  ],
+  "needs": [],
+  "accept": [
+   "Traffic: cars standing over 45 s, minute by minute, with 8, 14, 26 and 36 cars at five places, fixed seeds (`traffic-jam.mjs` of session 5). Session 5 has counted 21 of 26 after 15 minutes at the start; extend to 30 minutes.",
+   "Hard braking with nothing ahead (over 4 m/s2, no car, person or red light within 30 m), per car and hour, same runs.",
+   "Police: time from the first star until an officer is within 25 m, 20 seeds at each of three places (`tools/sim/police.mjs`).",
+   "Every job, race start, shop and train step in Little Tokyo on one list, with the streets it uses, and whether it can be finished today.",
+   "A second run with the same seed gives the same figures."
+  ],
+  "see": [
+   "The figures stand in one table in this folder, each with script, seed and commit."
+  ],
+  "play": [
+   "One person plays the listed missions by hand once and writes down where it already fails today (5-04, 5-05), so that old faults are not blamed on V10."
+  ],
+  "judge": "another session, side by side",
+  "verify": "A second session runs the scripts and gets the same table.",
+  "evidence": [],
+  "sameAs": "5-01, 5-04, 5-05"
+ },
+ {
   "id": "V01",
   "finding": "10-19",
   "area": "vehicle consistency",
@@ -7,7 +38,7 @@
   "wave": "A",
   "size": "M",
   "title": "The car you take stays the same car",
-  "do": "The bodies have the same size already. Give both the same rim pieces, the same lamp state and the same paint shine, and find the one greenish frame. Within 6 m of the lens a street car, parked ones included, shows the detail you will drive off in: parked cars are always the middle level today.",
+  "do": "First write down what differs (rims, lit lamps, paint shine; the size already agrees). Then give both the same rim pieces, lamp state and shine, and find the one greenish frame. Within 6 m of the lens a street car, parked ones included, shows the detail you will drive off in: parked cars are always the middle level today.",
   "files": [
    "src/game/garage.js",
    "src/world/vendorCars.js",
@@ -19,7 +50,8 @@
    "Both cars drawn in the same light and view, part by part (rim, lamp, grille, paint, glass): mean difference 6 of 255 or less per part. Fails today; today's values are written down first.",
    "Same rim pieces and spokes in both, for all 7 street cars, driving and parked.",
    "Lamps on or off as they were; no frame in another colour.",
-   "Length, width, height and wheel radius still agree to 1 mm (they do today; police bar 20 mm)."
+   "Length, width, height and wheel radius still agree to 1 mm (they do today; police bar 20 mm).",
+   "Your own car keeps at least the triangles and pieces it has today close up: the street car comes up to it, not the other way round."
   ],
   "verify": "probe-swap.mjs of session 4 extended by the part-by-part picture test, which must fail on a23e3a4; carjack.mp4 made again and read frame by frame.",
   "evidence": [
@@ -87,8 +119,10 @@
   ],
   "needs": [],
   "accept": [
+   "Count first: the script lists every lit face without a picture on the four corners. Two are known from the stills: the back of one screen and the drum.",
    "Rule a script can read: on the four corners of the big crossing no lit face larger than 2 m2 that carries neither a tile of the sign atlas nor a screen. The drum is listed as the one known exception.",
-   "No draw added; at most 500 triangles more."
+   "No draw added; at most 500 triangles more.",
+   "If a face gets lettering, it is whole and reads the right way round from the street."
   ],
   "verify": "Node test over the corner buildings; wall-blank-sign.jpg and tokyo-crossing-night.jpg made again.",
   "evidence": [
@@ -112,34 +146,40 @@
   "priority": 1,
   "wave": "A",
   "size": "M",
-  "title": "Repair the Little Tokyo entrance gate",
-  "do": "Approved by the owner for the next batch. Fit the lettering, give the gate an invented name in place of two real Tokyo places, join its 18 meshes, add solids for the posts, add wear and small detail for a close look, then show it on the public site. All other landmarks stay off.",
+  "title": "A new entrance gate for Little Tokyo",
+  "do": "Follow `GATE.md` on `audit/2-little-tokyo`: that is the task, this is a summary. The old gate was made for a 27 m street. The street is 18 m now and both posts stand inside buildings, so moving parts does not help: a new, narrower steel gate on the kerb line at (2356, 1374), and the old one deleted. Arun approved a repair; that it becomes a new gate is said to Arun again in D6.",
   "files": [
+   "src/world/tokyoGate.js (new)",
    "src/world/landmarks.js",
    "src/main.js"
   ],
   "needs": [
-   "V14"
+   "V14",
+   "D6 answered (shape and lettering)"
   ],
   "accept": [
-   "The whole name is on the sign, both ends, from both sides.",
-   "At most 4 draws in place of 19; at most 3,000 triangles.",
-   "Both posts stop a car and a walker; the opening is free of solids over the full road.",
-   "The public build shows the lift bridge and this gate, and no other landmark."
+   "Posts at least 0.25 m behind the kerb and 2.5 m from any wall, with 2 m of free pavement behind them, on both maps.",
+   "Nothing lower than 5.5 m between the kerbs; exactly two solids, both on the pavement.",
+   "Every line of lettering is measured and leaves 5% free at each end.",
+   "At most 4 draws with the shadow (19 today) and 2,000 triangles; no download, no light added.",
+   "The public build shows the lift bridge and this gate, no other landmark, and fetches no model for them."
   ],
-  "verify": "Node test on lettering width, solids and the list of landmarks; pictures near, far, by day and at night, from the hosted build.",
+  "verify": "`test/tokyoGate.test.js` as in GATE.md; the five views from the public build.",
   "evidence": [
    "https://github.com/MrArun005/nightfall-drive/blob/audit/3-world/docs/audit/3-world/skyline.jpg"
   ],
-  "sameAs": "3-P14, step 2",
+  "sameAs": "GATE.md",
   "see": [
-   "Near, far and at night: a gate you would photograph, that belongs to this street; the name can be read from the car.",
-   "From 3 m the posts look like painted, worn wood or steel, not plain colour."
+   "From the car, coming in from the north, 40 m before the gate: the name can be read. This view decides, because the game starts with the gate behind you.",
+   "On foot, 6 m from a post, looking up: foot, bolts, steel, wear. Straight under the beam as well.",
+   "From the start point, turned round, at 15:30, 19:15 and 22:00.",
+   "From the driver's seat at the stop line: every traffic light is clear of the gate."
   ],
   "play": [
-   "It tells you that you are entering Little Tokyo.",
-   "Traffic, buses, police and people pass through it without stopping; you cannot drive through its posts.",
-   "It still spans the road if V10 narrows that street."
+   "Drive through both ways at 30 and 120 km/h: no touch, no jerk of the camera.",
+   "Each post stops a car, a cyclist, a walker and a bullet.",
+   "Ten minutes of traffic with a bus, and twenty people on each pavement: nobody stops, turns round or walks through a post.",
+   "The three job steps that end at (2350, 1350) can still be finished, and a chase with three stars goes through."
   ],
   "judge": "another session, side by side; then Arun, for the look"
  },
@@ -162,7 +202,8 @@
   "accept": [
    "Big crossing: 4 crossings and 2 diagonals. Every other signalled approach with a pavement on both sides: 1 crossing.",
    "Stripes 0.45 to 0.5 m wide, between the stop line and the junction, none on a pavement.",
-   "No draw added."
+   "No draw added.",
+   "The stripes come from the width of the street, so they follow when V10 moves a kerb."
   ],
   "verify": "Node test on the painted geometry in place of the one that checks its own formula (7-17); tokyo-crossing-day.jpg made again.",
   "evidence": [
@@ -170,10 +211,11 @@
   ],
   "sameAs": "2-31, 2-P13",
   "see": [
-   "tokyo-crossing-day.jpg and tokyo-crossing-night.jpg: a stranger recognises the big scramble crossing at once; stripes are worn where tyres run."
+   "tokyo-crossing-day.jpg and tokyo-crossing-night.jpg: a stranger recognises the big scramble crossing at once; stripes are worn where tyres run.",
+   "A slow film towards the crossing: no flicker of the stripes from 80 m on."
   ],
   "play": [
-   "Cars wait behind the line. People use the stripes only once 4-P02 is in: until then the crossings are painted and empty, and that is expected.",
+   "Cars wait behind the line. That people use the stripes is V12's test, not this one: until then the crossings are painted and empty.",
    "Grip and sound on the stripes are those of the road."
   ],
   "judge": "another session, side by side; then Arun, for the look"
@@ -185,7 +227,7 @@
   "priority": 2,
   "wave": "A",
   "size": "S",
-  "title": "Pedestrian lamps in a housing",
+  "title": "Lamps for walkers in a housing (Little Tokyo)",
   "do": "A housing and a bracket on the mast, in the material the mast already has.",
   "files": [
    "src/world/districtWorld.js"
@@ -207,7 +249,7 @@
    "tokyo-crossing-day.jpg: a lamp box on a mast, red or green man readable from across the road."
   ],
   "play": [
-   "The lamp shows what the people do: green when they may go, on every crossing.",
+   "The lamp changes with the traffic light: green for walkers only while the cars it crosses have red. Read by a script at every lamp in Little Tokyo; no other district has such lamps. That people obey it is V12's test.",
    "Masts stop a car as they do today."
   ],
   "judge": "another session, side by side"
@@ -244,6 +286,7 @@
    "harbour-view.jpg and liftbridge.jpg: the bridge can be recognised from the quay, by day and at night."
   ],
   "play": [
+   "Walk over it on both pavements: no hole, no gap in the railing.",
    "Drive over it both ways, with traffic, without a jolt or a gap.",
    "No other landmark appears with it (owner: the rest of the skyline stays off)."
   ],
@@ -265,7 +308,8 @@
   "needs": [],
   "accept": [
    "For panes facing all four ways, and on back and side walls, letters run left to right as seen from the street: 8 of 8 cases in a test.",
-   "No draw, texture or pass added."
+   "No draw, texture or pass added.",
+   "The room itself does not flip: furniture and light stay on the side they are on today; a corner shop shows one room through both panes."
   ],
   "verify": "Node test on the coordinate; wall-tokyo-ground.jpg and tokyo-street-day.jpg made again.",
   "evidence": [
@@ -282,36 +326,6 @@
   "judge": "another session, side by side"
  },
  {
-  "id": "V16",
-  "finding": "10-22",
-  "area": "character consistency",
-  "priority": 3,
-  "wave": "A",
-  "size": "S",
-  "title": "The shoulder bag off the arm",
-  "do": "Hang the bag behind the hip or lower, so that the arm swings free. Repair shoulderBag, not the sleeves.",
-  "files": [
-   "src/world/humanParts.js"
-  ],
-  "needs": [],
-  "accept": [
-   "All 12 bodies, in idle, walk and jog, 20 moments of each clip: no point of the bag inside the arm (0 points), and none over it when seen from the front.",
-   "The strap still touches the shoulder; triangles unchanged."
-  ],
-  "verify": "Node test on the posed bodies, which must fail on a23e3a4; the ten-body sheet of cross-10.jpg and crowd-walk.mp4 made again.",
-  "evidence": [
-   "films/crowd-walk.mp4"
-  ],
-  "sameAs": "",
-  "see": [
-   "The ten-body sheet, front and side: a bag that hangs from a shoulder, both arms free."
-  ],
-  "play": [
-   "People with a bag walk, run, sit and fight as before; the bag does not cut through seats or the coat."
-  ],
-  "judge": "another session, side by side"
- },
- {
   "id": "V19",
   "finding": "10-21",
   "area": "visual effects",
@@ -322,16 +336,21 @@
   "do": "A star-shaped flash picture for one or two frames, turned at random; four drawn smoke shapes that grow, turn and fade.",
   "files": [
    "src/game/weapon.js",
+   "src/game/traffic.js",
    "src/world/puffs.js",
    "src/core/spriteCloud.js"
   ],
-  "needs": [],
-  "accept": [
-   "The flash lasts 50 ms at most and is never wider than 0.6 m for a pistol.",
-   "Smoke: 4 shapes or more, each puff at its own angle, opacity at the edge of its quad 0.",
-   "No draw added; one texture of 512 x 512 at most."
+  "needs": [
+   "5-01 merged (traffic.js)"
   ],
-  "verify": "Node test on timing and size; shooting.mp4 and collision.mp4 made again.",
+  "accept": [
+   "**In the picture**, from behind the shoulder in shooting.mp4: the bright area that a shot adds covers at most 3% of the frame, glow included (today 8 to 9% in all nine shots; the ball alone about 7%).",
+   "The flash lasts one or two frames, and no two shots in a row look alike. Its size in metres is no test: 0.52 m passes already.",
+   "Smoke: 4 shapes or more, each puff at its own angle, opacity at the edge of its quad 0.",
+   "No draw added; one texture of 512 x 512 at most.",
+   "The same for police guns (`muzzleFlashMesh` in traffic.js) and roadblocks."
+  ],
+  "verify": "measure-picture.py; Node test on timing and size; shooting.mp4 and collision.mp4 made again.",
   "evidence": [
    "films/shooting.mp4",
    "films/collision.mp4"
@@ -346,6 +365,41 @@
    "Each of the five guns has its own size of flash; police guns show it too, so you can tell where shots come from."
   ],
   "judge": "another session, side by side; then Arun, for the look"
+ },
+ {
+  "id": "V04",
+  "finding": "10-16",
+  "area": "vehicle consistency",
+  "priority": 3,
+  "wave": "B",
+  "size": "S",
+  "title": "Tyres that look like tyres",
+  "do": "Sidewall lettering ring, shoulder and tread pattern on the shared sheet and as relief on your own car.",
+  "files": [
+   "src/vehicle/bodies.js",
+   "src/vehicle/streetArt.js"
+  ],
+  "needs": [
+   "V01"
+  ],
+  "accept": [
+   "Brightness inside the lit part of the tyre in car-wheel.jpg varies by at least 12 of 255 (standard deviation; today 4.8, at a mean of 1.8, so almost pure black).",
+   "No draw added; at most 1,500 triangles more on your own car.",
+   "No white tyre edge at dusk (test/carLook.test.js still passes)."
+  ],
+  "verify": "measure-picture.py; car-wheel.jpg made again; carLook test.",
+  "evidence": [
+   "stills/car-wheel.jpg"
+  ],
+  "sameAs": "",
+  "see": [
+   "car-wheel.jpg: a tyre with a shoulder, a sidewall ring and tread, still black rubber in low sun.",
+   "A slow film of the turning wheel: ring and tread turn with the tyre and stay sharp; no shimmer at 60 km/h."
+  ],
+  "play": [
+   "Spin, steering and a flat tyre still show on the wheel."
+  ],
+  "judge": "Arun, for the look"
  },
  {
   "id": "V03",
@@ -364,12 +418,15 @@
   ],
   "needs": [
    "V01",
-   "4-P01"
+   "4-P01 (and with it 4-P06)",
+   "V19 and 4-P02 merged (traffic.js)",
+   "V04 (shares bodies.js)"
   ],
   "accept": [
    "In 50 of 50 scripted exits (carjack and road rage) the look of the person outside equals the look of the driver before.",
    "No driver without a face within 15 m of the lens, police included.",
-   "At most 1 draw and 25,000 triangles more in the views carjack and police-close."
+   "At most 1 draw and 25,000 triangles more in the views carjack and police-close.",
+   "Ten cars taken give at least five different people, and nobody already on the street is taken away to play the driver."
   ],
   "verify": "Node test over 50 seeds; driver-rage.mp4 and police-close.jpg made again.",
   "evidence": [
@@ -379,7 +436,8 @@
   "sameAs": "4-11; replaces 4-P06",
   "see": [
    "driver-rage.mp4: the face, hair and coat at the wheel are those of the person who steps out.",
-   "police-close.jpg: an officer with a face sits in the cruiser, hands at the wheel, nothing through roof or glass."
+   "police-close.jpg: an officer with a face sits in the cruiser, hands at the wheel, nothing through roof or glass.",
+   "The door shuts through no arm or knee."
   ],
   "play": [
    "Take a car, then look back: the person you threw out is the one you saw, and reacts as before (shouts, runs, fights or calls the police).",
@@ -395,26 +453,30 @@
   "wave": "B then C",
   "size": "L",
   "title": "Roads that fit their district",
-  "do": "One district at a time, by the table below. The trial is Little Tokyo. The next district starts only when traffic, navigation, collisions and missions have passed for the one before.",
+  "do": "Street by street, never by average. **Trial: one street**, from (2078, 1447) by (2075, 1555) to (2072, 1663): two pieces, 216 m, 18 m wide today, 12 m after. It runs past open block 309, and no place named in the story, the campaign or the first job lies within 150 m, so a mistake there harms least. Then Arun drives it and decides whether the next one follows. The list is under \"Roads by district\".",
   "files": [
    "src/world/district.js",
    "src/world/districtWorld.js",
    "src/game/traffic.js"
   ],
   "needs": [
-   "V03 (shares traffic.js)",
-   "T2, T8 merged (districtWorld.js)",
+   "V00",
+   "5-01",
+   "V11",
+   "V03, V19, 4-P02 merged (share traffic.js)",
    "T5 merged (district.js)",
-   "4-P02 merged (traffic.js)"
+   "T2, T8 merged (districtWorld.js)",
+   "D7 (widths) answered"
   ],
   "accept": [
-   "Widths by district as in the table, measured by length with measure-city.mjs.",
+   "The trial street is 12 m from kerb to kerb, within 0.3 m, over its full length except the turning space at crossings. Each later street has its own line and its own yes.",
    "The road graph stays one connected piece, with the same start, garage, shops and mission places.",
    "Streets not on the list of the current district do not move by a centimetre.",
-   "Arterials that stay wide have a planted median or trees on at least 60% of their length. Parked cars do not count: 285 of 571 stretches would pass with them alone.",
-   "Hard braking with nothing ahead (over 4 m/s2, no car, person or red light within 30 m): a script counts it over 30 simulated minutes; not more often than before the change."
+   "The kerb moves and the pavement gets wider; tarmac is not painted over. At least 2.5 m of pavement stays free of things.",
+   "In wave C, arterials that stay wide have a planted median or trees on at least 60% of their length. Parked cars do not count.",
+   "Hard braking with nothing ahead: not more often than in V00, same seeds."
   ],
-  "verify": "measure-city.mjs; tools/robot.mjs and tools/inspect.mjs; the mission tests; stills made again. Everything repeated for each district.",
+  "verify": "measure-city.mjs; the scripts of V00; tools/robot.mjs and tools/inspect.mjs; the mission tests; new stills of the street. Everything repeated for each street.",
   "evidence": [
    "stills/tokyo-street-day.jpg",
    "stills/wall-kingsway.jpg",
@@ -423,12 +485,12 @@
   ],
   "sameAs": "",
   "see": [
-   "The same three places per district before and after: the street fits its district in the table, and the houses close it in.",
+   "The trial street from both ends and the middle, by day and at 22:00, before and after: the houses close it in, and it looks like a side street of Tokyo.",
    "Pavements look walkable: at least two people pass side by side beside lamps and trees."
   ],
   "play": [
-   "**Traffic:** 30 minutes simulated, no more jams or blocked junctions than before; buses and lorries turn without crossing a kerb.",
-   "**Navigation:** the route line and both maps follow the new road; police reach you as fast as before, within 10%.",
+   "**Traffic:** 30 minutes simulated, same seeds as V00: no more cars standing over 45 s, no more blocked junctions; buses and lorries turn without crossing a kerb.",
+   "**Navigation:** the route line and both maps follow the new kerb; police reach you within 10% of the time in V00.",
    "**Collisions:** robot over every metre of the changed streets, nothing new stuck; parked cars stand in bays, not in the lane.",
    "**Missions:** every job, race, story and train step that starts, ends or passes there can still be reached (campaign, story, first train, jobs and findTheStory tests, and one played through by hand).",
    "Driving at 80 km/h through a changed street is still fun and not a squeeze."
@@ -452,6 +514,7 @@
    "4-P01",
    "5-01",
    "V11 (is 2-31)",
+   "V13",
    "4-P02"
   ],
   "accept": [
@@ -459,8 +522,8 @@
    "At least 20 people cross in 120 s, and **nobody starts on red**: the script reads the light.",
    "No car drives through a person in 120 s with traffic running.",
    "Other streets keep at least 70% of the people they have now.",
-   "At 04:00 clearly fewer than at 18:00.",
-   "The number of people does not rise, so neither does the most the crowd can draw."
+   "The number of people does not rise, so neither does the most the crowd can draw.",
+   "Shaking, sliding feet and people in walls: not more than the limits 4-P01 sets, counted with session 4's `probe-crowd.mjs` and `probe-feet.mjs`."
   ],
   "verify": "measure-crossing.mjs widened by the light, buildings and traffic; crowd-crossing.jpg, crowd-walk.mp4 and the new film.",
   "evidence": [
@@ -473,6 +536,7 @@
    "No two alike side by side; ages, clothes and pace differ; nobody slides, shakes, walks on the spot or passes through another person."
   ],
   "play": [
+   "**Lights:** people start on green at the stripes of V11 and the lamps of V13, and cars wait for whoever is still on them. (Moved here from V11 and V13, which cannot test it.)",
    "**Wait:** at red they stop at the kerb, not in the road, and shift their weight.",
    "**Look:** some glance at traffic before stepping off, and at you when you come close.",
    "**Avoid:** they step round each other, you and a car that blocks the stripes; nobody gets stuck longer than 5 s.",
@@ -520,47 +584,85 @@
   "judge": "another session, side by side; then Arun, for the look"
  },
  {
+  "id": "V26",
+  "finding": "10-05",
+  "area": "pedestrian activity",
+  "priority": 3,
+  "wave": "B",
+  "size": "S",
+  "title": "A street that is quieter at night",
+  "do": "The crowd does not read the hour today. Let the wished number of people follow it: full by day and in the evening, few before dawn.",
+  "files": [
+   "src/game/crowd.js",
+   "src/main.js"
+  ],
+  "needs": [
+   "V25 (shares crowd.js)",
+   "T7 to T9 merged (main.js)"
+  ],
+  "accept": [
+   "Balanced, at the big crossing, three seeds: at 04:00 at most 40% of the people of 18:00; at 21:00 at least 80%.",
+   "The number of people is never higher than today's setting of each preset."
+  ],
+  "see": [
+   "The crossing at 13:00, 18:00, 21:00 and 04:00 side by side: four different moods."
+  ],
+  "play": [
+   "Nobody appears or vanishes in view when the hour changes.",
+   "Jobs that need somebody on the street work at 04:00 too."
+  ],
+  "judge": "another session, side by side; then Arun, for the look",
+  "verify": "measure-crossing.mjs at four hours; four new stills.",
+  "evidence": [
+   "stills/crowd-crossing.jpg"
+  ],
+  "sameAs": ""
+ },
+ {
   "id": "V09",
   "finding": "10-03",
   "area": "city density",
   "priority": 1,
   "wave": "B then C",
   "size": "L",
-  "title": "Every empty block gets a purpose, Little Tokyo first",
-  "do": "First the four empty blocks of Little Tokyo, one by one, each designed as a place. The other districts only after Little Tokyo meets the standard. No filling with copies: a block that has no good idea stays open and is planted.",
+  "title": "Open ground gets a purpose, Little Tokyo first",
+  "do": "The plan file shows four Little Tokyo blocks without a building, but three are in use: 313 is the garage, 292 has KINGSWAY WINES and the way down to the metro hall, 297 has NIGHT OWL 24, which a job robs. So the trial is **block 309 at (2004, 1607)**, the only open one, and the leftover ground round the two shops. 313 is left alone. Garage, shops, metro stairs, bicycle ramps and the waiting place of the getaway car stay where they are. Other districts only after Little Tokyo meets the standard. No filling with copies: a place without a good idea stays open and is planted.",
   "files": [
    "src/world/district.js",
    "src/world/districtWorld.js",
    "src/world/dressing.js"
   ],
   "needs": [
-   "V10 for the same district",
+   "V10 trial",
    "in wave C also V07 and V08 (share dressing.js)",
    "T5, T2, T8 merged"
   ],
   "accept": [
    "**What counts as filled:** at least 75% of the points of a 4 m grid over the block lie within 8 m of something that stands or grows there, it has an entrance, and its use is written in the table. A car park, allotment or playground can be filled; bare paving cannot. Today's share is counted per block first.",
-   "Little Tokyo: all 4 empty blocks filled by this rule, or named on a list with a reason.",
+   "309, 292 and 297 each reach the rule above (today 57%, 57% and 68%), with a use written down.",
+   "At least 3 people use each open place by day, and one thing in it is different at night.",
    "Other districts later, one at a time. **The number alone never passes the task.**",
    "Built share of at least 0.35 for row and mid blocks only, not for whole districts.",
    "No building kit or plan used more than twice within 150 m.",
    "No solid on a road; tools/inspect.mjs and tools/robot.mjs find nothing new.",
    "Every counted view stays under 1,400 draws and 4.0 million triangles."
   ],
-  "verify": "Count from the plan in node; inspector and robot; mountain-from-city.jpg and wall-oldquarter.jpg made again.",
+  "verify": "measure-blocks.mjs, which sees what the game really puts there; inspector and robot; three new pairs of stills. In wave C also mountain-from-city.jpg and wall-oldquarter.jpg.",
   "evidence": [
    "stills/mountain-from-city.jpg",
    "stills/wall-oldquarter.jpg"
   ],
   "sameAs": "",
   "see": [
+   "New pictures from the street, by day and at 22:00, one of each of the three blocks. The old named stills show other districts and count only in wave C.",
    "One picture per filled block, from the street and from above: a stranger says what the place is.",
    "In one view no two filled blocks and no two buildings beside each other are alike; at least 4 kinds of use in a district.",
    "Ground, edge and entrance are finished: kerb, fence or hedge, a way in, wear where people walk."
   ],
   "play": [
    "You can walk into the open ones (market, car park, playground) and find something to do or watch: a car to take, a seller, people at rest.",
-   "Cars and people get in and out by a real entrance; nobody spawns inside a wall; no mission place is built over."
+   "Cars and people get in and out by a real entrance; nobody spawns inside a wall; no mission place is built over.",
+   "Garage, both shops, metro stairs and ramps can be reached on foot, by bicycle and by car as before."
   ],
   "judge": "another session, side by side; then Arun, for the look"
  },
@@ -598,38 +700,68 @@
   "judge": "another session, side by side; then Arun, for the look"
  },
  {
-  "id": "V04",
-  "finding": "10-16",
-  "area": "vehicle consistency",
+  "id": "V16",
+  "finding": "10-22",
+  "area": "character consistency",
   "priority": 3,
   "wave": "B",
   "size": "S",
-  "title": "Tyres that look like tyres",
-  "do": "Sidewall lettering ring, shoulder and tread pattern on the shared sheet and as relief on your own car.",
+  "title": "The shoulder bag off the arm",
+  "do": "The finding was wrong at first: the white block is a shoulder bag, both sleeves are sound. Hang the bag behind the hip or lower, so that the arm swings free. Repair shoulderBag, not the sleeves.",
   "files": [
-   "src/vehicle/bodies.js",
-   "src/vehicle/streetArt.js"
+   "src/world/humanParts.js"
   ],
-  "needs": [
-   "V01"
-  ],
+  "needs": [],
   "accept": [
-   "In car-wheel.jpg the tyre shows a sidewall ring and tread: brightness inside the tyre varies by at least 12 of 255 (standard deviation, today's value taken first).",
-   "No draw added; at most 1,500 triangles more on your own car.",
-   "No white tyre edge at dusk (test/carLook.test.js still passes)."
+   "All 12 bodies, in idle, walk and jog, 20 moments of each clip: no point of the bag inside the arm (0 points), and none over it when seen from the front.",
+   "The strap still touches the shoulder; triangles unchanged."
   ],
-  "verify": "car-wheel.jpg made again; carLook test.",
+  "verify": "Node test on the posed bodies, which must fail on a23e3a4; the ten-body sheet of cross-10.jpg and crowd-walk.mp4 made again.",
   "evidence": [
-   "stills/car-wheel.jpg"
+   "films/crowd-walk.mp4"
   ],
   "sameAs": "",
   "see": [
-   "car-wheel.jpg: a tyre with a shoulder, a sidewall ring and tread, still black rubber in low sun."
+   "The ten-body sheet, front and side: a bag that hangs from a shoulder, both arms free."
   ],
   "play": [
-   "Spin, steering and a flat tyre still show on the wheel."
+   "People with a bag walk, run, sit and fight as before; the bag does not cut through seats or the coat."
   ],
-  "judge": "Arun, for the look"
+  "judge": "another session, side by side"
+ },
+ {
+  "id": "V07",
+  "finding": "10-24",
+  "area": "city density",
+  "priority": 2,
+  "wave": "C",
+  "size": "S",
+  "title": "Real adverts on the big wall boards",
+  "do": "Take the large boards from the sign atlas; keep the old surface for small plastic parts.",
+  "files": [
+   "src/world/dressing.js"
+  ],
+  "needs": [],
+  "accept": [
+   "Start: 885 large boards from the kit (`props/billboard_wall`), all with the same surface: The Flats 304, Ashmoor 232, Vellery Row 218, Marrow Hill 120, Old Quarter 11. 856 of them have another within 60 m (`measure-blocks.mjs`).",
+   "These are homes: at most one large board on a house front, and at most 300 boards left in the bay.",
+   "No two of the same advert within 60 m; at least 12 different ones in use.",
+   "No face larger than 1.5 m2 wears plastic_signage.",
+   "At most 1 draw more in wall-ashmoor-close."
+  ],
+  "verify": "Count over all built blocks in node; wall-ashmoor-close.jpg made again.",
+  "evidence": [
+   "stills/wall-ashmoor-close.jpg"
+  ],
+  "sameAs": "",
+  "see": [
+   "wall-ashmoor-close.jpg: readable adverts that suit the district, some old and worn; no two alike in one view."
+  ],
+  "play": [
+   "A board can be read from the car at 50 km/h on the near lane.",
+   "Boards stand clear of doors, windows and pavements."
+  ],
+  "judge": "another session, side by side; then Arun, for the look"
  },
  {
   "id": "V08",
@@ -645,13 +777,16 @@
    "src/world/shopRooms.js"
   ],
   "needs": [
-   "V06",
+   "V06, V17 (share shopRooms.js)",
+   "V07 (shares dressing.js)",
    "V10 for the same district"
   ],
   "accept": [
+   "Start, counted by `measure-blocks.mjs`: in Vellery Row 72% and in Ashmoor 74% of the street front has no ground-floor piece of the kit; 131 of 474 and 162 of 754 buildings have none at all. Houses drawn in one piece have doors of their own, which the script does not see: list those first.",
    "On street-facing ground floors in Vellery Row and Ashmoor, no blank stretch longer than 8 m, and a door on every building.",
    "No Japanese lettering in these districts.",
-   "At most 6 draws and 60,000 triangles more in the views wall-vellery-close and wall-ashmoor-close."
+   "At most 6 draws and 60,000 triangles more in the views wall-vellery-close and wall-ashmoor-close.",
+   "Doors stand at pavement height with a step; none behind a tree, lamp or parked car."
   ],
   "verify": "Count over built facades in node; both stills made again.",
   "evidence": [
@@ -670,38 +805,6 @@
   "judge": "another session, side by side; then Arun, for the look"
  },
  {
-  "id": "V07",
-  "finding": "10-24",
-  "area": "city density",
-  "priority": 2,
-  "wave": "C",
-  "size": "S",
-  "title": "Real adverts on the big wall boards",
-  "do": "Take the large boards from the sign atlas; keep the old surface for small plastic parts.",
-  "files": [
-   "src/world/dressing.js"
-  ],
-  "needs": [],
-  "accept": [
-   "No face larger than 1.5 m2 in the whole bay wears plastic_signage: counted, 0.",
-   "At least 12 different adverts in use, and no two boards within 60 m alike.",
-   "At most 1 draw more in wall-ashmoor-close."
-  ],
-  "verify": "Count over all built blocks in node; wall-ashmoor-close.jpg made again.",
-  "evidence": [
-   "stills/wall-ashmoor-close.jpg"
-  ],
-  "sameAs": "",
-  "see": [
-   "wall-ashmoor-close.jpg: readable adverts that suit the district, some old and worn; no two alike in one view."
-  ],
-  "play": [
-   "A board can be read from the car at 50 km/h on the near lane.",
-   "Boards stand clear of doors, windows and pavements."
-  ],
-  "judge": "another session, side by side; then Arun, for the look"
- },
- {
   "id": "V15",
   "finding": "10-02",
   "area": "harbour construction",
@@ -709,17 +812,18 @@
   "wave": "C",
   "size": "S",
   "title": "Harbour: repair what is broken, nothing new",
-  "do": "Owner: deferred until Little Tokyo meets the standard; broken things may be repaired, no expansion. First list the faults with a picture each. Known so far: the 264 m quay gets neither port nor sand, because beach.js leaves it out for a port nobody builds. Repair only that list, with a plain quay edge. The old port (src/world/port.js) stays off until Arun answers D1: it runs, but it has no solids.",
+  "do": "Owner: deferred until Little Tokyo meets the standard; broken things may be repaired, no expansion. **Step one is the list of faults**, one picture each, made by a session that will not do the repair, and agreed with the lead session. Before that list exists this task cannot be judged. Known so far: the 264 m quay gets neither port nor sand, because beach.js leaves it out for a port nobody builds. Then repair that list only, with a plain quay edge. The old port (src/world/port.js) stays off until Arun answers D1: it runs, but it has no solids.",
   "files": [
    "src/world/beach.js",
    "src/world/districtWorld.js",
    "src/world/waterEdge.js"
   ],
   "needs": [
-   "V09 in wave C (shares districtWorld.js)",
+   "V10 and V09 in wave C (share districtWorld.js)",
    "T2, T8 merged"
   ],
   "accept": [
+   "The list exists: whole Harbour Point walked and driven along the water, robot and inspector run, each fault with place and picture.",
    "Every listed fault is closed, with a test or a pair of pictures; the 264 m of shore have a finished edge.",
    "No new building, crane, ship or container: triangles in harbour-view and harbour-quay rise by 1% at most (today 0.72 and 1.38 million).",
    "buildPort still has no caller."
@@ -768,7 +872,8 @@
   ],
   "sameAs": "",
   "see": [
-   "Head sheets of the three, by day and at night: hair that looks grown, no cap edge. Face-player too."
+   "Head sheets of the three, by day and at night: hair that looks grown, no cap edge. Face-player too.",
+   "A slow film of a turning head: the fringe does not shimmer, and the change of detail at 11 m cannot be seen."
   ],
   "play": [
    "Hair stays right under hats, in rain and while the person fights or falls."
@@ -790,6 +895,7 @@
   "needs": [],
   "accept": [
    "The cause is proven: rays gone with one named part switched off.",
+   "**Foam stays:** surf at the shore and foam round piers are as bright and as wide as before in beach.jpg and the pier view (mean brightness of the foam band within 10%).",
    "In swim.mp4 and sea.mp4 no pale straight line longer than 5 m on the water.",
    "No pass or draw added; at most 1 texture read more a pixel."
   ],
@@ -836,7 +942,11 @@
   ],
   "sameAs": "",
   "see": [
-   "beach.jpg, liftbridge.jpg and mountain-from-city.jpg, one piece at a time."
+   "Palms: fronds bend and overlap.",
+   "Sea: no brick pattern.",
+   "Clouds: a clear edge and a shaded side.",
+   "Rock: layers, not a blurred photograph.",
+   "Each in beach.jpg, liftbridge.jpg and mountain-from-city.jpg, one piece at a time."
   ],
   "play": [
    "No pop when you come closer; palms still stop a car."
@@ -864,7 +974,8 @@
   "accept": [
    "On the M2 Air the frame time rises by 1.0 ms or less (middle and 95th percentile), measured with the hardware suite.",
    "Wires in tokyo-crossing-day break into half as many dashes or fewer (today's number counted first).",
-   "Off again by one switch."
+   "Off again by one switch.",
+   "Taken at the number of pixels the Mac really draws; lettering at 40 m is as readable as before."
   ],
   "verify": "Hardware suite on the owner's Mac; tokyo-crossing-day.jpg made again. The software renderer decides nothing about speed here.",
   "evidence": [
@@ -896,7 +1007,8 @@
   "needs": [
    "3-P05",
    "T4",
-   "decision D3"
+   "decision D3",
+   "V24 merged (main.js)"
   ],
   "accept": [
    "A drop at 5 m is drawn 3 cm wide or less and at least 10 times as long as wide.",
@@ -911,11 +1023,13 @@
   ],
   "sameAs": "3-P05, 3-P09, 11-03",
   "see": [
-   "tokyo-street-rain.jpg, tokyo-street-rainday.jpg and a film: rain, not snow or bubbles; the street mirrors its own signs."
+   "tokyo-street-rain.jpg, tokyo-street-rainday.jpg and a film: rain, not snow or bubbles; the street mirrors its own signs.",
+   "A film at 100 km/h and one while turning: the rain does not hang in front of the camera like a curtain."
   ],
   "play": [
    "Rain comes and goes by itself in minutes, not at once; roads get slippery and people open umbrellas and hurry.",
-   "No rain under a roof, a bridge or in a train."
+   "No rain under a roof, a bridge or in a train.",
+   "The handling tests cover wet roads."
   ],
   "judge": "Arun, for the look"
  }

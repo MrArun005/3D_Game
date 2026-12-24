@@ -33,13 +33,13 @@
  },
  {
   "id": "10-03",
-  "title": "A quarter of the blocks are empty",
+  "title": "Almost a quarter of the blocks are open ground without a use",
   "severity": "P1",
   "kind": "visual",
   "where": [
    "src/world/district.js:1264"
   ],
-  "evidence": "counted: of 506 blocks, 125 that are not parks have no building: 64 vacant (58.7 ha), 56 lots (51.3 ha), 5 yards (10.4 ha). 44 parks (33.1 ha) have none either. Empty means no building; yards carry some kit. mountain-from-city.jpg gave the same picture with 90 and 900 settling steps.",
+  "evidence": "counted twice. In the plan file 125 of 506 blocks that are not parks have no building (64 vacant, 56 lots, 5 yards). In the city the game really builds (measure-blocks.mjs) 4 of these are in use: the garage (313), two shops (292, 297; one with a metro entrance) and one at Harbour Point; 121 are open. In Little Tokyo only block 309 is open. All carry strewn small things: in the middle case 66% of the ground lies within 8 m of something. mountain-from-city.jpg gave the same picture with 90 and 900 settling steps.",
   "how": "measured",
   "effect": "Outside the centre the city looks unfinished.",
   "fix": "Give each vacant and lot block a purpose: car park, yard, market, low buildings, planting.",
