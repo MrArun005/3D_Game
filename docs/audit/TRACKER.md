@@ -68,7 +68,7 @@ Little Tokyo gate (V24, approved by the owner for the next batch): `GATE.md` on 
 
 Today's figures for traffic, police and missions (V00): `V00-BEFORE.md` on `audit/4-people` (0442500). In 94 of 120 runs half or more of the cars stand still after 30 minutes; at the start, with 26 cars, all 26 in all five seeds. So 5-01 (traffic jams) comes before roads, crossings and crowds; the figures are taken again on the commit V10 starts from. Counted in node, no mission played by hand.
 
-Shaders on WebGL (owner's priority "unnecessary shader permutations"): `core/cityInstances.js` is switched on for WebGPU only (`main.js:1805`); on for WebGL too it cuts new programs over 156 blocks from 2,307 to 247 (`PROGRAMS.md`, session 11). Not in the approved batch: needs the owner's yes. Checks for night, rain, presets and phones under way in a scratch copy.
+Shaders on WebGL (owner's priority "unnecessary shader permutations"): `core/cityInstances.js` is switched on for WebGPU only (`main.js:1805`); on for WebGL too it cuts new programs over 156 blocks from 2,307 to 247 (`PROGRAMS.md`, session 11). Not in the approved batch: needs the owner's yes. Checks for night, rain, presets and phones under way in a scratch copy. **Checked (d8278b5, SHADERS-PROPOSAL.md):** 513 blocks 3,578 to 335 programs, same picture, 1,200 of 1,200, software renderer only. Waits for the owner.
 
 Skyline landmarks that are off in public (3-P14, `SKYLINE.md` on `audit/3-world`): held back, because the owner does not want the world expanded before Little Tokyo meets the standard. Seven could be switched on as they are, six need repair, three Kenney models and the statues stay out.
 
