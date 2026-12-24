@@ -1,5 +1,26 @@
 # Check of review/01-release
 
+## Seventh round, at 2343028 (24 December 2026, IST)
+
+**Verdict: PASS**, for this commit only. It replaces the earlier verdicts. The open point of the sixth round is mended.
+
+| Point | Result |
+|---|---|
+| Tools that the tests run | 18 are named on their own line: "Tools that the tests measure with: ... The tests are only as good as these." With my hidden fault the page now names `tools/inspect-world.mjs` |
+| `tools/avatar/avatar.mjs`, `shapes.mjs` | part of the game itself, now a loud rule |
+| Is the list kept right? | Yes. A new tool brought in by a test, by a test helper or by another measuring tool fails a test. `repro/quiet-tools.mjs` finds none left out |
+| My seven ways to connect a tool to a release | five are noticed: `postinstall`, `index.html`, `postcss.config.js`, `new URL` without a dot, through `src/` |
+| Tries against the release check | 291 of 291, my 224 untouched |
+| Tests | 1,271 pass (406 + 557 + 308), none skipped. The build passes |
+| Play checks | not repeated: since 762e681, where both passed, only the release check, its test, the test count and `RELEASE.md` changed |
+
+**Two ways still not noticed.** A name put together from pieces, which `RELEASE.md` says. And `createRequire(import.meta.url)('./x.mjs')`, which session 7 counted as caught: only the plain form `require('./x.mjs')` is.
+Both need a change in a file that is a rule, so the owner is warned when it happens. Later changes of that tool would be quiet. I accept this. Read the difference whenever the first line warns.
+
+What the PASS rests on is unchanged, see the fifth round: the owner's settings, the ruleset for `main`, a first run on GitHub that somebody watches, and eight gates that do not exist yet.
+
+---
+
 ## Sixth round, at 762e681 (24 December 2026, IST)
 
 **Verdict: FAILS, on one point.** The approval page says "Tools and notes that no release uses" about 19 tools that do decide a release: the tests run them. Everything else holds.
