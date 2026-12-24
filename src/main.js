@@ -1914,7 +1914,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
     console.info(`car materials dressed: ${n}`);
   }
   world.onChunkBuilt = (ms) => stats.reportChunkBuild(ms);
-  world.onChunkDone = (ms) => stats.reportChunkTotal(ms);
+  world.onChunkDone = (ms, worst) => stats.reportChunkTotal(ms, worst);
   water = buildWater(scene, district, DAY, { pave: assets.mat.walkDistrict?.map });   // city ground wears the pavement slab (water.js)
   if (!new URLSearchParams(location.search).has('nobirds') && Q.birds) birds = createBirds(scene, district, { count: Q.birds });   // one draw; the preset sizes the pool (core/quality.js), ?nobirds off
   buildSurrounds(scene, district.bounds, DAY);

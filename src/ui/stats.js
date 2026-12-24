@@ -210,7 +210,7 @@ export class Stats {
           `  last 600  p50 ${q(0.5)} ms · p95 ${q(0.95)} ms · p99 ${q(0.99)} ms · worst ${q(1)} ms`,
           `  worst     ${this.sessionWorst.ms.toFixed(1)} ms at ${this.sessionWorst.t.toFixed(1)} s (frame ${this.sessionWorst.frame}): ${this.sessionWorst.cause}`,
           `  chunks    last ten whole builds: ${this.chunkTotals.map((m) => m.toFixed(0)).join(' ') || '-'} ms · worst slice ${this.worstChunkMs.toFixed(1)} ms`,
-          `  scene     ${this.snapshot.draws} draws · ${(this.snapshot.tris / 1e6).toFixed(2)}M tris · ${this.snapshot.programs} pipelines · ${this.snapshot.textures} textures · ${this.snapshot.textureMB.toFixed(0)} MB + ${this.snapshot.pictureMB.toFixed(0)} MB picture buffers`,
+          `  scene     ${this.snapshot.draws} draws · ${(this.snapshot.tris / 1e6).toFixed(2)}M tris · ${this.snapshot.programs} shader programs · ${this.snapshot.textures} textures · ${this.snapshot.textureMB.toFixed(0)} MB + ${this.snapshot.pictureMB.toFixed(0)} MB picture buffers`,
           `  gpu       ${window.__gpuInfo ? JSON.stringify(window.__gpuInfo).slice(0, 120) : 'n/a'}${window.__isLite ? ' · LITE' : ''}`,
           `  spikes by cause:`, causes,
           `  last 20 spikes:`, recent,
@@ -275,6 +275,9 @@ export class Stats {
    * across every pass in the frame (the renderer's own animation pump resets
    * them once per rAF), and since Tier 1.1 the pipeline render IS the frame:
    * scene MRT pass, shadows, GTAO, bloom chain, output quad, all of it.
+   * Not in any figure here: while blocks load, compileAsync draws the shadow
+   * map BETWEEN frames, and three clears its counter before this is read
+   * (High, WebGPU: about 232 draws and 0.8M triangles each time; audit 14).
    */
   sample(renderer) {
     /* WebGPU counts differently: `render.calls` includes every pass three
@@ -286,7 +289,7 @@ export class Stats {
     this.snapshot.tris = r.triangles;
     this.snapshot.replayedDraws = this.replays?.draws ?? 0;
     this.snapshot.replayedTris = this.replays?.tris ?? 0;
-    this.snapshot.programs = renderer.info.programs ? renderer.info.programs.length : 0;
+    this.snapshot.programs = renderer.info.memory.programs;      // vertex, fragment and compute shaders alive; r185 has no info.programs
     this.snapshot.geometries = renderer.info.memory.geometries;
     this.snapshot.textures = renderer.info.memory.textures;
     this.snapshot.textureMB = (renderer.info.memory.texturesSize ?? 0) / 1048576;   // size, format and levels of every texture and render target, as asked for; not what the chip really holds
@@ -320,7 +323,7 @@ export class Stats {
       reasons.push(`chunk build (${chunkSlices} slice${chunkSlices > 1 ? 's' : ''}, ${chunkMs.toFixed(1)}ms)`);
     }
     if (compiles > 0) {
-      reasons.push(`${compiles} pipeline compile${compiles > 1 ? 's' : ''}`);
+      reasons.push(`${compiles} new shader program${compiles > 1 ? 's' : ''}`);
     }
     if (framePhases) {
       if (framePhases.physics > 6.0) reasons.push(`physics (${framePhases.physics.toFixed(1)}ms)`);

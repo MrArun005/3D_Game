@@ -62,6 +62,20 @@ test('a texture booked while its image was loading is booked again at its real s
   t.width = t.height = 512; r.backend.createTexture(t); assert.equal(info.memory.texturesSize, 512 * 512 * 4);
   info.destroyTexture(t); assert.equal(info.memory.texturesSize, 0); assert.equal(info.memory.total, 0);
 });
+test('a compressed file that arrives late counts too', () => {
+  const r = fake(false), info = r.info, t = { isTexture: true, type: 1009, format: 1023, width: 1, height: 1 }; r.backend.createTexture = () => {}; new Stats(r);
+  r.backend.createTexture(t); info.createTexture(t);
+  Object.assign(t, { isCompressedTexture: true, mipmaps: [{ data: new Uint8Array(4000) }, { data: new Uint8Array(1000) }] }); r.backend.createTexture(t); assert.equal(info.memory.texturesSize, 5000);
+  info.destroyTexture(t); assert.equal(info.memory.texturesSize, 0);
+});
+test('shader programs are counted, and a hitch while new ones are built says so', () => {
+  const r = fake(false), s = new Stats(r), warn = console.warn; console.warn = () => {};
+  try {
+    r.info.createProgram({ code: 'a' }); s.sample(r); assert.equal(s.snapshot.programs, 1); s.update(0.016, null, r);
+    r.info.createProgram({ code: 'b' }); r.info.createProgram({ code: 'c' }); s.sample(r); assert.equal(s.snapshot.programs, 3); s.update(0.016, null, r);
+    assert.equal(s.samples.at(-1).compiles, 2); assert.match(s.samples.at(-1).cause, /2 new shader programs/);
+  } finally { console.warn = warn; }
+});
 test('WebGPU: a texture refreshed with its mipmaps costs a draw a level', () => {
   const r = fake(); let ran = 0; r.backend.textureUtils = { _generateMipmaps() { ran++; } }; const s = new Stats(r);
   r.backend.textureUtils._generateMipmaps({ mipLevelCount: 10, depthOrArrayLayers: 1 }); r.backend.textureUtils._generateMipmaps({ mipLevelCount: 3, depthOrArrayLayers: 6 });
