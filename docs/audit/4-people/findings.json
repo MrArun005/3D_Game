@@ -514,5 +514,69 @@
   "effort": "L",
   "phase": "3: living city",
   "crosscheck": "Session 5: confirmed, P1. Accepted, ruling of the audit lead: directive section 7 asks for it by name. Answered by 4-P12."
+ },
+ {
+  "id": "4-31",
+  "title": "Other players' cars float 62 cm above the road",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/game/multiplayer.js:142",
+   "src/game/multiplayer.js:183"
+  ],
+  "evidence": "Two copies of the built public edition in one room, relay played by the test (probe-room.mjs). As player A draws it, the lowest point of player B's car is at 0.65 m on a street at 0 m, and at 7.62 m on the expressway deck at 7.00 m. update() sends car.y, the height of the centre of gravity (0.62 m above the ground at rest); apply() uses it as the height of the car's underside. Picture: shots/room-car-floats.jpg.",
+  "how": "ran",
+  "effect": "Everybody in an online room sees every other car hanging in the air, all the time.",
+  "fix": "Take the ride height (0.62) off when drawing the other car, so that older copies of the game in the same room still agree.",
+  "effort": "S",
+  "phase": "0: foundation"
+ },
+ {
+  "id": "4-32",
+  "title": "A crash on a high deck leaves no dent",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/game/damage.js:249"
+  ],
+  "evidence": "#dent looks for the panel at a fixed 0.78 m above sea level. Run with the real Damage class and a box for the body (probe-dent.mjs), a 12 m/s hit: road at 0 m 1 dent, at 1.2 m 1 dent, at 7 m 0 dents. Damage is 0.20 in all three.",
+  "how": "ran",
+  "effect": "On the expressway and high bridges the car loses health but its body stays smooth.",
+  "fix": "Measure the 0.78 m from the car's own ground, not from sea level.",
+  "effort": "S",
+  "phase": "0: foundation"
+ },
+ {
+  "id": "4-33",
+  "title": "/tp expressway puts you under the expressway",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/main.js:2406",
+   "src/game/commands.js:31"
+  ],
+  "evidence": "Built public edition: before the command the car's height is 0.62, and it is still 0.62 after it, at (3088, 761) where the deck is at 7 m. The chat's teleport sets x, z and direction and never the height. __warp, used by the ?spawn list, does set it.",
+  "how": "ran",
+  "effect": "The place cannot be reached by its own command. Used from a deck, the command would also leave the car at deck height over low ground (read, not run).",
+  "fix": "Let the chat command use warpTo, which already sets the height.",
+  "effort": "S",
+  "phase": "0: foundation"
+ },
+ {
+  "id": "4-34",
+  "title": "Other players drive a toy car in one flat colour, wheels included",
+  "severity": "P1",
+  "kind": "visual",
+  "where": [
+   "src/game/multiplayer.js:41",
+   "src/game/multiplayer.js:110",
+   "src/main.js:419"
+  ],
+  "evidence": "Seen in the same room (shots/room-car-floats.jpg): body, wheels and lamps are one lilac. Multiplayer builds its own set of old shapes (buildStuntGeometries); loadVendorCars puts the new street cars only into the city's set, so they never reach the room. The packet carries no car, colour or 'on foot' (multiplayer.js:141-145), so everybody looks the same whatever they drive, and somebody who got out is seen as a standing car (read, not run).",
+  "how": "ran",
+  "effect": "Next to the new cars the friend you play with looks broken.",
+  "fix": "Use the city's own car set, and send which car and which colour.",
+  "effort": "M",
+  "phase": "0: foundation"
  }
 ]

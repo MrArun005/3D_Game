@@ -222,5 +222,58 @@
   ],
   "accept": "In 10 of 10 deaths on a normal street an ambulance is there within 90 s, the crew reaches the person, and it leaves again; the body is not switched off in view. No car stays stuck behind it for more than 30 s after it left.",
   "verify": "A node run with the real Traffic and Crowd at ten places, then a video of one."
+ },
+ {
+  "id": "4-P13",
+  "title": "The other player drives a real car, on the road",
+  "answers": [
+   "4-31",
+   "4-34"
+  ],
+  "current": "Another player's car hangs 62 cm in the air and is an old shape in one flat colour (multiplayer.js:41, 110, 142, 183).",
+  "limitation": "The sent height is the centre of gravity but is drawn as the underside. The room builds its own car shapes, so the new street cars never reach it. The packet does not say which car.",
+  "solution": "Step 1: take the ride height off when drawing (one line). Step 2: hand the room the city's car set instead of its own, waiting until it is loaded. Step 3: send the body's name and paint once on joining and again when they change; check both against the known list, because packets come from strangers (5-11). A body with no street version is drawn as the nearest street shape. On foot: send it, and draw no driver in the standing car.",
+  "quality": "A friend's car looks like the cars around it and stands on its wheels.",
+  "cost": "Step 1: nothing. Steps 2 and 3: about 5 draws and under 12.4k triangles for each player near you (from the fleet notes, not run); memory goes down, because the second set of shapes is not built. No download.",
+  "complexity": "M",
+  "dependsOn": [
+   "5-11"
+  ],
+  "accept": "In probe-room.mjs the lowest point of the other car is within 3 cm of the road on the street and on the expressway, and its wheels are not in the paint's colour. A copy without the change in the same room still shows and is shown.",
+  "verify": "node docs/audit/4-people/probe-room.mjs DIST PORT OUTDIR, before and after, with its two pictures."
+ },
+ {
+  "id": "4-P14",
+  "title": "Dents at any height",
+  "answers": [
+   "4-32"
+  ],
+  "current": "#dent looks for the panel 0.78 m above sea level (damage.js:249).",
+  "limitation": "On a deck 7 m up that point is far below the car, so nothing bends.",
+  "solution": "Use the car group's own height plus 0.78. With the car-height repair (review/07-car-height) that group stands on the ground under the car.",
+  "quality": "A crash on the expressway shows like any other.",
+  "cost": "None.",
+  "complexity": "S",
+  "dependsOn": [
+   "6-28"
+  ],
+  "accept": "A 12 m/s hit leaves one dent at 0, 1.2 and 7 m. The amount of damage stays 0.20.",
+  "verify": "node docs/audit/4-people/probe-dent.mjs, turned into a test."
+ },
+ {
+  "id": "4-P15",
+  "title": "/tp puts you on the place it names",
+  "answers": [
+   "4-33"
+  ],
+  "current": "The chat's teleport sets x, z and direction, not the height (main.js:2406).",
+  "limitation": "The car keeps the height it had, so on the expressway it comes out underneath.",
+  "solution": "Call warpTo, which sets the height and stops the car. Keep the check for places outside the compact city in commands.js.",
+  "quality": "The command does what it says.",
+  "cost": "None.",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "After /tp expressway the car is at 7.62 m; every other place in the list ends on its own ground, also when called from the deck.",
+  "verify": "A test that runs the command for every place in LANDMARKS and compares the car's height with the ground there."
  }
 ]

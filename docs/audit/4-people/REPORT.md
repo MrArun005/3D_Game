@@ -1,6 +1,7 @@
 # 4 People: bodies, faces, animation, crowd, habits
 
-43 files, all read whole. 219 tests of this slice run, all pass. 30 findings: no P0, 14 P1, 16 P2.
+43 files, all read whole. 219 tests of this slice run, all pass. 34 findings: no P0, 16 P1, 18 P2.
+4-31 to 4-34 (online cars float and look like toys, no dents on decks, /tp expressway) were added on 24 December, outside this slice's files, and are not cross-checked.
 Checked by session 5: 8 confirmed, 4 partly, none wrong; all its points accepted (`crosscheck` in `findings.json`).
 Numbers come from node scripts in this folder (`probe-*.mjs`) that run the game's own code in the real
 compact city. No frame rate was measured: this machine has no GPU. Code: a23e3a4. Proposals: `proposals.json`.

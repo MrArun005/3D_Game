@@ -65,9 +65,12 @@ The last one is a small gap: without that smoothing the body would move in steps
 
 ## Seen on the way, not from this branch
 
-- **Other players' cars float.** `multiplayer.js:142` sends `car.y`, which is 0.62 m above the ground, and `apply()` puts the car's origin there, while traffic puts the same shape on the ground. So they should hang 62 cm in the air. Read from the code, not seen: no online room could be opened here.
-- **No dents on a high deck.** `damage.js:249` looks for the dent at 0.78 m above sea level, so 7 m up it finds nothing to bend. Damage still counts. Read, not seen.
-- **`/tp expressway` puts you under the expressway**, with and without the repair.
+All three were run afterwards and are filed in `findings.json`, with a fourth found on the way:
+
+- **4-31** Other players' cars float 62 cm above the road.
+- **4-32** A crash on a high deck leaves no dent. Damage still counts.
+- **4-33** `/tp expressway` puts you under the expressway.
+- **4-34** Other players drive an old toy car in one flat colour.
 
 ## Not checked
 
