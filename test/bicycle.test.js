@@ -63,9 +63,9 @@ test('straight into a wall throws you, a brush along it does not', () => {
 test('feet on the pedals and hands on the grips, all twelve bodies, all three bikes', () => { for (const P of people) for (const k of KINDS) assert.deepEqual(faults(measure(P, k)), [], `${P.name} on ${k}`); });
 
 /* ------------------------------------------------------------------ the parked ones */
-const parked = parkPlan(d);
+const all = parkPlan(d), parked = all.filter((p) => p.kind !== 'moto'), motos = all.filter((p) => p.kind === 'moto');
 test('parked bikes: the same every time, on the pavement, clear of walls, not a crowd', () => {
-  assert.deepEqual(parkPlan(d), parked); assert.ok(parked.length > 200 && parked.length < 600, `${parked.length}`);
+  assert.deepEqual(parkPlan(d), all); assert.ok(motos.length > 100, `${motos.length}`); for (const p of motos) assert.ok(d.tarmacDepth(p.x, p.z) > 0.1); assert.ok(parked.length > 200 && parked.length < 600, `${parked.length}`);
   for (const p of parked) for (const e of [-0.8, 1]) assert.ok(d.tarmacDepth(p.x + Math.cos(p.yaw) * e, p.z - Math.sin(p.yaw) * e) > 0);
   for (const p of parked) assert.ok(parked.filter((q) => Math.hypot(q.x - p.x, q.z - p.z) < 110).length < 75);
 });

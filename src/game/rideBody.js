@@ -109,9 +109,9 @@ export class RideBody {
 
     /* ---- the hips, in the bike's frame ---- */
     this.#hipAt(stand, crank, hip); if (stand) hip.z += Math.tan(this.rock || 0) * hip.y;
-    let T = mix(this.reach[0], this.reach[1], stand), turn = 0, roll = 0.03 * Math.sin(crank) * (1 - foot);
+    let T = mix(this.reach[0], this.reach[1], stand), turn = 0, roll = B.engine ? 0 : 0.03 * Math.sin(crank) * (1 - foot);
     if (foot > 0) {                                          // astride, off the saddle, on the left leg
-      c.set(0.07 / k, this.tall, -0.115 / k); let TT = B.id === 'road' ? 0.55 : B.id === 'trail' ? 0.34 : 0.16; roll = mix(roll, 0.06, foot);
+      c.set((B.engine ? -0.2 : 0.07) / k, B.engine ? Math.min(this.tall, hip.y) : this.tall, (B.engine ? -0.05 : -0.115) / k); let TT = B.engine ? 0.34 : B.id === 'road' ? 0.55 : B.id === 'trail' ? 0.34 : 0.16; roll = mix(roll, 0.06, foot);
       if (on < 1) { along([...path.hip, [end, c.x * k, 1, c.z * k]], u, K); c.set(K[0] / k, this.tall * K[1], K[2] / k); turn = along([...path.turn], u, K)[0]; TT = along([...path.trunk.slice(0, -1), [1, TT]], u, K)[0]; roll = mix(0, 0.06, u) - turn * 0.5 * -1; }
       c.applyQuaternion(Li); hip.lerp(c, foot); T = mix(T, TT, foot);
     }
@@ -128,12 +128,13 @@ export class RideBody {
 
     /* ---- the feet ---- */
     for (const s of [1, -1]) {
-      const t = s > 0 ? crank : crank + Math.PI, td = mix(ankling(t), 0.12 + 0.12 * Math.cos(t - 4.4), stand), to = s > 0 ? ankR : ankL; ankleOver({ ...l, ankle: l.ankle * k, ball: l.ball * k }, pedalAt(B, crank, s, P), td, A); to.fromArray(A).multiplyScalar(1 / k); Gh.setFromAxisAngle(Z, -td);
+      const t = s > 0 ? crank : crank + Math.PI, td = mix(B.engine ? 0.06 : ankling(t), 0.12 + 0.12 * Math.cos(t - 4.4), stand), to = s > 0 ? ankR : ankL; ankleOver({ ...l, ankle: l.ankle * k, ball: l.ball * k }, pedalAt(B, crank, s, P), td, A); to.fromArray(A).multiplyScalar(1 / k); Gh.setFromAxisAngle(Z, -td);
       pole.set(1, 0.25, s * 0.1 * (1 - stand));
       if (s < 0 && foot > 0) {                               // down to the ground, out round the pedal
         c.set(FOOT_AT[0] / k, l.ankle, FOOT_AT[1] / k).applyQuaternion(Li); const arc = Math.sin(foot * Math.PI); to.lerp(c, foot); to.z -= 0.09 * arc; to.y += 0.035 * arc; Gh.slerp(qb.copy(Li).multiply(qc.setFromAxisAngle(Y, 0.12)), foot); pole.z = mix(pole.z, -0.12, foot);
       }
       if (s > 0 && on < 1) { c.copy(to).multiplyScalar(k); const f = along([...path.foot, [end, c.x, c.y - l.ankle * k, c.z]], u, K); to.set(f[0] / k, f[1] / k + l.ankle, f[2] / k).applyQuaternion(Li); const mid = Math.sin(Math.min(1, u) * Math.PI); Gh.setFromAxisAngle(Y, turn * 1.2).multiply(qb.setFromAxisAngle(Z, -(B.step === 'over' ? 0.95 : 0.35) * mid - td * u)); pole.set(1, B.step === 'over' ? -0.15 * mid : 0.3, B.step === 'over' ? 0.9 * mid : 0.1).normalize(); }
+      if (this.kick > 0 && s === this.kickSide) { c.set(hip.x + 0.3 / k, hip.y + 0.02 / k, s * 0.86 / k); to.lerp(c, this.kick); Gh.slerp(qb.setFromAxisAngle(X, s * -1.1), this.kick); pole.z += s * 0.5 * this.kick; }      // Bike Rush: the sole at whoever is beside you
       if (fly) { c.copy(s > 0 ? hipR : hipL); c.x -= (l.a + l.b) * 0.965; c.y += 0.1 + 0.05 * s; c.z += s * 0.06; const over = Math.sin(fly * Math.PI) * 0.16; to.lerp(c, fly); to.y += over; to.z += s * over * 0.5; Gh.slerp(qb.setFromAxisAngle(Z, -1.35), fly); pole.lerp(d.set(0.2, -1, 0), fly); }
       this.#limb(q, w, s > 0 ? 18 : 14, s > 0 ? hipR : hipL, to, Gh);
     }

@@ -20,9 +20,9 @@ export const LOOKS = Object.fromEntries(['mika', 'teddy', 'oda', 'pip', 'vale', 
 /** Who waits at a step: job -> step number -> name. The numbers are the job's own, before `if` takes any out, so they are kept on the step (`meet`). */
 export const MEET = {
   first_train: { last: 'mika' },
-  crew_1: { 2: 'mika' }, crew_3: { 2: 'mika' },
+  crew_1: { 2: 'mika' }, crew_2: { 2: 'mika' }, crew_3: { 2: 'mika' }, crew_4: { 2: 'mika' },
   camp_1: { 0: 'teddy', 1: 'mika' }, camp_2: { 2: 'oda', 3: 'oda' }, camp_3: { last: 'pip' }, camp_4: { 0: 'vale', 2: 'mika' }, camp_5: { last: 'mika' },
-  camp_6: { last: 'mika' }, camp_8: { 0: 'vale', last: 'oda' }, camp_9a: { 0: 'teddy' }, camp_11: { 0: 'mika', last: 'oda' },
+  camp_6: { last: 'mika' }, camp_7: { last: 'mika' }, camp_8: { 0: 'vale', last: 'oda' }, camp_9a: { 0: 'teddy' }, camp_9b: { last: 'vale' }, camp_10: { last: 'mika' }, camp_11: { 0: 'mika', last: 'oda' },
 };
 export function addMeetings(defs) {
   for (const d of defs) for (const [k, who] of Object.entries(MEET[d.id] ?? {})) { const s = d.steps[k === 'last' ? d.steps.length - 1 : +k]; if (s) s.meet = who; }

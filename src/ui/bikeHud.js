@@ -9,8 +9,9 @@ const STUNTS = `#bikestunt{position:fixed;z-index:41;left:50%;top:21%;transform:
 #bikestunt.bank b{color:#ffd24a}#bikestunt.lost b,#bikestunt.lost small{color:#ff6b5a}@keyframes bikekick{from{transform:scale(1.35)}}
 body.filming #bikestunt,body.photo #bikestunt{opacity:0}body.touch #bikestunt{top:96px;font-size:24px}`;
 export class BikeHud {
-  show(on) {
-    if (on && !this.el) { const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); this.el = document.createElement('div'); this.el.id = 'bikehud'; this.el.innerHTML = '<b>0</b><small>KM/H</small><i><u></u></i><em>LEGS</em>'; document.body.append(this.el); this.b = this.el.querySelector('b'); this.u = this.el.querySelector('u'); }
+  show(on, engine = this.engine) {
+    if (this.engine !== engine) { this.engine = engine; this.ct = null; this.gear = undefined; }
+    if (on && !this.el) { const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); this.el = document.createElement('div'); this.el.id = 'bikehud'; this.el.innerHTML = '<b>0</b><small>KM/H</small><i><u></u></i><em>LEGS</em>'; document.body.append(this.el); this.b = this.el.querySelector('b'); this.c = this.el.querySelector('em'); this.u = this.el.querySelector('u'); }
     if (this.on !== on) { this.on = on; this.el?.classList.toggle('on', on); }
   }
   /** What a stunt was called and what it brought (game/stunts.js): { kind: 'stunt'|'bank'|'lost', name, pts, mult, cash, clean }. */
@@ -20,8 +21,9 @@ export class BikeHud {
     this.st.className = 'on'; void this.st.offsetWidth; this.st.className = `on kick ${e.kind}`; clearTimeout(this.gone); this.gone = setTimeout(() => { this.st.className = ''; }, e.kind === 'stunt' ? 2900 : 2400);
   }
   /** The chain that is not in the bank yet, under the legs. */
-  chain(pts, mult) { const t = pts ? `CHAIN ${pts.toLocaleString()} ×${mult}` : 'LEGS'; if (this.c && t !== this.ct) this.c.textContent = this.ct = t; }
-  set(v, legs, spent) {
+  chain(pts, mult) { const t = pts ? `CHAIN ${pts.toLocaleString()} ×${mult}` : this.engine ? `BOOST · GEAR ${this.gear || 1}` : 'LEGS'; if (this.c && t !== this.ct) this.c.textContent = this.ct = t; }
+  set(v, legs, spent, gear = 0) {
+    if (gear && gear !== this.gear) { this.gear = gear; this.ct = null; }
     const k = Math.round(Math.abs(v) * 3.6), l = Math.round(legs * 100); if (k !== this.k) this.b.textContent = this.k = k;
     if (l !== this.l) { this.l = l; this.u.style.transform = `scaleX(${l / 100})`; } if (spent !== this.s) { this.s = spent; this.el.classList.toggle('spent', spent); }
   }

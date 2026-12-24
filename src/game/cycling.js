@@ -23,6 +23,7 @@ import { lookAlong, jointsOf } from './eyes.js';
 /** The three lines that name the keys, each shown once; bikes.js has them in a thumb's words. */
 export const HINTS = {
   ride: 'W PEDAL · SHIFT SPRINT · SPACE HOP, HOLD IT TO GO HIGHER · E TRICKS · I BELL · F GET OFF',
+  moto: 'W THROTTLE · SHIFT BOOST · S BRAKE · A / D LEAN · E WHEELIE · SPACE SLIDE · F GET OFF',
   wheel: 'HOLD E · FRONT WHEEL UP, W AND S BALANCE IT · S THEN E · STOPPIE · S, E AND A / D · SKID',
   air: 'IN THE AIR · A / D SPIN · S BACKFLIP · W FRONTFLIP · E HANDS OFF · LET GO TO LEVEL OUT',
 };
@@ -51,6 +52,7 @@ export class Cycling {
 
   /** F. True when it was meant for a bicycle. */
   use() {
+    if (this.hooks.stay?.()) return true;                       // in a race, F once is a question
     if (this.phase === 'ride') { this.leaving = this.leaving ? 0 : 1; return true; }
     if (this.phase === 'walk') { this.#letGo(); return true; }
     if (this.phase) return true;
@@ -63,6 +65,12 @@ export class Cycling {
     this.seat = saddleFor(B.spec, legOf(who), size); this.from = { lean: b.lean, steer: b.steer, seat: b.seat, crank: B.crank, stand: b.stand };
     this.rider ??= new RideBody(who, size, b.kind); this.rider.fit(who, size, b.kind); Object.assign(this.rider, { on: 0, foot: 1, stand: 0, weight: 1, aside: 1, look: 0, nod: 0 }); this.rider.bike = this.view; this.rider.stunt = null; this.stunts.clear(); this.load = null;
     this.phase = 'walk'; this.t = 0; this.leaving = 0; this.path = this.#way(); o.bike = this; o.vx = o.vz = 0; o.crouch = false; this.hopHeld = true; this.last = null;
+  }
+  /** On this bike, here, now, rolling at `v`: the grid of a race, and up again after a fall in one (game/rush.js). */
+  put(kind, color, x, z, yaw, v = 0) {
+    const o = this.onFoot; if (this.phase) { if (this.bike) { this.bike = null; } this.phase = null; o.bike = null; if (this.hero) { this.hero.over = null; this.hero.motion.reset?.(0); } }
+    o.x = x; o.z = z; o.y = this.park.ground(x, z); o.yaw = o.camYaw = yaw; o.camPitch = 0.1; o.camSnap = true; this.eye = this.blend = this.yawWas = undefined;
+    this.start({ kind, color, x, y: o.y, z, yaw, lean: 0, pitch: 0, steer: 0, wheel: 0, crank: Math.PI / 2, seat: 0.7, stand: 0 }); const B = this.bike; this.phase = 'ride'; this.t = 0; B.seat = this.seat; B.v = v; B.foot = v > 1 ? 0 : 1; B.lamps = true; this.legs = 1; Object.assign(this.rider, { on: 1, foot: B.foot, kick: 0 }); this.last = null; this.hud?.show(true, !!B.spec.engine);
   }
   /** Round the bike to its left side: a point or two on the way when you stand on the other. */
   #way() {
@@ -102,7 +110,7 @@ export class Cycling {
   $mount(c, dt, solid, ground) {
     const o = this.onFoot, B = this.bike, F = this.from, u = clamp(this.t / MOUNT, 0, 1), k = s01(u / 0.45); this.rider.on = u; B.foot = 1; B.bal = F.lean + (0.1 - F.lean) * s01(u); B.steer = F.steer * (1 - s01(u / 0.3)); B.seat = F.seat + (this.seat - F.seat) * k; B.stand = F.stand * (1 - s01((u - 0.05) / 0.3));
     const goal = Math.round((F.crank - Math.PI / 2) / (2 * Math.PI)) * 2 * Math.PI + Math.PI / 2; B.crank = F.crank + (goal - F.crank) * k; B.v = 0; this.rider.foot = 1; this.rider.stand = 0;
-    this.#follow(dt); if (u >= 1) { this.phase = 'ride'; this.t = 0; B.legs = this.legs ?? 1; this.hopHeld = true; this.hud?.show(true); if (!this.told) { this.told = true; this.hooks.flash?.(HINTS.ride); } }
+    this.#follow(dt); if (u >= 1) { this.phase = 'ride'; this.t = 0; B.legs = this.legs ?? 1; this.hopHeld = true; this.hud?.show(true, !!B.spec.engine); if (!this.told) { this.told = true; this.hooks.flash?.(B.spec.engine ? HINTS.moto : HINTS.ride); } }
   }
   $ride(c, dt, solid, ground, wet) {
     const o = this.onFoot, B = this.bike, W = this.world ??= { ground: null, solve: null, wet: 0, soft: 0 };
@@ -110,10 +118,12 @@ export class Cycling {
     W.ground = ground; W.solve = solid && ((x, z, r, y) => { const q = solid(x, z, r, null, y); if (ground && ground(q[0], q[1], y) + (W.ramp?.(q[0], q[1]) ?? 0) - y > 0.55) { const a = B.v < 0 ? -1 : 1; return [q[0] - Math.cos(B.yaw) * 0.1 * a, q[1] + Math.sin(B.yaw) * 0.1 * a]; } return q; });
     W.ramp = this.hooks.ramp ?? null; W.wet = this.hooks.wet?.() ?? 0; W.soft = this.hooks.soft?.(B.x, B.z) ?? 0;
     let I = this.I ??= {}; I.pedal = clamp(c.throttle || 0, 0, 1); I.brake = clamp(c.brake || 0, 0, 1); I.steer = clamp(c.steer || 0, -1, 1); I.sprint = !!(c.hold || c.nos); I.trick = !!(c.trick || c.fire); I.hop = this.#hop(!!c.handbrake, dt);
+    if (B.spec.engine) { I.hop = false; this.load = null; if (c.handbrake) { I.brake = 1; I.pedal = 0; I.trick = Math.abs(I.steer) > 0.3; } }
+    if (this.hold) { I.pedal = 0; I.brake = 1; I.steer = 0; I.hop = I.trick = I.sprint = false; this.leaving = 0; }
     if (this.leaving) { if (I.pedal < 0.1) this.leaving = 2; else if (this.leaving === 2) this.leaving = 0; if (this.leaving) { I.pedal = 0; I.brake = B.v > 0.5 ? 1 : 0; I.sprint = I.trick = I.hop = false; } }
     const off = B.update(Math.min(dt, 0.1), I, W); this.legs = B.legs;
     if (B.landed) { this.sound?.thump(B.landed / 5); B.landed = 0; } if (B.jolt > (this.jolted ?? 0) + 0.15) this.sound?.thump(B.jolt); this.jolted = B.jolt;
-    this.sound?.ride(B, dt); this.hud?.set(B.v, B.legs, B.spent); this.rider.foot = B.foot; this.rider.stand = B.up; this.rider.rock = B.rock; this.#score(this.stunts.update(B.did, B.air || !!B.wheel1 || !!B.sliding, dt)); this.#act(dt);
+    this.sound?.ride(B, dt); this.hud?.set(B.v, B.legs, B.spent, B.spec.engine ? this.sound?.gear : 0); this.rider.foot = B.foot; this.rider.stand = B.up; this.rider.rock = B.rock; this.#score(this.stunts.update(B.did, B.air || !!B.wheel1 || !!B.sliding, dt)); this.#act(dt);
     const look = Math.abs(wrap(o.camYaw - B.yaw)) < 1.4 ? wrap(o.camYaw - B.yaw) * 0.5 : 0; this.rider.look += (look - this.rider.look) * Math.min(1, dt * 5);
     this.#follow(dt); o.vy = 0;
     if (wet?.(B.x, B.z)) { const b = B; this.drop({ vx: o.vx, vz: o.vz }); o.y = b.y; return; }                                 // into the water: you swim, it sinks
@@ -128,7 +138,7 @@ export class Cycling {
   #score(list) {
     for (const e of list) { if (!e) continue; this.hud?.stunt?.(e); this.hooks.stunt?.(e); }
     this.hud?.chain?.(this.stunts.chain, this.stunts.mult);
-    const B = this.bike; if (this.t > 9 && !this.told2 && !B?.air) { this.told2 = true; this.hooks.flash?.(HINTS.wheel); } if (B?.jump?.big && !this.told3) { this.told3 = true; this.hooks.flash?.(HINTS.air); }
+    const B = this.bike; if (this.t > 9 && !this.told2 && !B?.air && !B?.spec.engine) { this.told2 = true; this.hooks.flash?.(HINTS.wheel); } if (B?.jump?.big && !this.told3) { this.told3 = true; this.hooks.flash?.(HINTS.air); }
   }
   /** What the body does about it. */
   #act(dt) {
@@ -160,14 +170,14 @@ export class Cycling {
     const B = this.bike, list = solid?.obstacles?.(B.x, B.z); if (!list) return null; const vx = Math.cos(B.yaw) * B.v, vz = -Math.sin(B.yaw) * B.v;
     for (const q of list) {
       const v = q.car?.speed ?? 0; if (Math.abs(v) < 2 || Math.hypot(q.x - B.x, q.z - B.z) > 5 || Math.abs((q.car.y ?? B.y) - B.y) > 2.5) continue; const fx = Math.cos(q.yaw), fz = -Math.sin(q.yaw);
-      for (const a of q.offsets) { const dx = B.x - q.x - fx * a, dz = B.z - q.z - fz * a, d = Math.hypot(dx, dz); if (d > q.radius + 0.55 || d < 1e-3) continue; const into = struck(fx * v, fz * v, vx, vz, dx / d, dz / d); if (into > THROW) return { speed: into, nx: dx / d, nz: dz / d, why: 'car', vx: fx * v, vz: fz * v }; }
+      for (const a of q.offsets) { const dx = B.x - q.x - fx * a, dz = B.z - q.z - fz * a, d = Math.hypot(dx, dz); if (d > q.radius + 0.55 || d < 1e-3) continue; const into = struck(fx * v, fz * v, vx, vz, dx / d, dz / d); if (into > (B.spec.throw ?? THROW)) return { speed: into, nx: dx / d, nz: dz / d, why: 'car', vx: fx * v, vz: fz * v }; }
     }
     return null;
   }
   /** Somebody in your way: they go down, and at a sprint so do you. */
   #people() {
     const B = this.bike; if (B.v < 2.6 || !this.hooks.people) return null; const c = Math.cos(B.yaw), s = Math.sin(B.yaw), x = B.x + c * 0.6, z = B.z - s * 0.6;
-    for (const p of this.hooks.people(x, z, 0.62)) { this.hooks.knock(p, c * B.v * 0.7, -s * B.v * 0.7, B.v); if (B.v > 7.5) return { speed: B.v * 0.7, nx: -c, nz: s, why: 'person' }; B.v *= 0.35; B.jolt = 0.8; this.sound?.thump(0.7); }
+    for (const p of this.hooks.people(x, z, 0.62)) { this.hooks.knock(p, c * B.v * 0.7, -s * B.v * 0.7, B.v); if (B.v > (B.spec.engine ? 17 : 7.5)) return { speed: B.v * 0.7, nx: -c, nz: s, why: 'person' }; B.v *= B.spec.engine ? 0.8 : 0.35; B.jolt = 0.8; this.sound?.thump(0.7); }
     return null;
   }
   #throwOff(hit) {
@@ -200,8 +210,8 @@ export class Cycling {
     /* The lens turns as far as the bicycle turns and no further: where you point it from the saddle is yours (settings: Camera follows you). */
     if (B) { const turned = this.yawWas === undefined || this.phase !== 'ride' ? 0 : wrap(B.yaw - this.yawWas); if (Math.abs(turned) < 0.3) o.camYaw += turned; this.yawWas = B.yaw; } else this.yawWas = undefined;
     if (o.follow && !o.first && B && this.phase === 'ride' && o.lookT > 1.1 && v > 0.8) { const d = wrap(B.yaw - o.camYaw); o.camYaw += d * (1 - Math.exp(-dt * (0.8 + v * 0.42) * s01((o.lookT - 1.1) / 0.8))); o.camPitch += (0.1 - o.camPitch) * (1 - Math.exp(-dt * 0.9)); }
-    this.dist = (this.dist ?? 3.7) + ((this.far ? 5.4 : SPOKE) + v * 0.09 + (B?.jump?.big ? 0.9 : 0) - (this.dist ?? 3.7)) * (1 - Math.exp(-dt * 3));
-    const yaw = o.camYaw + back, flat = Math.cos(o.camPitch), T = this.eye ??= new THREE.Vector3(o.x, o.y, o.z); if (Math.hypot(T.x - o.x, T.z - o.z) > 6) T.set(o.x, o.y, o.z); T.x += (o.x - T.x) * Math.min(1, dt * 18); T.z += (o.z - T.z) * Math.min(1, dt * 18); T.y += (o.y - T.y) * (1 - Math.exp(-dt * 9));
+    this.dist = (this.dist ?? 3.7) + ((this.far ? 5.4 : SPOKE) + (B?.spec.engine ? 1.1 + Math.min(2.4, v * 0.06) : v * 0.09) + (B?.jump?.big ? 0.9 : 0) - (this.dist ?? 3.7)) * (1 - Math.exp(-dt * 3));
+    const yaw = o.camYaw + back, flat = Math.cos(o.camPitch), T = this.eye ??= new THREE.Vector3(o.x, o.y, o.z); if (Math.hypot(T.x - o.x, T.z - o.z) > 6) T.set(o.x, o.y, o.z); const hold = Math.min(1, dt * (18 + Math.max(0, v - 9) * 1.6)); T.x += (o.x - T.x) * hold; T.z += (o.z - T.z) * hold; T.y += (o.y - T.y) * (1 - Math.exp(-dt * 9));
     const hy = 1.32, side = 0.26, lx = Math.sin(yaw) * side, lz = Math.cos(yaw) * side; let px = T.x - Math.cos(yaw) * this.dist * flat + lx, pz = T.z + Math.sin(yaw) * this.dist * flat + lz, py = T.y + hy + 0.42 + Math.sin(o.camPitch) * this.dist;
     const clear = this.clear; if (clear) { const vx = px - T.x, vy = py - T.y - hy, vz = pz - T.z, L = Math.hypot(vx, vy, vz), free = Math.min(L, Math.max(0.8, clear(T.x, T.y + hy, T.z, vx / L, vy / L, vz / L, L + 0.3) - 0.3)); this.boom = Math.min(free, (this.boom ?? L) + dt * 6); px = T.x + (vx / L) * this.boom; py = T.y + hy + (vy / L) * this.boom; pz = T.z + (vz / L) * this.boom; }
     py = Math.max(py, T.y + 0.3); const soft = 1 - Math.exp(-dt * 14), P = o.camPos; if (this.blend === undefined || !follow) P.set(px, py, pz); else P.set(P.x + (px - P.x) * soft, P.y + (py - P.y) * soft, P.z + (pz - P.z) * soft); this.blend = 1; o.camSnap = false; camera.position.copy(P);
@@ -211,7 +221,7 @@ export class Cycling {
       const e = o.eyes.at({ x: o.x, y: o.y, z: o.z, yaw: o.yaw }, jointsOf(o.character), dt); camera.position.set(e[0], e[1], e[2]);
       lookAlong(camera, yaw + (B?.twist || 0), o.camPitch); if (B) { camera.rotateX((B.flip || 0) + (B.tilt || 0) * 0.7); camera.rotateZ(-B.bal * 0.35 * (back ? -1 : 1)); } this.blend = undefined;
     }
-    const fov = (o.first ? 68 : 60) + 9 * clamp((v - 4) / 9, 0, 1); if (camera.fov !== undefined && Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); }
+    const fov = (o.first ? 68 : 60) + 9 * clamp((v - 4) / 9, 0, 1) + (B?.spec.engine ? 13 * clamp((v - 14) / 34, 0, 1) : 0); if (camera.fov !== undefined && Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); }
   }
   /** C: near or far. H: the lamps. I: the bell. */
   camera() { this.far ^= 1; }

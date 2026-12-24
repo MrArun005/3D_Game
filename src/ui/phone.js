@@ -159,6 +159,11 @@ export class Phone {
         }
       };
       this.content.appendChild(raceCard);
+      if (window._startBikeRush) {
+        const rush = document.createElement('div'); rush.style.cssText = 'background: linear-gradient(135deg, rgba(255,47,109,0.28), rgba(60,20,90,0.35)); border: 1px solid rgba(255,47,109,0.6); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px;';
+        rush.innerHTML = '<div style="font-weight: 800; font-size: 13px; color: #ff6c98;">BIKE RUSH</div><div style="font-size: 11px; color: #eee;">Motorbikes · one lap of Kingsway · 3 rivals · live traffic</div><div style="display:flex; justify-content:space-between; align-items:center; margin-top: 6px;"><div style="font-weight:800; color:#2ecc71; font-size:12px;">+$6,000 AND POINTS</div><button id="phone-rush-btn" style="padding: 5px 12px; border-radius: 6px; border:none; background:#ff2f6d; color:#fff; font-weight:700; font-size:11px; cursor:pointer;">RACE NOW</button></div>';
+        rush.querySelector('#phone-rush-btn').onclick = () => { this.toggle(false); window._startBikeRush(); }; this.content.appendChild(rush);
+      }
 
       this.story.missions.forEach((m) => {
         if (this.story.playable && !this.story.playable(m)) return;
@@ -459,9 +464,9 @@ export class Phone {
       if (this.bikes) {
         const card = document.createElement('div');
         card.style.cssText = 'background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 12px; display:flex; justify-content:space-between; align-items:center;';
-        card.innerHTML = `<div><div style="font-weight:800; font-size:13px; color:#3ba7a0;">BICYCLE</div><div style="font-size:11px; color:#aaa;">free · on foot · F to ride, no engine to chase</div></div>
-          <span style="display:flex; gap:6px">${[['city', 'CITY'], ['road', 'ROAD'], ['trail', 'TRAIL']].map(([k, n]) => `<button data-bike="${k}" style="padding:8px 10px; border-radius:8px; border:none; background:#2a7f79; color:#fff; font-weight:800; font-size:11px; cursor:pointer;">${n}</button>`).join('')}</span>`;
-        for (const b of card.querySelectorAll('[data-bike]')) b.onclick = (e) => { e.stopPropagation(); window.hud?.flash?.(this.bikes.bring(b.dataset.bike) ? 'YOUR BICYCLE IS HERE · F TO RIDE' : 'GET OUT OF THE CAR FIRST'); this.toggle(false); };
+        card.innerHTML = `<div><div style="font-weight:800; font-size:13px; color:#3ba7a0;">BIKES</div><div style="font-size:11px; color:#aaa;">free · on foot · F to ride</div></div>
+          <span style="display:flex; gap:6px">${[['city', 'CITY'], ['road', 'ROAD'], ['trail', 'TRAIL'], ['moto', 'MOTOR']].map(([k, n]) => `<button data-bike="${k}" style="padding:8px 10px; border-radius:8px; border:none; background:#2a7f79; color:#fff; font-weight:800; font-size:11px; cursor:pointer;">${n}</button>`).join('')}</span>`;
+        for (const b of card.querySelectorAll('[data-bike]')) b.onclick = (e) => { e.stopPropagation(); window.hud?.flash?.(this.bikes.bring(b.dataset.bike) ? 'YOUR BIKE IS HERE · F TO RIDE' : 'GET OUT OF THE CAR FIRST'); this.toggle(false); };
         this.content.appendChild(card);
       }
 

@@ -28,7 +28,7 @@ import { BIKES, SADDLE0 } from './bikeSpecs.js';
  */
 export const G = 9.81, H = 1.08;                             // height of the common centre of mass
 export const THROW = 4.2;                                    // m/s straight into something, and you are off
-const AIR = 1.2, OMEGA = 5.4, ZETA = 0.95, AGAINST = 0.2, TIGHT = 1 / 1.75, HOP = 2.45, BRAKE = { city: 4.4, road: 6.2, trail: 6.4 };
+const AIR = 1.2, OMEGA = 5.4, ZETA = 0.95, AGAINST = 0.2, TIGHT = 1 / 1.75, HOP = 2.45, BRAKE = { city: 4.4, road: 6.2, trail: 6.4, moto: 9.4 };
 export const SPRINT_S = 14, REST_S = 21;                     // seconds of sprint in full legs, seconds to get them back
 export const HOP_MOST = 4.6;                                 // m/s up from a hop held to the full: 1.08 m, 0.94 s
 const TURN = 8.6, SPIN = 8.2, BALANCE = 0.62, NOSE = 0.85, OVER = 1.22, CROOKED = 0.65, CLEAN = 0.24, HOLD = { nohander: 1, superman: 1 };
@@ -65,7 +65,7 @@ export class Bicycle {
     const sprint = !!I.sprint && pedal > 0.1 && !this.spent;
     this.legs = clamp(this.legs + (sprint ? -dt / SPRINT_S : dt / (pedal > 0.1 ? REST_S * 1.5 : REST_S)), 0, 1); if (this.legs <= 0) this.spent = true;
     this.effort += ((sprint ? 1 : 0) - this.effort) * Math.min(1, dt * 2.5);
-    this.up += clamp((sprint && this.v > 2 ? 1 : 0) - this.up, -dt * 1.9, dt * 1.7);
+    this.up += clamp((sprint && this.v > 2 && !b.engine ? 1 : 0) - this.up, -dt * 1.9, dt * 1.7);
     const start = 1.5 * Math.max(0, 1 - Math.max(0, this.v) / (this.easy ??= cruiseOf(b, b.cruise)));                  // anybody pushes harder until the bike rolls
     const watts = pedal * (b.cruise * (1 + start) + (b.sprint - b.cruise) * this.effort), most = pedal * (b.force[0] + (b.force[1] - b.force[0]) * this.effort);
     /* ---- along ---- */
@@ -98,14 +98,14 @@ export class Bicycle {
     const down = !this.air && nv < 0.9 && !(pedal > 0.05); this.foot += clamp((down ? 1 : 0) - this.foot, -dt * 3.2, dt * 3.4);
     const top = 1.32 + 0.55 * this.effort, turns = pedal > 0.05 && nv > -0.1 ? top * (1 - Math.exp(-Math.max(nv, 0.25) / (b.id === 'city' ? 5.0 : 4.6) / top)) * (0.55 + 0.45 * pedal) : 0;      // a second, through the gears
     this.coasting = turns === 0 && nv > 0.6; this.cadence = turns;
-    if (turns) this.crank += turns * Math.PI * 2 * dt;
+    if (b.engine) this.crank = Math.PI / 2; else if (turns) this.crank += turns * Math.PI * 2 * dt;
     else { const T = Math.PI * (nv > 2.2 ? 1 : 2), goal = Math.round((this.crank - Math.PI / 2) / T) * T + Math.PI / 2; this.crank += clamp(goal - this.crank, -dt * 3.5, dt * 3.5); }        // level pedals; the right one ahead for stopping
     this.rock = this.up * 0.065 * Math.sin(this.crank); this.wheel += (nv * dt) / b.R;
     /* ---- move ---- */
     const c = Math.cos(this.yaw), z = Math.sin(this.yaw); let x1 = this.x + c * nv * dt, z1 = this.z - z * nv * dt;
     if (W.solve) {
       let bx = 0, bz = 0; for (const [o, r] of [[b.front[0], 0.24], [-0.12, 0.32]]) { const px = x1 + c * o, pz = z1 - z * o, q = W.solve(px, pz, r, this.y); let dx = q[0] - px, dz = q[1] - pz; const d = Math.hypot(dx, dz); if (d < 1e-5) continue;
-        const nx = dx / d, nz = dz / d, into = -(c * nx - z * nz) * nv; if (into > THROW) { this.crashed = { speed: into, nx, nz, why: 'wall' }; return; }
+        const nx = dx / d, nz = dz / d, into = -(c * nx - z * nz) * nv; if (into > (b.throw ?? THROW)) { this.crashed = { speed: into, nx, nz, why: 'wall' }; return; }
         if (into > 0) { this.v *= Math.max(0, 1 - dt * 14 * (into / Math.max(0.1, nv)) ** 2); if (into > 0.8) this.jolt = Math.max(this.jolt, into / 5); if (o > 0) this.yaw += clamp((-z * dx - c * dz) / b.base, -2.5 * dt, 2.5 * dt); }      // turned along the wall
         if (Math.hypot(dx, dz) > Math.hypot(bx, bz)) { bx = dx; bz = dz; } }
       x1 += bx; z1 += bz;

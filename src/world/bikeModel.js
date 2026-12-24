@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { Fn, attribute, uniform, varying, vec2, vec3, vec4, float, cos, sin, dot, cross, mix, step, abs, normalize, cameraViewMatrix } from 'three/tsl';
-import { BIKES, KINDS, SADDLE0, pedalAt, ankling } from '../vehicle/bikeSpecs.js';
+import { ALL, BIKES, SADDLE0, pedalAt, ankling } from '../vehicle/bikeSpecs.js';
 import { ViewCone } from '../core/viewCone.js';
+import { buildMoto } from './motoModel.js';
 
 /**
  * The bicycles, built from the numbers in vehicle/bikeSpecs.js (2026-12-22): no
@@ -25,7 +26,7 @@ export const standPivot = (b) => (b.stand === 'centre' ? [b.rear[0], b.rear[1] -
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 /* colours, sRGB hex, roughness, metalness; `p` 1 takes the paint of the bike; `e` lamp glow at night */
-const M = {
+export const M = {
   paint: { c: 0xffffff, r: 0.34, m: 0.15, p: 1 }, chrome: { c: 0xd6d9dc, r: 0.22, m: 0.92 }, alloy: { c: 0xb4b8bc, r: 0.4, m: 0.85 }, steel: { c: 0x8b9094, r: 0.45, m: 0.8 },
   black: { c: 0x17181a, r: 0.55, m: 0.1 }, rubber: { c: 0x121315, r: 0.86, m: 0 }, wall: { c: 0x1b1c1e, r: 0.8, m: 0 }, grip: { c: 0x2a2623, r: 0.8, m: 0 }, leather: { c: 0x211d1b, r: 0.6, m: 0 },
   tan: { c: 0x6d4527, r: 0.62, m: 0 }, chain: { c: 0x6f7376, r: 0.38, m: 0.85 }, chain2: { c: 0x34373a, r: 0.45, m: 0.8 }, wire: { c: 0xa9adb0, r: 0.42, m: 0.75 }, cable: { c: 0x1c1d20, r: 0.5, m: 0 },
@@ -33,7 +34,7 @@ const M = {
 };
 
 /** Triangles with everything a vertex carries. Winding always follows the normals. */
-class Mesh {
+export class Mesh {
   constructor(q) { this.q = q; this.P = []; this.N = []; this.U = []; this.C = []; this.A = []; this.I = []; this.part = 0; this.col = new THREE.Color(); }
   pick(n, m, f) { return this.q === 0 ? n : this.q === 1 ? m : f; }
   v(p, n, u, w, mat) {
@@ -98,7 +99,7 @@ class Mesh {
   }
 }
 /** Points along a smooth curve through `pts`. */
-const curve = (pts, n) => new THREE.CatmullRomCurve3(pts.map((p) => V(...p)), false, 'centripetal').getPoints(n);
+export const curve = (pts, n) => new THREE.CatmullRomCurve3(pts.map((p) => V(...p)), false, 'centripetal').getPoints(n);
 const both = (f) => { f(1); f(-1); };
 
 function wheel(k, b, part, [x, y], rear) {
@@ -133,6 +134,7 @@ const SADDLE = { x: 0, y: 0 };
 
 /** One bike at one level of detail (0 near .. 2 far), in its own frame. */
 export function buildBike(id, q = 0) {
+  if (BIKES[id].engine) return buildMoto(q);
   const b = BIKES[id], k = new Mesh(q), city = id === 'city', road = id === 'road', trail = id === 'trail', S = k.pick(10, 6, 4), T = k.pick(8, 5, 3), [ax, ay] = b.axis, on = (t, z = 0) => V(b.top[0] + ax * t, b.top[1] + ay * t, z), seat = (h, z = 0) => V(b.bb[0] + b.seatDir[0] * h, b.bb[1] + b.seatDir[1] * h, z), hub = b.rear, F = b.front;
   SADDLE.x = seat(SADDLE0).x; SADDLE.y = seat(SADDLE0).y;
   wheel(k, b, PART.front, F, false); wheel(k, b, PART.rear, hub, true);
@@ -301,7 +303,7 @@ export class BikeFleet {
     this.scene = scene; this.max = max; this.list = []; this.meshes = []; this.material = bikeMaterial(); this.cone = new ViewCone(0.06); this.shadows = shadows;
     this.stats = { draws: 0, triangles: 0, bikes: 0 };
     this.group = new THREE.Group(); this.group.name = 'bicycles'; scene.add(this.group);
-    this.kinds = KINDS.map((id) => [0, 1, 2].map((q) => ({ id, q, mesh: null, n: 0 })));
+    this.kinds = ALL.map((id) => [0, 1, 2].map((q) => ({ id, q, mesh: null, n: 0 })));
   }
   /** Models are made when the first bike of a kind comes that near: a few ms each, one a frame. */
   #level(L) {
@@ -322,7 +324,7 @@ export class BikeFleet {
     for (const b of this.list) {
       const d = b._d = p ? Math.hypot(b.x - p.x, (b.y || 0) - p.y, b.z - p.z) : 0; if (d > FAR && !b.mine) continue;
       if (cone && !cone.sees(b.x, b.y + 0.55, b.z, d < MID ? 4 : 1.1)) continue;                 // near ones a little outside the picture still cast into it
-      const row = this.kinds[KINDS.indexOf(b.kind)]; let q = b.mine || d < NEAR ? 0 : d < MID ? 1 : 2;
+      const row = this.kinds[ALL.indexOf(b.kind)]; let q = b.mine || d < NEAR ? 0 : d < MID ? 1 : 2;
       if (!row[q].mesh && made++ > 0) { q = [2, 1, 0].find((i) => row[i].mesh) ?? -1; if (q < 0) continue; }
       const L = this.#level(row[q]); if (L.n >= L.cap) continue;
       const A = L.buf.array, o = L.n++ * STRIDE, e = bikeMatrix(b).elements;

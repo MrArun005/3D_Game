@@ -28,7 +28,8 @@ export class Bikes {
     /* The kickers: ground to a wheel, a wall to your feet, and nothing in your way while you ride. */
     this.ramps = new BikeRamps(g.scene, groundHeightAt); const stood = this.park.solids.bind(this.park); this.park.solids = (x, z, out, skip) => { stood(x, z, out, skip); return this.ride?.riding ? out : this.ramps.solids(x, z, out); };
     this.ride = new Cycling({ onFoot: g.onFoot, park: this.park, fleet: this.fleet, sound: this.sound, hud: new BikeHud(), hooks: {
-      hurt: g.hurt, dead: g.dead, wet: g.wet, stunt: g.stunt, ramp: this.ramps.at, flash: (t) => g.flash((g.touch && THUMB[t]) || t), soft: (x, z) => (g.district.tarmacDepth(x, z) > 9 ? 0.6 : 0),
+      stay: () => { const r = this.rush; if (!r?.on) return false; if (r.state === 'over') { r.stop(); return true; } const t = performance.now(); if (t - (this.asked ?? -9e9) < 3000) r.stop('BIKE RUSH · YOU LEFT THE RACE'); else { this.asked = t; g.flash('F AGAIN TO LEAVE THE RACE'); } return true; },
+      hurt: (k, x, z) => g.hurt(this.rush?.on ? k * 0.12 : k, x, z), dead: g.dead, wet: g.wet, stunt: (e) => { if (this.rush?.on) this.rush.stunt(e); else g.stunt(e); }, ramp: this.ramps.at, flash: (t) => g.flash((g.touch && THUMB[t]) || t), soft: (x, z) => (g.district.tarmacDepth(x, z) > 9 ? 0.6 : 0),
       people: (x, z, r) => (this.crowd?.people ?? []).filter((p) => p.live && !p.down && Math.abs(p.x - x) < r && Math.abs(p.z - z) < r),
       knock: (p, vx, vz, v) => { g.crime(v); if (p.scene && p.scene.kind !== 'ride' && p.scene.kind !== 'beach' && g.rage(p)) return; p.vx = vx; p.vz = vz; p.dead = false; p.down = 0.001; },
     } });
@@ -49,8 +50,10 @@ export class Bikes {
   update(dt, you, yaw, lists, own, signal, away) {
     const Y = this.you, C = this.cars; Y.x = you.x; Y.z = you.z; Y.yaw = yaw; Y.onFoot = this.g.onFoot.active; if (away && this.riding) this.ride.drop(); this.ramps.see(you.x, you.z);
     C.length = 0; for (const l of lists) for (const v of l) if (v.live) C.push(v); if (own) C.push(own);
-    this.riders?.update(dt, Y, signal); this.ride.update(dt, Y, C, this.g.solid, this.riders && ((f) => this.riders.put(f)));
+    this.riders?.update(dt, Y, signal); this.rush?.update(dt, this.g.dead()); this.ride.update(dt, Y, C, this.g.solid, (f) => { this.riders?.put(f); if (this.rush?.on) this.rush.put(f); });
   }
+  /** The left button on a motorbike: a kick, in a race. */
+  kick() { if (this.rush?.on) this.rush.kick(); }
   draw(camera) { this.fleet.draw(camera); }
   night(k) { this.dark = k; setBikeNight(k); }
   /** One brought to you (the phone): at your right hand and pointing where you look, on its stand: across your way, the first push went into a wall. */

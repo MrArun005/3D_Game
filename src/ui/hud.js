@@ -470,6 +470,7 @@ export class Hud {
       for (const [k, c, dash] of [['metro', 'rgba(64,132,255,0.8)', [3, 5]], ['rail', 'rgba(94,214,140,0.9)', [7, 4]]]) { g.strokeStyle = c; g.lineWidth = 3; g.setLineDash(dash); g.beginPath(); this.rail.lines[k].forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.stroke(); }
       g.setLineDash([]);
     }
+    if (this.rush) { const px = X(this.rush.x), pz = Z(this.rush.z); g.fillStyle = '#ff2f6d'; g.beginPath(); g.arc(px, pz, 9, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '800 11px ui-monospace,Menlo,monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('R', px, pz + 0.5); }
     /* Stations, and the shops you can walk into: side by side where they share a corner. */
     const marks = [...(this.rail?.frame ? this.rail.marks.map((s) => ({ ...s, t: s.m ? 'M' : 'T', c: s.m ? '#1268d8' : '#1d8a5a', ink: '#ffffff', size: 10 })) : []), ...(this.stores ?? []).map((s) => ({ x: s.x, z: s.z, t: '$', c: '#e0a526', ink: '#17130a', size: 11 }))];
     for (const s of moveApart(marks.map((s) => ({ ...s, px: X(s.x), pz: Z(s.z) })))) {
@@ -814,7 +815,7 @@ export class Hud {
    * flash()'s own 2.5 s de-dup would re-post it every few seconds of a slide
    * along the barrier.
    */
-  roadClosed(text = 'ROAD CLOSED · ?fullmap FOR THE WHOLE BAY') {
+  roadClosed(text = 'ROAD CLOSED · THE STORY IS IN THE CITY') {
     const now = performance.now();
     if (now - (this._roadClosedAt ?? -Infinity) < 4000) return;
     this._roadClosedAt = now;

@@ -16,6 +16,7 @@ const MIX = [['city', 0.72], ['trail', 0.88], ['road', 1]];
 export const PAINT = {
   city: [0x9aa3a8, 0x2c3f57, 0x6e1f24, 0xd9d4c5, 0x24282c, 0x4f6d5c, 0xb9895a],
   road: [0xb3201f, 0xe8e8e4, 0x1b2430, 0x1d5f8a, 0xd8a21c],
+  moto: [0xb5121b, 0x15181c, 0x1656b0, 0xe08a12, 0xe4e2da, 0x1f7a4d],
   trail: [0x2b6b3d, 0xd2571b, 0x23262b, 0x2f5d94, 0x8d9196],
 };
 const keyOf = (x, z) => `${Math.floor(x / CHUNK)},${Math.floor(z / CHUNK)}`;
@@ -49,6 +50,20 @@ export function parkPlan(district, near = []) {
         if (near.some((p) => Math.hypot(p.x - x, p.z - z) < 1.9)) continue;                     // and so does the shop's door
         if (list.some((e) => Math.abs(e.x - x) < 0.5 && Math.abs(e.z - z) < 0.5)) continue;
         list.push({ x, z, yaw, kind: b.kind, paint: b.paint, steer: st, seat });
+      }
+    }
+  }
+  /* Motorbikes: one here and there all over the town, two or three where people gather, tail to the kerb. */
+  const m = mulberry32(0x3071);
+  for (const s of district.segments) {
+    const dx = s.bx - s.ax, dz = s.bz - s.az, L = Math.hypot(dx, dz); if (L < 46) continue; const ux = dx / L, uz = dz / L;
+    for (let t = 16 + m() * 40; t < L - 16; t += 110 + m() * 130) {
+      const side = m() < 0.5 ? 1 : -1, n = m() < 0.25 ? 3 : m() < 0.4 ? 2 : 1, way = Math.atan2(-uz, ux), yaw = way - side * Math.PI / 2 + (m() - 0.5) * 0.25;
+      for (let i = 0; i < n; i++) {
+        const o = s.half + 1.15, a = t + (i - (n - 1) / 2) * 1.15, x = s.ax + ux * a - uz * o * side, z = s.az + uz * a + ux * o * side, c = Math.cos(yaw), q = -Math.sin(yaw), paint = PAINT.moto[Math.floor(m() * PAINT.moto.length)], seat = m(), steer = m() * 0.4;
+        if ([-0.9, 0, 0.9].some((e) => { const px = x + c * e, pz = z + q * e; return district.tarmacDepth(px, pz) < 0.1 || inBuilding(district, px, pz, 0.45) || keep(px, pz, 0.4) || district.laneAt?.(px, pz, 0.8); })) continue;
+        if (nodes.some((p) => Math.hypot(p.x - x, p.y - z) < s.half + 7) || near.some((p) => Math.hypot(p.x - x, p.z - z) < 2.4) || list.some((e) => Math.hypot(e.x - x, e.z - z) < 1.05)) continue;
+        list.push({ x, z, yaw, kind: 'moto', paint, steer, seat });
       }
     }
   }

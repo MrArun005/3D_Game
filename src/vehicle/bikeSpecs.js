@@ -40,7 +40,17 @@ export const BIKES = {
     mass: 86, cda: 0.47, crr: 0.0095, cruise: 118, sprint: 690, force: [185, 285], maxLean: 38 * D, step: 'over',
   },
 };
-export const KINDS = Object.keys(BIKES);
+export const KINDS = Object.keys(BIKES);                      // the ones with pedals
+/* The motorbike (2026-12-24): the same frame, the same balance, the same body on top, and an engine where the legs were.
+   `engine`: the feet stay on pegs (`bb`, a crank of no length), `seatH` is one height for everybody; `throw`: how hard a wall it takes to throw you. */
+BIKES.moto = {
+  name: 'MOTORBIKE', engine: true, R: 0.315, tyre: 0.062, rear: [-0.7, 0.315], front: [0.72, 0.315], bb: [-0.13, 0.375],
+  head: 65 * D, top: [0, 0.95], crank: 0, pedalZ: 0.2, seat: 76 * D, seatH: 0.42, knee: 100 * D,
+  grip: { at: [0.3, 1.03, 0.325], in: [0.2, 0.05, -0.97], out: [0.93, -0.36, 0.1], rad: 0.0175 },
+  trunk: [0.5, 0.6], stand: 'side', restLean: 10 * D, kerb: 0.93, throw: 7.5,
+  mass: 255, cda: 0.6, crr: 0.014, cruise: 27000, sprint: 64000, force: [1650, 2600], maxLean: 48 * D, step: 'over',
+};
+export const ALL = Object.keys(BIKES);
 for (const [k, b] of Object.entries(BIKES)) {
   b.id = k; b.base = b.front[0] - b.rear[0];
   b.top[0] = b.front[0] - 0.046 / Math.sin(b.head) - (b.top[1] - b.front[1]) / Math.tan(b.head);      // the fork's rake: the hub 46 mm ahead of the axis
@@ -90,6 +100,7 @@ export function ankleOver(L, p, td, out = [0, 0, 0]) {
 export const HIP_UP = 0.085;
 /** The saddle for this leg: the height above the axle, up the seat tube, that leaves the knee at `b.knee` at the bottom of the turn. */
 export function saddleFor(b, L, size = 1) {
+  if (b.seatH) return b.seatH;
   const m = { ...L, a: L.a * size, b: L.b * size, ankle: L.ankle * size, ball: L.ball * size }, far = Math.sqrt(m.a * m.a + m.b * m.b - 2 * m.a * m.b * Math.cos(b.knee));
   let lo = 0.4, hi = 0.9;
   for (let i = 0; i < 24; i++) {
