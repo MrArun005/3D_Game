@@ -933,9 +933,8 @@ export function dressFacades(batch, boxes, district, roadNear, signs = null, win
  * over, 235 drawn twice beside one), and a split segment (playArea.js
  * segmentSplit) has two owners along its length.
  */
-export function farLampHeads(district, keptFor = null) {
+export function farLampHeads(district, keptFor = null, segs = district.segments) {
   const out = [];
-  const segs = district.segments;
   for (let si = 0; si < segs.length; si++) {
     const s = segs[si];
     if (s.cls === 'freeway' || s.cls === 'ramp') continue;

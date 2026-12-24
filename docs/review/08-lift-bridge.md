@@ -53,11 +53,14 @@ The bridge loads no model and no picture; steel and concrete are the materials t
 - No real GPU, phone or frame rate. The one console error is the same missing file (404) as before.
 - The rest of the skyline stays off in public; its proposal with counted cost and file rights is not written yet.
 
-## Doubled lamps, repaired afterwards
-The lead saw lamp posts twice in the after-pictures. That was so. The bridge has six lamps on its parapet; the two roads on its deck also got the city's kerb row, which knew nothing of the bridge: 11 street lamps and a street sign at or past the parapet (22.1 to 24.1 m across; half the deck is 22.2 m), where there is no footway. Four or five of them stood close to a lamp of the bridge.
-- The city puts no kerb row beside this deck any more, nor the far glare lights that go with it (`spans.js offLiftDeck`, `dressing.js`). The approach roads keep theirs.
-- The city's lamps had also cast the pools of light on the road. The bridge's six lamps now cast one each, in the batch each block already has.
-- Pictures: `08-lift-bridge-lamps.jpg` (Balanced, WebGL, software renderer). Draws in six views, before and after: 362/357, 537/539, 506/506, 493/491, 520/521, 507/511; triangles the same to 0.01M. Traffic moves between the runs.
-- Test: "its lamps are its own" fails on the version before. `npm test`: 1,219 of 1,219.
-- To know: between the towers and up to them, 112 to 244 m along the deck, the bridge has no road lamp, by its own design (the lift span). Until now five to six city lamps stood there, so that stretch is darker at night.
-- Not checked: WebGPU, real GPU, and the driving, traffic and memory checks of the bridge again in the browser after this change.
+## Lamps, posts and the second railing, repaired afterwards
+Found by the lead (doubled lamps) and session 6 (CHECK-T10, "Lamps and other doubles"). Three builders each hung lamps on this deck.
+- **The city's kerb row** (`dressing.js`): 11 lamps and a street sign at or past the parapet, where there is no footway. It leaves this deck alone, with its far glare lights (`offLiftDeck`). The approach roads keep theirs.
+- **The ordinary bridge builder** (`spans.js`): small posts at the edge of each road, whether or not it had built a parapet there; here those edges lie inside the deck, so posts stood in the lanes without a body. **The cause was not special to this bridge.** Of its 241 lamps in the bay 61 had no parapet under them: 10 on the lift deck, 1 on its approach, 2 beside it, 10 on the expressway and its ramps (around 3111,770; 3058-3094,752-774; 3184-3228,1339-1573; 3040-3052,2317-2333), 38 on the raceway island (35 along z 2451, 3 at 3818-3845,2998). Now a lamp stands only on a parapet that is solid; if its side has none, on the other side; on the island, which has no parapets, 0.8 m beside the kerb with a body of its own. 208 lamps are left.
+- It also hung lamps within 5 m of the same street's own lamp, on other bridges too: near (1602,1268), (1537,1118), (1518,1141), (1664,1679), (1712,1639), (1747,1795), (2175,3011), (2201,2988). The street's lamp stays, the small one goes.
+- **The bridge's own row** (`liftBridge.js`): 15 lamps in place of 6, every 22 m on alternate sides, over the lift span too (6.5 m high there, under the bracing). The one gap is DOCK ROAD's junction. They stand on the solid wall, and each casts a pool of light on the road; only the city's lamps did before. The model is 10,104 triangles of its 14,000, still four draws.
+- **The second railing** at 317 and 344-355 m belonged to two streets that leave the deck: they build no wall within 2.2 m outside the bridge's, unless there is open water under it. Two walls by the water (58 and 279 m) stay for that reason.
+
+Pictures: `08-lift-bridge-lamps.jpg`, same places before and after, day and night (Balanced, WebGL, software renderer). Draws, before/after: day 507/507, 428/427, 456/456, 468/468; night 514/513, 419/417, 460/459, 488/489. Triangles the same to 0.01M.
+Tests: three new ones in `test/liftBridgePublic.test.js` (the row, every lamp in the bay, one railing); all three fail on the version before. `npm test`: 1,221 of 1,221.
+Not checked: WebGPU, real GPU; pictures of the other bridges, the expressway and the island (counted in node only); traffic and memory on the bridge again in the browser. Driving and walking over it: in node, by the tests above.

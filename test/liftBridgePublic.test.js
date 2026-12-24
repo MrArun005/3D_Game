@@ -57,12 +57,28 @@ test('nothing but the bridge\'s own walls stands on its deck', () => {
 });
 
 test('its lamps are its own: the city hangs none in the air beside the parapet, near or far, and stands them again behind the bridge', async () => {
-  const { farLampHeads } = await import('../src/world/dressing.js'), row = /lamp|street_sign|banner|meter|bin$|post_box/, on = (x, z, out = 3) => tOf(x, z) > 0 && tOf(x, z) < L && Math.abs(oOf(x, z)) < half + out;
-  const lamps = city.world.heroLightsByChunk.get('landmarks').filter((l) => Math.abs(oOf(l.x, l.z)) < half && Math.abs(oOf(l.x, l.z)) > 5); assert.equal(lamps.length, 6);
+  const { farLampHeads } = await import('../src/world/dressing.js'), kit = /lamp|street_sign|banner|meter|bin$|post_box/, on = (x, z, out = 3) => tOf(x, z) > 0 && tOf(x, z) < L && Math.abs(oOf(x, z)) < half + out;
+  const lamps = city.world.heroLightsByChunk.get('landmarks').filter((l) => Math.abs(oOf(l.x, l.z)) < half && Math.abs(oOf(l.x, l.z)) > 5); assert.equal(lamps.length, 15);
+  const row = lamps.map((l) => [tOf(l.x, l.z), Math.sign(oOf(l.x, l.z))]).sort((p, q) => p[0] - q[0]);                                                  // one row, 22 m apart, side by side; DOCK ROAD's opening is the one gap
+  row.slice(1).forEach(([t, s], i) => { const d = t - row[i][0]; assert.ok(Math.abs(d - 22) < 0.1 && s === -row[i][1] || Math.abs(d - 44) < 0.1 && inGap(t - 22, -s, 4), `lamp at ${t | 0} m, ${d.toFixed(1)} m on`); });
   for (const l of lamps) { const P = city.world.poolsByChunk.get(`${Math.floor(l.x / 256)},${Math.floor(l.z / 256)}`); assert.ok(l.deck && P?.at.some(([x, z]) => Math.hypot(x - l.x, z - l.z) < 0.1), `no light on the road under the lamp at ${tOf(l.x, l.z) | 0} m`); }
-  assert.deepEqual(put.filter(([n, x, z]) => row.test(n) && on(x, z)).map(([n, x, z]) => `${n} ${tOf(x, z) | 0} m, ${oOf(x, z).toFixed(1)} across`), []);
+  assert.deepEqual(put.filter(([n, x, z]) => kit.test(n) && on(x, z)).map(([n, x, z]) => `${n} ${tOf(x, z) | 0} m, ${oOf(x, z).toFixed(1)} across`), []);
   const far = farLampHeads(D); assert.deepEqual(far.filter((h) => on(h.x, h.z)).map((h) => tOf(h.x, h.z) | 0), []);
   for (const l of [put.filter(([n]) => /lamp_arterial/.test(n)).map(([, x, z]) => ({ x, z })), far]) assert.ok(l.some((h) => tOf(h.x, h.z) < 0 && tOf(h.x, h.z) > -45 && Math.abs(oOf(h.x, h.z)) < half + 3), 'the road up to it keeps its lamps');
+});
+
+test('every lamp the bridge builder hangs, in the whole bay, stands on a wall it built or beside the kerb with a body: none in a lane, none on the lift deck', async () => {
+  const { farLampHeads } = await import('../src/world/dressing.js'), { buildSpan, overLiftDeck } = await import('../src/world/spans.js'); let n = 0; const bad = [];
+  for (const s of D.segments) {
+    const r = buildSpan(s, D), l = Math.hypot(s.bx - s.ax, s.bz - s.az), nx = -(s.bz - s.az) / l, nz = (s.bx - s.ax) / l;
+    for (const p of r.lamps) { n++; const sd = Math.sign((p.x - s.ax) * nx + (p.z - s.az) * nz), x = p.x + nx * sd * 1.1, z = p.z + nz * sd * 1.1; if (overLiftDeck(D, x, z, 3) || !r.solids.some((b) => depthIn(b, x, z) > -0.3)) bad.push(`${s.cls} ${x | 0},${z | 0}`);
+      if (farLampHeads(D, null, [s]).some((h) => Math.hypot(h.x - p.x, h.z - p.z) < 5)) bad.push(`beside a street lamp: ${s.cls} ${x | 0},${z | 0}`); }
+  }
+  assert.ok(n > 150, `${n} lamps`); assert.deepEqual(bad, []);
+});
+
+test('one railing along the deck: no other wall runs within 2 m outside it on dry ground', () => {
+  for (const b of new Set([...city.world.solidsByChunk.values()].flat())) { if (b.landmark || !b.hw) continue; const t = tOf(b.x, b.z), o = Math.abs(oOf(b.x, b.z)); assert.ok(!(t > 2 && t < L - 2 && o < half + 2 && ![-2, 0, 2].some((k) => D.inOpenWater(b.x + uz * k, b.z - ux * k))), `a wall ${t | 0} m along, ${(o - half).toFixed(1)} m outside`); }
 });
 
 /** Hold a line with the real car; what it reports, how far it came. */
