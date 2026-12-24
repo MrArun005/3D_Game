@@ -1,5 +1,6 @@
 import { Things, boxesOf, carSolid, CAR } from './footThings.js';
 import { useCityAttributes } from '../core/cityInstances.js';
+import { trackDraws, forgetDraws } from '../core/drawRecords.js';
 import { BlockRetirement, leadCell, streamPlan, retainAxis } from './streamPlan.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -183,6 +184,7 @@ export class DistrictWorld {
     this.retirement = new BlockRetirement();
     this.retired = [];
     this.cityInstances = opts.cityInstances;
+    if (opts.renderer) trackDraws(opts.renderer);
     this.forest = new Forest(scene,assets.geo.species,this.cityInstances);
     this.chunks = new Map();
     /* Arun's authored neon towers, baked once and merged into each Tokyo chunk
@@ -888,7 +890,7 @@ export class DistrictWorld {
     const regent = this.regentMeshes.get(k);
     if (regent) {
       for (const mesh of [regent.mesh, regent.proxy]) {
-        if (mesh) { this.scene.remove(mesh); this.retired.push(mesh.geometry); }
+        if (mesh) { this.scene.remove(mesh); this.retired.push(mesh.geometry, { dispose: () => forgetDraws(mesh) }); }
       }
     }
     // InstanceBatch.emit checks this flag after each await, including on
@@ -898,6 +900,8 @@ export class DistrictWorld {
       if (o.userData?.batched) this.catalogue.releaseBatched(o.userData.batched);
       if (o.isInstancedMesh) this.retired.push(o);
       if (o.geometry?.userData?.owned) this.retired.push(o.geometry);
+      if (o.userData?.ownMaterial) this.retired.push(o.material);
+      if (o.material) this.retired.push({ dispose: () => forgetDraws(o) });   // last in, first out: before its buffers go
     });
     for (const registry of [this.chunks, this.pending, this.regentMeshes, this.propGroups,
       this.facadeGroups, this.parkedLod, this.parkedByChunk, this.signalsByChunk,
@@ -1593,7 +1597,7 @@ export class DistrictWorld {
       /* Basic, not Standard: instanceColor multiplies the DIFFUSE term, so an
          emissive-white Standard material renders every lens white no matter
          what colour the phase says it is. A lens is self-luminous anyway. */
-      new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
+      A.mat.signalLamp,      // one for the city: a new one for every block was never freed
       lens.length,
     );
     lens.forEach((mm, i) => lensMesh.setMatrixAt(i, mm));

@@ -128,6 +128,7 @@ export function buildGlare(heads, seed = 1, far = false) {
     ? new THREE.InstancedBufferAttribute(Float32Array.from(heads, (h) => (h.kept === 0 ? 0 : 1)), 1) : null;
   const sp = new THREE.Sprite(glareMaterial(posAttr, colAttr, phAttr, far, scAttr, keptAttr));
   sp.count = n;
+  sp.userData.ownMaterial = true;   // its nodes hold this block's buffers: goes when the block goes
   sp.frustumCulled = false;      // bundle contents are culled as a chunk
   sp.renderOrder = 3;
   return sp;

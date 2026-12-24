@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { useCityAttributes } from '../core/cityInstances.js';
+import { forgetDraws } from '../core/drawRecords.js';
 import { SHADOW_ONLY_LAYER } from '../core/renderer.js';
 import { BARK } from './foliage.js';
 
@@ -125,6 +126,7 @@ export class Forest {
   allocate(b) {
     for (const mesh of b.meshes) {
       this.scene.remove(mesh);
+      forgetDraws(mesh);
       if (mesh.isInstancedMesh) mesh.dispose();
       else mesh.geometry.dispose();
     }
