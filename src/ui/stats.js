@@ -83,17 +83,18 @@ export function countReplays(renderer) {
  * the bytes that are uploaded instead: the levels the file brings.
  * It also books a texture once, when it is first used: one whose image is still
  * loading is a 1 x 1 stand-in then, and stays 5 bytes in the sum for ever. Book
- * it again when its real texture is made.
+ * it again when its real texture is made. The levels are added up right there:
+ * the ultra set drops its own copy as soon as it is uploaded, before three books it.
  */
 export function sizeTextures(renderer) {
   const info = renderer?.info, backend = renderer?.backend;
   if (!info?.memoryMap || info.__sized) return;
   info.__sized = true;
-  const create = info.createTexture;
+  const create = info.createTexture, sent = new WeakMap();
+  const levels = (texture) => { let n = 0; for (const level of texture.mipmaps ?? []) n += level.data?.byteLength ?? 0; return n; };
   const mend = (texture) => {
     if (!texture.isCompressedTexture || info.memoryMap.get(texture) !== 1) return;
-    let bytes = 0;
-    for (const level of texture.mipmaps ?? []) bytes += level.data?.byteLength ?? 0;
+    const bytes = levels(texture) || sent.get(texture);
     if (!bytes) return;
     info.memoryMap.set(texture, bytes); info.memory.texturesSize += bytes - 1; info.memory.total += bytes - 1;      // destroyTexture() takes away what the map holds
   };
@@ -102,6 +103,7 @@ export function sizeTextures(renderer) {
   const make = backend?.createTexture;
   if (typeof make === 'function') backend.createTexture = function (texture, options) {
     make.call(this, texture, options);
+    if (texture.isCompressedTexture) sent.set(texture, levels(texture));
     const was = info.memoryMap.get(texture);
     if (was === undefined) return;              // the first time: three books it itself, right after this
     const now = info._getTextureMemorySize(texture);

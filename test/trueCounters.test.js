@@ -68,6 +68,11 @@ test('a compressed file that arrives late counts too', () => {
   Object.assign(t, { isCompressedTexture: true, mipmaps: [{ data: new Uint8Array(4000) }, { data: new Uint8Array(1000) }] }); r.backend.createTexture(t); assert.equal(info.memory.texturesSize, 5000);
   info.destroyTexture(t); assert.equal(info.memory.texturesSize, 0);
 });
+test('ULTRA: a file whose levels are dropped once uploaded, before three books it, keeps its bytes in the count', () => {
+  const r = fake(false), info = r.info, t = { isTexture: true, isCompressedTexture: true, mipmaps: [{ data: new Uint8Array(4000) }, { data: new Uint8Array(1000) }] }; r.backend.createTexture = () => {}; new Stats(r);
+  r.backend.createTexture(t); t.mipmaps = []; info.createTexture(t);                       // the order of three r185: make, onUpdate (ultraTextures.js), book
+  assert.equal(info.memory.texturesSize, 5000); info.destroyTexture(t); assert.equal(info.memory.texturesSize, 0); assert.equal(info.memory.total, 0);
+});
 test('shader programs are counted, and a hitch while new ones are built says so', () => {
   const r = fake(false), s = new Stats(r), warn = console.warn; console.warn = () => {};
   try {
