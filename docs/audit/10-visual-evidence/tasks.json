@@ -18,7 +18,7 @@
    "Police: time from the first star until an officer is within 25 m, 20 seeds at each of three places (`tools/sim/police.mjs`).",
    "Every job, race start, shop and train step in Little Tokyo on one list, with the streets it uses, and whether it can be finished today.",
    "A second run with the same seed gives the same figures.",
-   "The gap between passing and parked vehicles on the trial street, by kind of vehicle (session 4, worked out from widths: 1.5 m for two saloons today)."
+   "The gap between passing and parked vehicles on the trial street, by kind of vehicle."
   ],
   "see": [
    "The figures stand in one table in this folder, each with script, seed and commit."
@@ -455,7 +455,7 @@
   "wave": "B then C",
   "size": "L",
   "title": "Roads that fit their district",
-  "do": "Street by street, never by average. **Trial: one street**, from (2078, 1447) by (2075, 1555) to (2072, 1663): two pieces, 216 m, 18 m wide today, 12 m after. It runs past open block 309, and no place named in the story, the campaign or the first job lies within 150 m, so a mistake there harms least. Then Arun drives it and decides whether the next one follows. The list is under \"Roads by district\". **The houses do not move in the trial:** from wall to wall it stays 27.5 m, so each pavement grows from 4.75 to 7.75 m (session 4 built it in a scratch copy). That width is used: parking bays cut into the pavement, stalls, trees, bicycles. Moving the houses forward as well, to the 20 m STANDARD.md counts on, is a separate decision (D7).",
+  "do": "Street by street, never by average. **Trial: one street**, from (2078, 1447) by (2075, 1555) to (2072, 1663): two pieces, 216 m, 18 m wide today, 12 m after. It runs past open block 309, and no place named in the story, the campaign or the first job lies within 150 m, so a mistake there harms least. Then Arun drives it and decides whether the next one follows. The list is under \"Roads by district\". Version B of `WIDTHS.md` (`audit/2-little-tokyo`): **the houses do not move**, 0 of 848; the northern half stays 26.6 m from wall to wall and the pavements grow from 4.7 and 3.7 m to 7.8 and 6.8 m. **Nobody parks at the kerb of this street.** From the kerb: 0 to 1.5 m rails, bicycles, small trees, lamps; 1.5 to 4.2 m free for walking; from there to the wall goods, stools and tables that belong to the shop behind them. Houses moved forward (20.4 m, 76 houses change) would be its own step.",
   "files": [
    "src/world/district.js",
    "src/world/districtWorld.js",
@@ -473,10 +473,12 @@
   ],
   "accept": [
    "The trial street is 12 m from kerb to kerb, within 0.3 m, over its full length except the turning space at crossings. Each later street has its own line and its own yes.",
-   "At least 0.6 m between moving traffic, a bus included, and anything parked. With parking left at the kerb a 12 m street fails: 4 cm between saloons, and a bus overlaps a parked car by 36 cm (session 4, worked out from widths).",
+   "No car parks at the kerb of the trial street (8 do today); a bus always has 0.6 m or more to anything that stands. With parking left there, a bus would overlap a parked car by 36 cm (worked out from widths, not driven). Bays cut 2.2 m into the pavement are a later step, if the street feels empty.",
+   "Nothing stands in front of a door or lane mouth, and nothing between 1.5 and 4.2 m from the kerb. No house changes.",
+   "At most 2 draws and 30,000 triangles more.",
    "The road graph stays one connected piece, with the same start, garage, shops and mission places.",
    "Streets not on the list of the current district do not move by a centimetre.",
-   "The kerb moves and the pavement gets wider; tarmac is not painted over. At least 2.5 m of pavement stays free of things.",
+   "The kerb moves and the pavement gets wider; tarmac is not painted over.",
    "In wave C, arterials that stay wide have a planted median or trees on at least 60% of their length. Parked cars do not count.",
    "Hard braking with nothing ahead (cars that slow for a bend do not count): not more often than in V00, same seeds."
   ],
@@ -490,12 +492,13 @@
   "sameAs": "",
   "see": [
    "Northern half, from (2078, 1447) to (2075, 1555), judged after V10; the whole street after V09, because the southern half runs between open block 309 and a park. From both ends and the middle, by day and at 22:00, before and after: a narrow road between busy pavements, with no broad strip of bare paving.",
-   "Pavements look walkable: at least two people pass side by side beside lamps and trees."
+   "Pavements look walkable: at least two people pass side by side beside lamps and trees.",
+   "The same three views, 15:30 and 22:00, of today, of the trial and of the scratch copy with the houses moved forward, side by side for Arun."
   ],
   "play": [
    "**Traffic:** 30 minutes simulated, same seeds as V00: no more cars standing over 45 s, no more blocked junctions; buses and lorries turn without crossing a kerb.",
    "**Navigation:** the route line and both maps follow the new kerb; police reach you within 10% of the time in V00.",
-   "**Collisions:** robot over every metre of the changed street, nothing new stuck; parked cars stand in their bays.",
+   "**Collisions:** robot over every metre of the changed street, nothing new stuck; no parked car left in the road.",
    "**Missions:** every job, race, story and train step that starts, ends or passes there can still be reached (campaign, story, first train, jobs and findTheStory tests, and one played through by hand). The three crossroads can also be drawn by chance for a G job: play one courier, one fare and one race through them.",
    "Driving at 80 km/h through a changed street is still fun and not a squeeze."
   ],
@@ -631,7 +634,7 @@
   "wave": "B then C",
   "size": "L",
   "title": "Open ground gets a purpose, Little Tokyo first",
-  "do": "The plan file shows four Little Tokyo blocks without a building, but three are in use: 313 is the garage, 292 has KINGSWAY WINES and the way down to the metro hall, 297 has NIGHT OWL 24, which a job robs. So the trial is **block 309 at (2004, 1607)**, the only open one, and the leftover ground round the two shops. 313 is left alone. Garage, shops, metro stairs, bicycle ramps and the waiting place of the getaway car stay where they are. Other districts only after Little Tokyo meets the standard. No filling with copies: a place without a good idea stays open and is planted.",
+  "do": "The plan file shows four Little Tokyo blocks without a building, but three are in use: 313 is the garage, 292 has KINGSWAY WINES and the way down to the metro hall, 297 has NIGHT OWL 24, which a job robs. So the trial is **block 309 at (2004, 1607)**, the only open one, and the leftover ground round the two shops. 313 is left alone. Garage, shops, metro stairs, bicycle ramps and the waiting place of the getaway car stay where they are. Other districts only after Little Tokyo meets the standard. No filling with copies: a place without a good idea stays open and is planted. Idea from session 2 for 309: a small pay car park, which also brings back the 8 parked cars the trial street loses.",
   "files": [
    "src/world/district.js",
    "src/world/districtWorld.js",
