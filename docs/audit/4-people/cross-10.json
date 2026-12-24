@@ -21,7 +21,7 @@
   "how": "ran",
   "evidence": "measure-city.mjs run again, whole bay: class street 183.9 km, mean 21.9 m, 32% at 26 m or wider; arterial mean 30.3 m.",
   "severity": "P1",
-  "note": "The 48% in the finding is from the plan before the Tokyo and Regent streets are narrowed; the world as built gives 46%. The named line, district.js:1264, fills blocks with houses and sets no road width. Own count: 68% of the length at 26 m or wider already has a parked car at the kerb."
+  "note": "The 48% in the finding is from the plan before the Tokyo and Regent streets are narrowed; the world as built gives 46%. The named line, district.js:1264, fills blocks with houses and sets no road width. Own count: 17% of the length at 26 m or wider has a parked car at the kerb. (Corrected: 3382e05 said 68%, which had counted lamps, bins and other props as cars.)"
  },
  {
   "id": "10-05",

@@ -1,0 +1,12 @@
+// What stands today on the four Little Tokyo blocks the plan calls empty (292, 297, 309, 313), and who is on the other side of the district's 26 m streets. Whole bay, node.
+import { buildCity } from '../../../tools/sim/city.mjs';
+const { world, district: D } = await buildCity({ full: true }), T = D.blocks.filter((b) => b.district === 'LITTLE TOKYO');
+const rel = (b, x, z) => { const c = Math.cos(b.angle), s = Math.sin(b.angle), dx = x - b.x, dz = z - (b.z ?? b.y); return [dx * c + dz * s, -dx * s + dz * c]; }, on = (b, x, z, p = 0) => { const [u, v] = rel(b, x, z); return Math.abs(u) < b.w / 2 + p && Math.abs(v) < b.h / 2 + p; };
+const all = [...[...world.solidsByChunk.values()].flat(), ...(world.extraSolids ?? [])], parked = [...world.parkedByChunk.values()].flat();
+for (const id of [292, 297, 309, 313]) { const b = D.blocks.find((q) => q.id === id), here = all.filter((s) => on(b, s.x, s.z)), tags = {}; for (const s of here) { const k = s.tag ?? (s.store ? 'store' : s.district ? 'building' : 'other'); tags[k] = (tags[k] ?? 0) + 1; } const area = here.reduce((n, s) => n + 4 * (s.hw ?? 0) * (s.hd ?? 0), 0);
+  console.log(id, b.type, `solids ${here.length}`, JSON.stringify(tags), `footprint of all together ${area.toFixed(0)} of ${(b.w * b.h).toFixed(0)} m2, smaller solid things (yard props, posts, bins, cars) ${parked.filter((s) => on(b, s.x, s.z)).length}, of them cars ${parked.filter((s) => s.tag === 'parked' && on(b, s.x, s.z)).length}`); }
+const W = {}, other = (x, z) => { const b = D.blocks.find((q) => on(q, x, z, 6)); return b ? b.district : D.gridAt?.(x, z) ?? (D.districtAt(x, z) ? D.districtAt(x, z) + ' (no block)' : 'no block'); };
+for (const s of D.segments) { if (s.cls !== 'street') continue; const L = Math.hypot(s.bx - s.ax, s.bz - s.az), dx = (s.bx - s.ax) / L, dz = (s.bz - s.az) / L;
+  for (let u = 2.5; u < L; u += 5) { const x = s.ax + dx * u, z = s.az + dz * u, o = s.half + 8, a = other(x - dz * o, z + dx * o), b = other(x + dz * o, z - dx * o); if (![a, b].includes('LITTLE TOKYO')) continue; const k = `${(s.half * 2).toFixed(0)} m wide, across: ${a === 'LITTLE TOKYO' ? b : a}`; W[k] = (W[k] ?? 0) + 5; } }
+let L = 0, A = 0; for (const [k, m] of Object.entries(W).sort()) { console.log(k, m, 'm'); if (k.endsWith('LITTLE TOKYO')) { L += m; A += m * parseFloat(k); } }
+console.log(`ordinary streets with Little Tokyo on both sides: ${L} m, mean ${(A / L).toFixed(1)} m`);

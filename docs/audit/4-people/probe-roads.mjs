@@ -3,7 +3,7 @@
 import { buildCity } from '../../../tools/sim/city.mjs';
 const { THREE, world, district: D } = await buildCity({ full: true });
 const { buildPort, quaySegments } = await import('../../../src/world/port.js');
-const parked = [...world.parkedByChunk.values()].flat(), trees = [];
+const parked = [...world.parkedByChunk.values()].flat().filter((p) => p.tag === 'parked'), trees = [];
 for (const list of world.forest.cells.values()) for (const t of list) trees.push({ x: t.matrix.elements[12], z: t.matrix.elements[14] });
 const grid = (l) => { const g = new Map(); for (const p of l) { const k = Math.floor(p.x / 20) + ',' + Math.floor(p.z / 20); (g.get(k) ?? g.set(k, []).get(k)).push(p); } return (x, z, r) => { const i = Math.floor(x / 20), j = Math.floor(z / 20); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (const p of g.get(`${i + a},${j + b}`) ?? []) if (Math.hypot(p.x - x, p.z - z) < r) return true; return false; }; };
 const car = grid(parked), tree = grid(trees); let L = 0, nc = 0, nt = 0, n = 0, roads = 0, pass = 0;
