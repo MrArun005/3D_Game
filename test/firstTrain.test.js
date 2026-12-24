@@ -1,9 +1,10 @@
+import { pageStorage } from './fixtures/storage.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
 registerHooks({ resolve: (id, c, next) => next(id === 'three' ? 'three/webgpu' : id, c) });
-let saved = {}; globalThis.localStorage = { getItem: (k) => saved[k] ?? null, setItem: (k, v) => { saved[k] = v; } };
+let saved = {}; pageStorage(() => saved);
 const { StoryManager, STORY_MISSIONS } = await import('../src/game/storyMissions.js');
 const { Mission } = await import('../src/game/mission.js');
 const { firstTrain, firstPlaces, STORE } = await import('../src/game/firstTrain.js');

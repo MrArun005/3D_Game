@@ -1107,7 +1107,7 @@ let armour = 0;           // body armour 0..1, bought at Ammu-Nation, soaks 60% 
 /* The arsenal survives a reload of the page like cash and the garage do. */
 try { const d = JSON.parse(saves.getItem('hb.arsenal') || 'null'); if (d) { weapon.restore(d); grenades.count = d.grenades ?? grenades.count; armour = d.armour ?? 0; } else grenades.count = 0; } catch { /* private mode */ }
 let arsenalSaveT = 0;
-addEventListener('pagehide', () => { saveArsenal(); try { saves.setItem('hb.clock', (titleClock ?? clock.hour).toFixed(3)); } catch { /* private mode */ } });
+addEventListener('pagehide', () => { saveArsenal(); try { saves.setItem('hb.clock', (titleClock ?? clock.hour).toFixed(3)); } catch { /* private mode */ }  saves.leave(); });
 addEventListener('storage', (e) => saves.heard(e.key));   // a tab opened after this one has the save now (core/saves.js)
 saveNotice(saves);
 let lastArsenalJson = '';

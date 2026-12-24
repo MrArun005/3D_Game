@@ -29,10 +29,37 @@ Without the change: `test/saves.test.js` cannot load (no module), and the browse
 
 Tests changed: `challenges` and `campaign` wrote or read the loose keys directly; they now go through the save. What they assert is the same.
 
+## Second round, after session 7's check (`docs/audit/7-tests/check-04-saves`)
+The check failed the first version (c525cb0): one failed read during play, and the next write emptied the save. All six points of the repair order, each with tests that fail on c525cb0 (11 new tests; the 14 older ones pass there):
+
+| | Now |
+|---|---|
+| 1. a read that fails | It is not an empty save. The game keeps what it holds, writes nothing over the save, and leaves a copy in `hb.save.wait`; when the save can be read again it is written whole. "Cleared by the player" is only believed when the browser's own list of keys holds none of ours. A game that could not read its save **at the start** never writes over it, says so, and offers LOAD AGAIN. Any document this page did not write goes to `hb.save.kept` (the last five) before something different is written over it; if there is no room for that, nothing is written. A test makes 16,000 random steps with failing reads, failing writes and up to three tabs: the longest story list anybody had could always be found |
+| 2. a second tab | When the other tab has gone (closed, crashed) and its money, cars, story and records are as they were, the first takes the save back by itself with all it earned. A crash is noticed through a Web Lock, at once; without locks, after 3 minutes of silence. If the other tab was really played, the player chooses, with both games in words ("$51,300 · 1 CAR · 0 STORY JOBS"), and the one not chosen is put aside |
+| 3. an unknown key | Carried along in the save and the copy, also a field beside `data` |
+| 4. an older release was played since | The document holds a print of the old keys (money, cars, story and the like). When it no longer fits, both games are shown in words and the player chooses; the other is put aside. Only looked at in the older release: nothing is asked. About 15 lines |
+| 5. "storage full" | Stays for as long as it is true. OK folds it into a small NOT SAVING mark that opens it again. The same for every line that is still true |
+| 6. a wrong value | The copy's value when that one is good, otherwise the default, and a line says so |
+
+Tests changed: `campaign`, `findTheStory`, `firstTrain`, `publicShop` stand in for another browser by a new object; they now share `test/fixtures/storage.js`, which gives each its own storage. What they assert is the same.
+
+**Pictures of the two choices:** `docs/review/04-saves-choices.jpg` (480 x 300, a small window).
+
+**In the built game** (`VITE_HOSTED=1`, Chromium, WebGL, Low, software renderer):
+- `tools/saves-check.mjs`, all ten scenarios pass; new are `mistake`, `crash`, `choice` and `older` (with the real a23e3a4 build in between).
+- Session 7's `browser.mjs`: `readfails` $56,000 and both jobs at each start (was $50,000 and none); `glance` $56,000 (was $51,000); `getter` the $300 is there; `fills` the line is still up after 20 s; `back` asks which game should stay; `oldsaves`, `private`, `kill` as before. `odd` fails only where a23e3a4 fails as well (`__proto__` as a weapon).
+- Session 7's `together` stops at its 240 s limit on this machine: loading a second tab again beside a running one takes 256 to 285 s here, with c525cb0 as well. The same steps with more patience: exactly one tab has the save at the end, in both builds.
+- Session 7's `document.mjs`: a failed or empty read keeps $100,000 and both cars in all five cases.
+- After these runs only the wording of the two-tab line changed ("newer tab" to "another tab"); `old`, `mistake`, `crash`, `choice` and the `together` steps were run again on the final build, the others were not.
+- `npm test`: 1,204 of 1,204.
+
 ## Limits
-1. **Going back to an older release:** it reads the old keys, so the player sees the state from the day of the change; what the older release then earns is not picked up again later. Keeping both in step would defeat the backup.
-2. **Two tabs:** the first tab writes its weapons and the clock every 5 seconds, so up to 5 seconds of those can be missing in the second. Browsers have no lock on localStorage: a write in the same few milliseconds as the other tab's start can be lost. Which tab owns the save always comes out the same.
+1. **Going back to an older release:** it reads the old keys, so the player sees the state from the day of the change. What is earned there is offered as a choice when the new release starts again; the two are not added up.
+2. **Two tabs:** the first tab writes its weapons and the clock every 5 seconds, so up to 5 seconds of those can be missing in the second. Browsers have no lock on localStorage: a write in the same few milliseconds as the other tab's start can be lost. Which tab owns the save always comes out the same. A tab that lost the save to one that was really played cannot go on with that progress without loading again.
 3. A document that was damaged goes back to the start of the last session.
 4. Seen in Chromium only. Not Safari, Firefox, a phone, or WebGPU. No frame rate measured; the save is written as often as before (a few kB, `estimate`).
 5. A new key needs a line in `KEYS`; a test reads the source for it. A new shape needs `VERSION` + 1 and a step in `UPGRADES`; there is none yet, the mechanism is tested with made-up steps.
 6. Buying in the paint shop, a car or a tune still makes several writes in a row (money first). A crash between them can take the money without the goods, as before.
+7. What is put aside in `hb.save.kept` can be had back only by hand (it is text in the browser's storage); there is no screen for it. The last five are held.
+8. If only `hb.save` is removed by hand while the game runs, the game writes it again. Clearing all of the site's data is respected.
+9. The figures in a choice are money, cars and story jobs. Weapons and settings are not compared: a second tab in which only rounds were fired counts as not played.
