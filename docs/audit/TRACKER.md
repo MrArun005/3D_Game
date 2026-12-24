@@ -91,3 +91,11 @@ Until each exists, every release is blocked: no exceptions. Order and sizes are 
 - Memory after a drive (session 14, `audit/14-download` e984f14, unfinished): still rises 40 to 50 MB (WebGL) or about 118 MB (WebGPU) for each 13.4 km, cause unknown. Open.
 - Asked for: something like "Bike Rush". The game has bicycles and no motorbike. Not started; waits for the owner's choice.
 - Session 5 closed; open now: the lead and session 3. Traffic jams, second trial, **unfinished, not a pass** (`audit/5-city-and-story` f9d7522, `JAMS.md`; session's own numbers, not checked by another): 94 of 96 runs without a lasting jam, 2 with one still growing (lift bridge, west), 1 of 2,988 people crossing driven through, about 1.0 to 1.1 ms a step against 0.45. Do not build before the two jams and the cost are solved, and the owner's yes.
+
+## Owner's order, 24 December about 16:10 IST: tonight, until 22:00 IST
+Story, Miami-style seafront with its people and clothes, great cars, bus, bicycle, rush games, a smaller map; then a link to play. These replace "no features yet" for the named items only, on a review branch only.
+- One session works: the lead. Every other session is closed, so nothing below had a second reader.
+- **`review/16-story-night`** (31cd401, on top of 15): motorbikes and Bike Rush; compact map by default; seafront hotels, beach clothes, neon that lights the walls after dark; bus ride; five cars redrawn; fifteen models parked at the kerb, the three beside you in full; jobs HIGH SEASON and HAND LUGGAGE; the game takes the keyboard when it sits in another page; Bike Rush in the Esc menu. 1,325 of 1,325 tests, one Bike Rush lap and one bus ride by script in the built game (software renderer).
+- Found and repaired there: a street was laid whole by the map square of its middle, so with the small ring (Low, phones) 3,852 m of the city's 35,076 m of road was missing under the player, 436 m with the big ring (counted from the plan, not on a device). **The full map (`?fullmap`) still has it.** `main` has it too.
+- Not measured by anybody: a real graphics card, a phone, a gamepad, Safari, Firefox. No figure for speed exists.
+- Private review page (owner only) carries this branch. Live game untouched.
