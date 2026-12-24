@@ -7,7 +7,7 @@ Only the bridge commits are judged. No game code was changed.
 ## Verdict: PASS, with named limits
 
 Driving, riding, walking, jumping and swimming got nobody off the bridge or through its walls.
-**One thing did: a police car ramming a slow car.** It pushed the car through the wall 2 times in 25 minutes of
+**One thing did: a police car ramming a slow car.** It pushed the car through the wall 2 times in 35 minutes of
 game time (limit 1). The branch before has no wall there and lost the car 9 times in 5 minutes, so the
 bridge makes this better, not worse.
 
@@ -25,12 +25,14 @@ The limits. 1 to 4 are not caused by this branch; 5 is.
 2. **The river beside and under the deck can be stood on.** The game treats a strip about 2.5 m beyond each edge, and
    everything under the deck, as dry ground at 0.1 m, although water is drawn there. Swimmers climb out onto it,
    pedestrians walk on it, police cars and officers stand on it. A grey sheet (the ground) shows under the deck.
-   Cause: `district.inWater` calls the band under the lift bridge dry. Same in the branch before.
-3. **Police cars cross the river to reach you.** At four stars, cruisers off the road drive over the water beside the
-   bridge and wait there. Same in the branch before.
+   Causes: `district.inWater` calls the band under the lift bridge dry; the crowd never asks about water at all. Same in the branch before.
+3. **Police cars cross the river to reach you.** Cruisers off the road drive over the water beside the
+   bridge and wait there; at three stars too, and in a moving chase. Same in the branch before.
 4. **Eight small lamp posts stand in the carriageway** and have no body: you drive through them. See "Lamps". Same in the
    branch before.
 5. **Lamps stand in pairs.** The bridge brings 6 lamps of its own, and 4 of them stand within 6 m of a street lamp. See "Lamps".
+
+Filed as findings: limit 1 is 6-32, limit 2 is 6-30, limit 3 is 6-31 (P1), limits 4 and 5 are 6-33.
 
 Not seen here: a real graphics card, so no frame rate; and the High preset's count was not repeated.
 
@@ -48,7 +50,7 @@ game in a browser, software renderer. All figures are counted.
 | Every spot a walker can reach from the deck, on a 0.2 m grid (844,568 spots) | node | no way through the bridge's walls. Water is reached at 6 spots on an open bank 22-25 m from the deck; the same 6 before |
 | Swimming under it: 507 runs | node | nobody passes under; they climb out at the edge (limit 2). 16 were still swimming against a tower after 45 s |
 | Police at four stars, player standing at each wall for 90 s, put back there after each arrest | game | 4 cruisers on the deck, always at its height. Says nothing about the wall: the parked car was never pressed against it |
-| Police ramming a car that drives along the wall: 5 speeds (22-86 km/h), both sides, 150 s each | game | **through the wall 2 times, both at 22 km/h**; 0 times at the other four speeds. Branch before, 40 km/h only: 9 times over the edge, against 0 here |
+| Police ramming a car that drives along the wall: 6 speeds (22-86 km/h, 58 km/h twice), both sides, 150 s each | game | **through the wall 2 times, both at 22 km/h**; 0 times at the other speeds. Branch before, 40 km/h only: 9 times over the edge, against 0 here |
 | 30 forced breakages of street furniture beside the car at the wall | game | all 90 wall pieces still there |
 | Traffic for 2 minutes | game | 8 cars crossed, 0 off its height, 0 in the water |
 | Block taken away and rebuilt under a car, standing and driving at the wall | game | walls back after 5 frames; car stayed on the deck, height moved 0.00 m |

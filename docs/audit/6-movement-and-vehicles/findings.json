@@ -488,5 +488,69 @@
   "fix": "6-P12: everyone says which level they are on.",
   "effort": "S",
   "phase": "4"
+ },
+ {
+  "id": "6-30",
+  "title": "Whole bay: people walk on the river, and a strip of river by the lift bridge is solid ground",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/world/district.js:768",
+   "src/game/crowd.js:160",
+   "src/game/crowd.js:170"
+  ],
+  "evidence": "Public edition (VITE_HOSTED=1, WebGL, Low, software renderer), review/08-lift-bridge at ca3b9d1. Two causes. (a) inWater calls everything under the lift bridge and 2.5 m beyond each edge dry, at 0.1 m, although water is drawn there: in 507 swims in node nobody passed under the bridge; swimmers climbed out at its edge. (b) The crowd never asks about water, only about walls and road distance, so its pavement line beside a road over the river lies on the water. In four 150 s chases over the bridge there were 0.3 to 3.0 people on the water within 100 m of the car on average, and at least one for 13 to 92% of the time. Same in the branch before (761cf0a), node and pictures. T10/below.jpg.",
+  "how": "measured",
+  "effect": "People stroll on the river beside the bridge. If you swim there you stand up on the water, and you can never swim under the bridge.",
+  "fix": "6-P13.",
+  "effort": "S",
+  "phase": "4"
+ },
+ {
+  "id": "6-31",
+  "title": "Whole bay: police cars drive across the river to reach you",
+  "severity": "P1",
+  "kind": "bug",
+  "where": [
+   "src/game/traffic.js:1895",
+   "src/game/traffic.js:1948"
+  ],
+  "evidence": "Public edition (VITE_HOSTED=1, WebGL, Low, software renderer), review/08-lift-bridge at ca3b9d1. A cruiser that has left the road (mode 'free') steers straight at its place beside you; nothing in that step asks about water or walls. Counted while a scripted car drove along the bridge at 58 km/h, 150 s a run: at three stars 3 cruisers were over open water for 55% and 20% of the time, at four stars 4 cruisers for 53% and 4%. All four runs showed it. With the car standing on the bridge, 5 of 6 runs of 90 s. Same in the branch before. Points on the deck itself do not count (0.3%, only the outermost edge). T10/below.jpg, row 4.",
+  "how": "measured",
+  "effect": "A chase over the lift bridge regularly shows cruisers driving on the water next to you, and officers standing on it. The river is no way to shake them off.",
+  "fix": "6-P14.",
+  "effort": "M",
+  "phase": "4"
+ },
+ {
+  "id": "6-32",
+  "title": "A police car can ram you through a thin wall",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/vehicle/collision.js:139",
+   "src/game/traffic.js:1924"
+  ],
+  "evidence": "Public edition (VITE_HOSTED=1, WebGL, Low, software renderer), review/08-lift-bridge at ca3b9d1. resolveBoxes pushes the car out along the shortest way from where its body points are now. Once the car's centre is past the middle of the wall, the shortest way is the far side. Seen 2 times in 35 minutes of game time with police ramming a car beside the lift bridge's wall, both at about 22 km/h, 0 times at 40 to 86 km/h. In node the car comes out on the far side as soon as its centre passes the wall's middle, for every half thickness tried from 0.12 to 0.5 m; other bridges and the quay use walls about as thin (read). Not seen on another wall.",
+  "how": "ran",
+  "effect": "In a slow chase beside a parapet you can end up outside it, over the water, without having driven there.",
+  "fix": "6-P15.",
+  "effort": "S",
+  "phase": "4"
+ },
+ {
+  "id": "6-33",
+  "title": "Whole bay: eight lamp posts stand in the carriageway of the lift bridge, and you drive through them",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/world/spans.js:582"
+  ],
+  "evidence": "Public edition (VITE_HOSTED=1, WebGL, Low, software renderer), review/08-lift-bridge at ca3b9d1. The bridge builder puts lamps on the edges of each road; here those edges lie inside the wide deck. Counted in node: 8 posts, 79, 110, 114, 166, 218, 270, 322 and 329 m along the deck, 3.5 to 13.5 m from its middle, none with a body. Same in the branch before. On ca3b9d1 the bridge also brings 6 lamps of its own; 4 stand within 6 m of a street lamp, and at 244 m three posts stand within 2 m. T10/lamps.jpg.",
+  "how": "ran",
+  "effect": "Lamp posts in the middle of the road that cars pass through, on the bridge the Halstead Mile is built around.",
+  "fix": "6-P16.",
+  "effort": "S",
+  "phase": "4"
  }
 ]

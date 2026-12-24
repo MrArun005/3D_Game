@@ -208,5 +208,71 @@
   "dependsOn": [],
   "accept": "At all 8,736 points each caller gives the street for somebody who came from the street, and the deck for somebody who came from the deck; an officer who gets out is within 0.2 m of the cruiser's ground; pedestrians on bridge pavements stay where they are today.",
   "verify": "A test over the points of repro/under-decks-others.mjs for each caller, both ways; test/bridges.test.js still passes; the two pictures of repro/under-decks-seen.mjs taken again."
+ },
+ {
+  "id": "6-P13",
+  "title": "The river is water, also beside the bridge",
+  "answers": [
+   "6-30"
+  ],
+  "current": "inWater(x, z) has no height, so it calls the band under the lift bridge dry to keep cars on the deck from drowning. The crowd does not ask at all.",
+  "limitation": "The same point is deck above and river below; one answer cannot serve both. The crowd's line is only tested against walls and the road.",
+  "solution": "Give inWater an optional height, as the ground questions have. With a height more than about 1 m below the deck, the band is water again; without one, today's answer. Swimmer and walker pass theirs. In crowd.js, a spawn place and the next step are refused where inOpenWater is true and there is no footway of a deck.",
+  "quality": "You can swim under the bridge, and people stay on the pavement.",
+  "cost": "No draw. One more lookup per spawn try and per look ahead (estimate).",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "No live pedestrian over open water off a deck in 150 s at the bridge; a swimmer passes under it from side to side; a car on the deck never drowns; people still use the footways of the other bridges.",
+  "verify": "T10/swim2.mjs, T10/game.mjs --only=ram (peopleOnWater), npm test."
+ },
+ {
+  "id": "6-P14",
+  "title": "Police cars stay on land",
+  "answers": [
+   "6-31"
+  ],
+  "current": "A cruiser off the road moves straight towards its slot beside you.",
+  "limitation": "Neither its aim nor its step looks at water. Known already: it does not look at buildings either (CLAUDE.md).",
+  "solution": "Before a free cruiser takes its step, ask whether the point ahead is water. If so it goes back to road mode and follows the road graph to the bridge. A slot that lies on water is moved to the nearest land or deck beside you. Officers get out only where there is ground.",
+  "quality": "Chases come over the bridge behind you, and the river is an escape on foot.",
+  "cost": "No draw. One lookup per free cruiser a step, at most a handful of cars (estimate). Police get a little easier near water; difficulty needs a look afterwards.",
+  "complexity": "M",
+  "dependsOn": [],
+  "accept": "0 cruisers and 0 officers over open water in the four chases of 6-31; at least one cruiser still reaches the car on the bridge in each; none stands still for more than 6 s at the bank.",
+  "verify": "T10/game.mjs --only=ram --speed=16 --stars=3 and --stars=4; test/policeArrest.test.js."
+ },
+ {
+  "id": "6-P15",
+  "title": "A wall pushes you back to the side you came from",
+  "answers": [
+   "6-32"
+  ],
+  "current": "resolveBoxes looks only at where the car is now.",
+  "limitation": "A shove that carries the centre past the middle of a wall is finished by the wall itself.",
+  "solution": "For walls thinner than the car, choose the side by where the car's centre was at the start of the step, before anything pushed it, and push out on that side. Thick boxes keep today's rule.",
+  "quality": "No car leaves a bridge through its wall.",
+  "cost": "No draw. Two numbers kept per step (estimate).",
+  "complexity": "S",
+  "dependsOn": [],
+  "accept": "0 cars through in the ramming runs at 22 and 40 km/h; the forced push of T10/attack.mjs --only=pushed drops from 236 of 372 to 0; test/handling.test.js and test/contact.test.js unchanged.",
+  "verify": "T10/attack.mjs --only=pushed, T10/thin.mjs, T10/game.mjs --only=ram --speed=6."
+ },
+ {
+  "id": "6-P16",
+  "title": "One set of lamps on the lift bridge",
+  "answers": [
+   "6-33"
+  ],
+  "current": "Up to three systems put lamps there: the street, spans.js and the bridge itself.",
+  "limitation": "spans.js lays its lamps on the edge of each single road, not of the deck.",
+  "solution": "In spans.js, skip a lamp where overLiftDeck is true, as its walls already do on review/08-lift-bridge. In dressing.js, leave out the street's lamps within the length of the deck. The bridge's own six then light it; if that is too dark at night, close their spacing.",
+  "quality": "A clear road and one row of matching lamps.",
+  "cost": "Fewer triangles, no new draw.",
+  "complexity": "S",
+  "dependsOn": [
+   "review/08-lift-bridge"
+  ],
+  "accept": "T10/lamps3.mjs lists no 'span' and no 'street' lamp along the deck and no pair closer than 7 m; the far lamp lights match what is built.",
+  "verify": "T10/lamps3.mjs, a day and a night picture, npm test."
  }
 ]

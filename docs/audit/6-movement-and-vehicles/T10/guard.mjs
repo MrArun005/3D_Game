@@ -1,0 +1,3 @@
+import path from 'node:path';const T=path.resolve(process.argv[2])+'/';const { buildCity }=await import(T+'tools/sim/city.mjs');const c=await buildCity({full:true,hosted:true,near:()=>false}),D=c.district,S=D.liftSystem,L=Math.hypot(S.b[0]-S.a[0],S.b[1]-S.a[1]),ux=(S.b[0]-S.a[0])/L,uz=(S.b[1]-S.a[1])/L;
+for(const pad of [1,3]){let n=0,w=0,o0=99,o1=-99;for(let t=1;t<L;t++)for(let o=-22;o<=22;o+=.5){n++;const x=S.a[0]+ux*t-uz*o,z=S.a[1]+uz*t+ux*o;if(D.inOpenWater(x,z)&&!D.onCarriageway(x,z,pad)){w++;o0=Math.min(o0,o);o1=Math.max(o1,o);}}console.log('pad',pad,'deck points counted as water',w,'of',n,w?`o ${o0}..${o1}`:'');}
+process.exit(0);
