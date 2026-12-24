@@ -1,6 +1,6 @@
 # 3-world: district, streaming, water, weather, landmarks
 
-All 51 files were read whole. Code under audit: `main` at a23e3a4. 27 findings: no P0, 9 P1, 18 P2; 16 proposals (3-26 and 3-27 were added on 24 Dec, seen while repairing the lift bridge; `rail-and-disc.jpg`). Slice 1 cross-checked the P1 findings; its corrections are in.
+All 51 files were read whole. Code under audit: `main` at a23e3a4. 28 findings: no P0, 9 P1, 19 P2; 16 proposals (3-26 to 3-28 were added on 24 Dec, the first two seen while repairing the lift bridge; `rail-and-disc.jpg`). Slice 1 cross-checked the P1 findings; its corrections are in.
 Scripts that repeat the numbers are in `repro/`. Triangles, points and bytes are **counted**; costs marked estimate are estimates; nothing here is real GPU.
 Timings come from a container processor in node with no GPU. Read them as proportions, never as a player's frame rate.
 

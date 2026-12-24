@@ -453,5 +453,21 @@
   "fix": "Remove the second halo. See 3-P16.",
   "effort": "S",
   "phase": "3 rendering"
+ },
+ {
+  "id": "3-28",
+  "title": "The code names two models that are in no commit",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/world/landmarks.js:128",
+   "src/world/treeModels.js:31"
+  ],
+  "evidence": "landmarks.js asks for modular_urban_apartments_facade.glb, which git ignores; treeModels.js falls back on tree_poplar.glb if the poplar's model fails to load. Public edition in the browser, 338 requests at boot and at six places: neither was asked for, as main.js:1850 builds no landmarks there. Ordinary build, compact map: one request without an answer near block 244. All other model names in the source, the lists and the catalogue exist (counted).",
+  "how": "ran",
+  "effect": "Players of the public edition: none. On an ordinary build one failed request and a console line; the lot (block 226, compact map 244) is fenced open ground in the plan and stays so.",
+  "fix": "Take both names out and test that every model the code names is held by git. Done on review/13-missing-landmark, waiting for a check.",
+  "effort": "S",
+  "phase": "2"
  }
 ]
