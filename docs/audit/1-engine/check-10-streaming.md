@@ -63,6 +63,8 @@ Level. Nine blocks at every reading.
 
 Closed, all three. The rule stands at `forgetDraws`. A record freed before it was set up now costs its neighbours nothing: `t2-torture.cjs` right on both backends (before: wrong on both). Breaking the bundle rule on purpose still throws on WebGPU, as documented. The tests now run three's own `RenderObjects` and `Bindings`.
 
+Do the tests notice? I broke the code six ways, one at a time, and at least one test failed each time: the rule for records never set up removed; the texture lists not cleaned; `_bindings` renamed; `bindGroups` renamed; the train's speed left out; the old `main.js` put back.
+
 ## 7. WebGPU and npm test
 
 The author's tool on WebGPU, `software renderer`: every answer yes, no error. My own harness was not run on WebGPU. A first WebGPU run died when this machine ran out of memory with four games open; alone it went through. `npm test`: 1,185 of 1,185.

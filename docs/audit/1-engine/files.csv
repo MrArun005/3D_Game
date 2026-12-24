@@ -52,4 +52,4 @@ src/ui/ultraOffer.js,31,read,offers High when ULTRA is slow,sound,
 src/ui/wardrobe.js,86,read,clothes dialog,sound,
 src/viewer.js,187,read,developer model viewer; not in the build,partial,1-20
 viewer.html,15,read,page for the developer viewer,sound,
-vite.config.js,86,read,build config: three alias and chunks and entry-loop guard,sound,
+vite.config.js,89,read,build config: three alias and chunks and entry-loop guard,sound,
