@@ -561,8 +561,9 @@ export function patrolCallDue(respondT, dt, rand, allowed = true) {
  * False in the frame the last star goes.
  */
 export const policeAfter = (traffic) => (traffic?.wanted ?? 0) > 0 || (traffic?.bustT ?? 0) > 0;
+export const NO_RACE = ['NO RACE WHILE YOU ARE WANTED', 'LOSE THE POLICE FIRST'];      // why, and what to do: on the screen, and on the raceway's panel
 /** Every way into a race asks this before it touches anything. True: refused, and the screen has said why and what to do. */
 export function raceRefused(traffic, hud) {
   if (!policeAfter(traffic)) return false;
-  hud?.flash?.('NO RACE WHILE YOU ARE WANTED · LOSE THE POLICE FIRST'); return true;
+  hud?.flash?.(NO_RACE.join(' · ')); return true;
 }

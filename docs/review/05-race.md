@@ -45,9 +45,11 @@ Not run: START from a helicopter, in the air or landed.
 - Stars earned during a race change nothing. START pressed again then is refused, and the race goes on (without stars it starts afresh, as before).
 - Public edition, scene 8 of `race-check.mjs`: six ways in, in the car and on foot, and G at the raceway: nothing moved, paid or lost. HEIST I got its two stars, Shift+T was refused, the game itself drained them after the harness moved the car away from the cruisers, the job paid $7,500, and Shift+T then started a race without a reload.
 - No story or campaign step starts a race or goes to the raceway. The jobs without a robbery are played to their end in the new test; the crew's, the campaign and the first job in the tests they had.
-- `test/noRaceWanted.test.js`, eight tests; six fail on 71c506f, the other two guard what was so. All 1,199 tests pass.
-- Not tried in a browser: the Mile, an online room, a phone, a pad. In a window under about 1,400 px the chat log covers part of the line at the top; the chat says the same words.
-- The panel at the raceway still says "Press G to Race" while you are wanted.
+- `test/noRaceWanted.test.js`, nine tests; seven fail on 71c506f, the other two guard what was so. All 1,200 tests pass.
+- Not tried in a browser: the Mile, an online room, a real phone, a pad.
+- **The raceway's panel** gives the same reason in place of "Press G to Race", and the key again when the stars are gone.
+- **Readable whole**, measured in scene 8 with the chat full of dispatch lines: 1280x720 and 960x540 (chat now ends before the middle line: at most half the window less 250 px, `chat.js`), and emulated phones of 844x390 (one line) and 667x375 (two lines). Nothing lies over it. At 1920x1080 the check caught the place name on the line instead; there the chat ends 418 px before the middle.
+- On the 667 px phone the panel lies over the top edge of the DRIFT button. It takes no taps.
 
 ## The rivals are slower, so that a real car can win
 With the right place shown, the race still could not be won: no car holds 45 m/s through the bends. `rival.topSpeed` in `raceCircuit.js` is now 32 m/s times the rival's skill, not 37 (104 to 127 km/h, was 120 to 147). Nothing else reads that number: no HUD text, story or police.

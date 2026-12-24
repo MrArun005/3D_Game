@@ -75,3 +75,9 @@ test('every other job of the phone still runs to its end and pays, stars and all
     assert.equal(s.active, null, `${m.id} stuck at step ${s.stepIdx}`); assert.equal(paid.length, 1, m.id); assert.ok(stars > 0 || !(m.heat > 0), m.id);
   }
 });
+test('the raceway\'s panel gives the same reason while you are wanted, and the key when you are not', () => {
+  const hud = readFileSync('src/ui/hud.js', 'utf8'), i = hud.indexOf('st.inRaceway && !this.rail?.at'), tpl = hud.slice(hud.indexOf('innerHTML = `', i) + 12, hud.indexOf('`;', i) + 1);
+  const panel = (traffic, phone) => new Function('policeAfter', 'NO_RACE', 'traffic', `return ${tpl}`).call({ phone }, police.policeAfter, police.NO_RACE, traffic);
+  for (const phone of [null, {}]) { assert.match(panel({ wanted: 0.3 }, phone), /NO RACE WHILE YOU ARE WANTED<br>LOSE THE POLICE FIRST/); assert.doesNotMatch(panel({ wanted: 0.3 }, phone), /\[G\]|START RACE/); assert.match(panel({ wanted: 0 }, phone), phone ? /START RACE/ : /\[G\]/); }
+  assert.match(hud, /#drawCircuitRace\(car, traffic\);/);
+});
