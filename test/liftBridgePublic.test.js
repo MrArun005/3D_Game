@@ -13,6 +13,8 @@ const { drivingLine } = await import('../src/game/scenicRoute.js');
 const near = (x, z) => x > 1500 && x < 2500 && z > 1900 && z < 3000;
 const asked = [], { FileLoader } = await import('three'), own = FileLoader.prototype.load;
 FileLoader.prototype.load = function (url, ...a) { if (/landmark|vendor|characters/.test(url)) asked.push(url); return own.call(this, url, ...a); };
+const { InstanceBatch } = await import('../src/world/catalogue.js'), put = [], add = InstanceBatch.prototype.add;
+InstanceBatch.prototype.add = function (name, m, ...r) { const e = (m.isMatrix4 ? m : m.matrix).elements; put.push([name, e[12], e[14]]); return add.call(this, name, m, ...r); };
 const city = await buildCity({ full: true, hosted: true, near }), D = city.district, S = D.liftSystem;
 const L = Math.hypot(S.b[0] - S.a[0], S.b[1] - S.a[1]), ux = (S.b[0] - S.a[0]) / L, uz = (S.b[1] - S.a[1]) / L, half = S.width / 2;
 const at = (t, o) => [S.a[0] + ux * t - uz * o, S.a[1] + uz * t + ux * o], tOf = (x, z) => (x - S.a[0]) * ux + (z - S.a[1]) * uz, oOf = (x, z) => -(x - S.a[0]) * uz + (z - S.a[1]) * ux;
@@ -52,6 +54,15 @@ test('nothing but the bridge\'s own walls stands on its deck', () => {
     const c = Math.cos(b.angle), s = Math.sin(b.angle);
     for (const [u, v] of [[-1, -1], [-1, 1], [1, -1], [1, 1], [0, 0]]) { const x = b.x + c * b.hw * u - s * b.hd * v, z = b.z + s * b.hw * u + c * b.hd * v; assert.ok(!(tOf(x, z) > 2 && tOf(x, z) < L - 2 && Math.abs(oOf(x, z)) < half - 1.05), `a box ${tOf(x, z).toFixed(1)} m along, ${oOf(x, z).toFixed(1)} across`); }
   }
+});
+
+test('its lamps are its own: the city hangs none in the air beside the parapet, near or far, and stands them again behind the bridge', async () => {
+  const { farLampHeads } = await import('../src/world/dressing.js'), row = /lamp|street_sign|banner|meter|bin$|post_box/, on = (x, z, out = 3) => tOf(x, z) > 0 && tOf(x, z) < L && Math.abs(oOf(x, z)) < half + out;
+  const lamps = city.world.heroLightsByChunk.get('landmarks').filter((l) => Math.abs(oOf(l.x, l.z)) < half && Math.abs(oOf(l.x, l.z)) > 5); assert.equal(lamps.length, 6);
+  for (const l of lamps) { const P = city.world.poolsByChunk.get(`${Math.floor(l.x / 256)},${Math.floor(l.z / 256)}`); assert.ok(l.deck && P?.at.some(([x, z]) => Math.hypot(x - l.x, z - l.z) < 0.1), `no light on the road under the lamp at ${tOf(l.x, l.z) | 0} m`); }
+  assert.deepEqual(put.filter(([n, x, z]) => row.test(n) && on(x, z)).map(([n, x, z]) => `${n} ${tOf(x, z) | 0} m, ${oOf(x, z).toFixed(1)} across`), []);
+  const far = farLampHeads(D); assert.deepEqual(far.filter((h) => on(h.x, h.z)).map((h) => tOf(h.x, h.z) | 0), []);
+  for (const l of [put.filter(([n]) => /lamp_arterial/.test(n)).map(([, x, z]) => ({ x, z })), far]) assert.ok(l.some((h) => tOf(h.x, h.z) < 0 && tOf(h.x, h.z) > -45 && Math.abs(oOf(h.x, h.z)) < half + 3), 'the road up to it keeps its lamps');
 });
 
 /** Hold a line with the real car; what it reports, how far it came. */

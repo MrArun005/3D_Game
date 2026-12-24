@@ -1,3 +1,4 @@
+import { offLiftDeck } from './spans.js';
 import * as THREE from 'three';
 import { sidewalkSites } from './boulevard.js';
 import { inBuilding } from './frontage.js';
@@ -379,6 +380,7 @@ function kerbside(batch, segments, district, solids, pools, heads) {
            this guard 9,447 of 27,825 placements (34%) stood on a road
            somewhere, the worst a lamp 14.9m inside an arterial. */
         if (district.tarmacDepth(px, pz) <= 0.2) continue;
+        if (offLiftDeck(s, district, px, pz)) continue;         // nor in the air beside the lift bridge
         if (district.afloat?.(px, pz)) continue;                // nor in the water beside a low deck
         if (district.railKeepOut?.(px, pz)) continue;            // nor up through the railway (world/railPlan.js)
         if (inBuilding(district, px, pz)) continue;   // nor a shop
@@ -952,7 +954,7 @@ export function farLampHeads(district, keptFor = null) {
         const side = hash(s.az + t, s.ax) < 0.5 ? 1 : -1;
         const off = (s.half + row.offset) * side;
         const px = s.ax + ux * t + nx * off, pz = s.az + uz * t + nz * off;
-        if (district.tarmacDepth(px, pz) <= 0.2 || district.laneAt?.(px, pz, 1)) continue;
+        if (district.tarmacDepth(px, pz) <= 0.2 || district.laneAt?.(px, pz, 1) || offLiftDeck(s, district, px, pz)) continue;
         const yaw = Math.atan2(nx * -side, nz * -side);
         const y = KERB_H + district.elevationAt(px, pz);
         const hx = px + Math.sin(yaw) * reach, hz = pz + Math.cos(yaw) * reach;

@@ -301,7 +301,7 @@ export function buildLiftBridge(a, b, width = 26, opts = {}) {
     post(P, 'metal', t, y + 1.0, y + 9.0, lz, 0.26, STEEL);
     cross(P, 'metal', t, y + 9.0, hz, lz, 0.2, STEEL);
     P.push('emit', at(boxM(0.7, 0.24, 0.4, 0x2a2622, WARM, 1.6), t, y + 8.85, hz));
-    lamps.push({ x: t, y: y + 8.85, z: hz, colour: 0xffd9a0, range: 34 });
+    lamps.push({ x: t, y: y + 8.85, z: hz, colour: 0xffd9a0, range: 34, deck: true });
   }
 
   /* ---------- local -> world ---------- */

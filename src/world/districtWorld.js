@@ -2543,6 +2543,8 @@ export class DistrictWorld {
           this.onBreakables?.(k, batch.tracked, solidParked, this.poolsByChunk.get(k), kerbRails);
         }
       }).catch((e) => console.warn('dressing failed:', e.message));
+      /* The lift bridge's own lamps light its deck like the city's light a street: in the same batch, by the chunk they stand in. */
+      if (this.district.liftSystem) for (const l of this.heroLightsByChunk.get('landmarks') ?? []) if (l.deck && Math.floor(l.x / CHUNK) === ix && Math.floor(l.z / CHUNK) === iz) dressPools.push({ x: l.x, y: KERB_H + this.district.elevationAt(l.x, l.z) + 0.03, z: l.z, size: 16 });
       for (const p of dressPools) pools.push(flat(p.x, p.y, p.z, p.size));
     }
 

@@ -51,5 +51,13 @@ The bridge loads no model and no picture; steel and concrete are the materials t
 
 ## Not checked, and seen
 - No real GPU, phone or frame rate. The one console error is the same missing file (404) as before.
-- On the south approach a street lamp of the city stands beside a lamp of the bridge. Left alone.
 - The rest of the skyline stays off in public; its proposal with counted cost and file rights is not written yet.
+
+## Doubled lamps, repaired afterwards
+The lead saw lamp posts twice in the after-pictures. That was so. The bridge has six lamps on its parapet; the two roads on its deck also got the city's kerb row, which knew nothing of the bridge: 11 street lamps and a street sign at or past the parapet (22.1 to 24.1 m across; half the deck is 22.2 m), where there is no footway. Four or five of them stood close to a lamp of the bridge.
+- The city puts no kerb row beside this deck any more, nor the far glare lights that go with it (`spans.js offLiftDeck`, `dressing.js`). The approach roads keep theirs.
+- The city's lamps had also cast the pools of light on the road. The bridge's six lamps now cast one each, in the batch each block already has.
+- Pictures: `08-lift-bridge-lamps.jpg` (Balanced, WebGL, software renderer). Draws in six views, before and after: 362/357, 537/539, 506/506, 493/491, 520/521, 507/511; triangles the same to 0.01M. Traffic moves between the runs.
+- Test: "its lamps are its own" fails on the version before. `npm test`: 1,219 of 1,219.
+- To know: between the towers and up to them, 112 to 244 m along the deck, the bridge has no road lamp, by its own design (the lift span). Until now five to six city lamps stood there, so that stretch is darker at night.
+- Not checked: WebGPU, real GPU, and the driving, traffic and memory checks of the bridge again in the browser after this change.

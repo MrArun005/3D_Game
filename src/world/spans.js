@@ -724,12 +724,14 @@ export function fence(push, p0, p1, rails = 2, deep = 0, more = false, pitch = P
  * not dress a bridge world/liftBridge.js has already built.
  */
 /** Is (x, z) on the lift bridge's twin deck? It has its own parapets and lands on both banks. */
-export function overLiftDeck(D, x, z) {
+export function overLiftDeck(D, x, z, beside = 0) {
   const s = D?.liftSystem;
   if (!s) return false;
   const vx = s.b[0] - s.a[0], vz = s.b[1] - s.a[1], L = Math.hypot(vx, vz), t = ((x - s.a[0]) * vx + (z - s.a[1]) * vz) / L;
-  return t > 0 && t < L && Math.abs((x - s.a[0]) * vz - (z - s.a[1]) * vx) / L < s.width / 2;
+  return t > 0 && t < L && Math.abs((x - s.a[0]) * vz - (z - s.a[1]) * vx) / L < s.width / 2 + beside;
 }
+/** The kerb row of a road that rides that deck: there is no footway out there, only air past the parapet, and the bridge has its own lamps (liftBridge.js). */
+export const offLiftDeck = (seg, D, x, z) => !!D?.liftSystem && overLiftDeck(D, x, z, 3) && signatureBridge(seg, D);
 
 /** [t0, t1] of `seg` that runs beside the lift bridge's own deck, or null when it is none of its roads. */
 export function liftStretch(seg, district) {

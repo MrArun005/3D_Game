@@ -311,7 +311,7 @@ export class Landmarks {
       }
       // the deck-edge parapets: low boxes with a baseY, so a car under them is not stopped
       for (const b of lb.edgeSolids ?? []) this.solids.push({ ...b, district: LIFT_BRIDGE.district, landmark: true });
-      for (const l of lb.lamps ?? []) heads.push({ x: l.x, y: l.y, z: l.z, colour: l.colour ?? 0xffd9a0 });
+      for (const l of lb.lamps ?? []) heads.push({ x: l.x, y: l.y, z: l.z, colour: l.colour ?? 0xffd9a0, deck: !!l.deck });
     } catch (e) { console.warn('lift bridge', e.message); }
 
     for (const s of pieces) {
