@@ -25,3 +25,27 @@ export function playerNow(onFoot, vehicle, rail = null) {
   me.speed = Math.hypot(me.vx, me.vz);
   return me;
 }
+
+/**
+ * A film or the F9 benchmark started on foot. Both drive your car, so for as long
+ * as they run you are in it: the city, the traffic, the lamps, the sky and the
+ * chase camera are then the ones of a film started at the wheel, and F9 measures
+ * the same thing either way (audit T8 check, 2026-12-24: it filmed streets that
+ * were not there). A bicycle, a seat or a train is kept for you; the railway
+ * stands still meanwhile, as it always did in a film. Null when you were driving.
+ */
+export function boardForFilm(onFoot, rail = null) {
+  if (!onFoot.active) return null;
+  const was = { at: rail?.at ?? null, sit: onFoot.sit ?? null };
+  onFoot.active = false; onFoot.character.show(false); onFoot.group.visible = false;
+  if (rail) rail.at = null;
+  return was;
+}
+/** The film is over: you stand where you stood. Not if something put you on your feet meanwhile (the hospital). */
+export function backFromFilm(onFoot, was, rail = null) {
+  if (!was || onFoot.active) return false;
+  onFoot.active = true; onFoot.sit = was.sit; onFoot.camSnap = true;
+  if (onFoot.character.ready) onFoot.character.show(true); else onFoot.group.visible = true;
+  if (rail) rail.at = was.at;
+  return true;
+}

@@ -137,7 +137,7 @@ import { tokyoBoardMesh } from './world/tokyoSigns.js';
 import { setGlareNight } from './world/glare.js';
 import { setWindowNight, setSignNight } from './world/signs.js';
 import { FarTraffic } from './world/farTraffic.js';
-import { playerNow } from './game/player.js';
+import { playerNow, boardForFilm, backFromFilm } from './game/player.js';
 import { HeadlightStreaks, setStreakNight } from './world/streaks.js';
 let streaks = null;   // anamorphic headlight streak pool, built on the first frame that needs it
 import { glow } from './core/additive.js';
@@ -1582,7 +1582,7 @@ function driverDoor(hold = 0.9) {
    throttle you were holding is still down, 2 once it is up: then W calls it off. */
 let pullUp = 0;
 function useVehicle() {
-  if (onFoot.door || onFoot.script || onFoot.vault || onFoot.swimming || onFoot.climb) return;
+  if (film || onFoot.door || onFoot.script || onFoot.vault || onFoot.swimming || onFoot.climb) return;
   if (!started) { started = true; hud.dismiss(); }
   if (activeVehicle && activeVehicle !== carVehicle) {
     if (activeVehicle.type === 'helicopter' && activeVehicle.altitudeAboveGround > 3.5 && !activeVehicle.landed) {
@@ -1901,6 +1901,8 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
   if (bikes) lightPool.bike = bikes.lamp;
   world.onBreakables = (k, tracked, solids, pools, rails) => { debris.registerChunk(k, tracked, solids, pools); bikes?.park.arrive(k, tracked, solids, rails); };
   debris.onGone = (x, z) => world.things.gone(x, z);
+  world.onSolids = (k, solids) => debris.solidsBack(k, solids);
+  debris.standing = () => [car, ...(world.leftSolids ?? []), ...(dispatch?.dispatchedVehicles ?? []).map((v) => ({ x: v.x, z: v.z, offsets: [0], radius: v.type === 'tank' ? 3.5 : 1.5 }))];
   world.onBreakablesGone = (k) => { debris.dropChunk(k); bikes?.park.leave(k); };
   /* buildCar CLONES mats.paint so each car keeps its own colour, so dressing
      the shared library material would never reach the car you are driving.
@@ -2574,11 +2576,13 @@ let film = null;
 
 async function startFilm({ record = true, bench = false } = {}) {
   if (film) return;
+  const foot = boardForFilm(onFoot, rail);   // it films your car: for as long as it runs you are in it (game/player.js)
   resetCar(car);
   const start = ROUTE[0], next = ROUTE[Math.min(2, ROUTE.length - 1)];
   car.x = start[0]; car.z = start[1];
   car.yaw = Math.atan2(-(next[1] - start[1]), next[0] - start[0]);
-  if (!onFoot.active) world.update(car.x, car.z);
+  if (foot) rail?.update?.(0, car.x, car.z, onFoot);   // the tunnel's lid and the hall's lamps are not for up here
+  if (foot && world.bring) world.bring(car.x, car.z); else world.update(car.x, car.z);
 
   const pilot = new Autopilot(ROUTE, { cruise: 26 });
   /* The benchmark rides the normal chase camera: the film's flyby stands
@@ -2591,14 +2595,15 @@ async function startFilm({ record = true, bench = false } = {}) {
   document.body.classList.add('filming');
   audio.mute(true);
   if (recorder) recorder.start();
-  film = { pilot, shots, recorder };
+  film = { pilot, shots, recorder, foot };
   return film;
 }
 
 async function stopFilm({ download = true } = {}) {
   if (!film) return null;
-  const { recorder } = film;
+  const { recorder, foot } = film;
   film = null;
+  if (backFromFilm(onFoot, foot, rail)) world.bring?.(onFoot.x, onFoot.z);      // and the city is yours again
   document.body.classList.remove('filming');
   audio.mute(false);
   camera.fov = 58; camera.updateProjectionMatrix();
@@ -3768,7 +3773,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   if (water) water.update(dt);
   if (birds) birds.update(dt, onFoot.active ? onFoot.x : car.x, onFoot.active ? onFoot.z : car.z, onFoot.active ? (onFoot.speed || 0) : Math.abs(car.speed || 0));
 
-  const you = playerNow(onFoot, currentVehicle, rail);      // the sky, the rain and the city go with you, not with the car you left
+  const you = film ? car : playerNow(onFoot, currentVehicle, rail);      // the sky, the rain and the city go with you, not with the car you left
   dome.position.set(you.x, 0, you.z);
 
   const seated = !storyCast?.on && !onFoot.active && !photo.on && !film?.shots && !idleCamShown && !titleOn && (!activeVehicle || activeVehicle === carVehicle) && chase.inside(car);

@@ -29,5 +29,31 @@ WebGPU, `software renderer`, after only: the same answers in every row, the same
 
 ## Not checked
 Real GPU, phone, frame rate; pictures; a whole ride to the beach in the browser (one or two lines crossed per vehicle); presets above Low.
-Read, not tried: the block round your parked car now goes when you walk far and is built anew when you return. A lamp or bin you had knocked over and parked on would then stand again, inside the car.
 `/tp` on foot still moves only the car, as before.
+
+# Repairs after session 1's check (check-10-streaming.md)
+
+**1. The film (Shift+P) and F9, started on foot.** The city stayed with your feet while the film drove your car away. Now you are put in the car for as long as they run (`game/player.js boardForFilm`, `backFromFilm`), so city, traffic, lamps, sky and camera are those of a film started at the wheel. On F9 the lens itself was wrong as well: on foot it never went behind the car (read in `main.js`: the chase camera only ran when you were not on foot), so an F9 result taken on foot before this measured a picture that stood still. The jump there and back builds the blocks at once, as at the start of the game (`districtWorld.bring`), not one by one. Afterwards you stand where you stood, on your bicycle, seat or train. F does nothing during a film.
+
+**2. A lamp you knocked down and parked on.** `breakables.js` remembers what lies down in a block that goes (`down`). When the block returns, whatever has a car on its place (yours, one you left, a tank or helicopter) stays down: its solid is taken out before a car can touch it, then the picture and the light pool. No noise, damage or star a second time. Everything else stands again, as before, and is forgotten.
+
+`node tools/film-on-foot-check.mjs <dist>`, built public edition, whole bay, Low, WebGL, `software renderer`, `counted`:
+
+| | 761cf0a (session 1) | now |
+|---|---|---|
+| film, 773 m from the car: frames without the filmed block | 3,372 of 3,372 | 0 of 5,238 |
+| F9 at the wheel | not run | 0 of 2,355, lens at most 6.6 m from the car |
+| F9 on foot beside the car | not run | 0 of 3,895, lens at most 6.6 m |
+| F9 on foot, 773 m off | not run | 0 of 2,291, lens at most 6.6 m |
+| 15 s later | - | you where you stood, your block and its walls there |
+| film from aboard the train, the metro | not run | 0 of 1,533, 0 of 1,433; back aboard the same car |
+
+The cut takes one long frame: 83 to 102 ms on this machine's processor, 932 ms once while the test suite ran beside it. For F9 it falls into the warm-up, which is not counted.
+
+Knocked down, parked on, walked away from (block gone), come back to, in the built game: three arterial lamps, a street sign (session 1's own `lamp` part), a side-street lamp, a hydrant, a bin, crates. None stands again, no solid, car moved 0.00 to 0.01 m, no knock, damage or star (761cf0a: moved 0.33 m). A post box was tried too, but the car had been pushed 1.6 m aside by its neighbour before the walk, so that run says little; the test in node covers it.
+
+Found while proving it: in WebGL the kit is drawn as instances, and a block that went from far to near switched all of them on again, the felled ones too, also without leaving the block's range. They now stay off (`catalogue.setBatchedVisible`); in the built game 0 of 3 parts of the lamp and 0 of 2 of the hydrant are drawn. The runs in the table are from the build just before this last change, which touches nothing they use.
+
+Tests: `test/onFootStreaming.test.js`, three new (film; the switched-on lamp; and all 16 or more kinds of breakable thing in the Old Quarter, each knocked down, parked on, left, come back to, and once more without the car); all three were run on 761cf0a and fail there. `npm test`: 1,200 of 1,200.
+
+Not checked: real GPU, WebGPU for these two repairs, pictures by eye. Started from a tank or helicopter, film and F9 do not work: the car does not drive then, as before (read, not run). Seen on the way, not touched: bullets and officers' lines of sight read a cached list (`nearbyParked`) in which a felled lamp stays until a block changes. Limits 3 and 4 of the check stay open.

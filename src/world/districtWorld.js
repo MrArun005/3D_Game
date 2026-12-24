@@ -2893,6 +2893,7 @@ export class DistrictWorld {
       }
     }
     this.things.arrive(k, list);
+    this.onSolids?.(k, solids);      // breakables.js: what a car stands on stays down
   }
 
   /** Solid building footprints in the 3x3 chunks around a point. */
@@ -2912,6 +2913,12 @@ export class DistrictWorld {
       }
     }
     return out;
+  }
+
+  /** A cut to somewhere else (a film begun on foot, and back): the blocks round it at once, as at the start of the game, instead of growing up round you. */
+  bring(x, z) {
+    if (!this.chunks.has(ck(Math.floor(x / CHUNK), Math.floor(z / CHUNK)))) this.primed = false;
+    this.update(x, z);
   }
 
   /** Collision bodies for the parked cars and street furniture nearby. */
