@@ -2,7 +2,7 @@ import { FLIGHT_KEYS, FLIGHT_TOUCH } from '../game/flight.js';
 import { RACEWAY_POLY } from '../world/playArea.js';
 import { placeAt } from '../world/placeNames.js';
 import { V } from '../vehicle/config.js';
-import { searchRadius } from '../game/policeAi.js';
+import { searchRadius, policeAfter, NO_RACE } from '../game/policeAi.js';
 import { CELL } from '../world/metrics.js';
 import { carTag } from '../game/garage.js';
 
@@ -155,7 +155,7 @@ export class Hud {
     }
     this.#drawWanted(traffic);
     this.#drawMission(mission);
-    this.#drawCircuitRace(car);
+    this.#drawCircuitRace(car, traffic);
     this.net = net;
     const fwd = car.fwdSpeed !== undefined ? car.fwdSpeed : (car.speed || 0);
     const kphVal = Math.round(Math.abs(fwd) * 3.6);
@@ -1064,7 +1064,7 @@ export class Hud {
   }
 
   /** Race HUD widget: position, lap, lap time, and best lap on Halstead International Raceway */
-  #drawCircuitRace(car) {
+  #drawCircuitRace(car, traffic = null) {
     if (!this.circuit) return;
     const st = this.circuit.getStatus(car);
 
@@ -1106,7 +1106,7 @@ export class Hud {
       this.raceHudEl.innerHTML = `
         <div style="font-weight:800;font-size:12px;color:#ffd700;letter-spacing:1px">HALSTEAD RACEWAY</div>
         <div style="font-size:11px;color:#8899aa;margin-top:2px">3-Lap Circuit Race</div>
-        <div style="font-size:11px;color:#39ffb0;margin-top:4px">${this.phone ? 'PHONE · START RACE' : 'Press <b>[G]</b> or <b>/track</b> to Race'}</div>
+        <div style="font-size:11px;color:${policeAfter(traffic) ? '#ff8a75' : '#39ffb0'};margin-top:4px">${policeAfter(traffic) ? NO_RACE.join('<br>') : this.phone ? 'PHONE · START RACE' : 'Press <b>[G]</b> or <b>/track</b> to Race'}</div>
       `;
     } else {
       this.raceHudEl.style.display = 'none';
