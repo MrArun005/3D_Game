@@ -15,6 +15,7 @@
  *   drive  spread over the way there       near  once you are inside its ring
  *   onFoot / needCar    how you must arrive       hold: s   stay inside the ring
  *   keepHeat: stars     while you hold            within: s  or the job is lost
+ *   bag: true           a holdall lies there, and is yours when the step is done
  *   intact: 0..1        the most new damage the car may take
  *   ride: 'sands'       ends on that platform (the ring is the way up to the train)
  * A step or a line ([who, text, { if | not }]) may ask for a job done, or not.
@@ -132,7 +133,7 @@ export function campaign({ base = null, rail = null } = {}) {
         { text: 'WATCH THE DOOR OF THE MERIDIAN', target: rail.meridian, radius: 13, onFoot: true, hold: 14,
           say: [['teddy', 'Sea view, neon by the metre, and a laundry that has never washed a sheet.'], ['teddy', "Stroll over to the Meridian. Look rich. No, richer. Oh dear. Look lost."]],
           near: [['pip', "Army boots, flowery shirt, big holdall. He's going down to the sand."]] },
-        { text: "HE LEFT IT BY THE LIFEGUARD HUT · GET THERE FIRST", target: rail.hut, radius: 8, onFoot: true, within: 45,
+        { text: "HE LEFT IT BY THE LIFEGUARD HUT · GET THERE FIRST", target: rail.hut, radius: 4, bag: true, onFoot: true, within: 45,
           say: [['pip', "He's put it down by the lifeguard's hut. Somebody else is coming to fetch it."], ['mika', "Then somebody else had better be slow. Run."]] },
       ],
       lost: [['mika', "It's gone. So is the tide, and so is my good mood. Again."]],

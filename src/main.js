@@ -983,10 +983,19 @@ function updateStores(dt) {
   hands.settle(dt, onFoot);                    // a step up to the till
   onFoot.watch = hands.at?.view ?? null;
   onFoot.holding = !!(robbery?.inside && aiming && ['handsup', 'bagging'].includes(robbery.store?.hold.state));
-  onFoot.character?.human?.carry(robbery.loot > 0 && !hands.busy ? stores.bagGeo : null, stores.own.prop);
+  onFoot.character?.human?.carry((robbery.loot > 0 || bagCarried) && !hands.busy ? stores.bagGeo : null, stores.own.prop);
   const top = (t) => (!TOUCH && t?.startsWith('F · ') ? null : t ?? null);      // what F does is said at the bottom (coach.js)
   const line = top(rail?.at ? rail.prompt(onFoot) : robbery.prompt() ?? rail?.prompt(onFoot) ?? (onFoot.bus ? busRide.prompt() : null) ?? bikes?.prompt() ?? (carCloser() ? null : busRide?.prompt()) ?? (bikes?.rush?.offer(onFoot) ? 'F · BIKE RUSH · THREE RIVALS, ONE LAP' : null)), aim = top(story?.objective() ?? nextUp?.line(walk)), all = robbery.inside ? line : line && aim && !/^(TAKE \$|NEXT TRAIN|WALK TO AN OPEN)/.test(line) && !aim.includes(line) ? `${aim}\n${line}` : aim ?? line;
   if (all !== robbery.line && !jobs?.job && !modes?.active) { robbery.line = all; hud.setJob(all ?? ''); }
+}
+
+/** The bag a step sends you to (`bag` in campaign.js): on the ground until you have it, then over your shoulder until you sit in something. */
+let bagLies = null, bagCarried = false;
+function storyBag() {
+  const s = story.active?.steps?.[story.stepIdx], t = s?.bag ? s.target : null;
+  if (t && !bagLies && stores?.bagGeo) { bagLies = new THREE.Mesh(stores.bagGeo, stores.own.prop); bagLies.name = 'story_bag'; bagLies.position.set(t.x, 0.12 + (districtRef.elevationAt?.(t.x, t.z) ?? 0), t.z); bagLies.rotation.y = 0.7; bagLies.castShadow = true; scene.add(bagLies); }
+  if (!t && bagLies) { bagCarried = onFoot.active && Math.hypot(bagLies.position.x - onFoot.x, bagLies.position.z - onFoot.z) < 12; scene.remove(bagLies); bagLies = null; }      // the shop owns its geometry
+  if (bagCarried && !onFoot.active) bagCarried = false;
 }
 
 /** What the story can see of the world (game/firstTrain.js, game/storyMissions.js). */
@@ -3655,6 +3664,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   if (story) {
     const w = firstFacts(playerTarget); story.update(playerTarget, dt, w);
     if (nextUp?.update(dt, w, settings.story)) startNext();
+    storyBag();
     storyRing?.show(nextUp?.shown ? nextUp.spot : null, dt); hud.storyAt = nextUp?.shown ? nextUp.spot : null;
   }
   if (!TOUCH) coachLine(dt, c ?? {});

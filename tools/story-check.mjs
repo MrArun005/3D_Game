@@ -16,7 +16,7 @@ p.on('pageerror', (e) => ok(false, 'page error: ' + e.message.slice(0, 200)));
 await p.addInitScript(() => { window.drawn = 1; let r, N = 0; window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 4); window.cancelAnimationFrame = clearTimeout; Object.defineProperty(window, 'renderer', { configurable: true, get: () => r, set(v) { r = v; const d = v.render; v.render = function (...a) { if (++N % window.drawn) return; return d.apply(this, a); }; } }); });
 await p.goto(`http://127.0.0.1:${PORT}/?quality=low&webgl&debug&nofirst0${HOUR && '&time=' + HOUR}`, { waitUntil: 'commit' });
 await p.waitForFunction(() => window._world?.chunks?.size >= 9 && window._nextUp && !document.querySelector('#boot'), null, { polling: 300, timeout: 90000 }); await wait(2500); await p.keyboard.press('KeyW');
-const E = (f, a) => p.evaluate(f, a); await E(() => { window.drawn = 300; window.S = window._nextUp.story; S.place.off = true; window.heard = []; const T = S.talk, show = T.show; T.show = (l) => { if (l) heard.push([l.who, l.text, !!_cast.on]); show(l); }; }); await wait(1500);
+const E = (f, a) => p.evaluate(f, a); await E(() => { window.drawn = 300; window.S = window._nextUp.story; S.place.off = true; window.heard = []; window.ends = []; for (const k of ['fail', 'abandon']) { const f = S[k]; S[k] = function (...a) { if (S.active) ends.push(`${k} at step ${S.stepIdx}, ${__traffic().wanted} stars, held ${(S.held ?? 0).toFixed(0)} s: ${new Error().stack.split('\n').slice(2, 5).map((l) => l.trim().slice(0, 90)).join(' < ')}`); return f.apply(this, a); }; } const T = S.talk, show = T.show; T.show = (l) => { if (l) heard.push([l.who, l.text, !!_cast.on]); show(l); }; }); await wait(1500);
 const shot = async (n) => { if (!SHOTS) return; await E(() => { window.drawn = 1; }); await wait(900); await p.screenshot({ path: `${SHOTS}/${n}.jpg`, type: 'jpeg', quality: 80, timeout: 30000 }).catch(() => say('  no picture')); await E(() => { window.drawn = 300; }); };
 const until = async (f, max, a) => { for (const end = Date.now() + max * 1000; Date.now() < end;) { const v = await E(f, a); if (v) return v; await wait(150); } return null; };
 const all = await E(() => S.all.map((m) => m.id)), jobs = opt('jobs', all.join(',')).split(',');
@@ -34,7 +34,7 @@ for (const id of jobs) {
   ok(await until(() => heard.length, 6) || !began.call, 'somebody says why'); ok(await E(() => !!document.querySelector('#chapter.show')), 'its name is shown'); await E(() => S.talk.stop());
   for (let i = 0; i < began.n; i++) {
     const s = await E(() => { const s = S.active?.steps[S.stepIdx]; return s && { i: S.stepIdx, text: s.text, t: s.target, r: s.radius || 24, foot: !!(s.onFoot || s.enter || s.rob || s.ride), meet: s.meet, rob: s.rob, take: s.take, enter: s.enter, ride: s.ride, cold: s.needZeroHeat, down: s.needDowned, hold: s.hold, race: S.active.type === 'race' }; });
-    if (!s || s.i !== i) { ok(false, `step ${i}: the job is over or elsewhere: ${JSON.stringify(s)}`); break; }
+    if (!s || s.i !== i) { ok(false, `step ${i}: the job is over or elsewhere: ${JSON.stringify(s)} ${await E(() => `${ends.at(-1)} | ${document.querySelector('#flash')?.textContent ?? ''}`)}`); break; }
     const place = await E(({ t, foot }) => { const d = _world.district; return { inside: !d.wall || d.wall.contains(t.x, t.z), wet: !!d.inWater?.(t.x, t.z), marker: !!window._mission?.active }; }, s);
     if (!s.ride && !place.inside) ok(false, `step ${i}: outside the city ${JSON.stringify(s.t)}`); if (place.wet) ok(false, `step ${i}: in the water`);
     if (s.cold || (!s.hold && !s.down)) await E(() => __wanted(0));
@@ -46,7 +46,8 @@ for (const id of jobs) {
     if (s.rob) await E((s) => S.onTake(s.rob, s.take), s);
     if (s.ride) await E((s) => { S.active.steps[S.stepIdx].ride = null; }, s);
     if (s.down) { const cops = await until(() => { const l = __police().filter((c) => c.deployed); return l.length; }, 45); ok(cops, `step ${i}: officers come (${cops})`); await shot(`${id}-${i}-fight`); await E((s) => { for (let k = 0; k < s.down; k++) S.onOfficerDown(s.t.x, s.t.z); __wanted(0); }, s); }
-    const kept = s.hold ? setInterval(() => E(() => { __traffic().holdFire = 1; }).catch(() => {}), 300) : 0;
+    /* Nobody stands still for a minute at three stars: where the ring allows it, round the block, as a player would */
+    let lap = 0; const kept = s.hold ? setInterval(() => { const go = s.r > 100 && ++lap % 5 === 0 ? [[0, 0], [90, 40], [20, 110], [-70, 60]][(lap / 5) % 4] : null; E(([t, go]) => { __traffic().holdFire = 1; if (go) { const n = _world.district.graph.nodes; let b = null, d = 1e9; for (const q of Object.values(n)) { const x = q.x, z = q.y, e = Math.hypot(x - t.x - go[0], z - t.z - go[1]); if (e < d) { d = e; b = [x, z]; } } if (b) { __warp(b[0], b[1], 0); __car().vx = 9; } } }, [s.t, go]).catch(() => {}); }, 300) : 0;
     const went = await until((i) => !S.active || S.stepIdx > i, (s.hold ?? 0) + 25, i); clearInterval(kept);
     if (s.enter) await E(() => { delete S.robbery.inside; delete S.robbery.store; S.robbery.inside = false; });
     ok(went, `step ${i}: ${s.text}${went ? '' : ' DOES NOT END ' + JSON.stringify(await E(() => ({ w: __traffic().wanted, on: _cast.on, line: S.talk.line?.text, foot: onFoot.active, held: S.held })))}`); if (!went) break;
