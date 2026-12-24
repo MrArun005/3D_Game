@@ -21,7 +21,7 @@ Third revision, after four checks by session 4 (\`plan-check.md\` on \`audit/4-p
 | V19 Shots, smoke | A short burst, not a white ball | You still see your target | 5-01 |
 | **B** V04 Tyres | Tread and sidewall, not black discs | Close picture, slow film | V01 |
 | V03 Drivers | The face at the wheel is who gets out | Film | Walking rules 4-P01, V04, V19 |
-| V10 One street | 12 m in place of 18 m, wider pavements | **You drive it**, then the next or none | V00, V03, V11, **your D7** |
+| V10 One street | 12 m of road for 18 m, wider pavements in use, no parked cars | **You drive it**, then the next or none | V00, V03, V11, **your D7** |
 | V12 Crowds | People wait, look, cross, react | Film of one full light | V11, V13, 4-P01, 4-P02 |
 | V25, V26 Lanes, night | Life in the alleys, quiet before dawn | Film; four hours side by side | V12 |
 | V09 Open ground | Block 309 and two shop yards become places | A stranger says what each is | V10 trial |
@@ -106,7 +106,7 @@ Each task starts from the merged one before it. T and 5-, 4- codes are other ses
 | \`quality.js\` | V12, V21 |
 
 ## Open questions for Arun
-**D6** the gate: a red steel arch instead of the shrine shape, with リトル東京 / LITTLE TOKYO and またどうぞ / SEE YOU AGAIN? It is a new gate, not a repair. **D7** widths in Little Tokyo: 12 m for inner streets, while the street from the gate to the crossing (18 m), the edge streets and the viaduct street (26 m) stay as they are? In the trial the houses stay where they are and the wider pavements are filled with bays, stalls and trees; moving houses forward to about 20 m from wall to wall is more work and would come after your drive. **D8** the twelve lines of STANDARD.md as the pass mark? **D1** the old port runs and is about 58,000 triangles, but has no solids; is switching it on repair or expansion? It stays off until answered. **D5** the plain yellow or white drum at the opening crossing is meant to be plain; keep it, or give it an advert? **D3** rain stays off until Arun has seen it repaired. **D4** V21 and V22 need a run of the hardware suite on the M2 Air.
+**D6** the gate: a red steel arch instead of the shrine shape, with リトル東京 / LITTLE TOKYO and またどうぞ / SEE YOU AGAIN? It is a new gate, not a repair. **D7** may we try one street: 12 m of road, no parked cars at the kerb, the houses where they are, and the wider pavements used for goods, tables, trees and bicycles? All other streets keep their width until Arun has driven it. **D8** the twelve lines of STANDARD.md as the pass mark? **D1** the old port runs and is about 58,000 triangles, but has no solids; is switching it on repair or expansion? It stays off until answered. **D5** the plain yellow or white drum at the opening crossing is meant to be plain; keep it, or give it an advert? **D3** rain stays off until Arun has seen it repaired. **D4** V21 and V22 need a run of the hardware suite on the M2 Air.
 
 ## Roads by district (V10)
 Width is kerb to kerb, averaged by length, counted with \`measure-city.mjs\`. The goal and the split into commercial, residential and industrial are my proposal for Arun; the first two columns are counted.
@@ -121,18 +121,18 @@ Width is kerb to kerb, averaged by length, counted with \`measure-city.mjs\`. Th
 | 6 | Northline | 30.0 m | 30.4 m | to be decided with Arun: homes or business | Its buildings are gabled houses, its roads those of an industrial estate |
 | 7 | Steelgate, Harbour Point | 28.0 / 29.4 m | 32.0 / 31.7 m | stay 22 to 28 m | Industrial: room for lorries to turn, rough edges, few trees. Harbour Point only after the harbour is taken up again |
 
-**Little Tokyo, street by street.** The average misleads: it mixes 18 m streets inside with 26 m streets that carry the railway or face another district. No average is a goal. Widths proposed in STANDARD.md (92be449); places are crossroads (x, z).
+**Little Tokyo, street by street.** The average misleads: it mixes 18 m streets inside with 26 m streets that carry the railway or face another district. No average is a goal. Widths proposed in STANDARD.md and WIDTHS.md (a74ee84); places are crossroads (x, z).
 
 | | Street | Length | Today | Proposed |
 |---|---|---|---|---|
 | **Trial** | (2078, 1447) to (2075, 1555) to (2072, 1663) | 216 m | 18 m | **12 m** |
 | Stays | Gate to the big crossing, (2357, 1348) to (2354, 1456) | 108 m | 18 m | 18 m |
-| Later, each with its own yes | South of the big crossing, (2354, 1456) to (2348, 1672) | 216 m | 18 m | 12 m |
-| | (2495, 1352) to (2486, 1676) | 324 m | 18 m | 12 m |
-| | (2633, 1356) to (2624, 1680) | 324 m | 18 m | 12 m |
-| | (2643, 1032) to (2636, 1248), and (2502, 1136) to (2499, 1244) | 324 m | 18 m | 12 m |
-| | (1937, 1551) to (2765, 1576), east to west, six pieces | 828 m | 18 m | 12 m |
-| | (2502, 1136) to (2778, 1144), and (1950, 1119) to (2088, 1124) | 414 m | 18 m | 12 m |
+| Later, each with its own yes | South of the big crossing, (2354, 1456) to (2348, 1672) | 216 m | 18 m | perhaps 12 m; parking settled first |
+| | (2495, 1352) to (2486, 1676) | 324 m | 18 m | perhaps 12 m; parking settled first |
+| | (2633, 1356) to (2624, 1680) | 324 m | 18 m | perhaps 12 m; parking settled first |
+| | (2643, 1032) to (2636, 1248), and (2502, 1136) to (2499, 1244) | 324 m | 18 m | perhaps 12 m; parking settled first |
+| | (1937, 1551) to (2765, 1576), east to west, six pieces | 828 m | 18 m | perhaps 12 m; parking settled first |
+| | (2502, 1136) to (2778, 1144), and (1950, 1119) to (2088, 1124) | 414 m | 18 m | perhaps 12 m; parking settled first |
 | Stays for now | Edge streets, Little Tokyo on one side | 4.76 km (session 2) | 26 m | 26 m; the houses opposite belong to another district |
 | Stays | The street of the railway viaduct, whose legs stand on the kerb | 0.56 km (session 2) | 26 m | 26 m |
 
