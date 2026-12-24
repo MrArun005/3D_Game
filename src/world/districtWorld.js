@@ -2545,6 +2545,8 @@ export class DistrictWorld {
           this.onBreakables?.(k, batch.tracked, solidParked, this.poolsByChunk.get(k), kerbRails);
         }
       }).catch((e) => console.warn('dressing failed:', e.message));
+      /* The lift bridge's own lamps light its deck like the city's light a street: in the same batch, by the chunk they stand in. */
+      if (this.district.liftSystem) for (const l of this.heroLightsByChunk.get('landmarks') ?? []) if (l.deck && Math.floor(l.x / CHUNK) === ix && Math.floor(l.z / CHUNK) === iz) dressPools.push({ x: l.x, y: KERB_H + this.district.elevationAt(l.x, l.z) + 0.03, z: l.z, size: 16 });
       for (const p of dressPools) pools.push(flat(p.x, p.y, p.z, p.size));
     }
 
@@ -2895,6 +2897,7 @@ export class DistrictWorld {
       }
     }
     this.things.arrive(k, list);
+    this.onSolids?.(k, solids);      // breakables.js: what a car stands on stays down
   }
 
   /** Solid building footprints in the 3x3 chunks around a point. */
@@ -2914,6 +2917,12 @@ export class DistrictWorld {
       }
     }
     return out;
+  }
+
+  /** A cut to somewhere else (a film begun on foot, and back): the blocks round it at once, as at the start of the game, instead of growing up round you. */
+  bring(x, z) {
+    if (!this.chunks.has(ck(Math.floor(x / CHUNK), Math.floor(z / CHUNK)))) this.primed = false;
+    this.update(x, z);
   }
 
   /** Collision bodies for the parked cars and street furniture nearby. */
