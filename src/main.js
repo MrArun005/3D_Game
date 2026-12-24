@@ -809,7 +809,7 @@ function startHalsteadMile() {
 }
 
 function startCircuitRace() {
-  if (rail?.at) return;                                  // not from a platform or a moving train
+  if (rail?.at) { hud.flash('HALSTEAD RACEWAY · NOT FROM THE RAILWAY'); return; }
   if (!districtRef) { hud.flash('HALSTEAD RACEWAY · CITY STILL LOADING'); return; }
   if (!raceCircuit) {
     hud.flash('HALSTEAD RACEWAY · CIRCUIT STILL PREPARING');

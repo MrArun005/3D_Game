@@ -29,8 +29,9 @@ export const PURSE = { 1: 12000, 2: 8000, 3: 5000, default: 2000 };
 export const AFTER_FLAG_S = 10;     // the result stays up, then the raceway is free again
 export const OFF_TRACK_S = 6;       // off the island for this long, once you have been there, and the race is over
 export const ARRIVE_S = 20;         // the lights wait this long for you to get to the grid
-export const NO_GATE_S = 120;       // no gate for this long: you have gone for a walk. A slow lap round to a gate you missed fits in
-export const NO_GATE_WARN_S = 90;
+export const NO_GATE_S = 240;       // no gate for this long: you have gone for a walk. Once more round to a gate you missed fits in from 11 m/s, 40 km/h
+export const NO_GATE_WARN_S = NO_GATE_S - 30;
+export const MISSED_EVERY_S = 15;   // how often you are told about a gate you missed
 
 export class RaceCircuit {
   constructor(scene, hud, traffic, audio = null, garage = null) {
@@ -66,6 +67,7 @@ export class RaceCircuit {
     this.after = this.away = 0;     // seconds since the flag; seconds off the raceway
     this.here = false;              // you have been on the raceway in this race
     this.noGate = 0;                // seconds since your last gate
+    this.past = this.told = 0;      // seconds you have been beyond the next gate without taking it; seconds since you were told
     this.near = 0;                  // the path point you are at, counted on through the laps
     /* Metres from the line to each path point: the one measure everybody's place comes from (audit 5-02). */
     this.along = [];
@@ -109,7 +111,7 @@ export class RaceCircuit {
     this.playerCpIndex = 0;
     this.playerClearedCount = 0;
     this.playerPlace = 1;
-    this.after = this.away = this.noGate = this.near = 0; this.here = false;
+    this.after = this.away = this.noGate = this.near = this.past = this.told = 0; this.here = false;
 
     // Ensure player is equipped with a high-performance track-ready vehicle
     if (this.garage && typeof this.garage.equipRaceCar === 'function') {
@@ -266,7 +268,7 @@ export class RaceCircuit {
     const distToCp = Math.hypot(car.x - cp.x, car.z - cp.z);
 
     if (distToCp < cp.radius) {
-      this.playerClearedCount++; this.noGate = 0;
+      this.playerClearedCount++; this.noGate = this.past = 0;
       const gate = (this.playerClearedCount - 1) * this.along.length / this.checkpoints.length;
       this.near = Math.max(gate - 3, Math.min(gate + 2, this.near));      // you are at this gate, however you got here
       const nextIndex = (this.playerCpIndex + 1) % this.checkpoints.length;
@@ -280,7 +282,8 @@ export class RaceCircuit {
     } else {
       const was = this.noGate; this.noGate += dt;
       if (was < NO_GATE_WARN_S && this.noGate >= NO_GATE_WARN_S) this.hud?.flash?.(`NO GATE PASSED · THE RACE ENDS IN ${NO_GATE_S - NO_GATE_WARN_S} S`);
-      if (this.noGate >= NO_GATE_S) this.#callOff('RACE OVER · NO GATE PASSED FOR TWO MINUTES');
+      if (this.noGate >= NO_GATE_S) this.#callOff('RACE OVER · NO GATE PASSED FOR FOUR MINUTES');
+      else this.#missed(dt, car, distToCp);
     }
   }
 
@@ -401,6 +404,18 @@ export class RaceCircuit {
 
     c.x += Math.cos(c.yaw) * c.speed * dt;
     c.z += -Math.sin(c.yaw) * c.speed * dt;
+  }
+
+  /** You drove by a gate: say so, and again until you take it. Your place waits at it (#updateStandings). */
+  #missed(dt, car, away) {
+    const M = this.along.length, next = this.playerClearedCount * M / this.checkpoints.length;
+    if (this.past < 1) {                                             // a second beyond it and well clear of it: in a hairpin the way out runs beside the way in
+      const beyond = this.#distance(car.x, car.z, next - 6, next + 24) - this.#mark(next); this.past = away > 45 && beyond > 35 && beyond < 200 ? this.past + dt : 0;
+      if (this.past < 1) return;
+      this.told = MISSED_EVERY_S;
+    }
+    if ((this.told += dt) < MISSED_EVERY_S) return;
+    this.told = 0; this.hud?.flash?.(`GATE MISSED · ${Math.round(away / 10) * 10} m FROM YOU · GO BACK OR ROUND AGAIN`);
   }
 
   /** Metres from the start to path point `n`, counted on through the laps. */
