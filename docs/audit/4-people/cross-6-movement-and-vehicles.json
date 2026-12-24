@@ -83,5 +83,13 @@
   "evidence": "Nothing in slice 6 contradicts findings 4-01 to 4-30. 6-13 (officers not solid) fits what slice 4 read.",
   "severity": "",
   "note": "P2 findings were read by title and effect only, not checked; none looked graded too low. Probes: AID=off|slip|tc node docs/audit/4-people/probe-cars.mjs car (no AID = as shipped); the same file with \"city\" is only a scan and is not needed."
+ },
+ {
+  "id": "6-34",
+  "verdict": "confirmed, and BUY is the same",
+  "how": "ran",
+  "severity": "P1",
+  "evidence": "Live code a23e3a4 built with VITE_HOSTED=1, whole bay, WebGL, Low, software renderer; the phone's own buttons pressed (with the mouse where the slow picture allowed it, else the same click by script); 225 m from the car. On foot: DELIVER (KESTREL R) says KESTREL R DELIVERED, the car moved 0.0 m. BUY (HALE ESTATE) says HALE ESTATE BOUGHT, -$1,100, cash 47,800 -> 46,700, the car moved 0.0 m. On a bicycle: DELIVER (LUMEN TOURING) DELIVERED, 0.0 m; BUY (HALE CRUISER) -$4,200, cash 46,700 -> 42,500, 0.0 m. With too little money BUY refuses, NEED $1,100 TO BUY, and takes nothing. At the wheel BUY works: the car under you changes. Repro probe-deliver.mjs, picture shots/deliver.jpg.",
+  "note": "The money is gone but not lost: the car is yours and saved, and it is standing where your old car stood, because the body of that car is swapped. The screen never says so. After BUY the card also changes to YOURS, BROUGHT TO YOU, and pressing DELIVER then does nothing for you either. Nine cars belong to a player from the start, so DELIVER is on six of the nine phone cards from the first minute. The showroom already does it right (main.js, the function that puts the picked car in the aisle): use the same steps for 6-P17. Agree with 6-P17: find the place first, take the money after. Not tried: aboard a train, in a shop, from the tank or helicopter, WebGPU."
  }
 ]
