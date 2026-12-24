@@ -14,7 +14,7 @@
  */
 import { COAST } from './district.js';
 import { Parts } from './artKit.js';
-import { fence } from './spans.js';
+import { fence, overLiftDeck } from './spans.js';
 
 export const REACH = 17;            // metres from a carriageway: the sea is 16 from the last street's kerb
 export const END_REACH = 40;        // ...and round the end of a road that stops here
@@ -77,7 +77,7 @@ export function quayRuns(D) {
     const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L;
     const wants = (t) => {
       const x = ax + ux * t, z = az + uz * t;
-      return !D.onCarriageway(x, z, KEEP_CLEAR) && !D.onCarriageway(x - nx * INSET, z - nz * INSET, KEEP_CLEAR) && !D.inOpenWater(x - nx * 0.7, z - nz * 0.7) && D.inOpenWater(x + nx * 0.7, z + nz * 0.7) && byRoad(D, x, z) && !overDeck(D, x, z);
+      return !D.onCarriageway(x, z, KEEP_CLEAR) && !D.onCarriageway(x - nx * INSET, z - nz * INSET, KEEP_CLEAR) && !D.inOpenWater(x - nx * 0.7, z - nz * 0.7) && D.inOpenWater(x + nx * 0.7, z + nz * 0.7) && byRoad(D, x, z) && !overLiftDeck(D, x, z);
     };
     let from = null;
     if (D.play && D.play.probe((ax + bx) / 2, (az + bz) / 2).d > 300 + L / 2) continue;      // the compact city: the bank it can see, as riverside.js
@@ -96,14 +96,6 @@ export function quayRuns(D) {
     }
   }
   return out;
-}
-
-/** The lift bridge's twin deck has its own parapets and lands on both banks. */
-function overDeck(D, x, z) {
-  const s = D.liftSystem;
-  if (!s) return false;
-  const vx = s.b[0] - s.a[0], vz = s.b[1] - s.a[1], L = Math.hypot(vx, vz), t = ((x - s.a[0]) * vx + (z - s.a[1]) * vz) / L;
-  return t > 0 && t < L && Math.abs((x - s.a[0]) * vz - (z - s.a[1]) * vx) / L < s.width / 2;
 }
 
 /** The pieces whose middle lies in `bounds` ({ x0, z0, x1, z1 }): { parts: [{ mat, geo }], solids }, as buildSpan returns them. */

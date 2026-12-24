@@ -34,8 +34,14 @@ export function trackDraws(renderer) {
     set.add(record);
     const onDispose = record.onDispose;       // three also frees one itself when a shader has to change
     record.onDispose = () => {
-      const groups = record._bindings ?? [], used = groups.map(texturesOf);      // read first: freeing a group empties it
-      set.delete(record); onDispose();
+      set.delete(record);
+      /* Made, but let go of before three set it up (a mesh that leaves while its
+         shader is still being built): it never counted itself in on the groups it
+         shares with its neighbours, and three would count it out of them, taking
+         the neighbours' picture away. So it is let go of with no groups. */
+      if (!renderer._bindings?.get(record).initialized) { const had = record._bindings; record._bindings = []; onDispose(); record._bindings = had; return; }
+      const groups = record._bindings, used = groups.map(texturesOf);      // read first: freeing a group empties it
+      onDispose();
       groups.forEach((g, i) => { if (!renderer._bindings.has(g)) for (const t of used[i]) renderer._textures.get(t).bindGroups?.delete(g); });
     };
     return record;
@@ -43,7 +49,14 @@ export function trackDraws(renderer) {
   return true;
 }
 
-/** Free what three holds for a mesh that will not be drawn again. Drawn again after all, it is simply made anew. */
+/**
+ * Free what three holds for a mesh that will not be drawn again. Drawn again after all, it is simply made anew.
+ *
+ * THE RULE: a mesh inside a render bundle (a city block) may only be forgotten
+ * together with its bundle, or that bundle must be marked `needsUpdate` in the
+ * same frame. A bundle that is not recorded again goes on replaying the buffers
+ * freed here, and WebGPU throws. A mesh straight in the scene (forest.js) is free of this.
+ */
 export function forgetDraws(mesh) {
   const set = records.get(mesh);
   if (!set) return 0;

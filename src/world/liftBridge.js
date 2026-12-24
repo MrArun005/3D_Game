@@ -288,20 +288,22 @@ export function buildLiftBridge(a, b, width = 26, opts = {}) {
     }
     for (let t = 3; t < L; t += 6) if (!open(t, sz)) post(P, 'metal', t, yAt(t) + 0.7, yAt(t) + 2.0, sz * RZ, 0.09, STEEL);
   }
-  /* Lamp standards, alternating sides, off the channel. The column stands on
+  /* Lamp standards, alternating sides, every 22 m, over the lift span too, and up
+     with it (shorter there: the cage's bracing crosses at 9 m). They are the only road
+     lamps on this deck (dressing.js, spans.js keep off it). The column stands on
      the parapet cap with the railing (there is no footway on this deck -- the
      plan gives it 26 m of carriageway and nothing else) and reaches 3 m in
      over the kerb, which is where a real bridge column goes. */
   let side = 1;
-  for (let t = 24; t < L - 12; t += 44, side = -side) {
-    if (t > tA - 10 && t < tB + 10) continue;
+  for (let t = 24; t < L - 12; t += 22, side = -side) {
+    const span = t > tA - 10 && t < tB + 10, H = span ? 6.5 : 9;
     if (open(t, side)) continue;
-    const y = yAt(t);
+    const y = yAt(t) + (span ? lift * LIFT_TRAVEL : 0);
     const lz = side * RZ, hz = lz - side * 3.0;
-    post(P, 'metal', t, y + 1.0, y + 9.0, lz, 0.26, STEEL);
-    cross(P, 'metal', t, y + 9.0, hz, lz, 0.2, STEEL);
-    P.push('emit', at(boxM(0.7, 0.24, 0.4, 0x2a2622, WARM, 1.6), t, y + 8.85, hz));
-    lamps.push({ x: t, y: y + 8.85, z: hz, colour: 0xffd9a0, range: 34 });
+    post(P, 'metal', t, y + 1.0, y + H, lz, 0.26, STEEL);
+    cross(P, 'metal', t, y + H, hz, lz, 0.2, STEEL);
+    P.push('emit', at(boxM(0.7, 0.24, 0.4, 0x2a2622, WARM, 1.6), t, y + H - 0.15, hz));
+    lamps.push({ x: t, y: y + H - 0.15, z: hz, colour: 0xffd9a0, range: 34, deck: true });
   }
 
   /* ---------- local -> world ---------- */
