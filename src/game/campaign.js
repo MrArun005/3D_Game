@@ -34,9 +34,15 @@ export const CAST = {
 /* What goes with the four store jobs, which storyMissions.js owns. */
 export const CREW_LINES = {
   crew_1: {
-    call: [['mika', "It's Mika. People say you can drive. People also say the earth is flat."], ['mika', 'Bay Mart. One shop, one till. Go and disappoint me in person.']],
+    call: [
+      ['mika', "It's Mika. People say you can drive. People also say the earth is flat.", { not: 'first_train' }], ['mika', 'Bay Mart. One shop, one till. Go and disappoint me in person.', { not: 'first_train' }],
+      ['mika', 'Bay Mart again. He filled the till. He thinks it only happens once.', { if: 'first_train' }], ['mika', 'Once is luck. Twice and I put you on the payroll. There is no payroll.', { if: 'first_train' }],
+    ],
     steps: { 1: { say: [['mika', 'Point it at the clerk, not the ceiling. The ceiling never pays.']] }, 2: { hot: [['mika', "I can hear sirens. Tell me that's the radio."]] } },
-    end: [['mika', "Two hundred dollars. I've lost more than that down a sofa."], ['mika', "Fine. You're in. Don't tell anyone, including your mother."]],
+    end: [
+      ['mika', "Two hundred dollars. I've lost more than that down a sofa.", { not: 'first_train' }], ['mika', 'Twice, and the clerk has started saying hello to you.', { if: 'first_train' }],
+      ['mika', "Fine. You're in. Don't tell anyone, including your mother."],
+    ],
   },
   crew_2: {
     call: [['mika', 'Harbour Liquor pays protection to the wrong people.'], ['mika', "The wrong people are anyone who isn't me."]],

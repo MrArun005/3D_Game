@@ -77,3 +77,15 @@ test('on foot both maps and the route are drawn from you, and there is no street
   const { readFileSync } = await import('node:fs'), read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'), hud = read('ui/hud.js'), main = read('main.js');
   assert.equal(hud.match(/car = this\.you \?\? car;/g).length, 3); assert.match(main, /hud\.you = onFoot\.active \? \{ x: onFoot\.x/); assert.match(main, /if \(rail\?\.at && navigation\) \{ navigation\.routePoints = \[\]/);
 });
+test('somebody gives it to you: Mika says why, waits for the scene, goes on by phone, and nothing is said twice', async () => {
+  const { MEET, addMeetings } = await import('../src/game/storyCast.js'), { MAX_LINE } = await import('../src/game/campaign.js');
+  const lines = [...def.call, ...def.again, ...def.end, ...def.steps.flatMap((s) => [...(s.say ?? []), ...(s.drive ?? [])])];
+  assert.ok(def.call.length >= 3 && def.end.length >= 3); for (const [who, text] of lines) { assert.equal(who, 'mika'); assert.ok(text.length <= (MAX_LINE ?? 84), text); assert.match(text, /^[\x20-\x7e]+$/); }
+  assert.equal(MEET.first_train.last, 'mika'); addMeetings([def]);
+  const heard = [], talk = { say: (l) => heard.push(...(l ?? []).map((x) => x[1])), interrupt: (l) => heard.push(...(l ?? []).map((x) => x[1])), drop() {}, skip() {}, stop() {}, aside() {}, update() {}, hold() {}, busy: false, matters: false };
+  const g = make(); let there = false; g.s.talk = talk; g.s.cast = { met: () => there, face: () => there };
+  assert.equal(g.wait(8), null, 'on the way over'); there = true; assert.equal(g.wait(1), 'drive'); assert.ok(heard.includes(def.call[0][1]));
+  const late = make(); late.s.cast = { met: () => false, face: () => false }; assert.equal(late.wait(13), null); assert.equal(late.wait(2), 'drive', 'nobody came: it starts all the same');
+  g.step({ x: STORE.x, z: STORE.z }); rob(g); g.step({ at: 'el', inside: false, wanted: 0 }); g.step({ at: null, x: 2354, z: 1408 }); g.step({ at: 'el' });
+  assert.equal(new Set(heard).size, heard.length, 'said twice: ' + heard.filter((x, i) => heard.indexOf(x) !== i));
+});
