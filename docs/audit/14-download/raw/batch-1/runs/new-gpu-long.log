@@ -1,0 +1,14 @@
+61s start {"seconds":45.4,"files":331,"MB":50.5,"missing":[]}
+73s 8 s in {"ticks":271,"race":"idle","foot":false,"car":[2354,1408],"wears":"riva-6","cash":50000,"stars":0,"job":"first_train","step":0,"dying":0,"said":["FIRST TRAIN OUT STARTED"]}
+77s memory, at the start {"pageMB":665,"textureMiB":697.8,"geometries":1010,"programs":421,"chunks":25,"waitingToGo":0}
+81s memory, before the long drive {"pageMB":653,"textureMiB":697.8,"geometries":1029,"programs":423,"chunks":25,"waitingToGo":0}
+368s long drive 1 {"km":13.4,"blocksBuilt":391}
+374s memory, back at the spawn, 1 {"pageMB":843,"textureMiB":783.2,"geometries":1722,"programs":640,"chunks":25,"waitingToGo":0}
+615s long drive 2 {"km":13.4,"blocksBuilt":393}
+621s memory, back at the spawn, 2 {"pageMB":961,"textureMiB":783.2,"geometries":1732,"programs":640,"chunks":25,"waitingToGo":0}
+625s before the reload {"fitted":"riva-6","owned":["riva-6","kestrel-r","lumen-t","alpine-rs","alpine-s","vela-gt","bracken","drayman","morrow-v8"],"cash":"50000","story":null,"first":"{\"off\":false,\"step\":\"drive\"}","bestLap":null,"hour":18.4,"arsenal":"{\"kind\":\"pistol\",\"ammo\":12,\"mags\":{\"pistol\":12,\"smg\":0,\"rifle\":0,\"shotgun\":0,\"sniper\":0},\"reserve\":{\"pistol\":48,\"smg\":0,\"rifle\":0,\"shotgun\":0,\"sniper\":0},\"grenades\":0,\"armour\":0}"}
+664s start again {"seconds":30.6,"files":12,"MB":1.5,"missing":[]}
+665s after the reload {"fitted":"riva-6","owned":["riva-6","kestrel-r","lumen-t","alpine-rs","alpine-s","vela-gt","bracken","drayman","morrow-v8"],"cash":"50000","story":null,"first":"{\"off\":false,\"step\":\"drive\"}","bestLap":null,"hour":18.4,"arsenal":"{\"kind\":\"pistol\",\"ammo\":12,\"mags\":{\"pistol\":12,\"smg\":0,\"rifle\":0,\"shotgun\":0,\"sniper\":0},\"reserve\":{\"pistol\":48,\"smg\":0,\"rifle\":0,\"shotgun\":0,\"sniper\":0},\"grenades\":0,\"armour\":0}"}
+665s kept {"fitted":true,"owned":true,"cash":true,"story":true,"first":true,"bestLap":true,"hour":true,"arsenal":true}
+665s after the reload {"ticks":91,"race":"idle","foot":false,"car":[2354,1408],"wears":"riva-6","cash":50000,"stars":0,"job":null,"step":null,"dying":0,"said":[]}
+665s errors {"errs":{},"missing":[]}

@@ -1,0 +1,103 @@
+48s mobile | day | spawn {"draws":600,"drawsMost":602,"tris":2050534,"trisMost":2054430,"textureMiB":212.8,"pictureMiB":0,"chunks":9}
+55s mobile | day | Little Tokyo {"draws":663,"drawsMost":664,"tris":1949732,"trisMost":1966823,"textureMiB":224.1,"pictureMiB":0,"chunks":11}
+62s mobile | day | Regent Street {"draws":598,"drawsMost":598,"tris":1775954,"trisMost":1775954,"textureMiB":231.9,"pictureMiB":0,"chunks":9}
+68s mobile | day | Harbour Point {"draws":509,"drawsMost":510,"tris":945682,"trisMost":947018,"textureMiB":231.9,"pictureMiB":0,"chunks":9}
+74s mobile | day | lift bridge, on it {"draws":510,"drawsMost":510,"tris":1003930,"trisMost":1003930,"textureMiB":234.4,"pictureMiB":0,"chunks":9}
+79s mobile | day | lift bridge, from the bank {"draws":438,"drawsMost":439,"tris":806759,"trisMost":809126,"textureMiB":234.4,"pictureMiB":0,"chunks":12}
+84s mobile | day | Steelgate {"draws":381,"drawsMost":381,"tris":1214488,"trisMost":1214488,"textureMiB":234.4,"pictureMiB":0,"chunks":9}
+89s mobile | day | raceway {"draws":219,"drawsMost":219,"tris":619286,"trisMost":619286,"textureMiB":234.4,"pictureMiB":0,"chunks":9}
+100s mobile | day | Old Quarter {"draws":889,"drawsMost":889,"tris":2958201,"trisMost":2958201,"textureMiB":238.7,"pictureMiB":0,"chunks":9}
+110s mobile | day | Downtown {"draws":465,"drawsMost":465,"tris":1772883,"trisMost":1772883,"textureMiB":239.6,"pictureMiB":0,"chunks":9}
+116s mobile | day | North Bay {"draws":384,"drawsMost":384,"tris":1279755,"trisMost":1279755,"textureMiB":239.6,"pictureMiB":0,"chunks":9}
+126s mobile | night | spawn {"draws":607,"drawsMost":607,"tris":2045118,"trisMost":2045118,"textureMiB":239.6,"pictureMiB":0,"chunks":9}
+133s mobile | night | Little Tokyo {"draws":672,"drawsMost":672,"tris":1954049,"trisMost":1958347,"textureMiB":239.6,"pictureMiB":0,"chunks":11}
+139s mobile | night | Regent Street {"draws":602,"drawsMost":602,"tris":1779494,"trisMost":1779494,"textureMiB":239.6,"pictureMiB":0,"chunks":9}
+145s mobile | night | Harbour Point {"draws":515,"drawsMost":516,"tris":945652,"trisMost":945676,"textureMiB":239.6,"pictureMiB":0,"chunks":9}
+150s mobile | night | lift bridge, on it {"draws":510,"drawsMost":510,"tris":998250,"trisMost":998250,"textureMiB":239.6,"pictureMiB":0,"chunks":9}
+155s mobile | night | lift bridge, from the bank {"draws":461,"drawsMost":462,"tris":812676,"trisMost":814766,"textureMiB":239.6,"pictureMiB":0,"chunks":12}
+207s low | day | spawn {"draws":550,"drawsMost":552,"tris":2015541,"trisMost":2016299,"textureMiB":402.8,"pictureMiB":0,"chunks":9}
+219s low | day | Little Tokyo {"draws":551,"drawsMost":551,"tris":1526027,"trisMost":1530635,"textureMiB":463.2,"pictureMiB":0,"chunks":11}
+225s low | day | Regent Street {"draws":576,"drawsMost":582,"tris":1763976,"trisMost":1833790,"textureMiB":463.2,"pictureMiB":0,"chunks":9}
+232s low | day | Harbour Point {"draws":552,"drawsMost":556,"tris":1149403,"trisMost":1152833,"textureMiB":466.1,"pictureMiB":0,"chunks":9}
+239s low | day | lift bridge, on it {"draws":593,"drawsMost":638,"tris":1351171,"trisMost":1364305,"textureMiB":467.1,"pictureMiB":0,"chunks":9}
+244s low | day | lift bridge, from the bank {"draws":526,"drawsMost":528,"tris":1010100,"trisMost":1038319,"textureMiB":467.1,"pictureMiB":0,"chunks":12}
+249s low | day | Steelgate {"draws":506,"drawsMost":514,"tris":1536563,"trisMost":1568623,"textureMiB":467.1,"pictureMiB":0,"chunks":9}
+254s low | day | raceway {"draws":272,"drawsMost":282,"tris":737998,"trisMost":814343,"textureMiB":467.1,"pictureMiB":0,"chunks":9}
+263s low | day | Old Quarter {"draws":594,"drawsMost":598,"tris":2110554,"trisMost":2125336,"textureMiB":471.4,"pictureMiB":0,"chunks":9}
+272s low | day | Downtown {"draws":492,"drawsMost":504,"tris":1896418,"trisMost":1901650,"textureMiB":475.4,"pictureMiB":0,"chunks":9}
+280s low | day | North Bay {"draws":354,"drawsMost":364,"tris":1243464,"trisMost":1254495,"textureMiB":479.1,"pictureMiB":0,"chunks":9}
+289s low | night | spawn {"draws":689,"drawsMost":695,"tris":2286638,"trisMost":2301557,"textureMiB":479.7,"pictureMiB":0,"chunks":9}
+295s low | night | Little Tokyo {"draws":526,"drawsMost":529,"tris":1494601,"trisMost":1497725,"textureMiB":479.7,"pictureMiB":0,"chunks":11}
+300s low | night | Regent Street {"draws":607,"drawsMost":610,"tris":1937575,"trisMost":1946753,"textureMiB":479.7,"pictureMiB":0,"chunks":9}
+306s low | night | Harbour Point {"draws":597,"drawsMost":606,"tris":1184762,"trisMost":1195612,"textureMiB":479.7,"pictureMiB":0,"chunks":9}
+311s low | night | lift bridge, on it {"draws":496,"drawsMost":498,"tris":1004337,"trisMost":1004964,"textureMiB":479.7,"pictureMiB":0,"chunks":9}
+317s low | night | lift bridge, from the bank {"draws":416,"drawsMost":520,"tris":782722,"trisMost":986038,"textureMiB":479.7,"pictureMiB":0,"chunks":12}
+371s balanced | day | spawn {"draws":654,"drawsMost":655,"tris":2743445,"trisMost":2743972,"textureMiB":428.4,"pictureMiB":0,"chunks":9}
+382s balanced | day | Little Tokyo {"draws":639,"drawsMost":643,"tris":2036158,"trisMost":2059136,"textureMiB":478.1,"pictureMiB":0,"chunks":11}
+390s balanced | day | Regent Street {"draws":727,"drawsMost":738,"tris":2476716,"trisMost":2491630,"textureMiB":499.1,"pictureMiB":0,"chunks":9}
+397s balanced | day | Harbour Point {"draws":652,"drawsMost":722,"tris":1172577,"trisMost":1319122,"textureMiB":502,"pictureMiB":0,"chunks":9}
+403s balanced | day | lift bridge, on it {"draws":640,"drawsMost":713,"tris":1136173,"trisMost":1339261,"textureMiB":502.3,"pictureMiB":0,"chunks":9}
+409s balanced | day | lift bridge, from the bank {"draws":527,"drawsMost":575,"tris":936288,"trisMost":971964,"textureMiB":502.3,"pictureMiB":0,"chunks":12}
+415s balanced | day | Steelgate {"draws":546,"drawsMost":568,"tris":1566873,"trisMost":1640052,"textureMiB":502.3,"pictureMiB":0,"chunks":9}
+422s balanced | day | raceway {"draws":490,"drawsMost":491,"tris":1376004,"trisMost":1434752,"textureMiB":502.3,"pictureMiB":0,"chunks":9}
+432s balanced | day | Old Quarter {"draws":753,"drawsMost":768,"tris":2890059,"trisMost":2894991,"textureMiB":506.3,"pictureMiB":0,"chunks":9}
+443s balanced | day | Downtown {"draws":649,"drawsMost":673,"tris":2945088,"trisMost":3052526,"textureMiB":510.3,"pictureMiB":0,"chunks":9}
+449s balanced | day | North Bay {"draws":551,"drawsMost":578,"tris":1636474,"trisMost":1678944,"textureMiB":510.3,"pictureMiB":0,"chunks":9}
+460s balanced | night | spawn {"draws":679,"drawsMost":698,"tris":2644454,"trisMost":2744418,"textureMiB":511,"pictureMiB":0,"chunks":9}
+469s balanced | night | Little Tokyo {"draws":633,"drawsMost":641,"tris":2054793,"trisMost":2089668,"textureMiB":511,"pictureMiB":0,"chunks":11}
+476s balanced | night | Regent Street {"draws":716,"drawsMost":723,"tris":2472025,"trisMost":2492308,"textureMiB":511,"pictureMiB":0,"chunks":9}
+486s balanced | night | Harbour Point {"draws":580,"drawsMost":670,"tris":1051291,"trisMost":1243142,"textureMiB":511,"pictureMiB":0,"chunks":9}
+493s balanced | night | lift bridge, on it {"draws":645,"drawsMost":645,"tris":1175716,"trisMost":1178596,"textureMiB":511,"pictureMiB":0,"chunks":9}
+500s balanced | night | lift bridge, from the bank {"draws":605,"drawsMost":609,"tris":1037570,"trisMost":1049640,"textureMiB":511,"pictureMiB":0,"chunks":12}
+599s medium | day | spawn {"draws":658,"drawsMost":659,"tris":2780017,"trisMost":2784513,"textureMiB":571.1,"pictureMiB":75.6,"chunks":9}
+615s medium | day | Little Tokyo {"draws":836,"drawsMost":855,"tris":2460693,"trisMost":2588719,"textureMiB":607.5,"pictureMiB":75.6,"chunks":11}
+628s medium | day | Regent Street {"draws":517,"drawsMost":539,"tris":1716906,"trisMost":1865173,"textureMiB":651.5,"pictureMiB":75.6,"chunks":9}
+640s medium | day | Harbour Point {"draws":621,"drawsMost":626,"tris":1107079,"trisMost":1133671,"textureMiB":651.5,"pictureMiB":75.6,"chunks":9}
+648s medium | day | lift bridge, on it {"draws":719,"drawsMost":742,"tris":1501958,"trisMost":1512530,"textureMiB":651.5,"pictureMiB":75.6,"chunks":9}
+659s medium | day | lift bridge, from the bank {"draws":665,"drawsMost":737,"tris":1171113,"trisMost":1344086,"textureMiB":652.2,"pictureMiB":75.6,"chunks":12}
+670s medium | day | Steelgate {"draws":423,"drawsMost":428,"tris":1318222,"trisMost":1323654,"textureMiB":652.2,"pictureMiB":75.6,"chunks":9}
+683s medium | day | raceway {"draws":237,"drawsMost":240,"tris":488579,"trisMost":488627,"textureMiB":652.2,"pictureMiB":75.6,"chunks":9}
+697s medium | day | Old Quarter {"draws":982,"drawsMost":986,"tris":3508169,"trisMost":3522317,"textureMiB":652.2,"pictureMiB":75.6,"chunks":9}
+711s medium | day | Downtown {"draws":614,"drawsMost":616,"tris":2766750,"trisMost":2777871,"textureMiB":652.2,"pictureMiB":75.6,"chunks":9}
+724s medium | day | North Bay {"draws":449,"drawsMost":456,"tris":2057131,"trisMost":2076813,"textureMiB":657.1,"pictureMiB":75.6,"chunks":9}
+734s medium | night | spawn {"draws":736,"drawsMost":739,"tris":3198675,"trisMost":3223700,"textureMiB":661.1,"pictureMiB":75.6,"chunks":9}
+741s medium | night | Little Tokyo {"draws":788,"drawsMost":789,"tris":2330434,"trisMost":2339464,"textureMiB":661.1,"pictureMiB":75.6,"chunks":11}
+746s medium | night | Regent Street {"draws":553,"drawsMost":573,"tris":1834197,"trisMost":1895099,"textureMiB":661.1,"pictureMiB":75.6,"chunks":9}
+752s medium | night | Harbour Point {"draws":607,"drawsMost":639,"tris":1118866,"trisMost":1150218,"textureMiB":661.1,"pictureMiB":75.6,"chunks":9}
+757s medium | night | lift bridge, on it {"draws":742,"drawsMost":749,"tris":1501689,"trisMost":1524248,"textureMiB":661.1,"pictureMiB":75.6,"chunks":9}
+762s medium | night | lift bridge, from the bank {"draws":599,"drawsMost":614,"tris":1146919,"trisMost":1174050,"textureMiB":661.1,"pictureMiB":75.6,"chunks":12}
+839s high | day | spawn {"draws":936,"drawsMost":937,"tris":3191501,"trisMost":3196179,"textureMiB":708.5,"pictureMiB":75.6,"chunks":25}
+852s high | day | Little Tokyo {"draws":956,"drawsMost":1028,"tris":3122641,"trisMost":3272798,"textureMiB":728.9,"pictureMiB":75.6,"chunks":29}
+861s high | day | Regent Street {"draws":927,"drawsMost":979,"tris":2834348,"trisMost":2880073,"textureMiB":776.9,"pictureMiB":75.6,"chunks":25}
+870s high | day | Harbour Point {"draws":936,"drawsMost":1012,"tris":1840473,"trisMost":1948966,"textureMiB":776.9,"pictureMiB":75.6,"chunks":25}
+879s high | day | lift bridge, on it {"draws":999,"drawsMost":1004,"tris":1838487,"trisMost":1866899,"textureMiB":776.9,"pictureMiB":75.6,"chunks":25}
+889s high | day | lift bridge, from the bank {"draws":1179,"drawsMost":1206,"tris":3005360,"trisMost":3157486,"textureMiB":776.9,"pictureMiB":75.6,"chunks":30}
+899s high | day | Steelgate {"draws":643,"drawsMost":652,"tris":1774320,"trisMost":1782457,"textureMiB":776.9,"pictureMiB":75.6,"chunks":25}
+906s high | day | raceway {"draws":370,"drawsMost":372,"tris":978445,"trisMost":982841,"textureMiB":776.9,"pictureMiB":75.6,"chunks":25}
+922s high | day | Old Quarter {"draws":1790,"drawsMost":1795,"tris":5854610,"trisMost":5863454,"textureMiB":776.9,"pictureMiB":75.6,"chunks":25}
+937s high | day | Downtown {"draws":1051,"drawsMost":1077,"tris":3610406,"trisMost":3685207,"textureMiB":776.9,"pictureMiB":75.6,"chunks":25}
+944s high | day | North Bay {"draws":647,"drawsMost":655,"tris":1827907,"trisMost":1953195,"textureMiB":778.2,"pictureMiB":75.6,"chunks":25}
+955s high | night | spawn {"draws":919,"drawsMost":923,"tris":3282993,"trisMost":3300368,"textureMiB":778.9,"pictureMiB":75.6,"chunks":25}
+963s high | night | Little Tokyo {"draws":920,"drawsMost":976,"tris":3194602,"trisMost":3334674,"textureMiB":778.9,"pictureMiB":75.6,"chunks":29}
+972s high | night | Regent Street {"draws":966,"drawsMost":995,"tris":2970686,"trisMost":3136062,"textureMiB":778.9,"pictureMiB":75.6,"chunks":25}
+981s high | night | Harbour Point {"draws":1024,"drawsMost":1114,"tris":1914068,"trisMost":2129322,"textureMiB":778.9,"pictureMiB":75.6,"chunks":25}
+989s high | night | lift bridge, on it {"draws":1212,"drawsMost":1215,"tris":2717158,"trisMost":2726064,"textureMiB":778.9,"pictureMiB":75.6,"chunks":25}
+998s high | night | lift bridge, from the bank {"draws":1182,"drawsMost":1211,"tris":2966314,"trisMost":2990946,"textureMiB":778.9,"pictureMiB":75.6,"chunks":30}
+1344s ultra | day | spawn {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.9,"pictureMiB":671.8,"chunks":25}
+1350s ultra | day | Little Tokyo {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.8,"pictureMiB":671.8,"chunks":29}
+1355s ultra | day | Regent Street {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.8,"pictureMiB":671.8,"chunks":25}
+1360s ultra | day | Harbour Point {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.5,"pictureMiB":671.8,"chunks":25}
+1365s ultra | day | lift bridge, on it {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.5,"pictureMiB":671.8,"chunks":25}
+1370s ultra | day | lift bridge, from the bank {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.5,"pictureMiB":671.8,"chunks":30}
+1375s ultra | day | Steelgate {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.5,"pictureMiB":671.8,"chunks":25}
+1378s ultra | day | raceway {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.5,"pictureMiB":671.8,"chunks":25}
+1385s ultra | day | Old Quarter {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.2,"pictureMiB":671.8,"chunks":25}
+1393s ultra | day | Downtown {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.2,"pictureMiB":671.8,"chunks":25}
+1397s ultra | day | North Bay {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.2,"pictureMiB":671.8,"chunks":25}
+1405s ultra | night | spawn {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.2,"pictureMiB":671.8,"chunks":25}
+1410s ultra | night | Little Tokyo {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.2,"pictureMiB":671.8,"chunks":29}
+1415s ultra | night | Regent Street {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.2,"pictureMiB":671.8,"chunks":25}
+1421s ultra | night | Harbour Point {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.2,"pictureMiB":671.8,"chunks":25}
+1426s ultra | night | lift bridge, on it {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.2,"pictureMiB":671.8,"chunks":25}
+1431s ultra | night | lift bridge, from the bank {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.2,"pictureMiB":671.8,"chunks":30}
+1431s errors {"errs":{"THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false\n\nProgram Info Log: \n\n":1,"THREE.WebGLProgram: Shader Error 1282 - VALIDATE_STATUS false\n\nProgram Info Log: \n\n":113,"THREE.THREE.WebGPURenderer: WebGL Device Lost:\n\nMessage: Unknown reason":1},"missing":[]}

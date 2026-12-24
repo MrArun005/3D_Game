@@ -1,0 +1,18 @@
+47s balanced | day | spawn {"draws":529,"drawsMost":529,"tris":2564794,"trisMost":2565753,"textureMiB":452.6,"pictureMiB":0,"chunks":9}
+60s balanced | day | Little Tokyo {"draws":513,"drawsMost":513,"tris":1832481,"trisMost":1837171,"textureMiB":511.2,"pictureMiB":0,"chunks":11}
+69s balanced | day | Regent Street {"draws":548,"drawsMost":556,"tris":2252973,"trisMost":2264079,"textureMiB":518.8,"pictureMiB":0,"chunks":9}
+82s balanced | day | Harbour Point {"draws":501,"drawsMost":503,"tris":907693,"trisMost":960323,"textureMiB":523.1,"pictureMiB":0,"chunks":9}
+94s balanced | day | lift bridge, on it {"draws":500,"drawsMost":580,"tris":1011341,"trisMost":1144127,"textureMiB":523.1,"pictureMiB":0,"chunks":9}
+100s balanced | day | lift bridge, from the bank {"draws":479,"drawsMost":482,"tris":826787,"trisMost":840958,"textureMiB":523.1,"pictureMiB":0,"chunks":12}
+110s balanced | day | Steelgate {"draws":404,"drawsMost":429,"tris":1338744,"trisMost":1406241,"textureMiB":523.1,"pictureMiB":0,"chunks":9}
+118s balanced | day | raceway {"draws":362,"drawsMost":364,"tris":1217959,"trisMost":1237825,"textureMiB":523.1,"pictureMiB":0,"chunks":9}
+136s balanced | day | Old Quarter {"draws":572,"drawsMost":583,"tris":2272110,"trisMost":2294822,"textureMiB":527.4,"pictureMiB":0,"chunks":9}
+155s balanced | day | Downtown {"draws":545,"drawsMost":550,"tris":2807714,"trisMost":2901416,"textureMiB":531.4,"pictureMiB":0,"chunks":9}
+165s balanced | day | North Bay {"draws":430,"drawsMost":430,"tris":1411236,"trisMost":1412176,"textureMiB":531.4,"pictureMiB":0,"chunks":9}
+182s balanced | night | spawn {"draws":516,"drawsMost":556,"tris":2312246,"trisMost":2530189,"textureMiB":532.1,"pictureMiB":0,"chunks":9}
+191s balanced | night | Little Tokyo {"draws":505,"drawsMost":510,"tris":1850018,"trisMost":1875459,"textureMiB":532.1,"pictureMiB":0,"chunks":11}
+198s balanced | night | Regent Street {"draws":543,"drawsMost":555,"tris":2296816,"trisMost":2318063,"textureMiB":532.1,"pictureMiB":0,"chunks":9}
+210s balanced | night | Harbour Point {"draws":469,"drawsMost":503,"tris":925046,"trisMost":1001012,"textureMiB":532.1,"pictureMiB":0,"chunks":9}
+221s balanced | night | lift bridge, on it {"draws":565,"drawsMost":566,"tris":1090162,"trisMost":1118637,"textureMiB":532.1,"pictureMiB":0,"chunks":9}
+227s balanced | night | lift bridge, from the bank {"draws":503,"drawsMost":520,"tris":866354,"trisMost":883694,"textureMiB":532.1,"pictureMiB":0,"chunks":12}
+228s errors {"errs":{},"missing":[]}

@@ -1,0 +1,7 @@
+25s boot 1 {"seconds":24.9,"files":268,"MB":48.2,"missing":[]}
+45s 20 s later {"files":295,"MB":48.8}
+64s boot 2 {"seconds":18.5,"files":295,"MB":48.8,"missing":[]}
+84s 20 s later {"files":295,"MB":48.8}
+113s boot 3 {"seconds":27.6,"files":265,"MB":48.1,"missing":[]}
+133s 20 s later {"files":294,"MB":48.8}
+133s errors {"errs":{},"missing":[]}

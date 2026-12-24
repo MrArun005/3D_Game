@@ -1,0 +1,18 @@
+111s medium | day | spawn {"draws":527,"drawsMost":527,"tris":2606816,"trisMost":2606816,"textureMiB":608.2,"pictureMiB":94.5,"chunks":9}
+126s medium | day | Little Tokyo {"draws":497,"drawsMost":516,"tris":1889645,"trisMost":1909371,"textureMiB":644.9,"pictureMiB":94.5,"chunks":11}
+138s medium | day | Regent Street {"draws":553,"drawsMost":555,"tris":2262544,"trisMost":2295214,"textureMiB":652.6,"pictureMiB":94.5,"chunks":9}
+152s medium | day | Harbour Point {"draws":519,"drawsMost":521,"tris":1090092,"trisMost":1124555,"textureMiB":653.7,"pictureMiB":94.5,"chunks":9}
+164s medium | day | lift bridge, on it {"draws":579,"drawsMost":587,"tris":1027059,"trisMost":1074457,"textureMiB":653.7,"pictureMiB":94.5,"chunks":9}
+169s medium | day | lift bridge, from the bank {"draws":507,"drawsMost":508,"tris":926340,"trisMost":930888,"textureMiB":653.7,"pictureMiB":94.5,"chunks":12}
+180s medium | day | Steelgate {"draws":397,"drawsMost":403,"tris":1380249,"trisMost":1389079,"textureMiB":653.7,"pictureMiB":94.5,"chunks":9}
+187s medium | day | raceway {"draws":361,"drawsMost":363,"tris":1139157,"trisMost":1180367,"textureMiB":653.7,"pictureMiB":94.5,"chunks":9}
+207s medium | day | Old Quarter {"draws":574,"drawsMost":579,"tris":2401550,"trisMost":2425781,"textureMiB":654,"pictureMiB":94.5,"chunks":9}
+227s medium | day | Downtown {"draws":632,"drawsMost":648,"tris":3108263,"trisMost":3117389,"textureMiB":658,"pictureMiB":94.5,"chunks":9}
+236s medium | day | North Bay {"draws":456,"drawsMost":460,"tris":1484631,"trisMost":1504465,"textureMiB":658,"pictureMiB":94.5,"chunks":9}
+254s medium | night | spawn {"draws":511,"drawsMost":520,"tris":2273555,"trisMost":2336091,"textureMiB":658,"pictureMiB":94.5,"chunks":9}
+264s medium | night | Little Tokyo {"draws":483,"drawsMost":502,"tris":1960190,"trisMost":1995374,"textureMiB":658,"pictureMiB":94.5,"chunks":11}
+272s medium | night | Regent Street {"draws":553,"drawsMost":564,"tris":2140608,"trisMost":2194088,"textureMiB":658,"pictureMiB":94.5,"chunks":9}
+286s medium | night | Harbour Point {"draws":558,"drawsMost":563,"tris":1139313,"trisMost":1159778,"textureMiB":658,"pictureMiB":94.5,"chunks":9}
+298s medium | night | lift bridge, on it {"draws":420,"drawsMost":471,"tris":728435,"trisMost":850881,"textureMiB":658,"pictureMiB":94.5,"chunks":9}
+304s medium | night | lift bridge, from the bank {"draws":551,"drawsMost":559,"tris":950453,"trisMost":953549,"textureMiB":658,"pictureMiB":94.5,"chunks":12}
+305s errors {"errs":{},"missing":[]}

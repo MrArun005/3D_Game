@@ -1,0 +1,12 @@
+51s start {"seconds":38.8,"files":329,"MB":50.5,"missing":[]}
+62s 8 s in {"ticks":271,"race":"idle","foot":false,"car":[2354,1409],"wears":"riva-6","cash":50000,"stars":0,"job":"first_train","step":0,"dying":0,"said":["FIRST TRAIN OUT STARTED"]}
+67s memory, at the start {"pageMB":654,"textureMiB":697.8,"geometries":1003,"programs":421,"chunks":25,"waitingToGo":0}
+86s film in the car {"started":true,"metresAway":520,"ended":true,"onFootAfter":false,"blockUnderYou":true,"draws":641,"drawsMost":718,"tris":1983528,"trisMost":2086583,"textureMiB":777.5,"pictureMiB":75.6,"chunks":25}
+102s film on foot {"started":true,"metresAway":600,"ended":true,"onFootAfter":true,"blockUnderYou":true,"draws":607,"drawsMost":661,"tris":1780173,"trisMost":2098255,"textureMiB":778.2,"pictureMiB":75.6,"chunks":30}
+102s after the film {"ticks":2383,"race":"idle","foot":true,"car":[3070,1456],"wears":"riva-6","cash":50000,"stars":0,"job":"first_train","step":0,"dying":0,"said":["HARBOUR LINE","LITTLE TOKYO"]}
+106s before the reload {"fitted":"riva-6","owned":["riva-6","kestrel-r","lumen-t","alpine-rs","alpine-s","vela-gt","bracken","drayman","morrow-v8"],"cash":"50000","story":null,"first":"{\"off\":false,\"step\":\"drive\"}","bestLap":null,"hour":17,"arsenal":"{\"kind\":\"pistol\",\"ammo\":12,\"mags\":{\"pistol\":12,\"smg\":0,\"rifle\":0,\"shotgun\":0,\"sniper\":0},\"reserve\":{\"pistol\":48,\"smg\":0,\"rifle\":0,\"shotgun\":0,\"sniper\":0},\"grenades\":0,\"armour\":0}"}
+182s start again {"seconds":61.6,"files":13,"MB":1.5,"missing":[]}
+185s after the reload {"fitted":"riva-6","owned":["riva-6","kestrel-r","lumen-t","alpine-rs","alpine-s","vela-gt","bracken","drayman","morrow-v8"],"cash":"50000","story":null,"first":"{\"off\":false,\"step\":\"drive\"}","bestLap":null,"hour":17,"arsenal":"{\"kind\":\"pistol\",\"ammo\":12,\"mags\":{\"pistol\":12,\"smg\":0,\"rifle\":0,\"shotgun\":0,\"sniper\":0},\"reserve\":{\"pistol\":48,\"smg\":0,\"rifle\":0,\"shotgun\":0,\"sniper\":0},\"grenades\":0,\"armour\":0}"}
+185s kept {"fitted":true,"owned":true,"cash":true,"story":true,"first":true,"bestLap":true,"hour":true,"arsenal":true}
+185s after the reload {"ticks":91,"race":"idle","foot":false,"car":[2354,1409],"wears":"riva-6","cash":50000,"stars":0,"job":null,"step":null,"dying":0,"said":[]}
+185s errors {"errs":{},"missing":[]}

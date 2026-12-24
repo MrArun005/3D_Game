@@ -1,0 +1,7 @@
+29s start {"seconds":22.5,"files":309,"MB":49,"missing":[]}
+39s 8 s in {"ticks":271,"race":"idle","foot":false,"car":[2354,1409],"wears":"riva-6","cash":50000,"stars":0,"job":"first_train","step":0,"dying":0,"said":["FIRST TRAIN OUT STARTED"]}
+42s memory, at the start {"pageMB":569,"textureMiB":459.2,"geometries":407,"programs":494,"chunks":9,"waitingToGo":0}
+44s memory, before the long drive {"pageMB":570,"textureMiB":459.2,"geometries":407,"programs":494,"chunks":9,"waitingToGo":0}
+680s long drive 1 {"km":13.4,"blocksBuilt":239}
+686s memory, back at the spawn, 1 {"pageMB":1593,"textureMiB":585.6,"geometries":712,"programs":4601,"chunks":9,"waitingToGo":0}
+686s errors {"errs":{},"missing":[]}

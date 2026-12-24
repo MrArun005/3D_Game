@@ -1,0 +1,18 @@
+31s mobile | day | spawn {"draws":591,"drawsMost":593,"tris":2013446,"trisMost":2014692,"textureMiB":220.5,"pictureMiB":0,"chunks":9}
+37s mobile | day | Little Tokyo {"draws":662,"drawsMost":662,"tris":1949836,"trisMost":1950771,"textureMiB":224.1,"pictureMiB":0,"chunks":11}
+42s mobile | day | Regent Street {"draws":590,"drawsMost":590,"tris":1773028,"trisMost":1773028,"textureMiB":231.9,"pictureMiB":0,"chunks":9}
+46s mobile | day | Harbour Point {"draws":511,"drawsMost":513,"tris":954164,"trisMost":956836,"textureMiB":231.9,"pictureMiB":0,"chunks":9}
+50s mobile | day | lift bridge, on it {"draws":504,"drawsMost":504,"tris":997584,"trisMost":997598,"textureMiB":234.4,"pictureMiB":0,"chunks":9}
+55s mobile | day | lift bridge, from the bank {"draws":438,"drawsMost":438,"tris":802584,"trisMost":807070,"textureMiB":234.4,"pictureMiB":0,"chunks":12}
+59s mobile | day | Steelgate {"draws":381,"drawsMost":381,"tris":1215460,"trisMost":1215460,"textureMiB":234.4,"pictureMiB":0,"chunks":9}
+63s mobile | day | raceway {"draws":219,"drawsMost":219,"tris":619310,"trisMost":619310,"textureMiB":234.4,"pictureMiB":0,"chunks":9}
+70s mobile | day | Old Quarter {"draws":892,"drawsMost":892,"tris":2955433,"trisMost":2955433,"textureMiB":238.7,"pictureMiB":0,"chunks":9}
+77s mobile | day | Downtown {"draws":463,"drawsMost":463,"tris":1770500,"trisMost":1770500,"textureMiB":239.6,"pictureMiB":0,"chunks":9}
+81s mobile | day | North Bay {"draws":384,"drawsMost":384,"tris":1280732,"trisMost":1280732,"textureMiB":239.6,"pictureMiB":0,"chunks":9}
+88s mobile | night | spawn {"draws":603,"drawsMost":603,"tris":2029997,"trisMost":2031947,"textureMiB":239.6,"pictureMiB":0,"chunks":9}
+93s mobile | night | Little Tokyo {"draws":676,"drawsMost":676,"tris":1954298,"trisMost":1955524,"textureMiB":239.6,"pictureMiB":0,"chunks":11}
+98s mobile | night | Regent Street {"draws":599,"drawsMost":599,"tris":1779258,"trisMost":1782126,"textureMiB":239.6,"pictureMiB":0,"chunks":9}
+103s mobile | night | Harbour Point {"draws":521,"drawsMost":521,"tris":956086,"trisMost":964460,"textureMiB":239.6,"pictureMiB":0,"chunks":9}
+107s mobile | night | lift bridge, on it {"draws":518,"drawsMost":521,"tris":993818,"trisMost":996518,"textureMiB":239.9,"pictureMiB":0,"chunks":9}
+111s mobile | night | lift bridge, from the bank {"draws":458,"drawsMost":459,"tris":804910,"trisMost":807270,"textureMiB":239.9,"pictureMiB":0,"chunks":12}
+111s errors {"errs":{},"missing":[]}

@@ -1,0 +1,10 @@
+33s mobile | day | spawn {"draws":458,"drawsMost":458,"tris":1874478,"trisMost":1874478,"textureMiB":223,"pictureMiB":0,"chunks":9}
+39s mobile | day | Little Tokyo {"draws":515,"drawsMost":515,"tris":1839162,"trisMost":1841567,"textureMiB":236,"pictureMiB":0,"chunks":11}
+45s mobile | day | Regent Street {"draws":444,"drawsMost":444,"tris":1600285,"trisMost":1600285,"textureMiB":243,"pictureMiB":0,"chunks":9}
+50s FAILED mobile {"why":"page.evaluate: Target page, context or browser has been closed"}
+50s FAILED low {"why":"browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> /opt/pw-browsers/chromium-1243/chrome-linux64/chrome --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disabl"}
+50s FAILED balanced {"why":"browser.newContext: Target page, context or browser has been closed"}
+50s FAILED medium {"why":"browser.newContext: Target page, context or browser has been closed"}
+50s FAILED high {"why":"browser.newContext: Target page, context or browser has been closed"}
+50s FAILED ultra {"why":"browser.newContext: Target page, context or browser has been closed"}
+50s errors {"errs":{},"missing":[]}

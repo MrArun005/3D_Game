@@ -1,0 +1,19 @@
+28s start {"seconds":22.2,"files":266,"MB":48.1,"missing":[]}
+38s 8 s in {"race":"idle","foot":false,"car":[2354,1409],"wears":"riva-6","cash":50000,"stars":0,"job":"first_train","step":0,"dying":0,"said":["FIRST TRAIN OUT STARTED"]}
+41s memory, at the start {"pageMB":559,"textureMiB":452.6,"geometries":404,"programs":494,"chunks":9,"waitingToGo":0}
+89s over the lift bridge and back {"there":{"asked":480,"metres":467,"seconds":27,"putBack":0,"below":0,"crashes":0,"noBlock":0,"arrived":true},"carHeightOnIt":{"lowest":0.64,"highest":3.85},"back":{"asked":480,"metres":488,"seconds":34,"putBack":1,"below":0,"crashes":1,"noBlock":0,"arrived":true},"parts":{"walls":9},"countedAtTheEnd":{"draws":525,"drawsMost":526,"tris":843459,"trisMost":854051,"textureMiB":487,"pictureMiB":0,"chunks":9}}
+94s stop on the bridge {"carY":1.98,"deck":1.36,"draws":462,"drawsMost":462,"tris":864294,"trisMost":864294,"textureMiB":505.4,"pictureMiB":0,"chunks":9}
+95s after the bridge {"race":"idle","foot":false,"car":[1945,2420],"wears":"riva-6","cash":50000,"stars":0,"job":"first_train","step":0,"dying":0,"said":["VELLERY ROW"]}
+105s Shift+T with two stars {"race":"idle","foot":false,"car":[2354,1408],"wears":"riva-6","cash":50000,"stars":2,"job":"first_train","step":0,"dying":0,"said":["NO RACE WHILE YOU ARE WANTED · LOSE THE POLICE FIRST"]}
+126s lose the police {"seconds":16,"stars":0}
+127s Shift+T, no stars {"race":"countdown","foot":false,"car":[3560,2457],"wears":"kestrel-r","cash":50000,"stars":0,"job":"first_train","step":0,"dying":0,"said":["🏁 RACEDAY: KESTREL R EQUIPPED!","🏁 CIRCUIT RACE STAGED · 3 LAPS","HALSTEAD RACEWAY"]}
+244s a whole race, by the keys {"asked":2336,"metres":6854,"seconds":266,"putBack":0,"below":0,"crashes":0,"noBlock":0,"stopped":true,"lapLength":2336,"laps":3,"gates":65,"place":6,"state":"finished","raceSeconds":266}
+244s at the flag {"race":"finished","foot":false,"car":[3484,2480],"wears":"kestrel-r","cash":52000,"stars":0,"job":"first_train","step":0,"dying":0,"said":["GET READY · 3","GET READY · 2","GET READY · 1","🟢 GO! GO! GO! · LAP 1 / 3","LAP 2/3 · 01:28.03 (NEW BEST!)","HEAT LEVEL 2","🔔 FINAL LAP! · LAP 3/3 · 01:28.83","YOU LOST THEM","+$2,000 · RACE PURSE","🏁 6TH PLACE · +$2,000 · TIME 04:25.76"]}
+245s counted on the raceway {"draws":301,"drawsMost":310,"tris":1165235,"trisMost":1178957,"textureMiB":516.1,"pictureMiB":0,"chunks":9}
+251s paid {"cash":2000}
+251s 15 s after the flag {"race":"idle","foot":false,"car":[3526,2347],"wears":"kestrel-r","cash":52000,"stars":0.1,"job":"first_train","step":0,"dying":0,"said":["HEAT LEVEL 2","HARBOUR LINE"]}
+265s back in the city, 10 s {"race":"idle","foot":false,"car":[2354,1408],"wears":"kestrel-r","cash":52000,"stars":0,"job":"first_train","step":0,"dying":0,"said":["YOU LOST THEM","LITTLE TOKYO"]}
+282s film in the car {"started":true,"metresAway":594,"ended":true,"onFootAfter":false,"blockUnderYou":true,"draws":359,"drawsMost":402,"tris":1198798,"trisMost":1456681,"textureMiB":526.8,"pictureMiB":0,"chunks":12}
+304s film on foot {"started":true,"metresAway":607,"ended":true,"onFootAfter":true,"blockUnderYou":true,"draws":361,"drawsMost":404,"tris":1194165,"trisMost":1417387,"textureMiB":526.8,"pictureMiB":0,"chunks":12}
+304s after the film {"race":"idle","foot":true,"car":[3075,1456],"wears":"kestrel-r","cash":52000,"stars":0,"job":"first_train","step":0,"dying":0,"said":["HARBOUR LINE","LITTLE TOKYO"]}
+304s errors {"errs":{},"missing":[]}

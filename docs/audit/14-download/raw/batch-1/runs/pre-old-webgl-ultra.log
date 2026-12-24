@@ -1,0 +1,18 @@
+89s ultra | day | spawn {"draws":635,"drawsMost":635,"tris":2913188,"trisMost":2918493,"textureMiB":1668.7,"pictureMiB":671.8,"chunks":25}
+105s ultra | day | Little Tokyo {"draws":727,"drawsMost":777,"tris":2838345,"trisMost":3051347,"textureMiB":1698.3,"pictureMiB":671.8,"chunks":29}
+119s ultra | day | Regent Street {"draws":566,"drawsMost":568,"tris":2069737,"trisMost":2093962,"textureMiB":1718.3,"pictureMiB":671.8,"chunks":25}
+138s ultra | day | Harbour Point {"draws":739,"drawsMost":740,"tris":2264560,"trisMost":2284845,"textureMiB":1718.5,"pictureMiB":671.8,"chunks":25}
+150s ultra | day | lift bridge, on it {"draws":702,"drawsMost":736,"tris":1774070,"trisMost":1825766,"textureMiB":1719.2,"pictureMiB":671.8,"chunks":25}
+165s ultra | day | lift bridge, from the bank {"draws":564,"drawsMost":615,"tris":1670120,"trisMost":1816954,"textureMiB":1719.9,"pictureMiB":671.8,"chunks":30}
+178s ultra | day | Steelgate {"draws":409,"drawsMost":416,"tris":1406804,"trisMost":1428640,"textureMiB":1719.9,"pictureMiB":671.8,"chunks":25}
+188s ultra | day | raceway {"draws":284,"drawsMost":290,"tris":516505,"trisMost":525401,"textureMiB":1719.9,"pictureMiB":671.8,"chunks":25}
+210s ultra | day | Old Quarter {"draws":939,"drawsMost":944,"tris":4180929,"trisMost":4226600,"textureMiB":1720.1,"pictureMiB":671.8,"chunks":25}
+230s ultra | day | Downtown {"draws":599,"drawsMost":601,"tris":3053711,"trisMost":3076273,"textureMiB":1723.5,"pictureMiB":671.8,"chunks":25}
+244s ultra | day | North Bay {"draws":400,"drawsMost":406,"tris":1923147,"trisMost":1929393,"textureMiB":1728.4,"pictureMiB":671.8,"chunks":25}
+262s ultra | night | spawn {"draws":708,"drawsMost":722,"tris":3506439,"trisMost":3539795,"textureMiB":1729.7,"pictureMiB":671.8,"chunks":25}
+278s ultra | night | Little Tokyo {"draws":670,"drawsMost":744,"tris":2570625,"trisMost":2710109,"textureMiB":1729.7,"pictureMiB":671.8,"chunks":29}
+293s ultra | night | Regent Street {"draws":762,"drawsMost":762,"tris":2648010,"trisMost":2651700,"textureMiB":1729.7,"pictureMiB":671.8,"chunks":30}
+310s ultra | night | Harbour Point {"draws":770,"drawsMost":774,"tris":2147169,"trisMost":2189750,"textureMiB":1729.7,"pictureMiB":671.8,"chunks":25}
+322s ultra | night | lift bridge, on it {"draws":702,"drawsMost":750,"tris":1470290,"trisMost":1664204,"textureMiB":1729.7,"pictureMiB":671.8,"chunks":25}
+336s ultra | night | lift bridge, from the bank {"draws":645,"drawsMost":662,"tris":1888238,"trisMost":1941196,"textureMiB":1729.7,"pictureMiB":671.8,"chunks":30}
+337s errors {"errs":{},"missing":[]}

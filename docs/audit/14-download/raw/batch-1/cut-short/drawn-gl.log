@@ -1,0 +1,13 @@
+83s start {"seconds":60.8,"files":265,"MB":48,"missing":[]}
+97s 8 s in {"ticks":271,"race":"idle","foot":false,"car":[2354,1409],"wears":"riva-6","cash":50000,"stars":0,"job":"first_train","step":0,"dying":0,"said":["FIRST TRAIN OUT STARTED"]}
+107s memory, at the start {"pageMB":571,"textureMiB":448.2,"geometries":409,"programs":496,"chunks":9,"waitingToGo":0}
+235s drive, by the keys {"asked":880,"metres":881,"seconds":76,"putBack":2,"below":0,"crashes":3,"noBlock":0,"arrived":true}
+235s after the drive {"ticks":2668,"race":"idle","foot":false,"car":[2068,1762],"wears":"riva-6","cash":50000,"stars":2,"job":"first_train","step":0,"dying":0,"said":["HEAT LEVEL 2"]}
+268s counted there {"draws":583,"drawsMost":585,"tris":2236467,"trisMost":2254823,"textureMiB":548.1,"pictureMiB":0,"chunks":12}
+278s FAILED walk {"why":"page.evaluate: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> /opt/pw-browsers/chromium-1243/chrome-linux64/chrome --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensio"}
+278s FAILED car {"why":"page.evaluate: Target page, context or browser has been closed"}
+278s FAILED bridge {"why":"page.evaluate: Target page, context or browser has been closed"}
+278s FAILED race {"why":"page.evaluate: Target page, context or browser has been closed"}
+278s FAILED film {"why":"page.evaluate: Target page, context or browser has been closed"}
+278s FAILED save {"why":"page.evaluate: Target page, context or browser has been closed"}
+278s errors {"errs":{},"missing":[]}

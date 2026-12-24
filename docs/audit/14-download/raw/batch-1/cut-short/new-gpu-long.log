@@ -1,0 +1,17 @@
+51s start {"seconds":44.2,"files":329,"MB":50.5,"missing":[]}
+51s 8 s in {"race":"idle","foot":false,"car":[2354,1408],"wears":"riva-6","cash":50000,"stars":0,"job":null,"step":null,"dying":0,"said":[]}
+52s memory, at the start {"pageMB":576,"textureMiB":711.1,"geometries":907,"programs":405,"chunks":25,"waitingToGo":0}
+52s film in the car {"started":true,"metresAway":50,"ended":true,"onFootAfter":false,"blockUnderYou":true,"drawsMost":null,"tris":null,"trisMost":null,"textureMiB":711.1,"pictureMiB":75.6,"chunks":25}
+52s film on foot {"started":true,"metresAway":50,"ended":true,"onFootAfter":true,"blockUnderYou":true,"drawsMost":null,"tris":null,"trisMost":null,"textureMiB":711.1,"pictureMiB":75.6,"chunks":25}
+52s after the film {"race":"idle","foot":true,"car":[2354,1458],"wears":"riva-6","cash":50000,"stars":0,"job":null,"step":null,"dying":0,"said":[]}
+52s memory, before the long drive {"pageMB":576,"textureMiB":711.1,"geometries":907,"programs":405,"chunks":25,"waitingToGo":0}
+52s long drive 1 {"km":13.4,"blocksBuilt":0}
+53s memory, back at the spawn, 1 {"pageMB":576,"textureMiB":711.1,"geometries":907,"programs":405,"chunks":25,"waitingToGo":0}
+53s long drive 2 {"km":13.4,"blocksBuilt":0}
+53s memory, back at the spawn, 2 {"pageMB":576,"textureMiB":711.1,"geometries":912,"programs":405,"chunks":25,"waitingToGo":0}
+53s before the reload {"fitted":"riva-6","owned":["riva-6","kestrel-r","lumen-t","alpine-rs","alpine-s","vela-gt","bracken","drayman","morrow-v8"],"cash":"50000","story":null,"first":null,"bestLap":null,"hour":0,"arsenal":null}
+107s start again {"seconds":44.4,"files":12,"MB":1.5,"missing":[]}
+112s after the reload {"fitted":"riva-6","owned":["riva-6","kestrel-r","lumen-t","alpine-rs","alpine-s","vela-gt","bracken","drayman","morrow-v8"],"cash":"50000","story":null,"first":null,"bestLap":null,"hour":16.9,"arsenal":"{\"kind\":\"pistol\",\"ammo\":12,\"mags\":{\"pistol\":12,\"smg\":0,\"rifle\":0,\"shotgun\":0,\"sniper\":0},\"reserve\":{\"pistol\":48,\"smg\":0,\"rifle\":0,\"shotgun\":0,\"sniper\":0},\"grenades\":0,\"armour\":0}"}
+112s kept {"fitted":true,"owned":true,"cash":true,"story":true,"first":true,"bestLap":true,"hour":false,"arsenal":false}
+112s after the reload {"race":"idle","foot":false,"car":[2354,1409],"wears":"riva-6","cash":50000,"stars":0,"job":null,"step":null,"dying":0,"said":[]}
+112s errors {"errs":{},"missing":[]}

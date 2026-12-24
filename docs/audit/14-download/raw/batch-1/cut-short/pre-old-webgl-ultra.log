@@ -1,0 +1,18 @@
+108s ultra | day | spawn {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.9,"pictureMiB":671.8,"chunks":25}
+114s ultra | day | Little Tokyo {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.8,"pictureMiB":671.8,"chunks":29}
+119s ultra | day | Regent Street {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.8,"pictureMiB":671.8,"chunks":25}
+124s ultra | day | Harbour Point {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.5,"pictureMiB":671.8,"chunks":25}
+128s ultra | day | lift bridge, on it {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.5,"pictureMiB":671.8,"chunks":25}
+134s ultra | day | lift bridge, from the bank {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.5,"pictureMiB":671.8,"chunks":30}
+138s ultra | day | Steelgate {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.5,"pictureMiB":671.8,"chunks":25}
+142s ultra | day | raceway {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.5,"pictureMiB":671.8,"chunks":25}
+150s ultra | day | Old Quarter {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.2,"pictureMiB":671.8,"chunks":25}
+158s ultra | day | Downtown {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.2,"pictureMiB":671.8,"chunks":25}
+162s ultra | day | North Bay {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.2,"pictureMiB":671.8,"chunks":25}
+170s ultra | night | spawn {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.2,"pictureMiB":671.8,"chunks":25}
+175s ultra | night | Little Tokyo {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.2,"pictureMiB":671.8,"chunks":29}
+180s ultra | night | Regent Street {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.2,"pictureMiB":671.8,"chunks":25}
+185s ultra | night | Harbour Point {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.2,"pictureMiB":671.8,"chunks":25}
+189s ultra | night | lift bridge, on it {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.2,"pictureMiB":671.8,"chunks":25}
+194s ultra | night | lift bridge, from the bank {"draws":0,"drawsMost":0,"tris":0,"trisMost":0,"textureMiB":1628.2,"pictureMiB":671.8,"chunks":30}
+194s errors {"errs":{"THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false\n\nProgram Info Log: \n\n":1,"THREE.WebGLProgram: Shader Error 1282 - VALIDATE_STATUS false\n\nProgram Info Log: \n\n":119,"THREE.THREE.WebGPURenderer: WebGL Device Lost:\n\nMessage: Unknown reason":1},"missing":[]}

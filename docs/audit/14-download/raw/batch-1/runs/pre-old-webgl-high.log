@@ -1,0 +1,18 @@
+126s high | day | spawn {"draws":642,"drawsMost":642,"tris":2931416,"trisMost":2933773,"textureMiB":674.5,"pictureMiB":94.5,"chunks":25}
+143s high | day | Little Tokyo {"draws":644,"drawsMost":675,"tris":2644873,"trisMost":2718399,"textureMiB":704,"pictureMiB":94.5,"chunks":29}
+158s high | day | Regent Street {"draws":644,"drawsMost":670,"tris":2818564,"trisMost":2989871,"textureMiB":714.7,"pictureMiB":94.5,"chunks":25}
+175s high | day | Harbour Point {"draws":647,"drawsMost":671,"tris":1563612,"trisMost":1650345,"textureMiB":715,"pictureMiB":94.5,"chunks":25}
+191s high | day | lift bridge, on it {"draws":657,"drawsMost":659,"tris":1348814,"trisMost":1360569,"textureMiB":715.3,"pictureMiB":94.5,"chunks":25}
+209s high | day | lift bridge, from the bank {"draws":761,"drawsMost":775,"tris":2269914,"trisMost":2359492,"textureMiB":715.6,"pictureMiB":94.5,"chunks":30}
+224s high | day | Steelgate {"draws":461,"drawsMost":472,"tris":1414083,"trisMost":1440887,"textureMiB":715.6,"pictureMiB":94.5,"chunks":25}
+234s high | day | raceway {"draws":305,"drawsMost":306,"tris":912869,"trisMost":921934,"textureMiB":715.6,"pictureMiB":94.5,"chunks":25}
+260s high | day | Old Quarter {"draws":1018,"drawsMost":1043,"tris":4072274,"trisMost":4105785,"textureMiB":715.9,"pictureMiB":94.5,"chunks":25}
+283s high | day | Downtown {"draws":713,"drawsMost":761,"tris":3294943,"trisMost":3348438,"textureMiB":715.9,"pictureMiB":94.5,"chunks":25}
+297s high | day | North Bay {"draws":458,"drawsMost":473,"tris":1385962,"trisMost":1399500,"textureMiB":715.9,"pictureMiB":94.5,"chunks":25}
+319s high | night | spawn {"draws":625,"drawsMost":639,"tris":2869402,"trisMost":2974997,"textureMiB":716.6,"pictureMiB":94.5,"chunks":25}
+334s high | night | Little Tokyo {"draws":675,"drawsMost":687,"tris":2833662,"trisMost":2935420,"textureMiB":716.6,"pictureMiB":94.5,"chunks":29}
+347s high | night | Regent Street {"draws":683,"drawsMost":697,"tris":2688907,"trisMost":2694713,"textureMiB":729.9,"pictureMiB":94.5,"chunks":25}
+366s high | night | Harbour Point {"draws":652,"drawsMost":663,"tris":1450975,"trisMost":1547544,"textureMiB":729.9,"pictureMiB":94.5,"chunks":25}
+382s high | night | lift bridge, on it {"draws":739,"drawsMost":741,"tris":2205298,"trisMost":2217290,"textureMiB":729.9,"pictureMiB":94.5,"chunks":25}
+398s high | night | lift bridge, from the bank {"draws":708,"drawsMost":728,"tris":2306335,"trisMost":2326492,"textureMiB":729.9,"pictureMiB":94.5,"chunks":30}
+399s errors {"errs":{},"missing":[]}

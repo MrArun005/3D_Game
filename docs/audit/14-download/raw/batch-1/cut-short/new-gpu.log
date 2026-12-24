@@ -1,0 +1,44 @@
+76s start {"seconds":70.5,"files":335,"MB":50.6,"missing":[]}
+100s 8 s in {"race":"idle","foot":false,"car":[2354,1409],"wears":"riva-6","cash":50000,"stars":0,"job":"first_train","step":0,"dying":0,"said":["FIRST TRAIN OUT STARTED"]}
+110s memory, at the start {"pageMB":649,"textureMiB":708.5,"geometries":1009,"programs":419,"chunks":25,"waitingToGo":0}
+223s drive, by the keys {"asked":880,"metres":891,"seconds":90,"putBack":3,"below":0,"crashes":4,"noBlock":0,"arrived":true}
+224s after the drive {"race":"idle","foot":false,"car":[2066,1762],"wears":"riva-6","cash":50049,"stars":0,"job":"first_train","step":0,"dying":0,"said":["+$25 · STREET SKILL","YOU LOST THEM","+$24 · STREET SKILL"]}
+229s counted there {"draws":1268,"drawsMost":1269,"tris":4285087,"trisMost":4305275,"textureMiB":776.6,"pictureMiB":75.6,"chunks":30}
+232s out of the car {"race":"idle","foot":true,"car":[2354,1408],"wears":"riva-6","cash":50049,"stars":0,"job":"first_train","step":0,"dying":0,"said":[]}
+372s walk 1 km {"metres":1000,"seconds":171,"putBack":1,"noBlock":0,"below":0,"wet":0,"minWalls":0}
+375s 1 km from the car {"fromCar":823,"blockHere":true,"walls":0,"draws":752,"drawsMost":752,"tris":1634812,"trisMost":1637808,"textureMiB":776.6,"pictureMiB":75.6,"chunks":25}
+375s after the walk {"race":"idle","foot":true,"car":[2354,1408],"wears":"riva-6","cash":50049,"stars":0,"job":"first_train","step":0,"dying":0,"said":["HARBOUR POINT"]}
+380s take another car {"style":"hatch","secondsToSitDown":2.2,"was":"riva-6","now":"h-hatch","itStoodAt":[2785,2098],"youSitAt":[2785,2098]}
+380s in it {"race":"idle","foot":false,"car":[2785,2098],"wears":"h-hatch","cash":50049,"stars":0.3,"job":"first_train","step":0,"dying":0,"said":[]}
+474s drive it {"asked":924,"metres":878,"seconds":82,"putBack":2,"below":0,"crashes":2,"noBlock":0,"arrived":true}
+474s after driving it {"race":"idle","foot":false,"car":[2357,1470],"wears":"h-hatch","cash":50049,"stars":0,"job":"first_train","step":0,"dying":0,"said":["HEAT LEVEL 2","YOU LOST THEM","LITTLE TOKYO"]}
+568s over the lift bridge and back {"there":{"asked":480,"metres":467,"seconds":29,"putBack":0,"below":0,"crashes":0,"noBlock":0,"arrived":true},"carHeightOnIt":{"lowest":0.64,"highest":3.85},"back":{"asked":480,"metres":484,"seconds":36,"putBack":1,"below":0,"crashes":1,"noBlock":0,"arrived":true},"parts":{"walls":25},"countedAtTheEnd":{"draws":847,"drawsMost":853,"tris":1603208,"trisMost":1614759,"textureMiB":779.6,"pictureMiB":75.6,"chunks":25}}
+576s stop on the bridge {"carY":1.98,"deck":1.36,"draws":1086,"drawsMost":1091,"tris":1924004,"trisMost":1937348,"textureMiB":779.6,"pictureMiB":75.6,"chunks":25}
+576s after the bridge {"race":"idle","foot":false,"car":[1952,2418],"wears":"h-hatch","cash":50049,"stars":1.8,"job":"first_train","step":0,"dying":0,"said":["VELLERY ROW","HEAT LEVEL 2"]}
+588s Shift+T with two stars {"race":"idle","foot":false,"car":[2354,1403],"wears":"h-hatch","cash":50049,"stars":2,"job":"first_train","step":0,"dying":0,"said":["NO RACE WHILE YOU ARE WANTED · LOSE THE POLICE FIRST"]}
+617s lose the police {"seconds":24,"stars":0}
+619s Shift+T, no stars {"race":"countdown","foot":false,"car":[3560,2457],"wears":"kestrel-r","cash":50049,"stars":0,"job":"first_train","step":0,"dying":0,"said":["🏁 RACEDAY: KESTREL R EQUIPPED!","🏁 CIRCUIT RACE STAGED · 3 LAPS","HALSTEAD RACEWAY"]}
+910s a whole race, by the keys {"asked":2336,"metres":6859,"seconds":266,"putBack":0,"below":0,"crashes":0,"noBlock":0,"stopped":true,"lapLength":2336,"laps":3,"gates":65,"place":6,"state":"finished","raceSeconds":267}
+910s at the flag {"race":"finished","foot":false,"car":[3484,2480],"wears":"kestrel-r","cash":52049,"stars":0,"job":"first_train","step":0,"dying":0,"said":["GET READY · 3","GET READY · 2","GET READY · 1","🟢 GO! GO! GO! · LAP 1 / 3","LAP 2/3 · 01:28.23 (NEW BEST!)","🔔 FINAL LAP! · LAP 3/3 · 01:29.20","+$2,000 · RACE PURSE","🏁 6TH PLACE · +$2,000 · TIME 04:26.80"]}
+914s counted on the raceway {"draws":428,"drawsMost":434,"tris":1334252,"trisMost":1342214,"textureMiB":778.6,"pictureMiB":75.6,"chunks":25}
+928s paid {"cash":2000}
+928s 15 s after the flag {"race":"idle","foot":false,"car":[3532,2349],"wears":"kestrel-r","cash":52049,"stars":0,"job":"first_train","step":0,"dying":0,"said":["HARBOUR LINE"]}
+948s back in the city, 10 s {"race":"idle","foot":false,"car":[2354,1403],"wears":"kestrel-r","cash":52049,"stars":0,"job":"first_train","step":0,"dying":0,"said":["LITTLE TOKYO"]}
+975s film in the car {"started":true,"metresAway":604,"ended":true,"onFootAfter":false,"blockUnderYou":true,"draws":613,"drawsMost":665,"tris":1836889,"trisMost":2138155,"textureMiB":778.6,"pictureMiB":75.6,"chunks":30}
+1213s film on foot {"started":true,"metresAway":55,"ended":true,"onFootAfter":true,"blockUnderYou":true,"drawsMost":null,"tris":null,"trisMost":null,"textureMiB":778.6,"pictureMiB":75.6,"chunks":25}
+1213s after the film {"race":"idle","foot":true,"car":[2354,1458],"wears":"kestrel-r","cash":52049,"stars":0,"job":"first_train","step":0,"dying":0,"said":["HARBOUR LINE","LITTLE TOKYO"]}
+1215s memory, before the long drive {"pageMB":903,"textureMiB":778.6,"geometries":1509,"programs":555,"chunks":25,"waitingToGo":0}
+1215s long drive 1 {"km":13.4,"blocksBuilt":0}
+1216s memory, back at the spawn, 1 {"pageMB":903,"textureMiB":778.6,"geometries":1509,"programs":555,"chunks":25,"waitingToGo":0}
+1216s long drive 2 {"km":13.4,"blocksBuilt":0}
+1217s memory, back at the spawn, 2 {"pageMB":903,"textureMiB":778.6,"geometries":1509,"programs":555,"chunks":25,"waitingToGo":0}
+1217s long drive 3 {"km":13.4,"blocksBuilt":0}
+1218s memory, back at the spawn, 3 {"pageMB":903,"textureMiB":778.6,"geometries":1509,"programs":555,"chunks":25,"waitingToGo":0}
+1219s long drive 4 {"km":13.4,"blocksBuilt":0}
+1219s memory, back at the spawn, 4 {"pageMB":903,"textureMiB":778.6,"geometries":1509,"programs":555,"chunks":25,"waitingToGo":0}
+1219s before the reload {"fitted":"kestrel-r","owned":["riva-6","kestrel-r","lumen-t","alpine-rs","alpine-s","vela-gt","bracken","drayman","morrow-v8"],"cash":"52049","story":null,"first":"{\"off\":false,\"step\":\"drive\"}","bestLap":"88.23","hour":18.2,"arsenal":"{\"kind\":\"pistol\",\"ammo\":12,\"mags\":{\"pistol\":12,\"smg\":0,\"rifle\":0,\"shotgun\":0,\"sniper\":0},\"reserve\":{\"pistol\":48,\"smg\":0,\"rifle\":0,\"shotgun\":0,\"sniper\":0},\"grenades\":0,\"armour\":0}"}
+1290s start again {"seconds":61.6,"files":12,"MB":1.5,"missing":[]}
+1295s after the reload {"fitted":"kestrel-r","owned":["riva-6","kestrel-r","lumen-t","alpine-rs","alpine-s","vela-gt","bracken","drayman","morrow-v8"],"cash":"52049","story":null,"first":"{\"off\":false,\"step\":\"drive\"}","bestLap":"88.23","hour":18.2,"arsenal":"{\"kind\":\"pistol\",\"ammo\":12,\"mags\":{\"pistol\":12,\"smg\":0,\"rifle\":0,\"shotgun\":0,\"sniper\":0},\"reserve\":{\"pistol\":48,\"smg\":0,\"rifle\":0,\"shotgun\":0,\"sniper\":0},\"grenades\":0,\"armour\":0}"}
+1295s kept {"fitted":true,"owned":true,"cash":true,"story":true,"first":true,"bestLap":true,"hour":true,"arsenal":true}
+1295s after the reload {"race":"idle","foot":false,"car":[2354,1408],"wears":"kestrel-r","cash":52049,"stars":0,"job":null,"step":null,"dying":0,"said":[]}
+1295s errors {"errs":{"THREE.THREE.WebGPURenderer: WebGPU Device Lost:\n\nMessage: A valid external Instance reference no longer exists.\nReason: unknown":1,"PAGE Instance dropped in popErrorScope @ ":2},"missing":[]}

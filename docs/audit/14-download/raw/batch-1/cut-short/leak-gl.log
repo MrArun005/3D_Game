@@ -1,0 +1,6 @@
+26s start {"seconds":20.2,"files":265,"MB":48,"missing":[]}
+34s 8 s in {"ticks":271,"race":"idle","foot":false,"car":[2354,1409],"wears":"riva-6","cash":50000,"stars":0,"job":"first_train","step":0,"dying":0,"said":["FIRST TRAIN OUT STARTED"]}
+38s memory, at the start {"pageMB":571,"textureMiB":452.6,"geometries":404,"programs":494,"chunks":9,"waitingToGo":0}
+41s memory, before the long drive {"pageMB":572,"textureMiB":452.6,"geometries":405,"programs":494,"chunks":9,"waitingToGo":0}
+274s FAILED long {"why":"page.evaluate: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> /opt/pw-browsers/chromium-1243/chrome-linux64/chrome --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensio"}
+274s errors {"errs":{},"missing":[]}
