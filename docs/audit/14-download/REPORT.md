@@ -125,4 +125,4 @@ Scripts in `scripts/`, results in `raw/`. `scripts/prototype.patch` is the proto
 
 ## Added on 24 December
 - **14-17 (P2):** the start-up warm-up runs on after the loading card and draws the shadow map again between frames: 35 times in the first 43 s on High, WebGPU (counted, software renderer). It is not the loading of blocks. Proposal 14-P12.
-- Independent checks: `check-00-counters.md` (pass), `check-13-suite.md` (measuring passes, two small repairs).
+- Independent checks: `check-00-counters.md` (pass), `check-13-suite.md` (pass at 211094c).

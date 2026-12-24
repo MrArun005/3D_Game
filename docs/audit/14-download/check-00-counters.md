@@ -1,6 +1,6 @@
 # Check of review/00-counters (T3), by session 14
 
-**PASS at 391c436** (software renderer, counted; no real graphics chip has seen it).
+**PASS at 391c436, and so at 3e05ffb**, which changes one comment only (software renderer, counted; no real graphics chip has seen it).
 
 | Question | Answer |
 |---|---|
@@ -23,7 +23,7 @@ The branch was built as the public edition (`VITE_HOSTED=1`). `scripts/counters-
 - In the car, driving, on foot, walking, F3 open, after the menu.
 
 ## Draws and triangles
-Every frame is equal, to the triangle, except those in which three draws the shadow map *between* frames and clears its counter before the game reads it. Of 124 such frames in fourteen runs, 122 were traced to three's `compileAsync`; the other two were not traced. The figure is right as "this frame"; it is not all the chip did. The branch now says so beside `sample()`. It is older than the branch: finding 14-17. The branch's note blames the loading of blocks, as I first wrote; it is mostly the start-up warm-up that runs on after the loading card. One word to change, no reason to wait.
+Every frame is equal, to the triangle, except those in which three draws the shadow map *between* frames and clears its counter before the game reads it. Of 124 such frames in fourteen runs, 122 were traced to three's `compileAsync`; the other two were not traced. The figure is right as "this frame"; it is not all the chip did. The branch now says so beside `sample()`. It is older than the branch: finding 14-17. It is mostly the start-up warm-up that runs on after the loading card, not the loading of blocks, as I first wrote.
 
 ## Memory
 

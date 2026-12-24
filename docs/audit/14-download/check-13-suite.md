@@ -1,7 +1,17 @@
 # Check of the benchmark suite as the owner would use it, by session 14
 
-**The measuring passes. Handing it over: two small faults to repair first, both a line or two.**
-Suite a843548 (the checks on db6d13d are marked). Software renderer: no time below says anything about speed.
+**PASS at 211094c.** Both faults found on a843548 are repaired and tried again. Software renderer: no time below says anything about speed.
+
+## The last look, at 211094c
+Unpacked from GitHub's archive into an empty folder, then `start.command` and `start.command haze`, a short run of one scene each (WebGL, WebGPU).
+- **Game:** the report says "commit 211094c · same game files as a23e3a4", and "commit 211094c · the haze test build".
+- **Key:** after five starts, one with the port taken, and after stopping, no key and no folder of the suite is left in the temporary folder; Node's own cache is.
+- **Phone address:** tried with real addresses in a closed test network. The page answers on the home address only, not on another one, and the plain page (8813) not from outside. The certificate names that address alone and ends after three days.
+- **No browser:** the window now says so and gives the address.
+- Its own tests: 23 of 23. Memory equals mine; the middle draws of the two WebGL visits are 1 and 0 apart. On WebGPU the visits were a few frames long and the warm-up was still running: 24 and 11 apart, the known pass between frames.
+- Still open, not needed: the check of Node's version, and a sentence when the package server cannot be reached.
+
+What follows is the check of a843548 as it was; the runs marked db6d13d are older. The two "Fails" are the repaired ones.
 
 | Question | Answer |
 |---|---|
@@ -14,7 +24,7 @@ Suite a843548 (the checks on db6d13d are marked). Software renderer: no time bel
 | Node missing, port taken | **Pass:** one clear sentence, then it stops |
 | Browser missing | No message, but the address stands in the window |
 
-## To repair before the owner gets the command
+## What had to be repaired (done)
 1. **"Game: undefined"** (`suite/report.js`, table "This machine"). A downloaded copy has no git, so `build.commit` is null and the line prints "undefined", in every report he will send. Say "same game files as a23e3a4", "the haze test build", or the first digits of `build.game`.
 2. **The key of the phone's certificate stays in the temporary folder** (`tools/serve.mjs`, `certificate`). Each start leaves `nightfall-bench-…/k.pem`, also after Ctrl+C and when the port is taken. Only the owner's account can read it, and it is good for 30 days at his own address, so the danger is small; but he is asked to trust it on his phone. Delete the folder as soon as both files are read.
 
