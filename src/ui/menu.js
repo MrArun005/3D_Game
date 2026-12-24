@@ -13,6 +13,7 @@ export const CONTROLS = {
   CAR: [['W / S', 'Go / brake, reverse'], ['A / D', 'Steer'], ['SPACE', 'Handbrake'], ['SHIFT', 'Hold gear, nitrous'], ['MOUSE', 'Look round: it stays where you put it'], ['V', 'First / third person'], ['MIDDLE BUTTON', 'Look ahead again'], [', / .', 'Glance left / right'], ['Q', 'Look back'], ['C', 'Camera'], ['F', 'Get out'], ['R', 'Respawn'], ['H / I', 'Lights / horn'], ['L', 'Radio'], ['Y', 'Focus: slow motion'], ['E', 'Fire'], ['TAB', 'Map'], ['M', 'Phone: jobs, heists'], ['G', 'Take or drop a job'], ['B / N', 'Browse bodies / buy'], ['P', 'Photo mode'], ['T / U', 'Time of day / mute'], ['ENTER', 'Chat']],
   'ON FOOT': [['W A S D', 'Walk'], ['SHIFT', 'Run'], ['SPACE', 'Jump, vault'], ['MOUSE', 'Look, and turn'], ['V', 'First / third person'], ['MIDDLE BUTTON', 'Camera behind you'], [', / .', 'Glance left / right as you walk'], ['LEFT / RIGHT BUTTON', 'Fire / aim'], ['C', 'Crouch'], ['F', 'Get in, doors, trains'], ['1-6, 0', 'Weapons, fists'], ['X', 'Reload'], ['K', 'Clothes'], ['Z', 'Scanner'], ['M', 'Phone']],
   BICYCLE: [['W / S', 'Pedal / brake, walk it back'], ['A / D', 'Lean into the turn'], ['SHIFT', 'Sprint, while your legs last'], ['SPACE', 'Hop a kerb'], ['F', 'Get on beside one; get off'], ['I', 'Bell'], ['H', 'Lamps'], ['C / Q', 'Camera / look back']],
+  MOTORBIKE: [['W / S', 'Throttle / brake'], ['A / D', 'Lean into the turn'], ['SHIFT', 'Boost'], ['SPACE', 'Slide the back wheel'], ['E', 'Wheelie'], ['CLICK', 'Bike Rush: kick the rider beside you'], ['F', 'Get off'], ['C / Q', 'Camera / look back']],
   HELICOPTER: FLIGHT_KEYS,
   GAMEPAD: [['R2 / L2', 'Go / brake · fire / aim'], ['L STICK', 'Steer · walk'], ['R STICK', 'Look'], ['✕', 'Handbrake · run'], ['□', 'Lights · jump'], ['△', 'Get out / in'], ['○', 'Camera · reload'], ['L1 / R1', 'Hold gear, nitrous / fire'], ['L3 / R3', 'Horn · crouch / look back'], ['D-PAD', 'Phone, Focus, radio · weapon'], ['TOUCHPAD', 'Map'], ['OPTIONS', 'Tap: job. Hold: this menu']],
   TOUCH: [['LEFT THUMB', 'Steer: up is gas, down is brake. On foot: walk, push past the ring to run'], ['RIGHT SIDE', 'Drag to look round'], ['GAS, BRAKE, DRIFT', 'Slide from one to the other'], ['FIRE, AIM', 'Keep the finger down and drag to turn'], ['WEAPON, AMMO', 'Tap: the next one, reload'], ['SMALL MAP', 'Tap: the big map, tap that for GPS'], ['☰', 'Radio, lights, cars, clothes, back to the road, skip a job'], ...FLIGHT_TOUCH.map(([k, t]) => [k, `Helicopter: ${t.toLowerCase()}`])],
@@ -66,6 +67,7 @@ const CSS = `
  * @param o.changed(name)       a setting moved: apply it
  * @param o.quality             { label(), next(), pending(), apply() }
  * @param o.phone               on a touch screen only: { buzz } (src/phone/buzz.js); its own page of controls, no quality row
+ * @param o.rush               starts Bike Rush: a row of its own, for whoever has not found it on the phone
  * @param o.live()              true in a room with others: the city cannot stop for one
  */
 export function createMenu(settings, o) {
@@ -79,6 +81,7 @@ export function createMenu(settings, o) {
     el.innerHTML = `<div class="in"><div>
       <div class="eyebrow">HALSTEAD BAY</div><h2 data-title>Paused</h2>
       <button type="button" class="go" data-do="resume" data-pad-default>Resume</button>
+      ${o.rush ? '<div class="row"><span>Bike Rush<small>One lap on motorbikes, three rivals</small></span><button type="button" class="wide" data-do="rush">RACE</button></div>' : ''}
       <div class="row"><span>Invert vertical look</span><button type="button" class="wide" data-do="invert"></button></div>
       <div class="row"><span>Camera follows you</span><button type="button" class="wide" data-do="follow"></button></div>
       ${slider('sens', 'Look sensitivity')}${slider('volume', 'Master volume')}
@@ -92,6 +95,7 @@ export function createMenu(settings, o) {
       const b = e.target.closest?.('button'); if (!b) return;
       const d = b.dataset;
       if (d.do === 'resume') return api.close();
+      if (d.do === 'rush') { api.close(); return o.rush(); }
       if (d.do === 'invert') change('invert', !settings.invert);
       if (d.do === 'follow') change('follow', !settings.follow);
       if (d.do === 'story') change('story', !settings.story);

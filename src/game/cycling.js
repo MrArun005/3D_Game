@@ -48,6 +48,8 @@ export class Cycling {
   get hero() { return this.onFoot.character?.human ?? null; }
   /** The bike you could get on, or null. */
   offer() { const o = this.onFoot; if (this.phase || !o.active || !this.hero || o.door || o.vault || o.swimming || o.climb || o.sit || o.indoors || !o.isGrounded) return null; return this.park.reach(o.x, o.z, o.y); }
+  /** What is under you ('moto', 'city', ...): the menu and the touch buttons name their keys by it. */
+  get kind() { return this.phase ? this.bike?.kind ?? null : null; }
   prompt() { if (this.phase) return null; const b = this.offer(); return b ? `F · RIDE THE ${BIKES[b.kind].name}` : null; }
 
   /** F. True when it was meant for a bicycle. */

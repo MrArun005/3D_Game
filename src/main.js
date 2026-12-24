@@ -3089,6 +3089,7 @@ const clockwork = stopClock();
 let buzzed = 0;
 let menuLock = false, lockLostAt = -1e9, pauseDraw = false;
 const menu = createMenu(settings, {
+  rush: () => startBikeRush(),
   onOpen() {
     menuLock = document.pointerLockElement === canvas;
     if (menuLock) document.exitPointerLock();
@@ -3128,7 +3129,7 @@ const screenNow = () => ({ menu: menu.open, started: started && !titleOn && !boo
 function openMenu() {
   const s = screenNow();
   if (!s.started || s.menu || s.dialog || s.film || s.bench || s.scripted) return;
-  menu.show(flying ? 'HELICOPTER' : TOUCH ? 'TOUCH' : padSeen ? 'GAMEPAD' : onFoot.active ? 'ON FOOT' : 'CAR');
+  menu.show(flying ? 'HELICOPTER' : TOUCH ? 'TOUCH' : padSeen ? 'GAMEPAD' : onFoot.bike ? (onFoot.bike.kind === 'moto' ? 'MOTORBIKE' : 'BICYCLE') : onFoot.active ? 'ON FOOT' : 'CAR');
 }
 if (kit) {
   kit.dressHud(hud);

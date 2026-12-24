@@ -7,3 +7,7 @@ test('inside another page the game asks for the keys and says so while it has no
   has = true; on.focus.forEach((f) => f()); assert.equal(el.style.display, 'none'); has = false; on.blur.forEach((f) => f()); assert.equal(el.style.display, 'block'); on.pointerover[0](); assert.equal(asked, 2);
   assert.equal(keysHere(win, true), null); win.top = win; assert.equal(keysHere(win), null);
 });
+test('what you ride says what it is, so the menu and the thumbs name a motorbike\'s keys on a motorbike', async () => {
+  const { Cycling } = await import('../src/game/cycling.js'), c = Object.create(Cycling.prototype);
+  c.phase = 'ride'; c.bike = { kind: 'moto' }; assert.equal(c.kind, 'moto'); c.phase = null; assert.equal(c.kind, null);
+});
