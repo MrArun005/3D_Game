@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { blockers, approvalBlockers, workflowProblems, signed, print, rulesSay, workSay, isRule, kindOf, toolsOf, codeOf, FIGURES, gapsSay, GATES, PRINTS } from '../tools/release-check.mjs';
+import { blockers, approvalBlockers, workflowProblems, signed, print, rulesSay, workSay, isRule, kindOf, toolsOf, reach, codeOf, FIGURES, gapsSay, GATES, PRINTS } from '../tools/release-check.mjs';
 import { failed, missing, LOST } from '../tools/play-gate.mjs';
 import { buildProblems, listOf, named, LEFT_OUT } from '../tools/build-check.mjs';
 import { testProblems, partOf, hollow, COUNT } from '../tools/ci.mjs';
@@ -164,6 +164,16 @@ test('a tool is quiet only when it is shown to be used by nothing', () => {
   // one hidden change in the tool that places the traffic lights for inspect.test.js (session 8) is named right under the rules
   const t = (x) => ({ truncated: false, tree: Object.entries({ 'tools/ci.mjs': '1', 'tools/inspect-world.mjs': x, 'src/world/districtWorld.js': x }).map(([path, sha]) => ({ path, sha, type: 'blob' })) });
   assert.match(workSay('a'.repeat(40), t('1'), t('2'), null, null)[0], /^CHECKS CHANGED: .*tools\/inspect-world\.mjs/);
+});
+test('a comment before an import, or around it, hides nothing, and a shell script is never quiet', () => {
+  const d = mkdtempSync(join(tmpdir(), 'reach-')), put = (f, t) => { mkdirSync(dirname(join(d, f)), { recursive: true }); writeFileSync(join(d, f), t); };
+  const ways = { a: "/* note */ import '../tools/a.mjs';", b: "/* one\n * two */ await import('../tools/b.mjs');", c: "import /* why */ '../tools/c.mjs';", d: "const n = 1\n * (await import('../tools/d.mjs')).default;", e: "import x /* a */ from /* b */ '../tools/e.mjs';", f: "/* */ run('tools/f.mjs');", g: "run('tools/run.sh');" };
+  for (const [k, t] of Object.entries(ways)) { put(`test/${k}.test.js`, t); put(`tools/${k}.mjs`, ''); } put('tools/run.sh', 'node tools/h.mjs\n'); put('tools/h.mjs', ''); put('tools/quiet.mjs', '');
+  try {
+    const seen = reach(Object.keys(ways).map((k) => `test/${k}.test.js`), d); assert.deepEqual([...'abcdefh'].filter((k) => !seen.has(`tools/${k}.mjs`) && k !== 'g'), []); assert.ok(seen.has('tools/run.sh') && !seen.has('tools/quiet.mjs'));
+    put('x.js', '/* a */ one(); // b\n  // tools/no.mjs\n/* c\n * d */\n two();'); assert.equal(codeOf('x.js', d).replace(/\s+/g, ' ').trim(), 'one(); // b two();');
+  } finally { rmSync(d, { recursive: true }); }
+  assert.equal(kindOf('tools/humans/textures.sh'), 'check'); assert.equal(kindOf('tools/any.sh'), 'check');
 });
 /* Read and found harmless. play-gate: the browser's own package. The next four: `src/` + a name, for the game's modules. tokyo: a module of src/ as text for a second node.
    Names: kit-assets asks only whether a generator is there (one that is gone is loud), robbery reads two files of src/. */

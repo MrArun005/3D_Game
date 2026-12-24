@@ -53,20 +53,21 @@ export function reach(todo, root) {
   const seen = new Set(); todo = [...todo];
   while (todo.length) {
     const f = todo.pop(); if (seen.has(f) || !/\.\w+$/.test(f) || /^(public|node_modules|\.\.)\/|node_modules/.test(f) || !existsSync(join(root, f))) continue;
-    seen.add(f); if (!/\.([cm]?[jt]s|html|ya?ml|json)$/.test(f)) continue;
-    const text = codeOf(f, root), add = (p) => todo.push(join(dirname(f), p).replaceAll('\\', '/'));
-    for (const [, p] of text.matchAll(/(?:from\s*|import\s*\(?\s*|require\(\s*|new URL\(\s*)['"`](\.[^'"`]+)['"`]/g)) add(p);
-    for (const [, p] of text.matchAll(/new URL\(\s*['"`](\w[^'"`:]*)['"`]/g)) add(p);
+    seen.add(f); if (!/\.([cm]?[jt]s|html|ya?ml|json|sh)$/.test(f)) continue;
+    const text = codeOf(f, root), raw = f === 'package.json' ? text : readFileSync(join(root, f), 'utf8'), wide = `${raw}\n${raw.replace(/\/\*[\s\S]*?\*\//g, ' ')}`, add = (p) => todo.push(join(dirname(f), p).replaceAll('\\', '/'));
+    // an import counts wherever it stands, in a comment, behind one or around one: too many is loud, one too few is silent
+    for (const [, p] of wide.matchAll(/(?:from\s*|import\s*\(?\s*|require\(\s*|new URL\(\s*)['"`](\.[^'"`]+)['"`]/g)) add(p);
+    for (const [, p] of wide.matchAll(/new URL\(\s*['"`](\w[^'"`:]*)['"`]/g)) add(p);
     if (f.endsWith('.html')) for (const [, p] of text.matchAll(/src="\/?([^":]+)"/g)) todo.push(p);
     if (!f.startsWith('src/')) for (const [p] of text.matchAll(/tools\/[\w\-./]+\.\w+/g)) todo.push(p);
   }
   return seen;
 }
-/** A file without the lines that are only a comment; of package.json the scripts that npm, a release or the tests run. */
+/** A file without its comments that begin a line; what follows one on the same line stays; of package.json the scripts that npm, a release or the tests run. */
 export function codeOf(f, root) {
   const text = readFileSync(join(root, f), 'utf8');
   if (f === 'package.json') return Object.entries(JSON.parse(text).scripts ?? {}).filter(([k]) => /^(pre|post)?(install|prepare|build|test)$/.test(k)).map((e) => e[1]).join('\n');
-  return /js$/.test(f) ? text.replace(/^\s*(\/\/|\/?\*).*$/gm, '') : text;
+  return /js$/.test(f) ? text.replace(/^[ \t]*(\/\/.*$|(\/\*[\s\S]*?\*\/[ \t]*)+)/gm, '') : text;
 }
 /** Who uses which tool in this checkout, which is the very commit asked for. A tool is `idle` only when nothing leads to it and no file that counts so much as names it. Unreadable: null, and then no tool is idle. */
 export function toolsOf(root = fileURLToPath(new URL('..', import.meta.url))) {
@@ -74,7 +75,7 @@ export function toolsOf(root = fileURLToPath(new URL('..', import.meta.url))) {
     const list = (d) => readdirSync(join(root, d), { recursive: true }).map((f) => `${d}/${f.replaceAll('\\', '/')}`).filter((f) => !f.includes('node_modules') && /\.\w+$/.test(f)), all = list('tools');
     const release = reach([...readdirSync(root).filter((f) => /^(package\.json|index\.html|\.?[\w.-]*(config|rc)\.\w+)$/.test(f)), ...list('.github/workflows')], root), tests = reach(list('test').filter((f) => f !== 'test/releaseCheck.test.js'), root);
     if (!release.has('tools/release-check.mjs') || !release.has('src/main.js') || tests.size < 100) return null;
-    const names = new Set([...release, ...tests].filter((f) => /\.([cm]?[jt]s|html|ya?ml|json)$/.test(f)).flatMap((f) => codeOf(f, root).match(/[\w-]+\.\w+/g) ?? []));
+    const names = new Set([...release, ...tests].filter((f) => /\.([cm]?[jt]s|html|ya?ml|json|sh)$/.test(f)).flatMap((f) => codeOf(f, root).match(/[\w-]+\.\w+/g) ?? []));
     return { release, tests, idle: new Set(all.filter((f) => !release.has(f) && !tests.has(f) && !names.has(f.split('/').pop()))) };
   } catch { return null; }
 }
@@ -83,7 +84,7 @@ let ours; const here = () => (ours === undefined ? (ours = toolsOf()) : ours);
 export function kindOf(f, tools = here()) {
   if (GUARDS.test(f)) return 'rule'; if (Object.values(FIGURES).includes(f)) return 'figure'; if (/^(src|public|docs)\//.test(f)) return 'game'; if (f.startsWith('test/')) return 'test';
   if (f.endsWith('.md')) return 'aside';
-  if (f.startsWith('tools/')) return !tools || f.startsWith('tools/browser/') || tools.release.has(f) ? 'rule' : tools.idle.has(f) ? 'aside' : 'check';
+  if (f.startsWith('tools/')) return !tools || f.startsWith('tools/browser/') || tools.release.has(f) ? 'rule' : tools.idle.has(f) && !f.endsWith('.sh') ? 'aside' : 'check';
   return 'rule';      // everything else is a rule, so that a new kind of file cannot be forgotten
 }
 export const isRule = (f) => kindOf(f) === 'rule';

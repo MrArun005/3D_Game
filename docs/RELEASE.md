@@ -140,6 +140,7 @@ Missing files, tried on WebGL (the same rule holds for both). Before this check 
 - A deleted CI run leaves a hole in the run numbers. The page shows it, for the newest 100 runs, but not which commit it was for, so it does not block.
 - Somebody using the owner's GitHub account is the owner to GitHub, and can approve or change all this.
 - Whoever may write to the repository can change these files, the held copies included, write a record, or delete a red run. The copies make a change visible, not impossible. The ruleset (4) and reading the list before approving are what guard against it.
+- Two ways to start a tool stay unseen by CHECKS CHANGED: a test that spawns it by a name whose ending is kept apart (`'tools/x.' + e`), and one that reads a folder and spawns what it finds.
 - GitHub's software graphics are not a real card: the play checks say nothing about frame rate or real drivers. They do not notice a
   camera or a display that stands still.
 - `play-webgpu` checks that the game starts on WebGPU, advances frames and draws a picture without a GPU error. It does **not** drive: that
