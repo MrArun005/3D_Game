@@ -1,3 +1,17 @@
+# Visual plan e199cba: last look, 2026-12-24
+
+Only checked: are my points in, and is anything new wrong. **Nothing new is wrong.** This version was made before its author had my check of be0debf (below). 24 of 27 tasks are ready (V09, V16 and V19 have become so); V00 and V25 need one line changed, V10 is not ready.
+
+| Task | What is missing |
+|---|---|
+| V00 | "Before" must be taken on the commit V10 starts from, not just any time after 5-01. Figures for a23e3a4: `V00-BEFORE.md`. |
+| V10 | Not ready. The parked cars move with the kerb: the gap to a passing saloon falls from about 1.5 m to 4 cm, and a bus no longer fits. Needs a line "at least 0.6 m between moving and parked". The houses do not move and stay 27.5 m apart, so "the houses close it in" cannot pass; the owner has to choose between moving houses and filling the pavement. |
+| V19 | Ready. One wording: "one or two frames" should be 30 to 60 ms, and at least one drawn frame. |
+| V24 | Ready as text, but waits for the owner's decision D6. |
+| V25 | "More people in the evening than at noon" belongs to V26. |
+
+---
+
 # The visual plan, third revision: last look
 
 Checked by slice 4: `PLAN.md` and `tasks.json` at **be0debf** (`audit/10-visual-evidence`), 27 tasks. Code at a23e3a4, whole bay. Read, counted in node, and their two new scripts run again. No picture of anything built, no frame rate, no real graphics card.
