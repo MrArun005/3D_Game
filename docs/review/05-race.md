@@ -26,7 +26,7 @@ Not run: START from a helicopter, in the air or landed.
 - **START on a platform or a train** says NOT FROM THE RAILWAY. Before, nothing happened.
 - **Four minutes, not two,** for standing about: see above.
 - In the public edition: scene 7 of `race-check.mjs` for the first two, scenes 1, 4 and 5 again. The platform was set by the harness, not walked to.
-- Tests: two new, two longer; those four fail on 204c806.
+- Tests: two new, two longer. Three fail on 204c806; the fourth, that nobody who takes every gate is told off, guards against false alarms.
 
 ## The rivals are slower, so that a real car can win
 With the right place shown, the race still could not be won: no car holds 45 m/s through the bends. `rival.topSpeed` in `raceCircuit.js` is now 32 m/s times the rival's skill, not 37 (104 to 127 km/h, was 120 to 147). Nothing else reads that number: no HUD text, story or police.
