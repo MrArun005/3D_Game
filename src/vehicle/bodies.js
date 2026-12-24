@@ -196,7 +196,8 @@ function* building(id, u) {
   M.cloth = std({ color: 0x8b8060, roughness: 0.95, metalness: 0, side: T.DoubleSide }); M.rubber = matt(0x141618); M.wheel = wheelMetal(id);
   if (spec.dress) { M.gear = dark.clone(); const lit = (c, e) => std({ color: c, emissive: c, emissiveIntensity: e, roughness: 0.2 }); M.lamp = lit(0xffc84a, 0.35); M.red = lit(0xff2a1c, 0.3); M.blue = lit(0x2f6dff, 0.3); M.livery = std({ map: typeof document === 'undefined' ? null : liveryTexture(), transparent: true, roughness: 0.45, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); }
   const parts = { '': new Map(), doorL: new Map(), doorR: new Map() };
-  const add = (b, g, tag = '') => { const by = parts[tag], m = M[b]; (by.get(m) ?? by.set(m, []).get(m)).push(flat(g)); };
+  const edge = [];      // the painted edges of the door openings: a mesh of their own, for from the seat they were a sheet of bodywork across the pillar
+  const add = (b, g, tag = '') => { if (b === 'jamb' && !tag) { edge.push(flat(g)); return; } const by = parts[tag], m = M[b]; (by.get(m) ?? by.set(m, []).get(m)).push(flat(g)); };
   const s = yield* skinInto(id, spec, 0, add);
   yield; fittings(id, spec, s, 0, add); roofGear(spec, 0, add);
   yield;
@@ -214,6 +215,7 @@ function* building(id, u) {
     }
   };
   yield* meshes(parts[''], group);
+  if (edge.length) { const o = new T.Mesh(mergeGeometries(edge), finish); o.receiveShadow = true; o.name = 'door_edges'; group.add(o); hides.push(o); }
   for (const k of 'LR') {
     const side = k === 'L' ? 1 : -1, by = parts['door' + k], pivot = new T.Group(), at = new T.Vector3(hx + 0.012, 0, side * hz), panel = mergeGeometries(by.get(finish));
     pivot.position.copy(at); pivot.name = 'doorF' + k; group.add(pivot);

@@ -34,6 +34,7 @@ for (const id of jobs) {
   ok(await until(() => heard.length, 6) || !began.call, 'somebody says why'); ok(await E(() => !!document.querySelector('#chapter.show')), 'its name is shown'); await E(() => S.talk.stop());
   for (let i = 0; i < began.n; i++) {
     const s = await E(() => { const s = S.active?.steps[S.stepIdx]; return s && { i: S.stepIdx, text: s.text, t: s.target, r: s.radius || 24, foot: !!(s.onFoot || s.enter || s.rob || s.ride), meet: s.meet, rob: s.rob, take: s.take, enter: s.enter, ride: s.ride, cold: s.needZeroHeat, down: s.needDowned, hold: s.hold, race: S.active.type === 'race' }; });
+    if (!s && i === began.n - 1 && await E((id) => S.done.has(id), id)) { say(`  step ${i}: done as soon as it was asked`); break; }      // 'lose them, here' with nobody after you
     if (!s || s.i !== i) { ok(false, `step ${i}: the job is over or elsewhere: ${JSON.stringify(s)} ${await E(() => `${ends.at(-1)} | ${document.querySelector('#flash')?.textContent ?? ''}`)}`); break; }
     const place = await E(({ t, foot }) => { const d = _world.district; return { inside: !d.wall || d.wall.contains(t.x, t.z), wet: !!d.inWater?.(t.x, t.z), marker: !!window._mission?.active }; }, s);
     if (!s.ride && !place.inside) ok(false, `step ${i}: outside the city ${JSON.stringify(s.t)}`); if (place.wet) ok(false, `step ${i}: in the water`);

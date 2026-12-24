@@ -178,7 +178,7 @@ export function buildCabin(f, trim = 0x3a3d44) {
     box(DARK, (x0 + x1) / 2, B, z + s * 0.035, x0 - x1, 0.026, f.open ? 0.16 : 0.09, 0.01);
     // pillars and the rail over the doors
     const zt = s * Ht, xb = eye.x - 0.38;
-    bar(SOFT, [cx - 0.02, B - 0.03, s * (H + 0.03)], [hx, hy + 0.01, zt], 0.075, 0.05);
+    if (!f.open) bar(SOFT, [cx - 0.02, B - 0.03, s * (H + 0.03)], [hx, hy + 0.01, zt], 0.075, 0.05);      // an open car stands its own screen and mirror on its nose: they are seen from inside too
     if (!f.open) {
     bar(SOFT, [hx + 0.02, top - 0.012, zt], [back + 0.2, top - 0.02, zt], 0.05, 0.07);
     bar(SOFT, [xb, B - 0.02, s * (H + 0.03)], [xb - 0.05, top - 0.01, zt], 0.12, 0.05);
@@ -190,16 +190,18 @@ export function buildCabin(f, trim = 0x3a3d44) {
     for (const q of [-1, 1]) { box(DARK, sx + 0.1, floor + 0.24, S + q * 0.2, 0.46, 0.15, 0.07, 0.03, 0.1); box(DARK, sx - 0.3, floor + 0.5, S + q * 0.2, 0.13, 0.5, 0.08, 0.03, 0.24); }
     box(TRIM, sx - 0.3, floor + 0.5, S, 0.12, 0.6, 0.36, 0.045, 0.24);
     box(DARK, sx - 0.42, Math.min(top - 0.16, floor + 0.9), S, 0.09, 0.16, 0.25, 0.04, 0.16);
-    box(SOFT, hx - 0.06, top - 0.01, s * 0.36, 0.09, 0.012, 0.3, 0.005);                                // sun visor, folded
+    if (!f.open) box(SOFT, hx - 0.06, top - 0.01, s * 0.36, 0.09, 0.012, 0.3, 0.005);                                // sun visor, folded
   }
   // roof, screen rail, mirror, shelf and the wall behind
   if (!f.open) box(ROOF, (hx + back + 0.3) / 2, top + 0.012, 0, hx - back - 0.22, 0.03, Ht * 2 + 0.06, 0.01);
-  bar(SOFT, [hx, hy + 0.012, -Ht], [hx, hy + 0.012, Ht], 0.05, 0.07);
+  if (!f.open) bar(SOFT, [hx, hy + 0.012, -Ht], [hx, hy + 0.012, Ht], 0.05, 0.07);
   if (top - hy > 0.03 && !f.open) box(ROOF, hx - 0.02, (top + hy) / 2 + 0.01, 0, 0.03, top - hy, Ht * 2, 0.008);
   const my = Math.min(hy - 0.035, eye.y + 0.12);
+  if (!f.open) {
   bar(DARK, [hx + 0.02, hy, 0.02], [hx - 0.01, my, 0.02], 0.016, 0.016);
   box(DARK, hx - 0.01, my, 0.02, 0.03, 0.052, 0.19, 0.012, 0, 0.12);
   box(METAL, hx - 0.0265, my, 0.018, 0.003, 0.04, 0.172, 0.001, 0, 0.12);
+  }
   box(SOFT, back + 0.05, B - 0.05, 0, 0.45, 0.03, H * 2, 0.01);
   box(TRIM, back + 0.24, (B + floor) / 2 - 0.05, 0, 0.12, B - floor, H * 1.8, 0.04, 0.12);
   if (!f.open) bar(SOFT, [back + 0.3, top - 0.015, -Ht], [back + 0.3, top - 0.015, Ht], 0.06, 0.05);
