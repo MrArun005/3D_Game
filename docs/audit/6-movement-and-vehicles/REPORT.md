@@ -144,5 +144,5 @@ All 3 P0 and 7 P1 checked, in `cross-8-tools-docs-licences.json`: 7 confirmed, 3
 in the public edition (`software renderer`), at places I chose. P2 because it needs a stop under the expressway; for police it is close to P1.
 
 ## Added later: from the check of the lift bridge (CHECK-T10-lift-bridge.md)
-6-31 (P1): police cars drive across the river, in 4 of 4 moving chases. 6-30, 6-32, 6-33 (P2): people walk on the river, police can ram
+6-30 (P1): dozens of people walk over the water at the harbour. 6-31 (P1): police cars drive across the river. 6-32, 6-33 (P2): police can ram
 you through a thin wall, eight lamps stand in the road. Proposals 6-P13 to 6-P16.

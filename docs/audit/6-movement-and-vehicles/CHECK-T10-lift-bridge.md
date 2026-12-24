@@ -184,5 +184,8 @@ Not checked: WebGPU, a real GPU, frame rate, traffic and memory again. No race w
 | Traffic on the bridge in the browser | 7 cars in two minutes, none off its height or in the water, before and after | software renderer, WebGL |
 | Bodies in the whole bay | 10,689 -> 10,686: only the 3 short doubled walls beside the deck | counted |
 | Tests | 1,223 of 1,223 | node |
+| The bridge on WebGPU, before and after, five places, day and night | drawn completely, 0 WebGPU errors, no device lost; no post in the lane, and light on the road where it was dark (`T10/bridge-webgpu.jpg`) | software renderer, Low |
 
-WebGPU on the bridge: still running, result to follow.
+**Verdict for the whole branch review/08-lift-bridge at deceb24: PASS.** Finding 6-33 is closed by it, once it is merged. 6-30, 6-31 and 6-32 are older than the branch and stay open.
+
+Limits: no real GPU, no frame rate. On WebGPU only a few dozen frames a place were drawn, so no traffic was seen there; it was on WebGL. The browser race was driven by a script down the middle of the track. My first WebGPU tries stopped with a lost device on every version, also the one from before the branch: a fault of my script (no canvas surface without a screen), not of the game.

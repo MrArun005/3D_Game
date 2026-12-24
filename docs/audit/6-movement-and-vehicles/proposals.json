@@ -211,19 +211,19 @@
  },
  {
   "id": "6-P13",
-  "title": "The river is water, also beside the bridge",
+  "title": "People stay off the water, and the river is water beside the bridge too",
   "answers": [
    "6-30"
   ],
   "current": "inWater(x, z) has no height, so it calls the band under the lift bridge dry to keep cars on the deck from drowning. The crowd does not ask at all.",
   "limitation": "The same point is deck above and river below; one answer cannot serve both. The crowd's line is only tested against walls and the road.",
-  "solution": "Give inWater an optional height, as the ground questions have. With a height more than about 1 m below the deck, the band is water again; without one, today's answer. Swimmer and walker pass theirs. In crowd.js, a spawn place and the next step are refused where inOpenWater is true and there is no footway of a deck.",
+  "solution": "1. Where the crowd's line is laid (crowd.js: the spawn place, its mirror across the road, and the look ahead), refuse a place where district.afloat(x, z) is true (district.js:854). It means open water with nothing built over it, and lamps and trees already ask it. Not inWater or inOpenWater: both also call the drawn footway beside the river road at (1528, 1120) water, and real pavement would empty; afloat says no there (checked). Where one side of a road has no pavement, people use the other. 2. Give inWater an optional height, as the ground questions have. With a height more than about 1 m below the deck, the band under the lift bridge is water again; without one, today's answer. Swimmer and walker pass theirs.",
   "quality": "You can swim under the bridge, and people stay on the pavement.",
   "cost": "No draw. One more lookup per spawn try and per look ahead (estimate).",
   "complexity": "S",
   "dependsOn": [],
-  "accept": "No live pedestrian over open water off a deck in 150 s at the bridge; a swimmer passes under it from side to side; a car on the deck never drowns; people still use the footways of the other bridges.",
-  "verify": "T10/swim2.mjs, T10/game.mjs --only=ram (peopleOnWater), npm test."
+  "accept": "No live pedestrian where afloat is true in 150 s at each of: the harbour road (3300, 3000), the bay road (2898, 2900), the sea road (4200, 2100), the lift bridge. People still walk on the footway at (1528, 1120) and on the other bridges. A swimmer passes under the lift bridge from side to side; a car on the deck never drowns.",
+  "verify": "T10/crowdline.mjs (the line over water), T10/swim2.mjs, T10/game.mjs --only=ram (peopleOnWater), npm test."
  },
  {
   "id": "6-P14",
