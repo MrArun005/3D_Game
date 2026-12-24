@@ -1,6 +1,6 @@
 # Implementation plan for the visual findings
 
-Third revision, after three checks by session 4 (`plan-check.md` on `audit/4-people`) and with session 2's `STANDARD.md` and `GATE.md` (`audit/2-little-tokyo`).
+Third revision, after four checks by session 4 (`plan-check.md` on `audit/4-people`) and with session 2's `STANDARD.md` and `GATE.md` (`audit/2-little-tokyo`).
 
 ## For Arun, in short
 | Task | What you get | How it is judged | Needs |
@@ -77,7 +77,7 @@ The order follows the owner's priorities, Little Tokyo first. Where it departs f
 | V01 The car you take stays the same car | vehicle consistency | 1 | A | M | 10-19 (P1) | - |
 | V02 Bent metal that stays one piece | vehicle consistency | 1 | A | M | 10-20 (P1) | - |
 | V05 A back for the glowing screen at the opening crossing | city density | 1 | A | S | 10-06 (P1) | - |
-| V24 A new entrance gate for Little Tokyo | city density | 1 | A | M | 3-P14 (SKYLINE.md)  | V14, D6 answered (shape and lettering) |
+| V24 A new entrance gate for Little Tokyo | city density | 1 | A | M | 3-P14 (SKYLINE.md)  | V14, D6 answered (shape and lettering); if the answer is late, the rest of wave A goes on without this task |
 | V11 Zebra stripes at the crossings | road proportions | 1 | A | S | 10-09 (P2) | T2, T8 merged (districtWorld.js), 5-01, by the order below |
 | V13 Lamps for walkers in a housing (Little Tokyo) | pedestrian activity | 2 | A | S | 10-10 (P2) | V11, T2, T8 merged (districtWorld.js) |
 | V14 The lift bridge on the public site | harbour construction | 1 | A | S | 10-01 (P1) | T10, T7 to T9 merged (main.js) |
@@ -130,7 +130,7 @@ Each task starts from the merged one before it. T and 5-, 4- codes are other ses
 | `quality.js` | V12, V21 |
 
 ## Open questions for Arun
-**D6** the gate: a red steel arch instead of the shrine shape, with リトル東京 / LITTLE TOKYO and またどうぞ / SEE YOU AGAIN? It is a new gate, not a repair. **D7** widths in Little Tokyo: 12 m for inner streets, while the street from the gate to the crossing (18 m), the edge streets and the viaduct street (26 m) stay as they are? **D8** the twelve lines of STANDARD.md as the pass mark? **D1** the old port runs and is about 58,000 triangles, but has no solids; is switching it on repair or expansion? It stays off until answered. **D5** the plain yellow or white drum at the opening crossing is meant to be plain; keep it, or give it an advert? **D3** rain stays off until Arun has seen it repaired. **D4** V21 and V22 need a run of the hardware suite on the M2 Air.
+**D6** the gate: a red steel arch instead of the shrine shape, with リトル東京 / LITTLE TOKYO and またどうぞ / SEE YOU AGAIN? It is a new gate, not a repair. **D7** widths in Little Tokyo: 12 m for inner streets, while the street from the gate to the crossing (18 m), the edge streets and the viaduct street (26 m) stay as they are? In the trial the houses stay where they are and the wider pavements are filled with bays, stalls and trees; moving houses forward to about 20 m from wall to wall is more work and would come after your drive. **D8** the twelve lines of STANDARD.md as the pass mark? **D1** the old port runs and is about 58,000 triangles, but has no solids; is switching it on repair or expansion? It stays off until answered. **D5** the plain yellow or white drum at the opening crossing is meant to be plain; keep it, or give it an advert? **D3** rain stays off until Arun has seen it repaired. **D4** V21 and V22 need a run of the hardware suite on the M2 Air.
 
 ## Roads by district (V10)
 Width is kerb to kerb, averaged by length, counted with `measure-city.mjs`. The goal and the split into commercial, residential and industrial are my proposal for Arun; the first two columns are counted.
@@ -169,7 +169,7 @@ Width is kerb to kerb, averaged by length, counted with `measure-city.mjs`. The 
 No finding: groundwork. Overlaps: 5-01, 5-04, 5-05.
 Priority 1, wave A, size S. Files: `docs/audit/10-visual-evidence (scripts and figures only)`. Needs: nothing.
 
-Without these "no worse than before" in V10 means nothing. Only measuring: no game code changes. Taken twice: on a23e3a4 now, and again after the traffic repair 5-01, which is the "before" that V10 uses.
+Without these "no worse than before" in V10 means nothing. Only measuring: no game code changes. Taken twice: on a23e3a4 now, and again on the very commit V10 starts from, because V19, 4-P02, V03, V11 and V12 may change traffic in between. The second run is the "before" that V10 uses.
 
 **Numbers**
 - [ ] Traffic: cars standing over 45 s, minute by minute, with 8, 14, 26 and 36 cars at five places, fixed seeds (`traffic-jam.mjs` of session 5). Session 5 has counted 21 of 26 after 15 minutes at the start; extend to 30 minutes.
@@ -177,6 +177,7 @@ Without these "no worse than before" in V10 means nothing. Only measuring: no ga
 - [ ] Police: time from the first star until an officer is within 25 m, 20 seeds at each of three places (`tools/sim/police.mjs`).
 - [ ] Every job, race start, shop and train step in Little Tokyo on one list, with the streets it uses, and whether it can be finished today.
 - [ ] A second run with the same seed gives the same figures.
+- [ ] The gap between passing and parked vehicles on the trial street, by kind of vehicle (session 4, worked out from widths: 1.5 m for two saloons today).
 
 **What must be seen**
 - [ ] The figures stand in one table in this folder, each with script, seed and commit.
@@ -216,12 +217,13 @@ Before: [tokyo-crossing-day.jpg](stills/tokyo-crossing-day.jpg)
 
 #### V10 Roads that fit their district
 Finding 10-04: Many roads are far too wide.
-Priority 1, wave B then C, size L. Files: `src/world/district.js`, `src/world/districtWorld.js`, `src/game/traffic.js`. Needs: V00, 5-01, V11, V03, V19, 4-P02 merged (share traffic.js), T5 merged (district.js), T2, T8 merged (districtWorld.js), D7 (widths) answered.
+Priority 1, wave B then C, size L. Files: `src/world/district.js`, `src/world/districtWorld.js`, `src/game/traffic.js`, `src/world/tokyoLane.js (kerb rails and yellow line)`. Needs: V00, 5-01, V11, V03, V19, 4-P02 merged (share traffic.js), T5 merged (district.js), T2, T8 merged (districtWorld.js), D7 (widths) answered.
 
-Street by street, never by average. **Trial: one street**, from (2078, 1447) by (2075, 1555) to (2072, 1663): two pieces, 216 m, 18 m wide today, 12 m after. It runs past open block 309, and no place named in the story, the campaign or the first job lies within 150 m, so a mistake there harms least. Then Arun drives it and decides whether the next one follows. The list is under "Roads by district".
+Street by street, never by average. **Trial: one street**, from (2078, 1447) by (2075, 1555) to (2072, 1663): two pieces, 216 m, 18 m wide today, 12 m after. It runs past open block 309, and no place named in the story, the campaign or the first job lies within 150 m, so a mistake there harms least. Then Arun drives it and decides whether the next one follows. The list is under "Roads by district". **The houses do not move in the trial:** from wall to wall it stays 27.5 m, so each pavement grows from 4.75 to 7.75 m (session 4 built it in a scratch copy). That width is used: parking bays cut into the pavement, stalls, trees, bicycles. Moving the houses forward as well, to the 20 m STANDARD.md counts on, is a separate decision (D7).
 
 **Numbers**
 - [ ] The trial street is 12 m from kerb to kerb, within 0.3 m, over its full length except the turning space at crossings. Each later street has its own line and its own yes.
+- [ ] At least 0.6 m between moving traffic, a bus included, and anything parked. With parking left at the kerb a 12 m street fails: 4 cm between saloons, and a bus overlaps a parked car by 36 cm (session 4, worked out from widths).
 - [ ] The road graph stays one connected piece, with the same start, garage, shops and mission places.
 - [ ] Streets not on the list of the current district do not move by a centimetre.
 - [ ] The kerb moves and the pavement gets wider; tarmac is not painted over. At least 2.5 m of pavement stays free of things.
@@ -229,14 +231,14 @@ Street by street, never by average. **Trial: one street**, from (2078, 1447) by 
 - [ ] Hard braking with nothing ahead (cars that slow for a bend do not count): not more often than in V00, same seeds.
 
 **What must be seen**
-- [ ] The trial street from both ends and the middle, by day and at 22:00, before and after: the houses close it in, and it looks like a side street of Tokyo.
+- [ ] Northern half, from (2078, 1447) to (2075, 1555), judged after V10; the whole street after V09, because the southern half runs between open block 309 and a park. From both ends and the middle, by day and at 22:00, before and after: a narrow road between busy pavements, with no broad strip of bare paving.
 - [ ] Pavements look walkable: at least two people pass side by side beside lamps and trees.
 
 **In play**
 - [ ] **Traffic:** 30 minutes simulated, same seeds as V00: no more cars standing over 45 s, no more blocked junctions; buses and lorries turn without crossing a kerb.
 - [ ] **Navigation:** the route line and both maps follow the new kerb; police reach you within 10% of the time in V00.
-- [ ] **Collisions:** robot over every metre of the changed streets, nothing new stuck; parked cars stand in bays, not in the lane.
-- [ ] **Missions:** every job, race, story and train step that starts, ends or passes there can still be reached (campaign, story, first train, jobs and findTheStory tests, and one played through by hand).
+- [ ] **Collisions:** robot over every metre of the changed street, nothing new stuck; parked cars stand in their bays.
+- [ ] **Missions:** every job, race, story and train step that starts, ends or passes there can still be reached (campaign, story, first train, jobs and findTheStory tests, and one played through by hand). The three crossroads can also be drawn by chance for a G job: play one courier, one fare and one race through them.
 - [ ] Driving at 80 km/h through a changed street is still fun and not a squeeze.
 
 Judged by: another session, side by side; then Arun, for the look. Never by the author.
@@ -377,7 +379,7 @@ Before: [wall-blank-sign.jpg](stills/wall-blank-sign.jpg), [tokyo-crossing-night
 
 #### V24 A new entrance gate for Little Tokyo
 Finding 3-P14 (SKYLINE.md). Overlaps: GATE.md.
-Priority 1, wave A, size M. Files: `src/world/tokyoGate.js (new)`, `src/world/landmarks.js`, `src/main.js`. Needs: V14, D6 answered (shape and lettering).
+Priority 1, wave A, size M. Files: `src/world/tokyoGate.js (new)`, `src/world/landmarks.js`, `src/main.js`. Needs: V14, D6 answered (shape and lettering); if the answer is late, the rest of wave A goes on without this task.
 
 Follow `GATE.md` on `audit/2-little-tokyo`: that is the task, this is a summary. The old gate was made for a 27 m street. The street is 18 m now and both posts stand inside buildings, so moving parts does not help: a new, narrower steel gate on the kerb line at (2356, 1374), and the old one deleted. Arun approved a repair; that it becomes a new gate is said to Arun again in D6.
 
@@ -579,7 +581,7 @@ The crowd walks along the road graph, and lanes are not in it, so nobody can wal
 - [ ] The number of people does not rise.
 
 **What must be seen**
-- [ ] A lane that somebody uses: one reads a menu, one passes, two talk at a door; more in the evening than at noon. No two alike side by side.
+- [ ] A lane that somebody uses: one reads a menu, one passes, two talk at a door. No two alike side by side.
 
 **In play**
 - [ ] They make room for you, and squeeze past each other without sliding or getting stuck longer than 5 s.
@@ -602,6 +604,7 @@ The crowd does not read the hour today. Let the wished number of people follow i
 
 **What must be seen**
 - [ ] The crossing at 13:00, 18:00, 21:00 and 04:00 side by side: four different moods.
+- [ ] Lanes of Little Tokyo have more people in the evening than at noon.
 
 **In play**
 - [ ] Nobody appears or vanishes in view when the hour changes.
@@ -668,11 +671,11 @@ Before: [harbour-view.jpg](stills/harbour-view.jpg), [harbour-quay.jpg](stills/h
 Finding 10-21: Muzzle flash and smoke are plain balls.
 Priority 1, wave A, size S. Files: `src/game/weapon.js`, `src/game/traffic.js`, `src/world/puffs.js`, `src/core/spriteCloud.js`. Needs: 5-01 merged (traffic.js).
 
-A star-shaped flash picture for one or two frames, turned at random; four drawn smoke shapes that grow, turn and fade.
+A star-shaped flash picture for 30 to 60 ms, turned at random; four drawn smoke shapes that grow, turn and fade.
 
 **Numbers**
 - [ ] **In the picture**, from behind the shoulder in shooting.mp4: at most 2% of the frame is white (over 200 of 255 in all three colours). Today 7.0 to 7.1% in each of the nine shots.
-- [ ] The flash lasts one or two frames, and no two shots in a row look alike. Its size in metres is no test: 0.52 m passes already.
+- [ ] The flash lasts 30 to 60 ms and is always drawn in at least one frame; no two shots in a row look alike. Its size in metres is no test: 0.52 m passes already.
 - [ ] Smoke: 4 shapes or more, each puff at its own angle, opacity at the edge of its quad 0.
 - [ ] No draw added; one texture of 512 x 512 at most.
 - [ ] The same for police guns (`muzzleFlashMesh` in traffic.js) and roadblocks.

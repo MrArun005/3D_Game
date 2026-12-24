@@ -5,7 +5,7 @@ const waves = { A: 'small repairs, the opening crossing, the gate, your cars', B
 const areas = [...new Set(t.map((x) => x.area))];
 const plan = `# Implementation plan for the visual findings
 
-Third revision, after three checks by session 4 (\`plan-check.md\` on \`audit/4-people\`) and with session 2's \`STANDARD.md\` and \`GATE.md\` (\`audit/2-little-tokyo\`).
+Third revision, after four checks by session 4 (\`plan-check.md\` on \`audit/4-people\`) and with session 2's \`STANDARD.md\` and \`GATE.md\` (\`audit/2-little-tokyo\`).
 
 ## For Arun, in short
 | Task | What you get | How it is judged | Needs |
@@ -106,7 +106,7 @@ Each task starts from the merged one before it. T and 5-, 4- codes are other ses
 | \`quality.js\` | V12, V21 |
 
 ## Open questions for Arun
-**D6** the gate: a red steel arch instead of the shrine shape, with リトル東京 / LITTLE TOKYO and またどうぞ / SEE YOU AGAIN? It is a new gate, not a repair. **D7** widths in Little Tokyo: 12 m for inner streets, while the street from the gate to the crossing (18 m), the edge streets and the viaduct street (26 m) stay as they are? **D8** the twelve lines of STANDARD.md as the pass mark? **D1** the old port runs and is about 58,000 triangles, but has no solids; is switching it on repair or expansion? It stays off until answered. **D5** the plain yellow or white drum at the opening crossing is meant to be plain; keep it, or give it an advert? **D3** rain stays off until Arun has seen it repaired. **D4** V21 and V22 need a run of the hardware suite on the M2 Air.
+**D6** the gate: a red steel arch instead of the shrine shape, with リトル東京 / LITTLE TOKYO and またどうぞ / SEE YOU AGAIN? It is a new gate, not a repair. **D7** widths in Little Tokyo: 12 m for inner streets, while the street from the gate to the crossing (18 m), the edge streets and the viaduct street (26 m) stay as they are? In the trial the houses stay where they are and the wider pavements are filled with bays, stalls and trees; moving houses forward to about 20 m from wall to wall is more work and would come after your drive. **D8** the twelve lines of STANDARD.md as the pass mark? **D1** the old port runs and is about 58,000 triangles, but has no solids; is switching it on repair or expansion? It stays off until answered. **D5** the plain yellow or white drum at the opening crossing is meant to be plain; keep it, or give it an advert? **D3** rain stays off until Arun has seen it repaired. **D4** V21 and V22 need a run of the hardware suite on the M2 Air.
 
 ## Roads by district (V10)
 Width is kerb to kerb, averaged by length, counted with \`measure-city.mjs\`. The goal and the split into commercial, residential and industrial are my proposal for Arun; the first two columns are counted.

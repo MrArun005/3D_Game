@@ -7,7 +7,7 @@
   "wave": "A",
   "size": "S",
   "title": "Write down today's figures for traffic, police and missions",
-  "do": "Without these \"no worse than before\" in V10 means nothing. Only measuring: no game code changes. Taken twice: on a23e3a4 now, and again after the traffic repair 5-01, which is the \"before\" that V10 uses.",
+  "do": "Without these \"no worse than before\" in V10 means nothing. Only measuring: no game code changes. Taken twice: on a23e3a4 now, and again on the very commit V10 starts from, because V19, 4-P02, V03, V11 and V12 may change traffic in between. The second run is the \"before\" that V10 uses.",
   "files": [
    "docs/audit/10-visual-evidence (scripts and figures only)"
   ],
@@ -17,7 +17,8 @@
    "Hard braking with nothing ahead (over 4 m/s2; no car, person or red light within 30 m, and no bend), per car and hour, same runs.",
    "Police: time from the first star until an officer is within 25 m, 20 seeds at each of three places (`tools/sim/police.mjs`).",
    "Every job, race start, shop and train step in Little Tokyo on one list, with the streets it uses, and whether it can be finished today.",
-   "A second run with the same seed gives the same figures."
+   "A second run with the same seed gives the same figures.",
+   "The gap between passing and parked vehicles on the trial street, by kind of vehicle (session 4, worked out from widths: 1.5 m for two saloons today)."
   ],
   "see": [
    "The figures stand in one table in this folder, each with script, seed and commit."
@@ -155,7 +156,7 @@
   ],
   "needs": [
    "V14",
-   "D6 answered (shape and lettering)"
+   "D6 answered (shape and lettering); if the answer is late, the rest of wave A goes on without this task"
   ],
   "accept": [
    "Posts at least 0.25 m behind the kerb and 2.5 m from any wall, with 2 m of free pavement behind them, on both maps.",
@@ -333,7 +334,7 @@
   "wave": "A",
   "size": "S",
   "title": "Muzzle flash and smoke",
-  "do": "A star-shaped flash picture for one or two frames, turned at random; four drawn smoke shapes that grow, turn and fade.",
+  "do": "A star-shaped flash picture for 30 to 60 ms, turned at random; four drawn smoke shapes that grow, turn and fade.",
   "files": [
    "src/game/weapon.js",
    "src/game/traffic.js",
@@ -345,7 +346,7 @@
   ],
   "accept": [
    "**In the picture**, from behind the shoulder in shooting.mp4: at most 2% of the frame is white (over 200 of 255 in all three colours). Today 7.0 to 7.1% in each of the nine shots.",
-   "The flash lasts one or two frames, and no two shots in a row look alike. Its size in metres is no test: 0.52 m passes already.",
+   "The flash lasts 30 to 60 ms and is always drawn in at least one frame; no two shots in a row look alike. Its size in metres is no test: 0.52 m passes already.",
    "Smoke: 4 shapes or more, each puff at its own angle, opacity at the edge of its quad 0.",
    "No draw added; one texture of 512 x 512 at most.",
    "The same for police guns (`muzzleFlashMesh` in traffic.js) and roadblocks."
@@ -454,11 +455,12 @@
   "wave": "B then C",
   "size": "L",
   "title": "Roads that fit their district",
-  "do": "Street by street, never by average. **Trial: one street**, from (2078, 1447) by (2075, 1555) to (2072, 1663): two pieces, 216 m, 18 m wide today, 12 m after. It runs past open block 309, and no place named in the story, the campaign or the first job lies within 150 m, so a mistake there harms least. Then Arun drives it and decides whether the next one follows. The list is under \"Roads by district\".",
+  "do": "Street by street, never by average. **Trial: one street**, from (2078, 1447) by (2075, 1555) to (2072, 1663): two pieces, 216 m, 18 m wide today, 12 m after. It runs past open block 309, and no place named in the story, the campaign or the first job lies within 150 m, so a mistake there harms least. Then Arun drives it and decides whether the next one follows. The list is under \"Roads by district\". **The houses do not move in the trial:** from wall to wall it stays 27.5 m, so each pavement grows from 4.75 to 7.75 m (session 4 built it in a scratch copy). That width is used: parking bays cut into the pavement, stalls, trees, bicycles. Moving the houses forward as well, to the 20 m STANDARD.md counts on, is a separate decision (D7).",
   "files": [
    "src/world/district.js",
    "src/world/districtWorld.js",
-   "src/game/traffic.js"
+   "src/game/traffic.js",
+   "src/world/tokyoLane.js (kerb rails and yellow line)"
   ],
   "needs": [
    "V00",
@@ -471,6 +473,7 @@
   ],
   "accept": [
    "The trial street is 12 m from kerb to kerb, within 0.3 m, over its full length except the turning space at crossings. Each later street has its own line and its own yes.",
+   "At least 0.6 m between moving traffic, a bus included, and anything parked. With parking left at the kerb a 12 m street fails: 4 cm between saloons, and a bus overlaps a parked car by 36 cm (session 4, worked out from widths).",
    "The road graph stays one connected piece, with the same start, garage, shops and mission places.",
    "Streets not on the list of the current district do not move by a centimetre.",
    "The kerb moves and the pavement gets wider; tarmac is not painted over. At least 2.5 m of pavement stays free of things.",
@@ -486,14 +489,14 @@
   ],
   "sameAs": "",
   "see": [
-   "The trial street from both ends and the middle, by day and at 22:00, before and after: the houses close it in, and it looks like a side street of Tokyo.",
+   "Northern half, from (2078, 1447) to (2075, 1555), judged after V10; the whole street after V09, because the southern half runs between open block 309 and a park. From both ends and the middle, by day and at 22:00, before and after: a narrow road between busy pavements, with no broad strip of bare paving.",
    "Pavements look walkable: at least two people pass side by side beside lamps and trees."
   ],
   "play": [
    "**Traffic:** 30 minutes simulated, same seeds as V00: no more cars standing over 45 s, no more blocked junctions; buses and lorries turn without crossing a kerb.",
    "**Navigation:** the route line and both maps follow the new kerb; police reach you within 10% of the time in V00.",
-   "**Collisions:** robot over every metre of the changed streets, nothing new stuck; parked cars stand in bays, not in the lane.",
-   "**Missions:** every job, race, story and train step that starts, ends or passes there can still be reached (campaign, story, first train, jobs and findTheStory tests, and one played through by hand).",
+   "**Collisions:** robot over every metre of the changed street, nothing new stuck; parked cars stand in their bays.",
+   "**Missions:** every job, race, story and train step that starts, ends or passes there can still be reached (campaign, story, first train, jobs and findTheStory tests, and one played through by hand). The three crossroads can also be drawn by chance for a G job: play one courier, one fare and one race through them.",
    "Driving at 80 km/h through a changed street is still fun and not a squeeze."
   ],
   "judge": "another session, side by side; then Arun, for the look"
@@ -576,7 +579,7 @@
   ],
   "sameAs": "",
   "see": [
-   "A lane that somebody uses: one reads a menu, one passes, two talk at a door; more in the evening than at noon. No two alike side by side."
+   "A lane that somebody uses: one reads a menu, one passes, two talk at a door. No two alike side by side."
   ],
   "play": [
    "They make room for you, and squeeze past each other without sliding or getting stuck longer than 5 s.",
@@ -606,7 +609,8 @@
    "The number of people is never higher than today's setting of each preset."
   ],
   "see": [
-   "The crossing at 13:00, 18:00, 21:00 and 04:00 side by side: four different moods."
+   "The crossing at 13:00, 18:00, 21:00 and 04:00 side by side: four different moods.",
+   "Lanes of Little Tokyo have more people in the evening than at noon."
   ],
   "play": [
    "Nobody appears or vanishes in view when the hour changes.",
