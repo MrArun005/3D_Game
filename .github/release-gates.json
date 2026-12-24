@@ -1,0 +1,19 @@
+{
+  "note": "The owner's fourteen release gates (docs/DIRECTIVE.md, section 12). A gate passes only if every job in `jobs` succeeded in the CI run of that exact commit and, where `person` is true, a person signed for it. A job that does not exist yet blocks. There is no override: tools/release-check.mjs reads nothing else.",
+  "gates": [
+    { "id": "tests", "name": "Automated tests", "jobs": ["tests-0", "tests-1", "tests-2"] },
+    { "id": "build", "name": "Production build", "jobs": ["build"] },
+    { "id": "performance", "name": "Performance has not regressed", "jobs": ["performance"], "person": true },
+    { "id": "pictures", "name": "Pictures have not regressed", "jobs": ["pictures"] },
+    { "id": "backends", "name": "WebGPU and WebGL both work", "jobs": ["play-webgl", "play-webgpu"] },
+    { "id": "browsers", "name": "Supported browsers", "jobs": ["browsers"], "person": true },
+    { "id": "phones", "name": "Controls on real phones", "jobs": [], "person": true },
+    { "id": "defects", "name": "No critical defects", "jobs": ["defects"], "person": true },
+    { "id": "missions", "name": "No broken missions", "jobs": ["missions"] },
+    { "id": "saves", "name": "No corrupted saves", "jobs": ["saves"] },
+    { "id": "memory", "name": "No memory leaks", "jobs": ["memory"] },
+    { "id": "licences", "name": "Asset licences", "jobs": ["licences"], "person": true },
+    { "id": "play", "name": "Played by a person", "jobs": [], "person": true },
+    { "id": "approval", "name": "The owner's approval of this commit", "jobs": [], "approval": true }
+  ]
+}

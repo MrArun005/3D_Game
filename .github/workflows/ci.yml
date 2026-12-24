@@ -1,0 +1,69 @@
+# Tests, the public build, and the built game started and driven. For every branch; publishes nothing and has no right to.
+# A commit whose message says [skip ci] starts nothing here: run `node tools/ci.mjs` yourself, or start this by hand
+# (Actions, CI, Run workflow, choose the branch), which [skip ci] does not stop.
+# Both workflow files are fingerprinted in tools/release-check.mjs: a change here needs its new fingerprint there, or nothing goes out.
+name: CI
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  tests:
+    name: tests-${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: { part: [0, 1, 2] }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node tools/ci.mjs tests ${{ matrix.part }} 3
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node tools/ci.mjs build
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with: { name: site, path: dist, include-hidden-files: true, if-no-files-found: error, retention-days: 30 }
+  play-webgl:
+    name: play-webgl
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with: { name: site, path: dist }
+      # not the game's own packages: the browser driver, by its lock file, is all it needs
+      - run: npm ci --ignore-scripts --prefix tools/browser
+      - run: node tools/browser/node_modules/playwright/cli.js install --with-deps chromium
+      - run: node tools/ci.mjs play
+  # its own job, so its own machine: beside another browser this check failed a sound build
+  play-webgpu:
+    name: play-webgpu
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with: { name: site, path: dist }
+      - run: npm ci --ignore-scripts --prefix tools/browser
+      - run: node tools/browser/node_modules/playwright/cli.js install --with-deps chromium
+      - run: node tools/ci.mjs play-webgpu

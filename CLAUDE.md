@@ -1033,9 +1033,9 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
   connection. Not yet seen installing in a real Chrome.
 
 - **GitHub Pages (2026-12-12; Arun: "deploy it in github.io, easy to load
-  anywhere").** `.github/workflows/pages.yml` builds on every push to `main`
-  (npm ci, npm test, `vite build --base=./`, offline list) and publishes
-  `dist` to https://mrarun005.github.io/nightfall-drive/. One-time owner step:
+  anywhere").** `.github/workflows/ci.yml` tests, builds (`tools/ci.mjs build`)
+  and drives the game on every push; `release.yml`, by hand and with the
+  owner's approval, publishes that `dist` (docs/RELEASE.md) to https://mrarun005.github.io/nightfall-drive/. One-time owner step:
   Settings -> Pages -> Source: "GitHub Actions". The game's paths are
   written from the site root; `core/base.js` (imported FIRST by main.js)
   teaches the base to the three exits: `DefaultLoadingManager.
@@ -1425,10 +1425,9 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
     no pointer lock on touch, TAP TO START, rotate card in portrait.
 
 - Tests: `npm test` — 536/536 passing (2026-09-23, after the Shibuya set pieces). Node's built-in runner, no framework.
-- Deploy (2026-09-03): Vercel project `halstead-bay`, public at
-  https://halstead-bay.vercel.app. Git-triggered builds never leave UNKNOWN;
-  deploy with `vercel --prod --yes` run detached (>6 min upload), then check
-  `curl -sI https://halstead-bay.vercel.app/models/manifest.json`. Heavy vendor
+- **CI is exact about two things** (docs/RELEASE.md): after adding or removing a test put the new numbers into `tools/test-count.json`;
+  after changing a file in `public/` run `node tools/build-check.mjs --list`. No test may be skipped, put off or empty.
+- Publishing: only as docs/RELEASE.md says, with the owner's approval of that commit. No deploy command, from any computer. Heavy vendor
   GLBs go through `tools/optimise-glb.mjs` first (`--keep-nodes` when code
   hides parts by node name); originals live in `assets/source/originals/`.
 - **Shooting layer (2026-09-05)**: `game/weapons.js` (ARSENAL: pistol / SMG /

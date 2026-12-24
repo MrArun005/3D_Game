@@ -1,0 +1,1 @@
+{ "name": "play-gate-browser", "private": true, "description": "The browser driver of tools/play-gate.mjs. Its own folder, so that CI installs exactly what the lock file fingerprints.", "dependencies": { "playwright": "1.63.0" } }

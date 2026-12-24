@@ -6,7 +6,7 @@
 
 [![Play now](https://img.shields.io/badge/PLAY_NOW-in_your_browser-ffc233?style=for-the-badge&labelColor=0b0d14)](https://mrarun005.github.io/nightfall-drive/)
 
-[![Deploy](https://github.com/MrArun005/nightfall-drive/actions/workflows/pages.yml/badge.svg)](https://github.com/MrArun005/nightfall-drive/actions/workflows/pages.yml)
+[![CI](https://github.com/MrArun005/nightfall-drive/actions/workflows/ci.yml/badge.svg)](https://github.com/MrArun005/nightfall-drive/actions/workflows/ci.yml)
 [![three.js r185](https://img.shields.io/badge/three.js-r185-black?logo=threedotjs)](https://threejs.org/)
 [![WebGPU and WebGL 2](https://img.shields.io/badge/WebGPU-%2B_WebGL_2-005a9c)](docs/engineering.md)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-green)](LICENSE)
