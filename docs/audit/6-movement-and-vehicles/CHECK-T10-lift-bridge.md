@@ -149,3 +149,24 @@ was not traced.
 
 Scripts are in `T10/`. `attack.mjs`, `swim2.mjs`, `walls.mjs` and `ghost.mjs`, `lamps3.mjs`, `doubles2.mjs` and `thin.mjs` take the folder of a checked-out branch;
 `game.mjs` takes a built public edition and `--only=police,ram,streets,stream,blast,mile,counts,pictures,below`.
+
+## Second look: the lamp and railing repair (08192a1 against b273b33, 2026-12-24)
+
+**Verdict: the bridge, the ramps and the other streets PASS. One thing to change first: the lamp posts on the raceway island.**
+
+**To change: 35 posts beside the race track now stop a car dead.** They stood there before without a body; now they are solid and cannot be broken, 0.8 m outside the track edge, with nothing else solid on that side of the straight. Counted in node (`T10/island.mjs`, car sent down the straight at 180 km/h): with its middle 8.5 m from the centre line, still half a metre inside the edge, it stops at the first post it meets, at x 3584. The version before drives on at 166 km/h. Up to 8.0 m from the centre line both versions are the same. Suggestion: set the posts some metres back from the track, or let them break like the city's lamps, or leave these 35 out. The old state (no body) is the smaller harm in a race.
+
+| Looked at | Result | How |
+|---|---|---|
+| Small bridge lamps in the whole bay | 241 -> 208; without a body 57 -> 0; on tarmac without a body 22 -> 0 | counted from the drawn columns, not from the builder's list |
+| Same in the compact city | 160 -> 144; without a body 46 -> 0 | counted |
+| New places | 35 on the island, one at (3068,777) that moved to the other parapet | counted |
+| City kit pieces | 11 lamps and one street sign gone, all beside the lift bridge; nothing else | counted, 87,343 -> 87,331 |
+| Walls and other bodies | 3 short walls gone and one 0.2 m shorter, all beside the lift deck at 58 and 317-355 m; 35 new posts; nothing else in the bay changed | counted, 10,689 -> 10,721 |
+| Way off the bridge | none: car 1,440 runs, tank 153, bicycle 2,664, on foot 96 runs and the flood fill, which reaches the same 6 places on the bank as before | node |
+| Pictures | 19 views and 5 retakes, before and after: lift bridge, expressway ramps, Marrow, Old Quarter, embankment, south bridge, island. No lamp left in a lane, none in the air, no street left dark | software renderer, Balanced, WebGL |
+| Tests | 1,221 of 1,221 | node |
+
+Pictures, each pair before then after: `T10/lamps-after.jpg`.
+
+Not checked: WebGPU, a real GPU, frame rate, traffic and memory again. No race was run in the browser; the posts were tested with the game's own car physics in node.
