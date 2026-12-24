@@ -92,6 +92,7 @@ Checked by the lead at a23e3a4 by reading the code, apart from the cross-check f
 - 9-01 and 9-02 are 1-21. One fault, one grade: P0, because the "no leak in 60 minutes" gate cannot be met with it. Repaired on `review/batch-1`, not on `main`.
 - 9-06 to P2: the new list on every call made 6% and 17% of the garbage, not a third; no stutter is tied to it.
 - 9-14 to P2: only on the branch `fix/find-the-features`, and only the text on screen is wrong. To be repaired before that branch is merged.
-- 9-05 narrowed: "up to 49 MB, at least about 35 (estimate)" before play. Over the 25 MB budget either way. Against slice 14's 38 MB: being settled.
+- 9-05 is 14-02. The first visit is 38 MB on Balanced and 39 on High (slice 14); slice 9's 49 MB came from a test server that does not compress .glb and .bin, which the live site does. Playable after 24.3 and 25.5 MB in one run without the people's files and the baked city (session 11, 4b412af).
+- 9-03 holds on true counts: 1,335 draws and 4.58 million triangles on High, WebGPU, at the river bank; the budget is 4.0.
 - Open: three's WebGL `destroyProgram` is empty. Whether shader programs still pile up after the leak repair is being measured.
 - With this, every P0 and P1 in the register has been checked by a second session.
