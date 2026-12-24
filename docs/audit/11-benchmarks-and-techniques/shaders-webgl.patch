@@ -1,0 +1,13 @@
+diff --git a/src/main.js b/src/main.js
+index f238b83..a025456 100644
+--- a/src/main.js
++++ b/src/main.js
+@@ -1816,7 +1816,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
+      (the city and the raceway island, district.wall); photo mode lifts it. */
+   world = new DistrictWorld(scene, assets, district, {
+     pack: cityPack, renderer,
+-    cityInstances: renderer.backend.isWebGPUBackend && !new URLSearchParams(location.search).has('legacyinstances') && installCityInstances(),
++    cityInstances: !new URLSearchParams(location.search).has('legacyinstances') && installCityInstances(),
+     day: DAY, catalogue, lite: Q.streamRadius < 2, radius: Q.streamRadius, only: RACE_MODE ? isRacewayArea : null,
+     keep: district.wall ? (x, z) => district.wall.probe(x, z).d < 128 || !!rail?.nearLine(x, z, 140) : null,
+     liftClip: () => !!photo?.on,

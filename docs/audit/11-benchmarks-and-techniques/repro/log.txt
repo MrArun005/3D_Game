@@ -230,3 +230,92 @@ tris webgpu high on review/00-counters 7c30579, river-bank: API 1335 draws 4.58M
 [fix webgl] 40s out 16 {"blocksBuilt":54,"standing":9,"made":210,"deleted":0,"alive":191,"aliveTexts":191,"alivePlain":162,"threeHolds":191,"shadersMade":304,"shadersAlive":272,"texts":205,"plain":176,"shaderTextsBuilt":202,"buildMs":4979,"stepMs":14545,"bufferMB":115.4,"buffers":3582,"heapMB":380}
 -- program-freed.cjs, MB after 700/1400/2100: keep 82/144/206, drop 82/15/15, delete 6/7/7
 -- pictures, fixed against repaired / repaired twice: tokyo 2.52 / 0.01 %, kingsway 1.16 / 0.05, trees 0.19 / 0.01
+
+== SHADERS-PROPOSAL.md: before = 1315d36, after = with shaders-webgl.patch; WebGL, software renderer ==
+npm test on the patched copy:
+# tests 1200
+# pass 1200
+# fail 0
+-- pictures, before / after
+high-far-day             over 8: 0.122% over 24: 0.106% worst 168 (15, 170, 580, 344)
+high-tokyo-day           over 8: 0.000% over 24: 0.000% worst 55 (334, 185, 335, 186)
+high-tokyo-night         over 8: 0.000% over 24: 0.000% worst 0 None
+high-tokyo-rain          over 8: 0.003% over 24: 0.003% worst 168 (562, 158, 564, 164)
+high-tokyo-sunset        over 8: 0.000% over 24: 0.000% worst 0 None
+high-trees-sunset        over 8: 0.122% over 24: 0.089% worst 174 (9, 45, 619, 212)
+low-regent-day           over 8: 0.000% over 24: 0.000% worst 0 None
+low-tokyo-day            over 8: 0.001% over 24: 0.000% worst 61 (431, 197, 432, 198)
+low-tokyo-night          over 8: 0.001% over 24: 0.000% worst 29 (421, 197, 422, 198)
+low-tokyo-rain           over 8: 0.002% over 24: 0.001% worst 28 (420, 197, 422, 198)
+low-tokyo-sunset         over 8: 0.001% over 24: 0.000% worst 20 None
+medium-far-day           over 8: 0.142% over 24: 0.129% worst 133 (82, 183, 569, 324)
+medium-far-night         over 8: 0.005% over 24: 0.004% worst 187 (75, 125, 93, 135)
+medium-far-rain          over 8: 0.060% over 24: 0.023% worst 171 (75, 16, 418, 165)
+medium-far-sunset        over 8: 0.002% over 24: 0.002% worst 95 (117, 132, 609, 148)
+medium-regent-day        over 8: 0.013% over 24: 0.008% worst 211 (80, 156, 571, 209)
+medium-regent-night      over 8: 0.019% over 24: 0.013% worst 195 (80, 149, 571, 209)
+medium-regent-rain       over 8: 0.060% over 24: 0.045% worst 199 (59, 4, 571, 209)
+medium-regent-sunset     over 8: 0.018% over 24: 0.011% worst 217 (80, 149, 571, 209)
+medium-tokyo-day         over 8: 0.000% over 24: 0.000% worst 65 (334, 185, 335, 186)
+medium-tokyo-night       over 8: 0.000% over 24: 0.000% worst 0 None
+medium-tokyo-rain        over 8: 0.000% over 24: 0.000% worst 0 None
+medium-tokyo-sunset      over 8: 0.000% over 24: 0.000% worst 0 None
+medium-trees-day         over 8: 0.002% over 24: 0.000% worst 112 (449, 176, 450, 177)
+medium-trees-night       over 8: 0.008% over 24: 0.006% worst 130 (356, 174, 492, 182)
+medium-trees-rain        over 8: 0.196% over 24: 0.051% worst 151 (212, 8, 604, 346)
+medium-trees-sunset      over 8: 0.003% over 24: 0.001% worst 75 (449, 176, 463, 178)
+phone-far-day            over 8: 0.000% over 24: 0.000% worst 9 None
+phone-regent-day         over 8: 0.000% over 24: 0.000% worst 0 None
+phone-tokyo-day          over 8: 0.000% over 24: 0.000% worst 0 None
+phone-tokyo-night        over 8: 0.000% over 24: 0.000% worst 0 None
+phone-tokyo-rain         over 8: 0.000% over 24: 0.000% worst 0 None
+phone-tokyo-sunset       over 8: 0.000% over 24: 0.000% worst 207 (334, 185, 335, 186)
+-- ultra, each alone
+ultra-tokyo-day          over 8: 0.000% over 24: 0.000% worst 56 (334, 185, 335, 186)
+ultra-tokyo-night        over 8: 0.000% over 24: 0.000% worst 55 (334, 185, 335, 186)
+after: gpu process peak 6225 MB, page process peak 2226 MB
+before: gpu process peak 6650 MB, page process peak 2247 MB
+-- control, before twice
+high-tokyo-day           over 8: 0.008% over 24: 0.004% worst 48 (304, 186, 319, 190)
+high-tokyo-night         over 8: 0.009% over 24: 0.005% worst 59 (304, 186, 319, 190)
+high-tokyo-rain          over 8: 0.011% over 24: 0.007% worst 168 (304, 158, 564, 190)
+high-tokyo-sunset        over 8: 0.007% over 24: 0.001% worst 31 (304, 187, 319, 189)
+low-regent-day           over 8: 0.000% over 24: 0.000% worst 0 None
+low-tokyo-day            over 8: 0.000% over 24: 0.000% worst 0 None
+low-tokyo-night          over 8: 0.000% over 24: 0.000% worst 0 None
+low-tokyo-rain           over 8: 0.000% over 24: 0.000% worst 0 None
+low-tokyo-sunset         over 8: 0.000% over 24: 0.000% worst 0 None
+medium-far-day           over 8: 0.183% over 24: 0.139% worst 135 (35, 163, 640, 360)
+medium-far-night         over 8: 0.293% over 24: 0.209% worst 188 (5, 53, 532, 313)
+medium-far-rain          over 8: 12.047% over 24: 8.090% worst 197 (0, 0, 640, 360)
+medium-far-sunset        over 8: 0.177% over 24: 0.124% worst 191 (1, 126, 638, 158)
+medium-tokyo-day         over 8: 0.000% over 24: 0.000% worst 0 None
+medium-tokyo-night       over 8: 0.000% over 24: 0.000% worst 0 None
+medium-tokyo-rain        over 8: 0.000% over 24: 0.000% worst 0 None
+medium-tokyo-sunset      over 8: 0.000% over 24: 0.000% worst 0 None
+-- 513 blocks, before
+[b1 webgl] 28s start {"blocksBuilt":0,"standing":9,"made":259,"deleted":0,"alive":259,"aliveTexts":259,"alivePlain":182,"threeHolds":259,"shadersMade":341,"shadersAlive":341,"texts":259,"plain":182,"shaderTextsBuilt":75,"buildMs":2284,"stepMs":0,"bufferMB":181.3,"buffers":2809,"heapMB":493}
+[b1 webgl] 254s out 80 {"blocksBuilt":261,"standing":9,"made":2458,"deleted":0,"alive":260,"aliveTexts":260,"alivePlain":178,"threeHolds":227,"shadersMade":2614,"shadersAlive":339,"texts":2442,"plain":759,"shaderTextsBuilt":2415,"buildMs":43370,"stepMs":162098,"bufferMB":148.9,"buffers":4438,"heapMB":492}
+[b1 webgl] 381s back 80 {"blocksBuilt":513,"standing":9,"made":3578,"deleted":0,"alive":260,"aliveTexts":260,"alivePlain":180,"threeHolds":227,"shadersMade":3778,"shadersAlive":339,"texts":3551,"plain":905,"shaderTextsBuilt":3588,"buildMs":62546,"stepMs":250428,"bufferMB":149.2,"buffers":4967,"heapMB":498}
+-- 513 blocks, after
+[fx webgl] 21s start {"blocksBuilt":0,"standing":9,"made":114,"deleted":0,"alive":114,"aliveTexts":114,"alivePlain":110,"threeHolds":114,"shadersMade":194,"shadersAlive":194,"texts":114,"plain":110,"shaderTextsBuilt":51,"buildMs":1514,"stepMs":0,"bufferMB":173.3,"buffers":3100,"heapMB":485}
+[fx webgl] 76s out 80 {"blocksBuilt":261,"standing":9,"made":283,"deleted":0,"alive":181,"aliveTexts":181,"alivePlain":152,"threeHolds":181,"shadersMade":433,"shadersAlive":253,"texts":210,"plain":181,"shaderTextsBuilt":390,"buildMs":7657,"stepMs":42511,"bufferMB":149,"buffers":3489,"heapMB":470}
+[fx webgl] 116s back 80 {"blocksBuilt":513,"standing":9,"made":335,"deleted":0,"alive":181,"aliveTexts":181,"alivePlain":152,"threeHolds":181,"shadersMade":528,"shadersAlive":253,"texts":210,"plain":181,"shaderTextsBuilt":518,"buildMs":9269,"stepMs":67998,"bufferMB":149.1,"buffers":3689,"heapMB":477}
+-- steady drives (b1 before, fx after)
+{"tag":"fx","q":"low","blocks":10,"programs":33,"shaderMsABlock":208.3,"allMsABlock":6273,"overMedianMsABlock":961,"median":18.5,"p99":58,"worst":1624,"over50":47,"over100":12,"frames":3000}
+{"tag":"b1","q":"low","blocks":10,"programs":261,"shaderMsABlock":962,"allMsABlock":7799,"overMedianMsABlock":1903,"median":20.9,"p99":84,"worst":3082,"over50":64,"over100":23,"frames":3000}
+{"tag":"fx","q":"low","blocks":10,"programs":24,"shaderMsABlock":202.1,"allMsABlock":6017,"overMedianMsABlock":828,"median":18,"p99":53,"worst":783,"over50":32,"over100":17,"frames":3000}
+{"tag":"b1","q":"low","blocks":10,"programs":258,"shaderMsABlock":765.8,"allMsABlock":7289,"overMedianMsABlock":1624,"median":20,"p99":73,"worst":1759,"over50":57,"over100":23,"frames":3000}
+{"tag":"fx","q":"low","blocks":10,"programs":17,"shaderMsABlock":162.2,"allMsABlock":6940,"overMedianMsABlock":998,"median":21.1,"p99":58,"worst":1238,"over50":40,"over100":11,"frames":3000}
+{"tag":"b1","q":"low","blocks":10,"programs":261,"shaderMsABlock":933.1,"allMsABlock":8771,"overMedianMsABlock":2003,"median":24,"p99":90,"worst":2191,"over50":89,"over100":27,"frames":3000}
+{"tag":"fx","q":"low","blocks":10,"programs":34,"shaderMsABlock":213.1,"allMsABlock":6808,"overMedianMsABlock":1255,"median":19.7,"p99":61,"worst":1661,"over50":50,"over100":15,"frames":3000}
+{"tag":"b1","q":"low","blocks":10,"programs":260,"shaderMsABlock":808.6,"allMsABlock":8624,"overMedianMsABlock":1910,"median":24.2,"p99":79,"worst":2373,"over50":71,"over100":22,"frames":3000}
+{"tag":"fx","q":"low","blocks":10,"programs":34,"shaderMsABlock":272.5,"allMsABlock":6979,"overMedianMsABlock":1195,"median":20.5,"p99":64,"worst":1946,"over50":49,"over100":13,"frames":3000}
+{"tag":"b1","q":"low","blocks":10,"programs":271,"shaderMsABlock":1182.2,"allMsABlock":9141,"overMedianMsABlock":2350,"median":24,"p99":88,"worst":4012,"over50":96,"over100":26,"frames":3000}
+{"tag":"fx","q":"medium","blocks":10,"programs":48,"shaderMsABlock":363.3,"allMsABlock":13107,"overMedianMsABlock":2085,"median":40.4,"p99":104,"worst":1083,"over50":710,"over100":33,"frames":3000}
+{"tag":"b1","q":"medium","blocks":10,"programs":369,"shaderMsABlock":4989.6,"allMsABlock":18610,"overMedianMsABlock":6116,"median":43.6,"p99":107,"worst":40986,"over50":512,"over100":35,"frames":3000}
+{"tag":"fx","q":"medium","blocks":10,"programs":48,"shaderMsABlock":421.2,"allMsABlock":14518,"overMedianMsABlock":2388,"median":43.7,"p99":130,"worst":959,"over50":917,"over100":54,"frames":3000}
+{"tag":"b1","q":"medium","blocks":10,"programs":388,"shaderMsABlock":1128.9,"allMsABlock":20040,"overMedianMsABlock":6380,"median":48.3,"p99":121,"worst":33414,"over50":1180,"over100":44,"frames":3000}
+{"tag":"fx","q":"medium","blocks":10,"programs":44,"shaderMsABlock":310,"allMsABlock":12445,"overMedianMsABlock":1861,"median":38.8,"p99":89,"worst":845,"over50":482,"over100":22,"frames":3000}
+{"tag":"b1","q":"medium","blocks":10,"programs":368,"shaderMsABlock":5253,"allMsABlock":18646,"overMedianMsABlock":6324,"median":43.7,"p99":105,"worst":44314,"over50":501,"over100":32,"frames":3000}
+-- long stop, medium: before getProgramParameter 34795 ms at frame 21; after: no call over 300 ms
