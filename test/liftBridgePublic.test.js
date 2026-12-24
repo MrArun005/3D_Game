@@ -10,7 +10,7 @@ import { Walker, Driver, depthIn } from '../tools/robot.mjs';
 const { Navigation } = await import('../src/game/navigation.js');
 const { drivingLine } = await import('../src/game/scenicRoute.js');
 
-const near = (x, z) => x > 1500 && x < 2500 && z > 1900 && z < 3000;
+const near = (x, z) => x > 1500 && x < 2500 && z > 1900 && z < 3000 || x > 3300 && z > 2300;   // the bridge, and the race track (the tests that race on it)
 const asked = [], { FileLoader } = await import('three'), own = FileLoader.prototype.load;
 FileLoader.prototype.load = function (url, ...a) { if (/landmark|vendor|characters/.test(url)) asked.push(url); return own.call(this, url, ...a); };
 const { InstanceBatch } = await import('../src/world/catalogue.js'), put = [], add = InstanceBatch.prototype.add;
@@ -81,6 +81,21 @@ test('the race track keeps its room: its lamps stand behind the guard rail, clea
   const { buildSpan } = await import('../src/world/spans.js'), all = D.segments.map((s) => [s, buildSpan(s, D)]), land = (p) => D.isRacewayLand(p.x, p.z); let n = 0;
   for (const [s, r] of all) { const l = Math.hypot(s.bx - s.ax, s.bz - s.az), nx = -(s.bz - s.az) / l, nz = (s.bx - s.ax) / l; for (const p of r.lamps.filter(land)) { n++; const sd = Math.sign((p.x - s.ax) * nx + (p.z - s.az) * nz); assert.ok(D.tarmacDepth(p.x + nx * sd * 1.1, p.z + nz * sd * 1.1) >= 2.5, `${p.x | 0},${p.z | 0}`); } }
   assert.ok(n > 25, `${n} lamps`); assert.deepEqual(all.flatMap(([, r]) => r.solids).filter((b) => land(b) && b.hw < 0.5), []);
+});
+
+test('at race speed along the edge of every section of the race track, on it, half off it and past it, both ways: nothing stops the car', () => {
+  const track = D.segments.filter((s) => s.half === 9 && D.isRacewayLand(s.ax, s.az) && D.isRacewayLand(s.bx, s.bz)), bad = []; let round = 0;
+  // The street lamps of the road past the south curve (tag 'prop') tear off at this speed (world/breakables.js): the Driver has no Debris, so they are left out here.
+  const world = Object.create(city.world, { nearbyParked: { value: (...a) => city.world.nearbyParked(...a).filter((p) => p.tag !== 'prop') } }), raced = { ...city, world };
+  for (const s of track) {
+    const l = Math.hypot(s.bx - s.ax, s.bz - s.az), dx = (s.bx - s.ax) / l, dz = (s.bz - s.az) / l; round += l;
+    for (const way of [1, -1]) for (const off of [-10, -9, -8.5, 8.5, 9, 10]) {
+      const d = new Driver(raced), c = d.car, x = way > 0 ? s.ax : s.bx, z = way > 0 ? s.az : s.bz;
+      d.put(x - dz * off - dx * way * 5, z + dx * off - dz * way * 5, Math.atan2(-dz * way, dx * way)); c.vx = dx * way * 50; c.vz = dz * way * 50; let was = 50;
+      for (let i = 0; i < 90; i++) { d.step({ throttle: 1, brake: 0, steer: 0 }); const v = Math.hypot(c.vx, c.vz); if (was - v > 4) { bad.push(`${x | 0},${z | 0} at ${off} m: ${was * 3.6 | 0} -> ${v * 3.6 | 0} km/h`); break; } was = v; if ((c.x - x) * dx * way + (c.z - z) * dz * way > l + 10) break; }
+    }
+  }
+assert.ok(round > 1200, `${round | 0} m of track`); assert.deepEqual(bad.slice(0, 12), [], `${bad.length} stops`);
 });
 
 test('one railing along the deck: no other wall runs within 2 m outside it on dry ground', () => {
