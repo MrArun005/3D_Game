@@ -16,13 +16,13 @@ Licence files stay as they are until ownership, contributor agreements and third
 ## Audit: open until every line is done
 | | Requirement | Who | State |
 |---|---|---|---|
-| A1 | All session reports recovered on GitHub | all | 1 to 8 and 12 to 14 on GitHub; 9, 10 and 11 finished work waiting for the owner's yes in their own sessions |
-| A2 | Slices 9 and 10 finished | 9, 10 | open: 9 still owes Ultra on WebGPU, four pictures, the long drive, and waits for the owner's yes in its session |
+| A1 | All session reports recovered on GitHub | all | 1 to 8, 10 and 12 to 14 on GitHub (10 at 0f99ab7, allowed by the owner in its session on 24 December, 06:46 IST); 9 and 11 wait for the owner's yes in their own sessions |
+| A2 | Slices 9 and 10 finished | 9, 10 | 10 **done**: 72 stills, 25 films, 23 findings; 10-07 and 10-14 withdrawn. 9 still owes Ultra on WebGPU, four pictures, the long drive, and waits for the owner's yes in its session |
 | A3 | Phone texture memory | 9 with 14 | **done**: 239 to 254 MB on an emulated iPhone 15. Slice 9's 483 to 490 MB was a desktop page with `?quality=mobile`; the game halves its painted pictures only when it sees touch (`main.js:380`). WebGPU and a real phone: not counted |
 | A4 | Every finding in `DEBT.md` | lead | open |
 | A5 | `inventory.mjs --strict` passes | 8, lead | **done**: 734 read whole, 1 third-party file identical to its package, 1,848 assets, none left |
 | A6 | Every P0 checked by a second session | lead | open |
-| A7 | Findings of 9 and 10 cross-checked | 11 | open |
+| A7 | Second check of the findings of 9 and 10 | 4 (for 10), 11 (for 9) | 10 with session 4 since 24 December, 06:55 IST; 9 waits for its upload |
 | A8 | Hosting audit: purpose, configuration, duplication | 8 | **done**: `audit/8-tools-docs-licences`, `HOSTING.md` (701748c). Not seen: the three dashboards (plans, visitors, Cloudflare's build command) |
 | A9 | Audit pinned to the reviewed commit | lead | open |
 
@@ -50,6 +50,8 @@ Started 24 December, 03:40 IST: T6, T7, T8, T9. T6 goes before T5, because T5 wa
 
 ## Next, not started
 Proposed batch 2, not approved: startup waste, double textures and texture memory, planned as S0 to S8 in `audit/14-download`, `PLAN.md` (4093b79; needs T1, T2, T3, T5, T8). Five compressed textures are worse than their PNGs and must be encoded again before the PNGs go. Also garbage from `nearbyBuildings` (9-06) and shader permutations, not planned yet; and two 512x256 canvases uploaded every frame on WebGPU (reported by session 13, source not confirmed; compare 2-10). "Small textures first" needs its own yes: some seconds of softness. Item 11 of the batch waits for its own approval.
+
+Visual plan: 23 tasks V01 to V23 with acceptance criteria, `PLAN.md` on `audit/10-visual-evidence`, asked for by the owner on 24 December. The owner's order: vehicle consistency, city density, road proportions, pedestrian activity, harbour construction, character consistency, visual effects; the plan comes before further game changes, and software-rendered films prove nothing about speed. Not started, not approved; being checked by session 4. V14 is T10. Open for the owner: harbour now or after Little Tokyo (D1), narrower streets or filled ones (D2).
 
 Skyline landmarks that are off in public (3-P14, `SKYLINE.md` on `audit/3-world`): held back, because the owner does not want the world expanded before Little Tokyo meets the standard. Seven could be switched on as they are, six need repair, three Kenney models and the statues stay out.
 

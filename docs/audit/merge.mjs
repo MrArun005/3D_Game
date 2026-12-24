@@ -6,7 +6,7 @@ import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 const sh = (c) => { try { return execSync(c, { maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch { return ''; } };
 const RULINGS = { '7-12': 'P0', '7-13': 'P0', '3-16': 'P2', '11-08': 'P1', '4-18': 'P1', '5-09': 'P2', '5-31': 'P2', '14-01': 'P1', '14-13': 'P2', '14-15': 'P2', '13-02': 'P2', '13-03': 'P2' };
-const SAME = { '4-18': '11-08', '5-28': '1-05', '11-10': '1-05', '11-12': '3-09', '8-08': '3-09', '11-13': '5-05', '11-07': '4-12', '11-09': '4-10', '11-06': '5-08', '11-11': '5-08', '14-01': '1-01', '14-05': '3-09' };   // second reports of one fault
+const SAME = { '4-18': '11-08', '5-28': '1-05', '11-10': '1-05', '11-12': '3-09', '8-08': '3-09', '11-13': '5-05', '11-07': '4-12', '11-09': '4-10', '11-06': '5-08', '11-11': '5-08', '14-01': '1-01', '14-05': '3-09', '10-01': '3-01', '10-09': '2-31' };   // second reports of one fault
 const slices = sh("git for-each-ref --format='%(refname:short)' refs/remotes/origin/audit").split('\n').map((s) => s.replace('origin/audit/', '')).filter((s) => /^\d/.test(s)).sort((a, b) => parseInt(a) - parseInt(b));
 const F = [], P = [], X = {};
 for (const s of slices) {
