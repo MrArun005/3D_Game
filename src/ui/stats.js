@@ -81,8 +81,12 @@ export function countReplays(renderer) {
  * three r185 books every compressed texture as ONE byte (Info.js
  * _getTextureMemorySize), so its texture sum leaves the KTX2 library out. Book
  * the bytes that are uploaded instead: the levels the file brings.
+ * It also books a texture once, when it is first used: one whose image is still
+ * loading is a 1 x 1 stand-in then, and stays 5 bytes in the sum for ever. Book
+ * it again when its real texture is made.
  */
-export function sizeCompressed(info) {
+export function sizeTextures(renderer) {
+  const info = renderer?.info, backend = renderer?.backend;
   if (!info?.memoryMap || info.__sized) return;
   info.__sized = true;
   const create = info.createTexture;
@@ -95,12 +99,74 @@ export function sizeCompressed(info) {
   };
   info.createTexture = function (texture) { create.call(this, texture); mend(texture); };
   for (const texture of info.memoryMap.keys()) mend(texture);
+  const make = backend?.createTexture;
+  if (typeof make === 'function') backend.createTexture = function (texture, options) {
+    make.call(this, texture, options);
+    const was = info.memoryMap.get(texture);
+    if (was === undefined) return;              // the first time: three books it itself, right after this
+    const now = info._getTextureMemorySize(texture);
+    info.memoryMap.set(texture, now); info.memory.texturesSize += now - was; info.memory.total += now - was;
+    mend(texture);
+  };
+}
+
+/* Bytes of one pixel in the formats a picture buffer is made of; four unless listed. */
+const WIDE = { rgba16float: 8, rgba32float: 16, rg16float: 4, rg32float: 8, r16float: 2, r8unorm: 1, rg8unorm: 2, depth16unorm: 2, 'depth32float-stencil8': 8,
+  0x881A: 8, 0x8814: 16, 0x822F: 4, 0x8230: 8, 0x822D: 2, 0x8229: 1, 0x822B: 2, 0x81A5: 2, 0x8CAD: 8 };
+const pixels = (g) => g.width * g.height * (g.depthOrArrayLayers ?? 1) * (WIDE[g.format] ?? 4);
+
+/**
+ * Picture buffers: the copies with several samples a pixel (smooth edges), and
+ * WebGL's renderbuffers. They grow with the picture, and three r185 books none of
+ * them: on WebGPU it books a colour target without its `-msaa` twin and a depth
+ * target as if it had one sample; on WebGL no renderbuffer at all. This adds up
+ * exactly what the texture figure leaves out, so textures + these = the whole.
+ *
+ * It is what the game ASKS the driver for. It cannot be known from a page what a
+ * tile-based chip (Apple's, a phone's) really keeps: it may hold the samples in
+ * tile memory and never write them out. Nor are the canvas's own pictures in it:
+ * the browser makes those and does not say how many.
+ * Returns () => bytes. Install before the first frame.
+ */
+export function countPictureBuffers(renderer) {
+  const backend = renderer?.backend, made = new Map(), tools = backend?.textureUtils, gl = backend?.gl;
+  let bytes = 0, stale = false;
+  if (gl?.renderbufferStorageMultisample) {
+    let bound = null;
+    const on = (name, note) => { const call = gl[name]; gl[name] = function (...a) { note(a); return call.apply(this, a); }; };
+    const put = (samples, format, width, height) => { made.set(bound, pixels({ width, height, format }) * Math.max(1, samples)); stale = true; };
+    on('bindRenderbuffer', ([, b]) => { bound = b; });
+    on('renderbufferStorage', ([, f, w, h]) => put(1, f, w, h));
+    on('renderbufferStorageMultisample', ([, n, f, w, h]) => put(n, f, w, h));
+    on('deleteRenderbuffer', ([b]) => { stale = made.delete(b) || stale; });
+    return () => { if (stale) { stale = false; bytes = 0; for (const b of made.values()) bytes += b; } return bytes; };
+  }
+  if (typeof tools?.createTexture !== 'function') return () => 0;
+  const create = tools.createTexture, destroy = tools.destroyTexture, colour = tools.getColorBuffer;
+  tools.createTexture = function (texture, options) {
+    create.call(this, texture, options);
+    const { texture: one, msaaTexture: twin } = backend.get(texture);
+    if (twin || one?.sampleCount > 1) { made.set(texture, { one, twin }); stale = true; }
+  };
+  tools.destroyTexture = function (texture, isDefault) { stale = made.delete(texture) || stale; destroy.call(this, texture, isDefault); };
+  // the canvas's own colour buffer, only without the post stack (?nopost)
+  if (colour) tools.getColorBuffer = function () { const one = colour.call(this); if (made.get(tools)?.one !== one) { made.set(tools, { one }); stale = true; } return one; };
+  return () => {
+    if (!stale) return bytes;
+    stale = false; bytes = 0;
+    for (const [texture, { one, twin }] of made) {
+      if (twin) bytes += pixels(twin) * twin.sampleCount;
+      if (one?.sampleCount > 1) bytes += pixels(one) * one.sampleCount - (renderer.info.memoryMap.get(texture) ?? 0);      // one sample of a depth target is in the texture figure already
+    }
+    return bytes;
+  };
 }
 
 export class Stats {
   constructor(renderer = null) {
     this.replays = countReplays(renderer);
-    sizeCompressed(renderer?.info);
+    sizeTextures(renderer);
+    this.pictureBuffers = countPictureBuffers(renderer);
     this.on = false;
     this.samples = [];          // rolling 600 frames
     this.spikeLog = [];         // recorded spikes
@@ -122,7 +188,7 @@ export class Stats {
     this.chunkTotals = [];      // whole-chunk build cost, last ten, for photo.line()
     this.worstStepMs = 0;       // longest single un-yielded generator step of any chunk since load
     this.el = null;
-    this.snapshot = { draws: 0, tris: 0, replayedDraws: 0, replayedTris: 0, textureMB: 0 };
+    this.snapshot = { draws: 0, tris: 0, replayedDraws: 0, replayedTris: 0, textureMB: 0, pictureMB: 0 };
 
     if (typeof window !== 'undefined') {
       /* The paste-back report. Plain text, one call, everything a stall
@@ -144,7 +210,7 @@ export class Stats {
           `  last 600  p50 ${q(0.5)} ms · p95 ${q(0.95)} ms · p99 ${q(0.99)} ms · worst ${q(1)} ms`,
           `  worst     ${this.sessionWorst.ms.toFixed(1)} ms at ${this.sessionWorst.t.toFixed(1)} s (frame ${this.sessionWorst.frame}): ${this.sessionWorst.cause}`,
           `  chunks    last ten whole builds: ${this.chunkTotals.map((m) => m.toFixed(0)).join(' ') || '-'} ms · worst slice ${this.worstChunkMs.toFixed(1)} ms`,
-          `  scene     ${this.snapshot.draws} draws · ${(this.snapshot.tris / 1e6).toFixed(2)}M tris · ${this.snapshot.programs} pipelines · ${this.snapshot.textures} textures`,
+          `  scene     ${this.snapshot.draws} draws · ${(this.snapshot.tris / 1e6).toFixed(2)}M tris · ${this.snapshot.programs} pipelines · ${this.snapshot.textures} textures · ${this.snapshot.textureMB.toFixed(0)} MB + ${this.snapshot.pictureMB.toFixed(0)} MB picture buffers`,
           `  gpu       ${window.__gpuInfo ? JSON.stringify(window.__gpuInfo).slice(0, 120) : 'n/a'}${window.__isLite ? ' · LITE' : ''}`,
           `  spikes by cause:`, causes,
           `  last 20 spikes:`, recent,
@@ -224,6 +290,7 @@ export class Stats {
     this.snapshot.geometries = renderer.info.memory.geometries;
     this.snapshot.textures = renderer.info.memory.textures;
     this.snapshot.textureMB = (renderer.info.memory.texturesSize ?? 0) / 1048576;   // size, format and levels of every texture and render target, as asked for; not what the chip really holds
+    this.snapshot.pictureMB = this.pictureBuffers() / 1048576;      // on top of textureMB, see countPictureBuffers
   }
 
   update(dt, world, renderer, framePhases = null, ctx = null) {
@@ -356,6 +423,7 @@ export class Stats {
     out += row('triangles', this.snapshot.tris / 1e6, BUDGET.tris / 1e6, ' M', (v) => v.toFixed(2));
     out += `  of which replayed ${String(this.snapshot.replayedDraws).padStart(4)} draws / ${(this.snapshot.replayedTris / 1e6).toFixed(2)} M\n`;
     out += row('texture mem', this.snapshot.textureMB, BUDGET.textureMB, ' MB');
+    out += `  picture bufs${String(Math.round(this.snapshot.pictureMB)).padStart(7)} MB asked for, not in texture mem; a tiled chip may keep less\n`;
     out += row('live chunks', live, chunkBudget);
     out += row('chunk build', this.worstChunkMs, BUDGET.chunkBuildMs, ' ms', (v) => v.toFixed(1));
     out += row('chunk step', this.worstStepMs, BUDGET.chunkBuildMs, ' ms', (v) => v.toFixed(1));   // longest un-yielded generator step

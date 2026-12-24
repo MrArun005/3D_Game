@@ -56,10 +56,38 @@ test('a compressed texture is booked with its real bytes, and leaves with them',
   new Stats(r); assert.equal(info.memory.texturesSize, 500); info.createTexture(late); assert.equal(info.memory.texturesSize, 1500);
   info.destroyTexture(early); info.destroyTexture(late); assert.equal(info.memory.texturesSize, 0); assert.equal(info.memory.total, 0);
 });
+test('a texture booked while its image was loading is booked again at its real size', () => {
+  const r = fake(false), info = r.info, t = { isTexture: true, type: 1009, format: 1023, width: 1, height: 1 }; r.backend.createTexture = () => {}; new Stats(r);
+  r.backend.createTexture(t); info.createTexture(t); assert.equal(info.memory.texturesSize, 4, 'the stand-in, booked once');
+  t.width = t.height = 512; r.backend.createTexture(t); assert.equal(info.memory.texturesSize, 512 * 512 * 4);
+  info.destroyTexture(t); assert.equal(info.memory.texturesSize, 0); assert.equal(info.memory.total, 0);
+});
 test('WebGPU: a texture refreshed with its mipmaps costs a draw a level', () => {
   const r = fake(); let ran = 0; r.backend.textureUtils = { _generateMipmaps() { ran++; } }; const s = new Stats(r);
   r.backend.textureUtils._generateMipmaps({ mipLevelCount: 10, depthOrArrayLayers: 1 }); r.backend.textureUtils._generateMipmaps({ mipLevelCount: 3, depthOrArrayLayers: 6 });
   assert.deepEqual(read(s, r), [21, 21, 0, 0]); assert.equal(ran, 2);
+});
+const near = (s, r) => { s.sample(r); return Math.round(s.snapshot.pictureMB * 1048576); };
+test('WebGPU: the four-sample copies are counted, the sample three books is not counted twice, and they leave with the target', () => {
+  const r = fake(), data = new Map(), tex = (name, format, w = 100, h = 50) => ({ name, format, isTexture: true, isDepthTexture: /depth/.test(format), w, h });
+  r.backend.get = (t) => data.get(t) ?? {};
+  r.backend.textureUtils = {
+    createTexture(t) { const g = (n) => ({ width: t.w, height: t.h, depthOrArrayLayers: 1, format: t.format, sampleCount: n }); data.set(t, t.plain ? { texture: g(1) } : t.isDepthTexture ? { texture: g(4) } : { texture: g(1), msaaTexture: g(4) }); },
+    destroyTexture(t) { data.delete(t); },
+  };
+  const s = new Stats(r), make = (t, booked) => { r.backend.textureUtils.createTexture(t); r.info.memoryMap.set(t, booked); return t; };
+  make({ ...tex('leaf', 'rgba8unorm'), plain: true }, 20000); assert.equal(near(s, r), 0, 'an ordinary texture is no picture buffer');
+  const hdr = make(tex('output', 'rgba16float'), 40000), depth = make(tex('depth', 'depth24plus'), 20000);
+  assert.equal(near(s, r), 5000 * 8 * 4 + 5000 * 4 * 3); assert.equal(near(s, r), 220000, 'the same the frame after');
+  r.backend.textureUtils.destroyTexture(hdr); r.backend.textureUtils.destroyTexture(depth); assert.equal(near(s, r), 0);
+});
+test('WebGL: every renderbuffer is counted by format and samples, resized and let go', () => {
+  const r = fake(false), nothing = () => {}; r.backend.gl = { bindRenderbuffer: nothing, renderbufferStorage: nothing, renderbufferStorageMultisample: nothing, deleteRenderbuffer: nothing };
+  const s = new Stats(r), gl = r.backend.gl, a = {}, b = {};
+  gl.bindRenderbuffer(1, a); gl.renderbufferStorageMultisample(1, 4, 0x881A, 100, 50); gl.bindRenderbuffer(1, b); gl.renderbufferStorage(1, 0x81A6, 100, 50);
+  assert.equal(near(s, r), 5000 * 8 * 4 + 5000 * 4);
+  gl.bindRenderbuffer(1, a); gl.renderbufferStorageMultisample(1, 4, 0x881A, 10, 5); assert.equal(near(s, r), 50 * 8 * 4 + 20000, 'a new size replaces the old');
+  gl.deleteRenderbuffer(a); gl.deleteRenderbuffer(b); gl.deleteRenderbuffer(null); assert.equal(near(s, r), 0);
 });
 test('nobody adds the bundles a second time', () => {
   for (const f of ['src/ui/stats.js', 'src/game/photo.js', 'src/game/commands.js', 'src/main.js']) assert.doesNotMatch(readFileSync(new URL('../' + f, import.meta.url), 'utf8'), /bundledDraws|bundledTris|bundleStats/, f);
