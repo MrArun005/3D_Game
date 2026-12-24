@@ -65,6 +65,8 @@ Visual plan: 23 tasks V01 to V23 with acceptance criteria, `PLAN.md` on `audit/1
 
 Little Tokyo gate (V24, approved by the owner for the next batch): `GATE.md` on `audit/2-little-tokyo` (6a2b60d). A rebuild: the old one was made for a 27 m street that is now 18 m wide, so its posts stand in the walls. Needs T10 first and a draw and triangle count at the viaduct. The owner chooses the form and the lettering.
 
+Today's figures for traffic, police and missions (V00): `V00-BEFORE.md` on `audit/4-people` (0442500). In 94 of 120 runs half or more of the cars stand still after 30 minutes; at the start, with 26 cars, all 26 in all five seeds. So 5-01 (traffic jams) comes before roads, crossings and crowds; the figures are taken again on the commit V10 starts from. Counted in node, no mission played by hand.
+
 Skyline landmarks that are off in public (3-P14, `SKYLINE.md` on `audit/3-world`): held back, because the owner does not want the world expanded before Little Tokyo meets the standard. Seven could be switched on as they are, six need repair, three Kenney models and the statues stay out.
 
 ## Release gates without a check yet (proposed tasks, not approved)
