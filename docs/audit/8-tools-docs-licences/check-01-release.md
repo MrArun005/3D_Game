@@ -1,4 +1,41 @@
-# Check of review/01-release at 859e674
+# Check of review/01-release
+
+## Second round, at de4b542 (24 December 2026, IST)
+
+**Verdict: nearly. Eight of the ten repairs hold. Two (R4 and R5) still let a skipped or missing thing through.** Both are small. I again found no way to publish without the owner's approval.
+
+Session 7's copy of my script changes only the stand-in, not my 224 tries or what I expect of them: I compared the two line by line. It gives **271 of 271** here too. All three parts of `npm test` pass (398 + 552 + 266 = 1,216, none skipped). The sound build passes: WebGL in 280 s, WebGPU in 366 s. New attacks: `repro/release-round2.mjs`.
+
+### Still open: repair before the merge
+| | Hole | Shown by | Repair |
+|---|---|---|---|
+| **R4** | **A whole group of tests switched off with `describe.skip` is not counted.** Eight failing tests in such a group: the job is green and says "skipped 0". Node reports the group, not its tests. The floor sees it only while it is exactly equal to the number of tests, so it stops helping once tests are added and it is not raised | `ci.mjs tests 2 3`, exit 0 | Make the number exact (`===`), and fail on any `# SKIP` or `# TODO` in the report itself |
+| **R5** | **320 of the build's 778 files can be gone, and it passes.** I took out everything the short drive does not ask for and the lists do not name: 178 of 240 MB, with the phone controls (`assets/kit-*.js`), the garage's cars, facades and 164 level-of-detail models. `PLAY PASS`, 275 s. `missing()` says it covers everything in `manifest.json`, but reads only `url`, not `lods` (192 files). `RELEASE.md` admits part of this under "Limits"; the phone controls and `lods` are not mentioned | planted fault, software renderer | At the end of `ci.mjs build`: every file in `public/`, except those taken out on purpose, must be in `dist` with the same size; so must every script the built code names. Add `lods` to `missing()` |
+
+### Smaller, may follow
+- **A test without a body passes** (`test('an idea')`), and counts towards the floor.
+- **A signature may be older than the commit.** `2020-01-01` passes, and so does one letter as name and words. Require a day not before the commit's.
+- **Without the fingerprint, `workflowProblems()` misses eleven of eleven new tricks**, such as a shell that does nothing, `NODE_OPTIONS`, a right to publish, or a release started by a push. The fingerprint sees all eleven, so nothing gets through today. But the comment that the rest "still holds when somebody renews it without looking" promises too much. Correct the comment, or compare the parsed file.
+- **The guard for Cloudflare still does not see a build with another config file.** Known; disconnecting is the lock.
+
+### Now closed
+| | How I tried it |
+|---|---|
+| R1 gate list | emptied, bent, reordered, one person or job less: blocked |
+| R2 repeated runs | attempt 2 or 3, a red or unfinished run beside a green one, on any branch: blocked. GitHub's real list of runs has the form the check expects (asked read-only) |
+| R3 stale answer | record withdrawn, settings loosened, job turned red, run started again after approval: blocked |
+| R4, single tests | skipped, put off, stopped or missing: fails |
+| R5, what the drive asks for | people's files filled with zeros, buildings replaced by a web page, level-of-detail files gone: fails and names the file |
+| R6 workflows | any change blocks, by the fingerprint |
+| R7 versions | all five ids are the ones GitHub gives for the versions written beside them; the browser driver's two checksums match npm's |
+| R8, R9, R10 | 30 days; blanks refused and the writer shown; the old deploy commands are gone |
+
+### Not checked
+The new packing step (`tar` and `upload-artifact`) on GitHub. I read it against the official action: same command, same file name. And everything under "Not checked" below.
+
+---
+
+## First round, at 859e674
 
 **Verdict: does not pass yet.** I found no way to publish without the owner's approval, once the owner's settings are made. But Arun's rule is stricter: a missing, failed or skipped result must block, with no override. In five ways a release gets as far as the approval button, or past it, with such a result behind it. All five have small repairs.
 
