@@ -1,0 +1,18 @@
+[
+ {
+  "id": "6-30",
+  "verdict": "confirmed, and wider than written",
+  "how": "ran",
+  "severity": "P1",
+  "evidence": "Live code a23e3a4, public edition (VITE_HOSTED=1, WebGL, Low, software renderer), easy, pictures in shots/on-the-water.jpg. The lift bridge is the small case. Along the harbour road (2900-4200, 3000) and the bay road (2897, 2823)-(2900, 3000) the crowd's pavement line runs outside the parapet, where nothing but water is drawn. Standing at (3300, 3000) 39 people were over the water within 70 m of the car, at (2898, 2900) 40; they float 2.6 m above the surface and are in plain view from the driver's seat, police or not. A 120 s drive there: people over water 70% of the time, 18 at once on average. In node, 30 drives of 150 s on easy, two to four stars: 85 to 91% of the time, 39 to 49 at once; 30 more on hard: the same. The pavement line lies over bay and harbour for 4.3 km. Sea: 3 to 8 at once at two and three stars, not looked at in a picture. River: 0.2 to 2 at once, but this is an upper limit: the one person I looked at there stood on a drawn footway. Within 600 m of the start: none in 30 drives. There is no pond in the water data, so none to test.",
+  "note": "P1, yes: it needs no chase and no swimming, only driving to the harbour. Cause (b) confirmed (crowd.js:160, 170 never ask about water). Of cause (a) I confirm the code: inWater is false across the lift bridge and up to 2.5 m beyond each edge while inOpenWater is true; I did not repeat the swims. For 6-P13: (1) take the harbour and bay roads into its acceptance test, not only the bridge. (2) Asking inWater alone goes too far: at (1528, 1120), on a drawn footway beside the river road, it also says water, so people would vanish from a real pavement. The crowd needs to know where a footway is drawn over water (world/spans.js knows), or keep that road out of the rule."
+ },
+ {
+  "id": "6-31",
+  "verdict": "confirmed",
+  "how": "ran",
+  "severity": "P1",
+  "evidence": "Same edition, on EASY; session 6 ran the hard setting, so this is what players get. Seen: two cruisers standing on the water beside the bay road at (2880, 2963), three stars, 1.2% of a 120 s drive (shots/on-the-water.jpg, middle right). 120 s at the lift bridge and 120 s at the river, three stars, showed none in the browser. In node, 10 drives of 150 s each at 58 km/h along ordinary routes; drives with a cruiser on the water for more than a second, two / three / four stars: lift bridge 2 / 5 / 4, bay and harbour 1 / 10 / 8, river 7 / 7 / 8 (upper limit: part of it may be a footway), sea 0 / 0 / 0, within 600 m of the start 0 / 0 / 0, anywhere in the bay 0 / 0 / 2. Hard: nearly the same. Share of the time: 0 to 9%.",
+  "note": "Same cause as written (mode 'free', traffic.js:1895-1948). Their 20 to 55% of the time is for driving straight along the bridge on hard; on mixed routes it is far less, though most three-star chases by the bay show it. On easy ordinary crimes stop at two stars, so a player meets it mainly after a robbery or in a mission near the water. P1 stands, but 6-30 is met more often and should be repaired first or together. No officer on foot was over the water in my node runs (0%), so 'officers standing on it' is not confirmed by me."
+ }
+]
