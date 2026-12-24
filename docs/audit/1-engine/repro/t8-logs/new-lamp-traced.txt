@@ -1,0 +1,134 @@
+162s t8 WebGL2, software renderer, whole bay
+167s breakables tried: [["props/lamp_arterial","heavy",2313,1279],["props/lamp_arterial","heavy",2377,1312],["props/lamp_arterial","heavy",2430,1310],["props/street_sign","light",2432,1309]]
+433s props/lamp_arterial (heavy) broken 1, car left on it, walked off and back: standing there again: props/lamp_arterial, solid 1; car moved 0.33 m, hardest knock 0.0, damage +0.000, stars 0.0; moved: 33.27 s 2312.20,1278.81 v 0.00
+884s props/lamp_arterial (heavy) broken 1, car left on it, walked off and back: standing there again: props/lamp_arterial, solid 0; car moved 12699.00 m, hardest knock 0.0, damage +0.000, stars 0.0; moved: 29.89 s 15076.32,1311.66 v 0.00
+1351s props/lamp_arterial (heavy) broken 0, car left on it, walked off and back: standing there again: props/lamp_arterial, solid 0; car moved 12699.00 m, hardest knock 0.0, damage +0.000, stars 0.0; moved: 30.84 s 15129.01,1309.52 v 0.00
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.evaluate: Target page, context or browser has been closed
+Browser logs:
+
+<launching> /opt/pw-browsers/chromium-1243/chrome-linux64/chrome --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --
+<launched> pid=5761
+[pid=5761][err] [5761:5788:1224/003042.855064:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[pid=5761][err] [5761:5788:1224/003042.855187:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[pid=5761][err] [5761:5788:1224/003042.855206:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[pid=5761][err] [5761:5782:1224/003042.856561:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[pid=5761][err] [5761:5782:1224/003042.856592:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[pid=5761][err] [5761:5782:1224/003042.856613:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[pid=5761][err] [5761:5782:1224/003042.856631:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[pid=5761][err] [5761:5782:1224/003042.856643:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[pid=5761][err] [5761:5782:1224/003042.856676:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[pid=5761][err] [5761:5782:1224/003042.856682:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[pid=5761][err] [5796:5796:1224/003042.870766:ERROR:ui/gl/angle_platform_impl.cc:34] Display.cpp:1610 (initialize): ANGLE Display::initialize error 12289: Could not dlopen native EGL: libEGL.so.1: cannot open shared object file: No such file or directory
+[pid=5761][err] ERR: Display.cpp:1610 (initialize): ANGLE Display::initialize error 12289: Could not dlopen native EGL: libEGL.so.1: cannot open shared object file: No such file or directory
+[pid=5761][err] [5796:5796:1224/003042.871468:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Critical) eglInitialize: Could not dlopen native EGL: libEGL.so.1: cannot open shared object file: No such file or directory
+[pid=5761][err] [5796:5796:1224/003042.871704:ERROR:ui/gl/gl_display.cc:593] eglInitialize OpenGLEGL failed with error EGL_NOT_INITIALIZED
+[pid=5761][err] [5796:5796:1224/003042.871795:ERROR:ui/gl/gl_display.cc:628] Initialization of all (1) EGL display types failed.
+[pid=5761][err] [5796:5796:1224/003042.872018:ERROR:ui/ozone/common/gl_ozone_egl.cc:26] GLDisplayEGL::Initialize failed.
+[pid=5761][err] [5796:5796:1224/003042.872219:ERROR:ui/gl/angle_platform_impl.cc:34] Display.cpp:1610 (initialize): ANGLE Display::initialize error 12289: Could not dlopen native EGL: libEGL.so.1: cannot open shared object file: No such file or directory
+[pid=5761][err] ERR: Display.cpp:1610 (initialize): ANGLE Display::initialize error 12289: Could not dlopen native EGL: libEGL.so.1: cannot open shared object file: No such file or directory
+[pid=5761][err] [5796:5796:1224/003042.872808:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Critical) eglInitialize: Could not dlopen native EGL: libEGL.so.1: cannot open shared object file: No such file or directory
+[pid=5761][err] [5796:5796:1224/003042.872922:ERROR:ui/gl/gl_display.cc:593] eglInitialize OpenGLEGL failed with error EGL_NOT_INITIALIZED
+[pid=5761][err] [5796:5796:1224/003042.872948:ERROR:ui/gl/gl_display.cc:628] Initialization of all (1) EGL display types failed.
+[pid=5761][err] [5796:5796:1224/003042.873060:ERROR:ui/ozone/common/gl_ozone_egl.cc:26] GLDisplayEGL::Initialize failed.
+[pid=5761][err] [5796:5796:1224/003042.882027:ERROR:components/viz/service/main/viz_main_impl.cc:192] Exiting GPU process due to errors during initialization
+[pid=5761][err] [5761:5782:1224/003042.918492:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[pid=5761][err] [5761:5761:1224/003042.985658:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[pid=5761][err] [5761:5761:1224/003042.987037:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[pid=5761][err] [5761:5782:1224/003042.988021:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[pid=5761][err] [5761:5782:1224/003042.988164:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[pid=5761][err] [5828:5828:1224/003043.009316:ERROR:ui/gl/angle_platform_impl.cc:34] Display.cpp:1610 (initialize): ANGLE Display::initialize error 12289: Could not dlopen native EGL: libEGL.so.1: cannot open shared object file: No such file or directory
+[pid=5761][err] [5761:5761:1224/003043.009620:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[pid=5761][err] ERR: Display.cpp:1610 (initialize): ANGLE Display::initialize error 12289: Could not dlopen native EGL: libEGL.so.1: cannot open shared object file: No such file or directory
+[pid=5761][err] [5828:5828:1224/003043.009781:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Critical) eglInitialize: Could not dlopen native EGL: libEGL.so.1: cannot open shared object file: No such file or directory
+[pid=5761][err] [5828:5828:1224/003043.009874:ERROR:ui/gl/gl_display.cc:593] eglInitialize OpenGLEGL failed with error EGL_NOT_INITIALIZED
+[pid=5761][err] [5828:5828:1224/003043.009945:ERROR:ui/gl/gl_display.cc:628] Initialization of all (1) EGL display types failed.
+[pid=5761][err] [5828:5828:1224/003043.010004:ERROR:ui/ozone/common/gl_ozone_egl.cc:26] GLDisplayEGL::Initialize failed.
+[pid=5761][err] [5828:5828:1224/003043.010133:ERROR:ui/gl/angle_platform_impl.cc:34] Display.cpp:1610 (initialize): ANGLE Display::initialize error 12289: Could not dlopen native EGL: libEGL.so.1: cannot open shared object file: No such file or directory
+[pid=5761][err] ERR: Display.cpp:1610 (initialize): ANGLE Display::initialize error 12289: Could not dlopen native EGL: libEGL.so.1: cannot open shared object file: No such file or directory
+[pid=5761][err] [5828:5828:1224/003043.010319:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Critical) eglInitialize: Could not dlopen native EGL: libEGL.so.1: cannot open shared object file: No such file or directory
+[pid=5761][err] [5828:5828:1224/003043.010374:ERROR:ui/gl/gl_display.cc:593] eglInitialize OpenGLEGL failed with error EGL_NOT_INITIALIZED
+[pid=5761][err] [5828:5828:1224/003043.010424:ERROR:ui/gl/gl_display.cc:628] Initialization of all (1) EGL display types failed.
+[pid=5761][err] [5828:5828:1224/003043.010477:ERROR:ui/ozone/common/gl_ozone_egl.cc:26] GLDisplayEGL::Initialize failed.
+[pid=5761][err] [5828:5828:1224/003043.012732:ERROR:components/viz/service/main/viz_main_impl.cc:192] Exiting GPU process due to errors during initialization
+[pid=5761][err] [5761:5761:1224/003043.015358:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[pid=5761][err] [5761:5761:1224/003043.015452:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[pid=5761][err] [5761:5782:1224/003043.017431:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[pid=5761][err] [5761:5782:1224/003043.017465:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[pid=5761][err] [5761:5782:1224/003043.017477:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[pid=5761][err] [5761:5761:1224/003043.021872:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.GetAll: object_path= /org/freedesktop/UPower/devices/DisplayDevice: unknown error type: 
+[pid=5761][err] [5761:5761:1224/003043.022068:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[pid=5761][err] [5761:5782:1224/003043.022162:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[pid=5761][err] [5761:5761:1224/003043.027753:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[pid=5761][err] [5761:5782:1224/003043.028180:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[pid=5761][err] [5849:5849:1224/003043.036704:ERROR:ui/gl/angle_platform_impl.cc:34] Display.cpp:1610 (initialize): ANGLE Display::initialize error 12289: Could not dlopen native EGL: libEGL.so.1: cannot open shared object file: No such file or directory
+[pid=5761][err] ERR: Display.cpp:1610 (initialize): ANGLE Display::initialize error 12289: Could not dlopen native EGL: libEGL.so.1: cannot open shared object file: No such file or directory
+[pid=5761][err] [5849:5849:1224/003043.038751:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Critical) eglInitialize: Could not dlopen native EGL: libEGL.so.1: cannot open shared object file: No such file or directory
+[pid=5761][err] [5849:5849:1224/003043.038898:ERROR:ui/gl/gl_display.cc:593] eglInitialize OpenGLEGL failed with error EGL_NOT_INITIALIZED
+[pid=5761][err] [5849:5849:1224/003043.038943:ERROR:ui/gl/gl_display.cc:628] Initialization of all (1) EGL display types failed.
+[pid=5761][err] [5849:5849:1224/003043.039032:ERROR:ui/ozone/common/gl_ozone_egl.cc:26] GLDisplayEGL::Initialize failed.
+[pid=5761][err] [5849:5849:1224/003043.039192:ERROR:ui/gl/angle_platform_impl.cc:34] Display.cpp:1610 (initialize): ANGLE Display::initialize error 12289: Could not dlopen native EGL: libEGL.so.1: cannot open shared object file: No such file or directory
+[pid=5761][err] ERR: Display.cpp:1610 (initialize): ANGLE Display::initialize error 12289: Could not dlopen native EGL: libEGL.so.1: cannot open shared object file: No such file or directory
+[pid=5761][err] [5849:5849:1224/003043.039631:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Critical) eglInitialize: Could not dlopen native EGL: libEGL.so.1: cannot open shared object file: No such file or directory
+[pid=5761][err] [5849:5849:1224/003043.039726:ERROR:ui/gl/gl_display.cc:593] eglInitialize OpenGLEGL failed with error EGL_NOT_INITIALIZED
+[pid=5761][err] [5849:5849:1224/003043.039789:ERROR:ui/gl/gl_display.cc:628] Initialization of all (1) EGL display types failed.
+[pid=5761][err] [5849:5849:1224/003043.039816:ERROR:ui/ozone/common/gl_ozone_egl.cc:26] GLDisplayEGL::Initialize failed.
+[pid=5761][err] [5849:5849:1224/003043.041797:ERROR:components/viz/service/main/viz_main_impl.cc:192] Exiting GPU process due to errors during initialization
+[pid=5761][err] [5761:5761:1224/003043.042955:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[pid=5761][err] [5806:5844:1224/003043.269399:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/003043.369382:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/003043.369870:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/003043.370212:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/003043.374987:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/003043.377821:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5859:5859:1224/003043.957642:ERROR:gpu/command_buffer/service/gl_utils.cc:488] [.WebGL-0x103c00354800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[pid=5761][err] [5859:5859:1224/003044.024241:ERROR:gpu/command_buffer/service/gl_utils.cc:488] [.WebGL-0x103c00354800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[pid=5761][err] [5859:5859:1224/003044.063043:ERROR:gpu/command_buffer/service/gl_utils.cc:488] [.WebGL-0x103c00354800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[pid=5761][err] [5859:5859:1224/003047.004606:ERROR:gpu/command_buffer/service/gl_utils.cc:488] [.WebGL-0x103c00354800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+[pid=5761][err] [5806:5844:1224/003052.775256:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/003052.775785:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/003052.802281:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/003052.802770:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/003052.803103:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/003052.803567:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/003108.401597:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/003108.405938:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/003233.317910:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5859:5859:1224/003233.688636:ERROR:gpu/command_buffer/service/gl_utils.cc:488] [.WebGL-0x103c00354800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): Running out of reserved outsideRenderPass queueSerial. ending renderPass now.
+[pid=5761][err] [5859:5859:1224/003233.700731:ERROR:gpu/command_buffer/service/gl_utils.cc:488] [.WebGL-0x103c00354800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): Running out of reserved outsideRenderPass queueSerial. ending renderPass now.
+[pid=5761][err] [5859:5859:1224/003233.706774:ERROR:gpu/command_buffer/service/gl_utils.cc:488] [.WebGL-0x103c00354800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): Running out of reserved outsideRenderPass queueSerial. ending renderPass now.
+[pid=5761][err] [5859:5859:1224/003233.714536:ERROR:gpu/command_buffer/service/gl_utils.cc:488] [.WebGL-0x103c00354800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): Running out of reserved outsideRenderPass queueSerial. ending renderPass now. (this message will no longer repeat)
+[pid=5761][err] [5806:5844:1224/003235.882859:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/003235.986571:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/003235.987553:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/003235.988264:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/003235.994885:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/003336.464811:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/003439.658209:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/003439.734882:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/003439.737910:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/003439.740425:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/003439.741054:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/004549.379096:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/004549.383286:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/004549.385652:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/004549.694332:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/004549.709743:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/004549.768909:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/004631.906977:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/004631.909704:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761][err] [5806:5844:1224/004631.914258:ERROR:net/socket/socket_posix.cc:121] CreatePlatformSocket() failed: Address family not supported by protocol (97)
+[pid=5761] <gracefully close start>
+[pid=5761] <forcefully close>
+[pid=5761] <kill>
+[pid=5761] <will force kill>
+    at E (/home/user/3d_game/docs/audit/1-engine/repro/t8-game.mjs:28:23)
+    at seconds (/home/user/3d_game/docs/audit/1-engine/repro/t8-game.mjs:28:56)
+    at /home/user/3d_game/docs/audit/1-engine/repro/t8-game.mjs:79:30 {
+  log: []
+}
+
+Node.js v22.24.0

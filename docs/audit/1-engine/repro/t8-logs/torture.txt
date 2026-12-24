@@ -1,0 +1,18 @@
+{"backend":"WebGL2","name":"neighbour goes, same material","pictures":41,"wrong":0,"errors":[],"buffers":14,"programs":4}
+{"backend":"WebGL2","name":"last user of a material goes and comes back","pictures":41,"wrong":0,"errors":[],"buffers":14,"programs":4}
+{"backend":"WebGL2","name":"everything goes, then all comes back","pictures":40,"wrong":0,"errors":[],"buffers":0,"programs":0}
+{"backend":"WebGL2","name":"freed, then the same mesh is drawn again","pictures":3,"wrong":0,"errors":[]}
+{"backend":"WebGL2","name":"the same, but its bundle is not recorded again (misuse)","pictures":3,"wrong":0,"errors":[]}
+{"backend":"WebGL2","name":"gone while compileAsync is still at it","pictures":21,"wrong":0,"errors":[],"buffers":24,"programs":4}
+{"backend":"WebGL2","name":"made but never set up, then freed","pictures":17,"wrong":0,"errors":[],"buffers":14,"programs":4}
+{"backend":"WebGL2","name":"gone while compileAsync builds it, never drawn","pictures":25,"wrong":0,"errors":[],"inside":12,"buffers":24,"programs":4}
+{"backend":"WebGL2","name":"gone while compileAsync builds it, never drawn, not in a bundle","pictures":25,"wrong":0,"errors":[],"inside":12,"buffers":24,"programs":4}
+{"backend":"WebGPU","name":"neighbour goes, same material","pictures":41,"wrong":0,"errors":[],"buffers":11,"programs":4}
+{"backend":"WebGPU","name":"last user of a material goes and comes back","pictures":41,"wrong":0,"errors":[],"buffers":14,"programs":4}
+{"backend":"WebGPU","name":"everything goes, then all comes back","pictures":40,"wrong":0,"errors":[],"buffers":0,"programs":0}
+{"backend":"WebGPU","name":"freed, then the same mesh is drawn again","pictures":3,"wrong":0,"errors":[]}
+{"gl":false,"n":"the same, but its bundle is not recorded again (misuse)","fail":"page.evaluate: TypeError: Invalid value used as weak map key\n    at WeakMap.set (<anonymous>)\n    at Textures.get (http://localhost:34443/node_modules/three/build/three.webgpu.js:30837:14)\n    at Textures.updateTexture (http://localhost:34443/node_modules/three/build/three.webgpu.js:34172:28)\n    at"}
+{"backend":"WebGPU","name":"gone while compileAsync is still at it","pictures":21,"wrong":0,"errors":[],"buffers":8,"programs":4}
+{"backend":"WebGPU","name":"made but never set up, then freed","pictures":17,"wrong":0,"errors":[],"buffers":14,"programs":4}
+{"backend":"WebGPU","name":"gone while compileAsync builds it, never drawn","pictures":25,"wrong":0,"errors":[],"inside":0,"buffers":8,"programs":4}
+{"backend":"WebGPU","name":"gone while compileAsync builds it, never drawn, not in a bundle","pictures":25,"wrong":0,"errors":[],"inside":12,"buffers":24,"programs":4}

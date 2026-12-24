@@ -1,0 +1,9 @@
+174s t8 WebGL2, software renderer, whole bay
+377s helicopter: helicopter
+629s    got out of it 1.2 km from the car: 10.7 s, 229 frames; without your block 0; city asked for up to 0.0 m from you; blocks 0 built, 0 let go, twice: none; you went 4,5
+629s    you on foot at 1161, 1426, car 1193 m off, your block stands true
+874s film started on foot 773 m from the car: 3372 frames of film; the filmed car's block missing in 3372, the lens's in 3372; lens up to 733 m from you; still filming true
+877s    you on foot at 2700, 2100, car 688 m off, your block stands true
+1100s film started on foot beside the car, to its end: 3033 frames; the car's block missing in 1350, the lens's in 1242
+1362s parked car, 40 s away and back: its block gone for 1040 frames; moved 0.002 m, up or down 0.000 m, hardest knock 0.00; cars or cruisers within 60 m of it while its block was gone: 3 car-frames {"before":{"x":2354.0005182686523,"z":1408.0121426962173,"y":0.6181345517493018,"yaw":-1.5713046598021005,"drawnY":0,"impact":0,"damage":0,"wanted":0,"shown":true,"inIt":0},"away":{"x":2354.0000794152825,"z":1408.0105907238649,"y":0.6181344876972658,"yaw":-1.5712947246452056,"drawnY":0,"impact":0,"damage":0,"wanted":0,"shown":true,"inIt":0},"back":{"x":2354.000079728207,"z":1408.0099696595316,"y":0.6181344876972658,"yaw":-1.5712947246452056,"drawnY":0,"impact":0,"damage":0,"wanted":0,"shown":true,"inIt":0}}
+1362s errors: none

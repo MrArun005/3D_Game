@@ -1,0 +1,17 @@
+208s t8 WebGL2, software renderer, whole bay
+601s local, stop 0 to 1, 111.8 s: 111.9 s, 2622 frames; without your block 0; city asked for up to 0.0 m from you; blocks 27 built, 27 let go, twice: none; you went 9,5 > 10,5 > 11,5 > 11,6 > 11,7 > 12,7 > 12,8 > 13,8 > 13,9 > 13,8 > 14,8
+617s    off with F: at sands | 8.6 s, 211 frames; without your block 0; city asked for up to 0.0 m from you; blocks 0 built, 0 let go, twice: none; you went 14,8
+966s local, stop 1 to 0, 115.2 s: 115.3 s, 2639 frames; without your block 0; city asked for up to 0.0 m from you; blocks 27 built, 27 let go, twice: none; you went 14,8 > 13,8 > 13,9 > 13,8 > 12,8 > 12,7 > 11,7 > 11,6 > 11,5 > 10,5 > 9,5
+986s    off with F: at el | 8.8 s, 219 frames; without your block 0; city asked for up to 0.0 m from you; blocks 0 built, 0 let go, twice: none; you went 9,5
+1179s metro, stop 1 to 2, 100.1 s: 100.2 s, 2354 frames; without your block 0; city asked for up to 0.0 m from you; blocks 28 built, 28 let go, twice: none; you went 9,5 > 10,5 > 10,6 > 11,6 > 11,7 > 12,7 > 12,8 > 12,9 > 13,9 > 13,8 > 14,8
+1195s    off with F: at sands | 8.8 s, 209 frames; without your block 0; city asked for up to 0.0 m from you; blocks 0 built, 0 let go, twice: none; you went 14,8
+1499s metro, stop 2 to 0, 154.5 s: 154.6 s, 3500 frames; without your block 0; city asked for up to 0.0 m from you; blocks 33 built, 31 let go, twice: none; you went 14,8 > 13,8 > 13,9 > 12,9 > 12,8 > 12,7 > 11,7 > 11,6 > 10,6 > 10,5 > 9,5 > 9,4
+1516s    off with F: at hall1 | 8.8 s, 187 frames; without your block 0; city asked for up to 0.0 m from you; blocks 0 built, 0 let go, twice: none; you went 9,4
+1616s bicycle: got on ride , way along the streets 1286 m
+1687s    ridden at 8 m/s, to the end: false | 8.7 s, 185 frames; without your block 0; city asked for up to 0.0 m from you; blocks 3 built, 3 let go, twice: none; you went 9,5 > 8,5
+1796s    to and fro over the line at x 1280 for 45 s: 45.1 s, 1137 frames; without your block 0; city asked for up to 0.0 m from you; blocks 0 built, 0 let go, twice: none; you went 8,5
+1796s errors: 
+   1x rides: frame error (game continues): TypeError: Cannot set properties of null (setting 'x')
+    at each (eval at evaluate (:311:30), <anonymous>:1:141)
+    at w.update (eval at evaluate (:311:30), <anonymous>:8:11)
+    at rft (http://localhost:45647/assets/index-De1g

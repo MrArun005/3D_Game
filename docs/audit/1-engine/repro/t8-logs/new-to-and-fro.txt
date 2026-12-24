@@ -1,0 +1,5 @@
+366s t8 WebGL2, software renderer, whole bay
+431s bicycle: got on ride , way along the streets 1286 m
+1127s    ridden at 8 m/s, to the end: true | 77.5 s, 1564 frames; without your block 0; city asked for up to 0.0 m from you; blocks 19 built, 19 let go, twice: none; you went 9,5 > 8,5 > 7,5 > 6,5 > 6,4 > 5,4 > 5,5 > 4,5
+1808s    to and fro over the line at x 1280 for 45 s: 45.1 s, 1050 frames; without your block 0; city asked for up to 0.0 m from you; blocks 3 built, 0 let go, twice: none, back soon: 6,5 after 3.2 s; 6,4 after 5.6 s; 6,6 after 7.3 s; you went 4,5 > 5,5 > 4,5
+1808s errors: none

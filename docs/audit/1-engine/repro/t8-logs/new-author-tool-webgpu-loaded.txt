@@ -1,0 +1,7 @@
+238s WebGPU, software renderer, blocks on the whole bay
+411s 0.9 frames of the game a second here (this machine's own, no measure of anything)
+850s drive: 24 blocks built, in the order 9,7 8,7 10,7 9,8 8,8 10,8 11,7 11,6 11,8 12,7 12,6 12,8 11,5 10,5 12,5 11,4 10,4 12,4 9,5 9,4 9,6 8,5 8,4 8,6
+929s out of the car: true | car at 2347.0, 1407.0
+1063s on foot 778 m from the car, 20 s later: {"yourBlock":true,"after":0.3,"walls":18,"blocks":9} | 9 blocks, draws 0 direct + 243 bundled, triangles 0.47M
+1098s running at a wall: from 3.1 m, nearest 0.57 m to its middle line, stopped
+PAGE CRASHED

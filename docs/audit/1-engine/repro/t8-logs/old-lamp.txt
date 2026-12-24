@@ -1,0 +1,7 @@
+174s b0 WebGL2, software renderer, whole bay
+179s breakables tried: [["props/lamp_arterial","heavy",2313,1279],["props/lamp_arterial","heavy",2377,1312],["props/lamp_arterial","heavy",2430,1310],["props/street_sign","light",2432,1309]]
+309s props/lamp_arterial (heavy) broken 1, car left on it, walked off and back: standing there again: no, solid 0; car moved 0.00 m, hardest knock 0.0, damage +0.000, stars 0.0
+406s props/lamp_arterial (heavy) broken 1, car left on it, walked off and back: standing there again: no, solid 0; car moved 0.00 m, hardest knock 0.0, damage +0.000, stars 0.0
+495s props/lamp_arterial (heavy) broken 1, car left on it, walked off and back: standing there again: no, solid 0; car moved 0.00 m, hardest knock 0.0, damage +0.000, stars 0.0
+726s props/street_sign (light) broken 1, car left on it, walked off and back: standing there again: no, solid 0; car moved 0.00 m, hardest knock 0.0, damage +0.000, stars 0.0
+726s errors: none

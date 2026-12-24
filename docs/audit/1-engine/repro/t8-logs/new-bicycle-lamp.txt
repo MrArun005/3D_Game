@@ -1,0 +1,9 @@
+173s t8 WebGL2, software renderer, whole bay
+219s bicycle: got on ride , way along the streets 1286 m
+580s    ridden at 8 m/s, to the end: true | 76.6 s, 1659 frames; without your block 0; city asked for up to 0.0 m from you; blocks 19 built, 19 let go, twice: none; you went 9,5 > 8,5 > 7,5 > 6,5 > 6,4 > 5,4 > 6,4 > 5,4 > 6,4 > 5,4 > 6,4 > 5,4 > 6,4 > 5,4 ... 18
+829s    to and fro over the line at x 1280 for 45 s: 45.1 s, 968 frames; without your block 11 (the last at 33.33 s); city asked for up to 0.0 m from you; blocks 12 built, 12 let go, twice: none, back soon: 6,5 after 3.1 s; 6,4 after 5.0 s; 6,6 after 6.5 s; you went 4,5 > 5,5 > 4,5 > 6,8
+949s breakables tried: [["props/lamp_arterial","heavy",2313,1279],["props/lamp_arterial","heavy",2377,1312],["props/lamp_arterial","heavy",2430,1310],["props/street_sign","light",2432,1309]]
+1125s props/lamp_arterial (heavy) broken 1, car left on it, walked off and back: standing there again: props/lamp_arterial, solid 0; car moved 12699.00 m, hardest knock 0.0, damage +0.000, stars 0.0
+1423s props/lamp_arterial (heavy) broken 0, car left on it, walked off and back: standing there again: props/lamp_arterial, solid 0; car moved 12699.00 m, hardest knock 0.0, damage +0.000, stars 0.0
+1760s props/lamp_arterial (heavy) broken 0, car left on it, walked off and back: standing there again: props/lamp_arterial, solid 0; car moved 12699.00 m, hardest knock 0.0, damage +0.000, stars 0.0
+1962s PAGE CRASHED

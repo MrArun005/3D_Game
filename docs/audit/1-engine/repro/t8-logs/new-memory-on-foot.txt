@@ -1,0 +1,10 @@
+165s t8 WebGL2, software renderer, whole bay
+200s start {"blocks":9,"records":532,"programs":351,"buffers":1287,"geometries":412,"textures":253,"page":576}
+576s on foot, lap 1 {"blocks":9,"records":784,"programs":402,"buffers":1834,"geometries":574,"textures":293,"page":629}
+1075s on foot, lap 2 {"blocks":9,"records":789,"programs":402,"buffers":1844,"geometries":576,"textures":293,"page":626}
+1886s on foot, lap 3 {"blocks":9,"records":799,"programs":403,"buffers":1864,"geometries":593,"textures":294,"page":628}
+3028s on foot, lap 4 {"blocks":9,"records":799,"programs":403,"buffers":1864,"geometries":593,"textures":294,"page":638}
+3463s on foot, lap 5 {"blocks":9,"records":799,"programs":403,"buffers":1864,"geometries":593,"textures":294,"page":641}
+3846s on foot, lap 6 {"blocks":9,"records":799,"programs":403,"buffers":1864,"geometries":593,"textures":294,"page":640}
+3846s errors: 
+   2x memory: Failed to load resource: net::ERR_FAILED

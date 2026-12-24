@@ -1,0 +1,8 @@
+175s b0 WebGL2, software renderer, whole bay
+384s helicopter: helicopter
+616s    got out of it 1.2 km from the car: 10.8 s, 250 frames; without your block 249 (the last at 10.82 s); city asked for up to 1193.1 m from you; blocks 4 built, 9 let go, twice: none; you went 4,5
+616s    you on foot at 1161, 1426, car 1193 m off, your block stands false
+879s film started on foot 773 m from the car: 2813 frames of film; the filmed car's block missing in 0, the lens's in 0; lens up to 733 m from you; still filming true
+881s    you on foot at 2700, 2100, car 691 m off, your block stands false
+1125s film started on foot beside the car, to its end: 2985 frames; the car's block missing in 0, the lens's in 0
+1129s errors: none
