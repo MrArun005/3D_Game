@@ -83,8 +83,8 @@ it when you come in from the north or turn round. I would keep it there: in fron
 | New shaders while driving | | **0**: the frame uses the Tokyo material, the sign is warmed up at the start |
 
 In the public edition the gate is all new cost, because no gate is there today. The rule asks what pays for it. For draws and triangles nothing is paid yet: it must
-fit under 1,400 draws and 4.0 million triangles at the worst spot near it. Under the viaduct an earlier session counted 3.96 million on Medium, so count
-there first. If it does not fit, the bolts, brackets and diagonals go beyond 60 m.
+fit under 1,400 draws and 4.0 million triangles at the worst spot near it. Session 10 counts 508 to 581 draws and 2.6 to 2.8 million triangles in six views of the district (Balanced), so there is room.
+Count again at the gate. If it does not fit, the bolts, brackets and diagonals go beyond 60 m.
 
 ## 6. When it is good enough
 
@@ -117,9 +117,9 @@ Arun asks for "dense urban streets, alleys, crossings and believable sidewalks".
 
 | | There | Missing |
 |---|---|---|
-| **Streets** | 87 pieces, 9.3 km. 23 of them narrowed from 26 to 18 m. Solid white centre line, stop lines on 199 of 203 approaches | Still wider than the 8 to 10 m of a real side street, on purpose: two lanes each way for traffic and police |
+| **Streets** | 87 pieces, 9.3 km. 23 of them narrowed from 26 to 18 m. Solid white centre line, stop lines on 199 of 203 approaches | Much too wide still: 18 m for one lane each way. A real side street has 8 to 10 m. Widths: `STANDARD.md` |
 | **Alleys** | 53 lanes, 3.5 km, 4.2 to 7.4 m wide, 419 lane houses, poles and wires, green edge strips, 止まれ at the mouths | Nobody walks in them. Clutter is plain boxes strewn at random (2-28). House corners are square where Tokyo cuts them |
-| **Crossings** | The space for them, lights for walkers, and people who wait and cross on green | **The paint: 0 of 203 approaches, and none at the scramble (2-31).** People cross on bare tarmac. No lowered kerb was found in the code |
+| **Crossings** | The space for them, and lights for walkers | **The paint: 0 of 203 approaches, and none at the scramble (2-31).** **Nobody ever crosses** (4-04, 10-05). The walkers' lamps hang beside their mast (10-10). No lowered kerb was found in the code |
 | **Pavements** | 4.3 m from kerb to wall in the middle case, under 2 m almost nowhere. Kerbs, white rails, a yellow line for blind people, 449 bicycles | 10 of 20 place signs stand in the road (2-05). A vending machine blocks 39 of 83 walk-up doors (2-07). The yellow line is only on the narrowed streets and has no dotted plates at the kerb |
 
 **The gate's own street first.** Arun does not want every road changed at once. So do these together, on the 108 m between the two crossroads, and judge them in one visit:
@@ -130,6 +130,8 @@ Arun asks for "dense urban streets, alleys, crossings and believable sidewalks".
 5. Later: people in the lanes, then clutter with a reason for being there.
 
 Before and after each step: traffic, police routes, walkers, collisions and the jobs on this street.
+
+**Corrected on 24 December:** the first version said people cross on green and that these streets have two lanes each way. Both were wrong. It also used an older triangle count (3.96 million), probably from the game's own counter, which counts streets twice on WebGL (13-06).
 
 ## 8. For Arun
 1. **A sign arch in red, or the shrine shape again?** I suggest the arch: it is what stands over a shopping street, and it fits 18 m.
