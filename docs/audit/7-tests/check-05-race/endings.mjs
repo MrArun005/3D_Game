@@ -1,7 +1,7 @@
 // The built public game: endings, restarts, on foot, helicopter, reload. node endings.mjs <checkout of review/05-race> <built dist> [letters, all]
 // Uses the first part of that branch's own tools/race-check.mjs (boot, own clock, car held to the track); the scenes are ours. Software renderer, Low.
 import { readFileSync, writeFileSync } from 'node:fs'; import { resolve } from 'node:path'; import { pathToFileURL } from 'node:url';
-const co = resolve(process.argv[2]), src = readFileSync(co + '/tools/race-check.mjs', 'utf8'), pre = src.slice(0, src.indexOf("console.log('1. ")).replace('process.argv[2]', 'process.argv[3]').replace('process.argv[3], {', 'null, {').replace("'../src/", `'${pathToFileURL(co)}/src/`);
+const co = resolve(process.argv[2]), src = readFileSync(co + '/tools/race-check.mjs', 'utf8'), cut = src.indexOf("if (ONLY.includes('1'))"), pre = src.slice(0, cut > 0 ? cut : src.indexOf("console.log('1. ")).replace('process.argv[2]', 'process.argv[3]').replace(/SHOTS = process.argv\[3\][^,]+,/, 'SHOTS = null,').replace('process.argv[3], {', 'null, {').replace("'../src/", `'${pathToFileURL(co)}/src/`);
 const scenes = String(async function scenes() {
   const S = { 'hb.story': JSON.stringify(CREW), 'hb.first': '{"off":true}' };
   const key = (p, code) => p.evaluate((c) => { window.dispatchEvent(new KeyboardEvent('keydown', { code: c, key: c, bubbles: true })); step(2); window.dispatchEvent(new KeyboardEvent('keyup', { code: c, key: c, bubbles: true })); }, code);
