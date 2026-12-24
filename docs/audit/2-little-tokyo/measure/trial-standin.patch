@@ -1,0 +1,77 @@
+--- /dev/null
++++ b/src/world/standin.js
+@@ -0,0 +1,29 @@
++// STAND-IN for pictures only (docs/audit/2-little-tokyo/WIDTHS.md): trees and bicycles by the kerb, goods and tables by the wall of the trial street. Pieces the game already has. No doors are looked for: not a design.
++import { inBuilding } from './frontage.js';
++const P = [[2078, 1447], [2075, 1555], [2072, 1663]], KERB = 6;
++export const onTrial = (x, z, r = 12) => [0, 1].some((i) => { const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), t = ((x - ax) * dx + (z - az) * dz) / L; return t > 8 && t < L - 8 && Math.abs((x - ax) * dz - (z - az) * dx) / L < r; });
++let plan = null;
++/** [{ kind: 'tree' | 'bike' | asset, x, z, yaw }] */
++export function standin(D) {
++  if (plan) return plan; plan = [];
++  let seed = 41; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
++  for (const i of [0, 1]) {
++    const [ax, az] = P[i], [bx, bz] = P[i + 1], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, along = Math.atan2(-uz, ux);
++    for (const side of [1, -1]) {
++      const at = (t, o) => [ax + ux * t - uz * o * side, az + uz * t + ux * o * side], put = (kind, t, o, yaw) => { const [x, z] = at(t, o); if (!D.laneAt?.(x, z, 1.2)) plan.push({ kind, x, z, yaw }); };
++      const wall = (t) => { for (let o = KERB; o < 18; o += 0.1) if (inBuilding(D, ...at(t, o), 0)) return o; return null; };
++      for (let t = 20 + (side > 0 ? 0 : 6); t < L - 18; t += 13) { put('tree', t, KERB + 1.1, r() * 6); for (let b = 0; b < 5; b++) if (r() < 0.8) put('bike', t + 4.2 + b * 0.62, KERB + 1.0, along + side * (Math.PI / 2 - 0.5)); }
++      let n = side > 0 ? 0 : 3;
++      for (let t = 19; t < L - 17; t += 4.6, n++) {
++        const ws = [t - 1.4, t, t + 1.4].map(wall); if (ws.some((w) => w === null)) continue;
++        const w = Math.min(...ws), room = w - KERB; if (room < 5.6) continue;             // 4.2 m stay free for walking: no room, nothing here
++        const deep = room > 6.4, back = along + (side > 0 ? Math.PI : 0);
++        if (n % 4 === 0) { put('props/crates', t, w - 0.9, back); put('props/a_frame_sign', t + 1.9, w - 0.8, back + Math.PI / 2); }
++        else if (n % 4 === 1) { put('props/cafe_terrace_set', t - 0.6, w - 1.2, r() * 6); if (deep) put('props/cafe_umbrella', t - 0.6, w - 1.75, 0); put('props/cafe_terrace_set', t + 1.7, w - 1.25, r() * 6); }
++        else if (n % 4 === 2) { put('props/planter_trough_flowers', t - 1, w - 0.6, back); put('props/crates', t + 1.4, w - 0.85, back); }
++        else put(deep ? 'props/market_stall' : 'props/crates', t, w - (deep ? 1.35 : 0.9), back);
++      }
++    }
++  }
++  return plan;
++}
+--- a/src/world/districtWorld.js
++++ b/src/world/districtWorld.js
+@@ -1,3 +1,4 @@
++import { standin, onTrial } from './standin.js';
+ import { Things, boxesOf, carSolid, CAR } from './footThings.js';
+ import { useCityAttributes } from '../core/cityInstances.js';
+ import { BlockRetirement, leadCell, streamPlan, retainAxis } from './streamPlan.js';
+@@ -2334,6 +2335,7 @@
+       // kerbside parking on the quieter streets
+       if (s2.cls === 'street') {
+         for (let t = 20; t < L - 12; t += 12) {
++          if (onTrial(s2.ax + ux * t, s2.az + uz * t, 3)) continue;
+           if (!pieceHas(pieces, t)) continue;
+           if (hash(s2.ax + t, s2.az) > 0.42) continue;
+           const side = hash(s2.az, s2.ax + t) < 0.5 ? 1 : -1;
+@@ -2438,6 +2440,14 @@
+           solidParked.push({x,z,yaw:0,offsets:[0],radius:.29,reach:.65,tag:'prop'});
+         },
+       });
++      for (const p of standin(this.district)) {
++        if (Math.floor(p.x / 256) !== ix || Math.floor(p.z / 256) !== iz || p.kind === 'bike') continue;
++        const y = KERB_H + this.district.elevationAt(p.x, p.z), rad = p.kind === 'tree' ? 2.4 : 0.9;
++        if (solidParked.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < rad)) continue;
++        if (p.kind !== 'tree') { batch.add(p.kind, placeAsset(p.x, y, p.z, p.yaw)); continue; }
++        const sp = hash(p.x, p.z) < 0.5 ? 'ginkgo' : hash(p.z, p.x) < 0.6 ? 'plane' : 'sakura', sc = 0.62 + hash(p.z, p.x) * 0.12;
++        trees[sp].push(mat4(p.x, y, p.z, p.yaw, sc * 0.85, sc, sc * 0.85)); leafCol[sp].push(treeColour(sp, hash(p.x, p.z), hash(p.z, p.x))); grilles.push(mat4(p.x, y, p.z, 0, 1, 1, 1));
++      }
+       // the compact city's barriers and hoarding, when this chunk carries part of its edge
+       for (const p of this.wallByChunk?.get(k) ?? []) batch.add(p.name, placeAsset(p.x, p.y, p.z, p.yaw));
+       // emissive caps on the authored lamps, so the heads bloom at night
+--- a/src/world/bikePark.js
++++ b/src/world/bikePark.js
+@@ -1,3 +1,4 @@
++import { standin } from './standin.js';
+ import { BIKES, KINDS } from '../vehicle/bikeSpecs.js';
+ import { mulberry32 } from '../core/rng.js';
+ import { inBuilding } from './frontage.js';
+@@ -52,6 +53,7 @@
+       }
+     }
+   }
++  for (const p of standin(district)) if (p.kind === 'bike' && district.tarmacDepth(p.x, p.z) > 0.2 && !list.some((e) => Math.hypot(e.x - p.x, e.z - p.z) < 0.55)) { const b = someBike(r); list.push({ x: p.x, z: p.z, yaw: p.yaw + (r() - 0.5) * 0.1, kind: b.kind, paint: b.paint, steer: (r() - 0.3) * 0.5, seat: r() }); }
+   return list;
+ }
+ 
