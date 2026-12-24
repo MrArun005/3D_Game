@@ -47,9 +47,11 @@ const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a !== '
 /** Two figures that move with ordinary work. The owner reads how they moved (workSay), not that a rule changed. */
 export const FIGURES = { tests: 'tools/test-count.json', files: 'tools/public-files.txt' };
 /** The tools a release runs. test/releaseCheck.test.js follows the imports and fails when one is not named here. */
-export const USED = /^tools\/(browser\/.*|(release-check|ci|test-events|play-gate|build-check|preview-guard|bake-city|offline-list)\.mjs)$/;
+export const USED = /^tools\/(browser\/.*|(release-check|ci|test-events|play-gate|build-check|preview-guard|bake-city|offline-list|avatar\/(avatar|shapes))\.mjs)$/;      // the last two are part of the game: src/game/character.js
+/** The tools the tests measure with: a fault can be hidden in one of these while every test passes. The same test holds this list. */
+export const MEASURES = 'assets/props/traffic_signal.mjs car-table.mjs humans/demo-clips.mjs inspect-world.mjs lib/mesh.mjs robot.mjs sense/body.mjs sense/events.mjs sense/feel.mjs sense/motion.mjs sense/play.mjs sense/ride.mjs sense/view.mjs sim/city.mjs sim/handling.mjs sim/police.mjs sim/raceway.mjs ultra-textures.py'.split(' ').map((f) => 'tools/' + f);
 const GUARDS = /^(test\/(releaseCheck|previewGuard)\.test\.js|docs\/RELEASE\.md)$/, isTest = (f) => f.startsWith('test/') && !GUARDS.test(f), isGame = (f) => /^(src|public|docs)\//.test(f) && !GUARDS.test(f);
-/** Changed and worth a name, but no part of a release: the other tools, and notes. */
+/** Changed and worth a name, but no part of a release itself: what the tests measure with, the other tools, and notes. */
 const isAside = (f) => !isGame(f) && !isTest(f) && !GUARDS.test(f) && !USED.test(f) && (f.startsWith('tools/') || f.endsWith('.md')) && !Object.values(FIGURES).includes(f);
 /** The rules: everything else, so that a new kind of file cannot be forgotten. */
 export const isRule = (f) => !isGame(f) && !isTest(f) && !isAside(f) && !Object.values(FIGURES).includes(f);
@@ -85,10 +87,11 @@ export function workSay(last, then, now, was, is) {
   }
   if (!d) loud.push('WARNING: GitHub did not let me compare the test files with the last release.');
   else {
-    const gone = d.gone.filter(isTest), tests = d.off.filter((f) => isTest(f) && !gone.includes(f)), aside = d.off.filter(isAside);
+    const gone = d.gone.filter(isTest), tests = d.off.filter((f) => isTest(f) && !gone.includes(f)), measure = d.off.filter((f) => MEASURES.includes(f)), aside = d.off.filter((f) => isAside(f) && !MEASURES.includes(f));
     if (gone.length) loud.push(`WARNING: ${many(gone.length, 'TEST FILE')} REMOVED: ${gone.join(', ')}.`);
     if (tests.length) calm.push(`${many(tests.length, 'test file')} added or changed.`);
-    if (aside.length) calm.push(`Tools and notes that no release uses: ${some(aside)}.`);
+    if (measure.length) calm.push(`Tools that the tests measure with: ${measure.join(', ')}. The tests are only as good as these.`);
+    if (aside.length) calm.push(`Tools and notes that neither a release nor a test uses: ${some(aside)}.`);
   }
   return [...loud, ...calm];
 }

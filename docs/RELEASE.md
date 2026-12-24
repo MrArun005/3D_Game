@@ -42,7 +42,7 @@ From then on nothing goes out until the eight missing gates exist, **an urgent r
 3. Actions, Release, Run workflow on `main`, with the full commit id and the CI number. It lists every reason against, or waits for you.
    The page of the run then shows, for you to read **before you approve**: in its first line whether the **rules** changed since the last release, and which: what a release runs,
    and everything else outside `src/`, `public/`, `docs/` and `test/`. This warning should be rare. Then, quietly, what ordinary work changed: the number of tests, the public
-   files, test files, tools and notes that no release uses. That becomes a warning when there are fewer tests, or a public file or a test file is gone; whether a CI run was deleted; who signed for what; and which account wrote the record. A warning there does not block, you decide.
+   files, test files, the tools the tests measure with (a fault can hide in one of those while every test passes: look when one is named), and tools and notes that nothing here uses. That becomes a warning when there are fewer tests, or a public file or a test file is gone; whether a CI run was deleted; who signed for what; and which account wrote the record. A warning there does not block, you decide.
 4. The owner opens the run, "Review deployments", "Approve and deploy". The files published are the ones CI built and tested.
    After your approval, right before publishing, everything is read once more. If a tester has taken a pass back or a setting was loosened meanwhile, nothing goes out.
 
@@ -73,6 +73,8 @@ A machine broke down, or a check is flaky. There is no button for it, because th
   put the new values and the new commands in. Actions are held to full commit ids, never to a tag.
 - Skipped and postponed tests fail the job, whole groups included. A test that is only a name is mostly noticed too, but that is a help, not a check. The number of tests must be exactly what `tools/test-count.json` says (three parts, and all):
   **every branch that adds or removes tests puts the new numbers there**, the failure names them. A lower number only for a test removed on purpose.
+- Which tools a release runs (`USED`) and which the tests measure with (`MEASURES`) stands in `tools/release-check.mjs`. Two tests follow the imports and fail when a list is wrong.
+  They cannot follow a file name that is put together from pieces.
 - `public/` must be exactly what `tools/public-files.txt` lists (checksum, size, name), and the build exactly `public/` without the six files of `LEFT_OUT` (`tools/build-check.mjs`, with the reasons),
   plus what Vite and the two bake steps make. A missing, changed or extra file fails the build job and both play jobs. So does a file the code names and nobody has (build job): there is no list of excuses. After changing `public/`:
   `node tools/build-check.mjs --list`, and read the difference before you commit it.
