@@ -277,8 +277,9 @@ export class Stats {
    * across every pass in the frame (the renderer's own animation pump resets
    * them once per rAF), and since Tier 1.1 the pipeline render IS the frame:
    * scene MRT pass, shadows, GTAO, bloom chain, output quad, all of it.
-   * Not in any figure here: while blocks load, compileAsync draws the shadow
-   * map BETWEEN frames, and three clears its counter before this is read
+   * Not in any figure here: during the shader warm-up at the start, which runs
+   * on after the loading card, compileAsync draws the shadow map BETWEEN
+   * frames, and three clears its counter before this is read
    * (High, WebGPU: about 232 draws and 0.8M triangles each time; audit 14).
    */
   sample(renderer) {
