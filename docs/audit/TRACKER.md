@@ -51,6 +51,8 @@ Started 24 December, 03:40 IST: T6, T7, T8, T9. T6 goes before T5, because T5 wa
 ## Next, not started
 Proposed batch 2, not approved: startup waste, double textures and texture memory, planned as S0 to S8 in `audit/14-download`, `PLAN.md` (4093b79; needs T1, T2, T3, T5, T8). Five compressed textures are worse than their PNGs and must be encoded again before the PNGs go. Also garbage from `nearbyBuildings` (9-06) and shader permutations, not planned yet; and two 512x256 canvases uploaded every frame on WebGPU (reported by session 13, source not confirmed; compare 2-10). "Small textures first" needs its own yes: some seconds of softness. Item 11 of the batch waits for its own approval.
 
+Skyline landmarks that are off in public (3-P14, `SKYLINE.md` on `audit/3-world`): held back, because the owner does not want the world expanded before Little Tokyo meets the standard. Seven could be switched on as they are, six need repair, three Kenney models and the statues stay out.
+
 ## Release gates without a check yet (proposed tasks, not approved)
 Until each exists, every release is blocked: no exceptions. Order and sizes are session 7's estimate. Phones and human play need a person's entry, no job.
 | Gate | Needs | Size | After |
