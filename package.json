@@ -9,7 +9,7 @@
     "dev": "vite",
     "build": "vite build && node tools/bake-city.mjs && node tools/offline-list.mjs",
     "preview": "vite preview --port 4173",
-    "test": "node --test test/*.test.js",
+    "test": "node --expose-gc --test test/*.test.js",
     "ingest": "node tools/ingest.mjs",
     "ingest:check": "node tools/ingest.mjs --check",
     "genkit": "node tools/genkit.mjs",

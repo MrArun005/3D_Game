@@ -87,10 +87,8 @@ going, and put status in the same message as the next action.
 - [ ] `[owner]` confirm the iPhone plays on `f9a7024` or later
 
 ### Deploy
-- [x] GitHub Pages workflow + base-path support (`core/base.js`) — builds on
-      every push to `main`
+- How the game is published, and what only the owner can set: `docs/RELEASE.md`. No push and no command publishes by itself.
+- [x] Base-path support (`core/base.js`)
 - [ ] `[owner]` once: repository Settings → Pages → Source: **GitHub Actions**,
       then open https://mrarun005.github.io/nightfall-drive/
-- [ ] Cloudflare Worker `3d-game`: production branch `main`, deploy command
-      must be `npx wrangler deploy` (`versions upload` never goes live);
-      other branches stay `versions upload` previews
+- [ ] `[owner]` Cloudflare `3d-game` and Vercel `halstead-bay`: disconnect the repository (`docs/RELEASE.md`)

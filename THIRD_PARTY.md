@@ -42,8 +42,8 @@ repository's own code, or CC0.
 
 ## Deploy
 
-GitHub Pages (`.github/workflows/pages.yml`) deletes `avatar`, `lib` and `metro`
-before it builds, and builds with `VITE_HOSTED=1`.
+GitHub Pages (`tools/ci.mjs build`) deletes `avatar`, `lib` and `metro`
+from the finished build, and builds with `VITE_HOSTED=1`.
 Every loader that reads them is guarded: `?me=8/9` keep the box
 figure, `world/metro.js` has carriages of its own. Those three folders are for running the
 game on your own machine and may not be passed on.

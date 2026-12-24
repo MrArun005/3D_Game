@@ -54,7 +54,7 @@ Tests changed: `campaign`, `findTheStory`, `firstTrain`, `publicShop` stand in f
 - `npm test`: 1,204 of 1,204.
 
 ## Third round, after session 7's second check (`84314ed`)
-One point had failed: small things done in a second tab (settings, clothes, paint, rounds, a half-done first job) vanished without a word when it was closed. `review/batch-1` 570c9d9 is merged in; after that 1,281 of 1,281 tests pass and `small` was run again on that build.
+One point had failed: small things done in a second tab (settings, clothes, paint, rounds, a half-done first job) vanished without a word when it was closed. `review/batch-1` 570c9d9 is merged in; after that 1,281 of 1,281 tests pass and `small` was run again on that build. Then 09ec1e9 (the release pipeline) was merged in: 1,304 of 1,304 in its three parts, `tools/test-count.json` raised by the 32 tests of `saves.test.js`, no public file changed.
 
 When the other tab has gone, the first compares three games: what both began with, its own, and the save (`saves.js #join`).
 
