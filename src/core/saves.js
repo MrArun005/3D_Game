@@ -185,7 +185,7 @@ export class Saves {
   #aside(raw, why, small = false) {
     const had = this.#read(KEPT_KEY); if (had === undefined) return false;
     let list = []; try { list = JSON.parse(had ?? '[]'); } catch { /* unreadable */ } if (!Array.isArray(list)) list = [];
-    if (list.some((e) => e?.raw === raw)) return true;
+    const bare = (r) => String(r).replace(/"at":\d+,/, ''); if (list.some((e) => bare(e?.raw) === bare(raw))) return true;      // the same game a moment later is the same game
     list.push({ at: this.now(), why, ...(small && { small }), raw });
     const last = [...list.filter((e) => !e?.small).slice(-5), ...list.filter((e) => e?.small).slice(-3)];
     return this.#put(KEPT_KEY, JSON.stringify(list.filter((e) => last.includes(e))));

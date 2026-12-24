@@ -7,7 +7,6 @@
  * the hull collision, the camera and the traffic all ask constantly.
  */
 
-import { fetchCached } from '../core/assetCache.js';
 import { makePlayArea, clipGraph, COMPACT_PLACES, RACEWAY_POLY } from './playArea.js';
 import { planTokyo, laneGrid, laneNear, TOKYO_STREET_W } from './tokyoPlan.js';
 import { BENTS } from './railPlan.js';
@@ -1593,6 +1592,8 @@ function pointInPoly(poly, x, z) {
 }
 
 export async function loadDistrict(url = '/halstead-bay.district.json', opts = {}) {
-  const data = await fetchCached(url, 'json');
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`);
+  const data = await res.json();
   return new District(data, opts);
 }

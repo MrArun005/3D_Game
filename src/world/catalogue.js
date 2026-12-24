@@ -8,7 +8,6 @@ import { sharedKtx2 } from '../core/pbrTexture.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { anisotropyOf } from './textures.js';
-import { fetchCached } from '../core/assetCache.js';
 import { ultraTexture, ultraPaint } from './ultraTextures.js';
 
 /**
@@ -32,6 +31,7 @@ import { ultraTexture, ultraPaint } from './ultraTextures.js';
  *    Placement then instances the parts, not the tree.
  */
 
+const got = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(`HTTP ${r.status} fetching ${url}`); return r; };
 const MANIFEST = '/models/manifest.json';
 const LIBRARY = '/textures/library.json';
 
@@ -178,10 +178,7 @@ export class Catalogue {
 
   /** Fetch both indexes and build every material. Models load lazily after. */
   async load(renderer) {
-    const [manifest, library] = await Promise.all([
-      fetchCached(MANIFEST, 'json'),
-      fetchCached(LIBRARY, 'json'),
-    ]);
+    const [manifest, library] = await Promise.all([MANIFEST, LIBRARY].map(async (f) => (await got(f)).json()));
     this.manifest = manifest;
     /* City-wide BatchedMesh only pays where the device can multi-draw. On a
        WebGPU device without chromium-experimental-multi-draw-indirect three
@@ -401,7 +398,7 @@ export class Catalogue {
       res(parts);
     };
 
-    return fetchCached(url, 'arrayBuffer')
+    return got(url).then((r) => r.arrayBuffer())
       .then((buffer) => new Promise((res, rej) => {
         const path = url.slice(0, url.lastIndexOf('/') + 1);
         LOADER.parse(buffer, path, (gltf) => parseGltf(gltf, res), rej);

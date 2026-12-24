@@ -165,8 +165,8 @@ test('decoded: no seam at the edge of a tile, and the brightness of the ordinary
 test('nothing of it reaches the offline copy', () => {
   assert.match(fs.readFileSync('tools/offline-list.mjs', 'utf8'), /\^textures\\\/ultra\\\//);
   const on = {}, self = { registration: { scope: 'https://x.test/game/' }, addEventListener: (k, f) => { on[k] = f; } };
-  vm.runInNewContext(fs.readFileSync('public/sw.js', 'utf8'), { self, location: { origin: 'https://x.test' }, URL, Response, caches: { open: async () => ({ match: async () => ({ hit: true }) }) }, fetch: async () => ({}) });
-  const taken = (url) => { let r = false; on.fetch({ request: { method: 'GET', url, headers: new Headers(), mode: 'cors' }, respondWith: () => { r = true; } }); return r; };
+  vm.runInNewContext(fs.readFileSync('public/sw.js', 'utf8'), { self, location: { origin: 'https://x.test' }, URL, Response, caches: { has: async () => false, open: async () => ({ match: async () => ({ hit: true }) }) }, fetch: async () => ({}) });
+  const taken = (url) => { let r = false; on.fetch({ request: { method: 'GET', url, headers: new Headers(), mode: 'cors' }, respondWith: () => { r = true; }, waitUntil: () => {} }); return r; };
   assert.equal(taken('https://x.test/game/textures/ktx2/asphalt_albedo.ktx2'), true);
   assert.equal(taken('https://x.test/game/textures/ultra/asphalt_albedo.ktx2'), false);
 });

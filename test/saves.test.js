@@ -182,6 +182,11 @@ test('the other tab was really played: nobody decides for the player, and neithe
   ({ d, a } = make()); a.dropHere(); a.setItem('hb.cash', '1'); assert.equal(doc(d).data['hb.cash'], 9000); assert.deepEqual(kept(d).map((k) => k['hb.cash']), [6500]);
 });
 
+test('the same game put aside a moment later takes no second place', () => {
+  let t = 1000; const now = () => ++t, d = disk({ ...RICH }), a = tab(d, { id: 'a', locks: null, now }); a.setItem('hb.cash', '1500'); const b = tab(d, { id: 'b', locks: null, now }); b.setItem('hb.cash', '9000'); a.setItem('hb.cash', '6500');
+  assert.equal(a.state, 'elsewhere'); a.dropHere(); assert.deepEqual(kept(d).map((k) => k['hb.cash']), [6500]);
+});
+
 test('what a later release added is carried along: a key, and a field beside the data', () => {
   const later = { boats: ['tug'], n: 3 }, d = disk({ [SAVE_KEY]: JSON.stringify({ v: VERSION, claim: 3, by: 'x', cloud: 'yes', data: { 'hb.cash': 5, 'hb.boats': later } }) });
   for (let i = 0; i < 3; i++) { const s = tab(d); s.setItem('hb.cash', String(10 + i)); s.leave(); assert.deepEqual(doc(d).data['hb.boats'], later); assert.equal(doc(d).cloud, 'yes'); } assert.deepEqual(JSON.parse(d.m[PREV_KEY]).data['hb.boats'], later);

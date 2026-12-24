@@ -108,6 +108,10 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
 
 ## Current state
 
+- **One visit, one release (2026-12-24): docs/RETURNING-PLAYERS.md.** Every file is asked for with the hash of its content (`?h=`),
+  from a list the build writes into `index.html` (`tools/offline-list.mjs`, the last build step; `core/base.js`, `core/release.js`,
+  `public/sw.js`). `assetCache.js` is gone; `offline.json` is `release.json` and must not come back under the old name. Older notes
+  below that speak of `hb-offline-v1` are history. Tests: test/returning.test.js. In a browser: `tools/returning-check.mjs`.
 - **The lift bridge stands in every edition, once (2026-12-24).** `Landmarks({ bridgeOnly: HOSTED })`: the
   public edition gets the bridge and its walls, no file, and no other landmark. The span is down and stays
   down. Tests: test/liftBridgePublic.test.js. Look: `tools/lift-bridge-check.mjs`. Notes: docs/review/08-lift-bridge.md.

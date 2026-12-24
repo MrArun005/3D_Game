@@ -157,9 +157,18 @@ body.photo #gameplay-prompt-bar, body.photo #wanted, body.photo #ammo, body.phot
         d.textContent = detail + '\nReload the page. If it stays: add ?webgl to the address, or try Chrome.';
       }
       window.__bootSay = say;
+      /* A new version was published while this one was loading (its files are gone, or are others): load again, twice at most.
+         Only while the loading card is up, or right after (`force`, core/release.js, which also clears the count). */
+      window.__again = function (force) {
+        if (!force && !document.getElementById('boot') || navigator.onLine === false) return false;
+        try { var n = +sessionStorage.getItem('hb.again') || 0; if (n > 1) return false; sessionStorage.setItem('hb.again', n + 1); } catch (e) { return false; }
+        location.reload(); return true;
+      };
+      window.__again.done = function () { try { sessionStorage.removeItem('hb.again'); } catch (e) { /* no storage */ } };
+      addEventListener('vite:preloadError', function () { window.__again(); });
       addEventListener('error', function (e) {
         var t = e.target;
-        if (t && t !== window && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) say('The game could not be downloaded', 'failed: ' + (t.src || t.href || 'a script'));
+        if (t && t !== window && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) window.__again() || say('The game could not be downloaded', 'failed: ' + (t.src || t.href || 'a script'));
         else if (e.message) say('The game could not start', e.message + (e.filename ? '\n' + String(e.filename).split('/').pop() + ':' + e.lineno : ''));
       }, true);
       addEventListener('unhandledrejection', function (e) { var r = e.reason; say('The game could not start', String((r && (r.message || r)) || 'unknown error')); });
