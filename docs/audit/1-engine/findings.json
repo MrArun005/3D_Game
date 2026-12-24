@@ -423,5 +423,85 @@
   "fix": "Set d to 1 for the direction and keep the overlap from the true distance: nx = 1, nz = 0, pen = minD. One line and a test.",
   "effort": "S",
   "phase": "Phase 1"
+ },
+ {
+  "id": "1-24",
+  "title": "While you fly or drive the tank, the crowd lives round your parked car",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/main.js:3719",
+   "src/game/crowd.js:239"
+  ],
+  "evidence": "crowd.update gets the feet when on foot and otherwise always `car`, never the helicopter or tank in use; crowd.js puts people down and takes them away round that point. Read at a23e3a4 and at 570c9d9 (main.js:3739), where it is unchanged.",
+  "how": "read",
+  "effect": "Low over a street or landed far from the car there are no pavement people; in the tank the same.",
+  "fix": "Give it playerNow (src/game/player.js on review/batch-1), as the city, sky and rain already get, and check that hits still go to the vehicle in use.",
+  "effort": "S",
+  "phase": "Phase 1"
+ },
+ {
+  "id": "1-25",
+  "title": "After death or arrest you go to the hospital or police station nearest your car, not nearest you",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/main.js:916",
+   "src/main.js:991"
+  ],
+  "evidence": "Both choices measure from car.x, car.z, also when you are on foot, in a train or flying. Read at a23e3a4 and 570c9d9. No wrong choice was seen: at the two places tried the nearest hospital was the same one.",
+  "how": "read",
+  "effect": "Far from the car you can wake up on the wrong side of the map.",
+  "fix": "Measure from playerNow, taken before anything moves.",
+  "effort": "S",
+  "phase": "Phase 1"
+ },
+ {
+  "id": "1-26",
+  "title": "In a multiplayer room the others see you where your car is",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/main.js:3589",
+   "src/game/multiplayer.js:142"
+  ],
+  "evidence": "net.update(car, dt) sends the position, heading and steering of the car only. On foot, on a bicycle, in a train, the helicopter or the tank nothing of you is sent. Read at a23e3a4 and 570c9d9; no room with two players was run.",
+  "how": "read",
+  "effect": "A friend on foot is a parked car.",
+  "fix": "Send playerNow and one letter for how you are moving; draw a walking body for that letter. Until then say in the room that only cars are shown.",
+  "effort": "S",
+  "phase": "Phase 1"
+ },
+ {
+  "id": "1-27",
+  "title": "G starts the raceway when your car stands there, wherever you are",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/main.js:2874"
+  ],
+  "evidence": "isRacewayArea(car.x, car.z) is asked, not where the player is. Read at a23e3a4. Already repaired on review/batch-1 (570c9d9, main.js:2896 asks for your feet or the vehicle in use; read, not run).",
+  "how": "read",
+  "effect": "With the car left at the raceway, G anywhere on foot starts a race in place of a job; on foot at the raceway without the car it does not start one.",
+  "fix": "Done on review/batch-1.",
+  "effort": "S",
+  "phase": "Phase 1"
+ },
+ {
+  "id": "1-28",
+  "title": "A film goes on after you die, and drives your car away from the hospital",
+  "severity": "P2",
+  "kind": "bug",
+  "where": [
+   "src/main.js:885",
+   "src/main.js:3283",
+   "src/main.js:3768"
+  ],
+  "evidence": "onDeath and onBust do not end a film; the pilot goes on steering the car toward its route. Ran on the built public edition (review/04-saves with batch-1 570c9d9 merged in), death called by hand: 3 s after it the film still ran and you stood at the hospital, car 2 m away; 43 s after it the film still ran and the car was 27 m off. repro/film-death.mjs. The arrest was read only. At a23e3a4 the same lines are there (read).",
+  "how": "ran",
+  "effect": "You cannot act until the film is over, and the car is not where you woke up. Rare: a film with police about.",
+  "fix": "Call stopFilm at the top of the last part of onDeath and in onBust, before the car is moved; a test that reads both. A benchmark ended that way should say so and give no result.",
+  "effort": "S",
+  "phase": "Phase 1"
  }
 ]

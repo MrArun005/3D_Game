@@ -102,6 +102,6 @@ Run: `node repro/t8-game.mjs <dist> moments,heli,rides,bike,car,film,lamp,memory
 - Tried besides (WebGL): a film begun while getting into the car (you end up at the wheel), three films on and off quickly (you stand where you stood). Pictures at 480 x 300 before, during and after: your body is there, not there, there again; the filmed street is whole.
 - The three new tests fail on 761cf0a. The one that reads `main.js` fails there too: it was updated with it. `npm test`: 1,200 of 1,200.
 - **Small, left open:** if you die during a film, the film goes on after you are put on your feet at the hospital, and the city stays round the filmed car until it ends (your block missing meanwhile; there again after). Forced by hand through the debug hook, not seen in play. Ending the film on death would do.
-- The lamp was not run on WebGPU, F9 neither. Limit 3 is now finding 1-22 (phone travel and `/tp`; the raceway part is already repaired on review/batch-1), limit 4 is finding 1-23. The rest of limit 3 was not filed as a finding.
+- The lamp was not run on WebGPU, F9 neither. Limit 3 is now finding 1-22 (phone travel and `/tp`; the raceway part is already repaired on review/batch-1), limit 4 is finding 1-23. The rest of limit 3 is findings 1-24 to 1-27; a film that goes on after a death is 1-28.
 
 Output: `repro/t8-logs/again-*.log`.
