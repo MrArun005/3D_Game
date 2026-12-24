@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { stamp } from '../tools/offline-list.mjs';
 import { blockers, approvalBlockers, workflowProblems, signed, print, rulesSay, workSay, isRule, USED, MEASURES, FIGURES, gapsSay, GATES, PRINTS } from '../tools/release-check.mjs';
 import { failed, missing, LOST } from '../tools/play-gate.mjs';
 import { buildProblems, listOf, named, LEFT_OUT } from '../tools/build-check.mjs';
@@ -123,15 +124,15 @@ test('a build is whole: nothing missing, changed or extra', () => {
   const dir = mkdtempSync(join(tmpdir(), 'build-')), list = join(dir, 'list.txt'), pub = join(dir, 'public'), made = join(dir, 'dist'), put = (r, f, t) => { mkdirSync(dirname(join(r, f)), { recursive: true }); writeFileSync(join(r, f), t); };
   const cell = 'x'.repeat(50), bin = createHash('sha256').update(cell).digest('hex').slice(0, 20) + '.bin';
   const make = () => { rmSync(dir, { recursive: true, force: true }); for (let i = 0; i < 100; i++) for (const r of [pub, made]) put(r, `models/a${i}.glb`, 'm' + i); put(pub, 'models/metro/train_ride.glb', 'x'); put(pub, '_headers', 'x'); writeFileSync(list, listOf(pub));
-    put(made, 'index.html', '<script src="./assets/index-AAAAAAAA.js">'); put(made, 'assets/index-AAAAAAAA.js', 'import("./kit-BBBBBBB_.js")'); put(made, 'assets/kit-BBBBBBB_.js', 'kit'); put(made, 'city/' + bin, cell); put(made, 'city/index.json', JSON.stringify({ '1,1': bin })); put(made, '.nojekyll', '');
-    put(made, 'offline.json', JSON.stringify({ bytes: 3, files: ['/assets/kit-BBBBBBB_.js'] })); };
+    put(made, 'index.html', '<body><script src="./assets/index-AAAAAAAA.js"></script></body>'); put(made, 'assets/index-AAAAAAAA.js', 'import("./kit-BBBBBBB_.js")'); put(made, 'assets/kit-BBBBBBB_.js', 'kit'); put(made, 'city/' + bin, cell); put(made, 'city/index.json', JSON.stringify({ '1,1': bin })); put(made, '.nojekyll', '');
+    stamp(made); };
   make(); assert.deepEqual(buildProblems([made], pub, list), []); assert.equal(Object.keys(LEFT_OUT).length, 6);
   rmSync(join(made, 'models/a7.glb')); rmSync(join(pub, 'models/a7.glb')); assert.match(buildProblems([made], pub, list).join(), /a7\.glb/, 'gone from both'); assert.ok(buildProblems([made], pub, join(dir, 'none')).length, 'no list');
   make(); for (const r of [pub, made]) put(r, 'models/a7.glb', 'mX'); assert.match(buildProblems([made], pub, list).join(), /a7\.glb/, 'changed in both, the same size');
   make(); put(pub, 'models/metro/new.glb', 'x'); assert.ok(buildProblems([made], pub, list).length, 'a new file next to those left out');
   assert.equal(readFileSync('tools/public-files.txt', 'utf8'), listOf(), 'after a change in public/: node tools/build-check.mjs --list'); assert.deepEqual(named(), [], 'the game names a file that nobody has');
-  for (const f of ['models/a7.glb', 'index.html', 'assets/index-AAAAAAAA.js', 'assets/kit-BBBBBBB_.js', 'city/' + bin, 'city/index.json', '.nojekyll', 'offline.json']) { make(); rmSync(join(made, f)); assert.ok(buildProblems([made], pub, list).length, 'gone: ' + f); }
-  for (const [f, t] of [['models/a7.glb', 'mX'], ['models/a7.glb', ''], ['assets/kit-BBBBBBB_.js', 'k'], ['city/' + bin, 'y'], ['city/index.json', '{}'], ['offline.json', '{}'], ['index.html', ''], ['models/metro/train_ride.glb', 'x'], ['notes.txt', 'x']]) { make(); put(made, f, t); assert.ok(buildProblems([made], pub, list).length, `${f} = "${t}"`); }
+  for (const f of ['models/a7.glb', 'index.html', 'assets/index-AAAAAAAA.js', 'assets/kit-BBBBBBB_.js', 'city/' + bin, 'city/index.json', '.nojekyll', 'release.json']) { make(); rmSync(join(made, f)); assert.ok(buildProblems([made], pub, list).length, 'gone: ' + f); }
+  for (const [f, t] of [['models/a7.glb', 'mX'], ['models/a7.glb', ''], ['assets/kit-BBBBBBB_.js', 'k'], ['city/' + bin, 'y'], ['city/index.json', '{}'], ['release.json', '{}'], ['index.html', ''], ['models/metro/train_ride.glb', 'x'], ['notes.txt', 'x']]) { make(); put(made, f, t); assert.ok(buildProblems([made], pub, list).length, `${f} = "${t}"`); }
   assert.ok(buildProblems([join(dir, 'none')], pub, list).length); assert.ok(buildProblems([], pub, list).length); assert.ok(buildProblems([made], join(dir, 'none'), list).length); rmSync(dir, { recursive: true, force: true });
 });
 test('what the owner reads first: whether the rules changed, and whether a run was deleted', () => {

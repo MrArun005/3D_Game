@@ -1,7 +1,7 @@
 /**
  * Offline play (2026-09-24, moved here 2026-09-25 so the LOADING PAGE can
- * offer it). public/sw.js caches whatever the game fetches; save() fills the
- * rest from /offline.json (tools/offline-list.mjs writes it at build time),
+ * offer it). public/sw.js keeps whatever the game fetches; save() has it fetch the
+ * rest from /release.json (tools/offline-list.mjs writes it at build time),
  * so the whole city plays with no connection. Not under the dev server:
  * vite's module graph is not a cacheable site.
  *
@@ -10,9 +10,9 @@
  * district behind it). One shared state; every button (boot page, desktop
  * chip, phone drawer) subscribes to it.
  */
-import { url } from './base.js';
+import { address, RELEASE } from './base.js';
+import { ask, registered, CACHE } from './release.js';
 
-const CACHE = 'hb-offline-v1';
 const subs = new Set();
 export const offline = {
   ok: typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof caches !== 'undefined' && !import.meta.env.DEV,
@@ -25,14 +25,14 @@ const emit = () => { for (const fn of subs) { try { fn(offline); } catch { /* a 
 
 if (!offline.ok) { offline.state = 'off'; }
 else {
-  navigator.serviceWorker.register(url('/sw.js')).catch((e) => { console.warn('sw:', e.message); offline.state = 'off'; emit(); });
+  registered.catch(() => { offline.state = 'off'; emit(); });
   let list = null;
   (async () => {
     try {
-      list = await (await fetch('/offline.json', { cache: 'no-store' })).json();
+      list = await (await fetch('/release.json', { cache: 'no-store' })).json();
       const cache = await caches.open(CACHE);
-      const keys = new Set((await cache.keys()).map((r) => new URL(r.url).pathname));
-      const have = list.files.filter((f) => keys.has(new URL(url(f), location.href).pathname)).length;   // url(): under a sub-path the cache holds /<repo>/models/..., the list says /models/...
+      const keys = new Set((await cache.keys()).map((r) => r.url));
+      const have = list.files.filter((f) => keys.has(new URL(address(f), location.href).href)).length;
       offline.mb = Math.round(list.bytes / 1e6);
       offline.state = have >= list.files.length ? 'done' : 'ready';
     } catch { offline.state = 'off'; }
@@ -41,18 +41,20 @@ else {
   offline.save = async () => {
     if (!list || offline.state === 'saving' || offline.state === 'done') return;
     offline.state = 'saving'; offline.pct = 0; offline.failed = 0; emit();
-    const cache = await caches.open(CACHE);
+    /* the worker fetches and keeps: it checks each file against this release, so a deploy in the middle cannot spoil the copy */
+    const { active } = await navigator.serviceWorker.ready;
     let done = 0;
     const todo = [...list.files];
     const worker = async () => {
       while (todo.length) {
         const f = todo.shift();
-        try { const u = url(f); if (!(await cache.match(u))) { const r = await fetch(u); if (r.ok) await cache.put(u, r); else offline.failed++; } } catch { offline.failed++; }
+        if (!(await ask(active, { type: 'store', url: new URL(address(f), location.href).href }, 120000))?.ok) offline.failed++;
         done++;
         offline.pct = Math.round((done / list.files.length) * 100); emit();
       }
     };
     await Promise.all(Array.from({ length: 6 }, worker));
+    if (!(await ask(active, { type: 'page', id: RELEASE?.id }, 60000))?.ok) offline.failed++;   // without the page the files are no game
     try { await navigator.storage?.persist?.(); } catch { /* best effort: ask the browser not to evict it */ }
     offline.state = offline.failed ? 'failed' : 'done'; emit();
   };

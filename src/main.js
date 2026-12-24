@@ -72,6 +72,7 @@ import { isHandheld, isTouchDevice } from './core/device.js';
 import { mergeDrive, driveSteer } from './game/input.js';
 import { createSkill } from './game/skill.js';
 import { offline } from './core/offline.js';
+import { ready as releaseReady } from './core/release.js';
 import { benchStats } from './game/bench.js';
 import { createSkillHud } from './ui/skillHud.js';
 import { createFocus, FOCUS } from './game/focus.js';
@@ -275,6 +276,7 @@ const setBootProgress = (pct, m) => {
   armBootStall();
 };
 window.__bootRan = true;   // index.html's 20 s 'the module never started' notice
+await releaseReady;   // before the first file: an old service worker would still answer with the last release's
 setBootProgress(10, 'Waking the GPU…');
 const renderer = createRenderer(canvas);
 setBootProgress(25, 'Starting the renderer…');
