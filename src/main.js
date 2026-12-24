@@ -2985,12 +2985,13 @@ function useOffer() {
 }
 /* The cast in the street (game/storyCast.js): who should be there now, and whether it is a moment to stand and talk. */
 let storyCast = null;
-const _you = {}, _wants = [];
+const _you = {}, _wants = []; let opening = null;
 function sceneYou() { const f = onFoot.active, q = f ? onFoot : activeVehicle ?? car; return Object.assign(_you, { x: q.x, z: q.z, yaw: q.yaw, onFoot: f, speed: f ? onFoot.speed || 0 : Math.hypot(q.vx || 0, q.vz || 0) }); }
 function sceneCalm() { return started && !titleOn && _facts.free && !_facts.hot && !(traffic.wanted > 0) && !_facts.at && !_facts.inside && !onFoot.bike && !flying && !menu.open && !photo.on && !film && !featureTour?.active && !phone?.open && !hud.mapOpen && !closet.open && !scripted(); }
 function storyWants() {
-  _wants.length = 0; const s = story?.active && !story.active.guided ? story.active.steps[story.stepIdx] : null;
-  if (s?.meet) _wants.push({ who: s.meet, at: s.target });
+  _wants.length = 0; const s = story?.active?.steps[story.stepIdx];
+  if (story?.firstDue && !story.active && _facts.free) _wants.push({ who: 'mika', at: opening ??= { x: sceneYou().x, z: sceneYou().z } });      // the first job is brought to you, by somebody
+  else if (s?.meet) _wants.push({ who: s.meet, at: s.target });
   else if (!story?.active && nextUp?.shown && !nextUp.def.guided) { const who = giverOf(nextUp.def); if (who) _wants.push({ who, at: nextUp.spot }); }
   return _wants;
 }

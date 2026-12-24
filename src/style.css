@@ -174,8 +174,14 @@ body.touch #subtitle{left:calc(200px + var(--sa-l));right:calc(240px + var(--sa-
 body.touch #subtitle p{font-size:14px;line-height:1.3}
 body.touch #subtitle b{font-size:10px}
 body.filming #subtitle,body.idlecam #subtitle{opacity:0}
+/* A job begins: its name (ui/hud.js showChapter). */
+#chapter{position:fixed;z-index:45;left:max(5vw,24px);top:15vh;max-width:min(520px,70vw);opacity:0;transition:opacity .7s;pointer-events:none;text-shadow:0 2px 14px rgba(0,0,0,.85)}
+#chapter.show{opacity:1}
+#chapter b{display:block;font:italic 800 clamp(32px,4.4vw,72px)/.95 "Barlow Condensed",sans-serif;color:#fff;text-transform:uppercase}
+#chapter p{margin:8px 0 0;font-size:clamp(14px,1.05vw,20px);line-height:1.4;color:#ffd9b8}
+body.filming #chapter,body.photo #chapter{opacity:0}
 /* One of the cast is talking to you (game/storyCast.js): bars, the words, and nothing else. */
-body.scene > *:not(#gl):not(#subtitle):not(#menu):not(#map):not(#phone){opacity:0 !important;pointer-events:none !important}
+body.scene > *:not(#gl):not(#subtitle):not(#chapter):not(#menu):not(#map):not(#phone){opacity:0 !important;pointer-events:none !important}
 body.scene::before,body.scene::after{content:'';position:fixed;left:0;right:0;height:9vh;background:#05070c;z-index:44;pointer-events:none}
 body.scene::before{top:0} body.scene::after{bottom:0}
 body.scene #subtitle{bottom:calc(9vh + 14px);max-width:min(760px,92vw)}

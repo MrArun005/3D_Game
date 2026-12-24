@@ -217,9 +217,10 @@ export class StoryManager {
     if (def.type === 'race' && raceRefused(this.traffic, this.hud)) return false;      // before anything is touched: the job you are on goes on
     def = resolve(def, this.done);
     this.talk?.stop();
-    if (def.call) {
-      const who = def.call[0][0], face = !!this.cast?.met(who), word = this.improv.recall(who);          // to your face, or down the phone; first a word about the last job
-      this.talk?.say(word ? [word, ...def.call] : def.call, { tag: 'call', first: face ? 0.2 : 1, phone: !face });
+    const lines = def.guided && this.place.step && this.place.step !== def.steps[0].key ? def.again : def.call; this.heard = new Set();
+    if (lines) {
+      const who = lines[0][0], face = !!this.cast?.met(who), word = this.improv.recall(who);          // to your face, or down the phone; first a word about the last job
+      this.talk?.say(word ? [word, ...lines] : lines, { tag: 'call', first: face ? 0.2 : 1, phone: !face });
     }
     this.improv.start();
     this.active = this.area && this.nodes && !def.guided && !def.campaign ? remapMission(def, this.area, this.nodes) : def;   // the guided job's and the campaign's places are inside already, or are islands of their own
@@ -227,9 +228,7 @@ export class StoryManager {
     this.stepIdx = 0;
     if (def.guided) { this.guide = true; this.#keep({ off: false }); if (this.place.step && !this.done.has(def.id)) this.stepIdx = Math.max(0, this.#at(def.resume(this.place.step))); }
     this.#advanceStep(car);
-    if (this.hud?.flash) {
-      this.hud.flash(`${def.title} STARTED`);
-    }
+    if (this.hud?.showChapter) this.hud.showChapter(def.title, def.subtitle ?? def.brief); else this.hud?.flash?.(`${def.title} STARTED`);
     return true;
   }
 
@@ -302,7 +301,9 @@ export class StoryManager {
   #open(step) {
     this.clock = step.within ?? null; this.held = 0; this.worn = undefined; this.wasNear = false; this.stepLabel = null;
     const t = this.talk; if (!t) return;
-    t.drop('step', 'drive'); t.say(step.say);
+    t.drop('step', 'drive');
+    if (step.key) { if (this.heard?.has(step.key)) return; this.heard?.add(step.key); }      // the first job can go back a step: what was said is not said again
+    t.say(step.say);
     if (step.hot && this.traffic?.wanted > 0) t.say(step.hot);
     t.say(step.drive, { tag: 'drive', first: 5, gap: 2.5 });
   }
@@ -382,7 +383,7 @@ export class StoryManager {
     this.shown = (this.shown ?? 0) + dt; const back = step.back?.(w);
     if (back) this.#goto(back, w); else if (step.pass(w)) this.#pass(step, w);
     const now = this.active?.steps[this.stepIdx]; w.taken = this.taken || 0;
-    this.said = now ? now.line(w) + (this.shown < 25 && !this.stepIdx ? '\nBACKSPACE · NOT NOW, JUST DRIVE' : '') : null;
+    this.said = now ? now.line(w) + (this.shown < 25 && !this.stepIdx ? '\nBACKSPACE · LATER' : '') : null;
   }
   #pass(step, w) {
     const S = this.active.steps;
@@ -401,7 +402,8 @@ export class StoryManager {
     if (!this.active) {
       if (this.chapters.length) this.#ring(w, dt);                        // the first one finds you, four seconds in
       if (!w || !this.guide || !w.free || !this.#offered) { this.guideT = 0; return; }
-      if ((this.guideT += dt) > 4) { this.guideT = 0; this.startMission(this.first.id, car); }
+      /* Whoever gives it comes over first; they are not waited for longer than this. */
+      if ((this.guideT += dt) > (this.cast && !this.cast.met('mika') ? 14 : 4)) { this.guideT = 0; this.startMission(this.first.id, car); }
       return;
     }
     const step = this.active.steps[this.stepIdx];

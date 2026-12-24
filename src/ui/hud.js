@@ -925,6 +925,13 @@ export class Hud {
     this.bustEl.style.opacity = t > 0 ? String(Math.min(1, t / 1.2)) : '0';
   }
 
+  /** A job begins: its name and what it is about, for a few seconds. */
+  showChapter(title, about = '') {
+    const el = this.chapterEl ??= document.body.appendChild(Object.assign(document.createElement('div'), { id: 'chapter', innerHTML: '<b></b><p></p>' }));
+    el.firstChild.textContent = title; el.lastChild.textContent = about; el.classList.add('show');
+    clearTimeout(this._chapter); this._chapter = setTimeout(() => el.classList.remove('show'), 7000);
+  }
+
   /** GTA-style celebration banner for mission / job / challenge completions. */
   showVictoryBanner(title, subtitle, cash = 0) {
     if (!this.victoryEl) {

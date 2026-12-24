@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Improv, QUIPS, RECALL, HURT } from '../src/game/improv.js';
 import { campaign, CAST, MAX_LINE, CREW_LINES } from '../src/game/campaign.js';
+import { firstTrain } from '../src/game/firstTrain.js';
 import { STORY_MISSIONS } from '../src/game/storyMissions.js';
 import { readFileSync } from 'node:fs';
 import { HEAD, MEET, LOOKS, addMeetings, giverOf, standAt } from '../src/game/storyCast.js';
@@ -37,7 +38,7 @@ test('a remark goes in front of the small talk, and a scene can be skipped witho
   assert.equal(t.line.text, 'one'); t.skip('call', 'step'); assert.equal(t.line, null); assert.equal(t.matters, false); t.aside(['pip', 'ow']); t.update(0.1); assert.equal(t.line.text, 'ow'); assert.equal(t.queue[0].text, 'later');
 });
 test('who you are sent to is there: every meeting names a real step and somebody with a face', () => {
-  const all = addMeetings([...STORY_MISSIONS, ...campaign({ rail: { stairs: { x: 0, z: 0 }, beach: { x: 1, z: 1 } } })]);
+  const rail = { stairs: { x: 0, z: 0 }, beach: { x: 1, z: 1 } }, all = addMeetings([firstTrain(rail), ...STORY_MISSIONS, ...campaign({ rail })]);
   for (const [id, m] of Object.entries(MEET)) { const d = all.find((q) => q.id === id); assert.ok(d, id); assert.equal(d.steps.filter((s) => s.meet).length, Object.keys(m).length, id); for (const w of Object.values(m)) assert.ok(LOOKS[w]?.like && CAST[w]); }
   for (const d of campaign()) assert.ok(giverOf(d), `${d.id} has nobody by its ring`);
   for (const id of Object.keys(CREW_LINES)) assert.equal(giverOf(all.find((d) => d.id === id)), 'mika', id);
