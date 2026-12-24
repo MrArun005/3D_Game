@@ -12,6 +12,17 @@ Session 7's copy of my script changes only the stand-in, not my 224 tries or wha
 | **R4** | **A whole group of tests switched off with `describe.skip` is not counted.** Eight failing tests in such a group: the job is green and says "skipped 0". Node reports the group, not its tests. The floor sees it only while it is exactly equal to the number of tests, so it stops helping once tests are added and it is not raised | `ci.mjs tests 2 3`, exit 0 | Make the number exact (`===`), and fail on any `# SKIP` or `# TODO` in the report itself |
 | **R5** | **320 of the build's 778 files can be gone, and it passes.** I took out everything the short drive does not ask for and the lists do not name: 178 of 240 MB, with the phone controls (`assets/kit-*.js`), the garage's cars, facades and 164 level-of-detail models. `PLAY PASS`, 275 s. `missing()` says it covers everything in `manifest.json`, but reads only `url`, not `lods` (192 files). `RELEASE.md` admits part of this under "Limits"; the phone controls and `lods` are not mentioned | planted fault, software renderer | At the end of `ci.mjs build`: every file in `public/`, except those taken out on purpose, must be in `dist` with the same size; so must every script the built code names. Add `lods` to `missing()` |
 
+### The lead's five questions
+| Question | Answer |
+|---|---|
+| The list and its held copy changed together | **The release check lets it through**: every gate pointed at `build`, nobody signing, no record, one green job, and it finds nothing against it. The unit test holds a third copy and goes red (3 of 15 fail), but in that bent list the `tests` job no longer counts. What would stop it is the ruleset for `main`, which requires `tests-0` to `tests-2`, and the owner reading the change. A fourth copy would not help |
+| A red run deleted | **Not noticed**: GitHub then no longer lists it. Anybody who may write can delete a run. It leaves a gap in the run numbers, so the check could show the owner any missing number since the last release. Written down as a limit in `RELEASE.md`. From the code, not tried |
+| Two release runs at once | One waits for the other (`concurrency: release`), and each needs its own approval. A third one replaces the one in the queue. From GitHub's rules, not tried |
+| A result that turns bad between the second reading and publishing | Still goes out. The gap is the few seconds between two steps of one job, and cannot be closed from inside. Harmless in practice: put the older version back if it ever happens |
+| A missing file that neither list names: can the build's own file list close it? | **No.** `offline.json` is written from the finished `dist`, so a lost file is lost from the list too. `public/` can: today 739 of its 745 files are in `dist` at the same size, and the six others are exactly the ones taken out on purpose. That comparison costs nothing and closes R5 for all of them. The 39 files the build makes itself need the check of script names |
+
+A pinned id that is not what its comment says: checked, all five are right (R7).
+
 ### Smaller, may follow
 - **A test without a body passes** (`test('an idea')`), and counts towards the floor.
 - **A signature may be older than the commit.** `2020-01-01` passes, and so does one letter as name and words. Require a day not before the commit's.
