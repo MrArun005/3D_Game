@@ -1,0 +1,11 @@
+--- a/src/world/district.js
++++ b/src/world/district.js
+@@ -237,7 +237,7 @@
+       const l = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = -(b.y - a.y) / l * 30, nz = (b.x - a.x) / l * 30;
+       if (!beside(x + nx, z + nz) || !beside(x - nx, z - nz)) continue;
+       if (rail) { const u = (x - rail.x) * rc + (z - rail.y) * rs, v = -(x - rail.x) * rs + (z - rail.y) * rc; if (Math.abs(v - rail.h / 2 - 13) < 4 && u > -200 && u < 420) continue; }
+-      this.#splitRoadAt(data, e, TOKYO_STREET_W); e.narrow = data.roads[e.road].narrow = true;
++      this.#splitRoadAt(data, e, Math.abs(x - 2075) < 6 && z > 1447 && z < 1663 ? 12 : TOKYO_STREET_W); e.narrow = data.roads[e.road].narrow = true;
+       this.narrowed++;
+     }
+   }

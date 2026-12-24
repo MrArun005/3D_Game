@@ -28,13 +28,13 @@ Session 10 counts 23.5 m on average for the ordinary streets. That average mixes
 
 | Street | Length | Today, kerb to kerb | I propose | Why |
 |---|---|---|---|---|
-| Inner streets, Little Tokyo on both sides | 2.76 km | 18 m | **12 m** | They carry **one** lane each way, so each car has 9 m. Two lanes of 3.5 m, parking or loading on one side and a margin need about 10 to 12 |
+| Inner streets, Little Tokyo on both sides | 2.76 km | 18 m | **12 m**, one street first | They carry **one** lane each way, so each car has 9 m. 12 m leaves room to pass a stopped van, but none for parking at the kerb (`WIDTHS.md`) |
 | of these, the street from the gate to the scramble | 0.11 km | 18 m | **stay 18 m** | The main street: start, buses, chases, screens, and the new gate made to fit |
 | The street under the railway viaduct | 0.56 km | 26 m | **stay** | The viaduct's legs stand on its kerb |
 | Edge streets, Little Tokyo on one side | 4.76 km | 26 m | **stay for now** | On 4.12 km the houses opposite are Regent Street's kind, and moving them changes another district |
 | Lanes | 3.5 km | 4.2 to 7.4 m | stay | Already like the real ones |
 
-With a pavement of 4 m on each side the inner street is about 20 m from wall to wall, 26 today. Our reference measured 22.6 m for main streets in Shibuya and 8 m for small ones. I would not go to 8 m: a bus, a chase and the camera behind the car need room.
+A narrower road alone does not bring the houses closer: it stays about 27 m from wall to wall and the pavements grow. For the trial the houses stay; moving them to about 20 m is a separate step, with pictures first (`WIDTHS.md`). Our reference measured 22.6 m for main streets in Shibuya and 8 m for small ones. I would not go to 8 m: a bus, a chase and the camera behind the car need room.
 
 **Drop the average as a goal.** With the inner streets at 12 m it only falls to about 22 m, because the edge streets are longer (estimate). Judge the street, not the average. If the edges still look too wide after the trial,
 a wider pavement on the Little Tokyo side is the way that moves no house; that would be a separate decision.
@@ -46,7 +46,7 @@ These are in the directive but belong to later phases: homes, jobs and memories 
 
 ## For Arun: yes or no
 1. The twelve lines. Strike or change any of them.
-2. The widths: 12 m for the inner streets, 18 m for the main street, the edges and the viaduct street as they are.
+2. The widths: may we try **one** street at 12 m, without parking at the kerb, with the houses where they are and the wider pavements put to use? All other streets, edges included, keep their width until Arun has driven it.
 3. Must the later things above wait, or does one belong here? I would add faces first: people are seen close to from the first minute.
 
 **Corrected on 24 December** after session 4's check: three of the four "empty" blocks are in use (313 is the garage; 292 and 297 each hold a shop that jobs rob, 292 also the way down to the metro).
