@@ -1,6 +1,6 @@
 # Check of T7, the raceway race (`review/05-race`, 1f6e91d, against 5fdf56e)
 
-**Now, at 248abb9 (no race while wanted): pass, with named limits** ([fourth check](#fourth-check-no-race-while-wanted-248abb9-pass-with-named-limits)). Before that, **at a2824a3: pass, with named limits** ([third check](#third-check-the-follow-up-a2824a3-review05-race-2-on-204c806-pass-with-named-limits)). At e65a08d also a pass: see [the second check](#second-check-e65a08d-pass-with-named-limits) at the end. What follows first is the check of 1f6e91d.
+**Now, at 3b570ae (no race while wanted; 248abb9 too): pass, with named limits** ([fourth check](#fourth-check-no-race-while-wanted-248abb9-pass-with-named-limits)). Before that, **at a2824a3: pass, with named limits** ([third check](#third-check-the-follow-up-a2824a3-review05-race-2-on-204c806-pass-with-named-limits)). At e65a08d also a pass: see [the second check](#second-check-e65a08d-pass-with-named-limits) at the end. What follows first is the check of 1f6e91d.
 
 **Verdict: fail, for one reason.** A race started on foot beside your car is now always called off before you can drive. On 5fdf56e the same start gave you a race. Everything else asked for holds, with the limits below.
 
@@ -179,3 +179,14 @@ Limits and small things, none a reason to hold it:
 **G in the city while wanted**: 160 presses with 2 stars gave courier, fare or getaway, never the street race. That is right: the owner's sentence is about races, a getaway is about being chased, and the others already cost 20% a star.
 
 Not checked: a real pad, phone or thumb; the public relays; sound; frame rate; WebGPU; a job walked by hand.
+
+### Again at 3b570ae, the version to take: PASS, with named limits
+
+One commit on 248abb9, display only (read in full): the raceway's panel gives the reason while you are wanted, and the chat log is narrower in small windows. `npm test` 1,200 of 1,200, none skipped. All scenes above except H ran again on a fresh build, with the same results.
+
+- **Limit 4 is gone.** The panel says "NO RACE WHILE YOU ARE WANTED / LOSE THE POLICE FIRST" with stars and gives the key again when they go. Scene J, five screens: 1920x1080, 1280x720, 1024x768, 960x540 and a 740x360 phone. Whole on the screen on all five.
+- **The chat no longer touches the line** on any of the five, with the log filled on purpose. At 960 to 1280 px the gap is 6 px. Below 1,380 px the log is narrower, so its messages take more lines.
+- **New, small:** on a phone the longer panel lies over part of the DRIFT button, 30 of 69 points tried at 740x360 and 5 of 69 at 844x390. All 69 still reach the button, so it is only looks. The write-up names it for the 667 px phone only.
+- Limits 1, 2, 3 and 5 stand.
+
+Two runs were thrown away and repeated alone, because six browsers at once ran out of memory: the Mile's page crashed, and the two pages of the room never met.
