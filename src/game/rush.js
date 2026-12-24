@@ -92,7 +92,7 @@ export class Rush {
     if (!this.line || this.on) return false; const g = this.g, R = g.bikes.ride; this.ready = ready; this.s = this.was = 8; this.time = 0; this.points = 0; this.chain = 0; this.mult = 1; this.quiet = 0; this.passed = new Map(); this.off = 0; this.place = 4; this.kicks = 0; this.closest = 0; this.topV = 0; this.wait = 0; this.falls = 0; this.ended = 0;
     const p = onLine(this.line, 8, 4.4); R.put('moto', g.tint(0xb5121b), p.x, p.z, p.yaw); R.hold = true;
     this.riders = RIVALS.map((r, i) => ({ ...r, s: 12 - i * 2.2, o: [1.6, -1.2, -4.0][i], v: 0, lane: r.side, t: i, down: 0, kick: 0, body: null, done: 0, bike: null }));
-    this.state = 'grid'; this.count = 3.2; this.hud.show(true); this.hud.big('GET READY'); return true;
+    this.state = 'grid'; this.count = 3.2; this.hud.show(true); this.hud.big('GET READY'); if (g.how) g.flash(g.how()); return true;
   }
   /** Off the line: everything of the race goes. */
   stop(why = null) {

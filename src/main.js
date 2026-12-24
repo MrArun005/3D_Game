@@ -114,6 +114,7 @@ import { Helicopter } from './game/helicopter.js';
 import { OnFoot, makeSolver } from './game/onfoot.js';
 import { Bikes } from './game/bikes.js';
 import { BusRide } from './game/busRide.js';
+import { AtTheWheel } from './game/wheelBody.js';
 import { StreetActs } from './game/streetActs.js';
 import { RoadRage, nearestOn } from './game/roadRage.js';
 import { TakeCar } from './game/takeCar.js';
@@ -990,6 +991,7 @@ function updateStores(dt) {
 }
 
 /** The bag a step sends you to (`bag` in campaign.js): on the ground until you have it, then over your shoulder until you sit in something. */
+let atWheel = null;
 let bagLies = null, bagCarried = false;
 function storyBag() {
   const s = story.active?.steps?.[story.stepIdx], t = s?.bag ? s.target : null;
@@ -2015,7 +2017,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
           robbery?.useBodies(shop.make, shop.free, (n) => { const more = rail?.people?.lend(Math.max(0, n - 2)) ?? 0; shop.grow(3 + more); return Math.min(n, 2 + more); });      // two customers of the shop's own, the others on bodies the railway has to spare
           bikes?.street(crowd);
           if (bikes && garage) {
-            bikes.rush = new Rush({ district, bikes, crowd, traffic, scene, ground: (x, z) => Math.max(district.elevationAt?.(x, z) ?? 0, groundHeightAt(x, z)), tint: bikes.tint, flash: (t) => hud.flash(t), pay: (n, why) => garage.addCash(n, why), store: saves,
+            bikes.rush = new Rush({ district, bikes, crowd, traffic, scene, ground: (x, z) => Math.max(district.elevationAt?.(x, z) ?? 0, groundHeightAt(x, z)), tint: bikes.tint, flash: (t) => hud.flash(t), pay: (n, why) => garage.addCash(n, why), store: saves, how: () => (TOUCH ? 'KICK THEM OFF WITH KICK · TRICK LIFTS THE WHEEL · BOOST ON THE STRAIGHTS' : padSeen ? 'L3 KICKS · R1 WHEELIE · PASS CARS CLOSE FOR POINTS' : 'CLICK TO KICK · E WHEELIE · SHIFT BOOST · PASS CARS CLOSE FOR POINTS'),
               sound: (k, v) => (k === 'beep' ? audio.chime?.(v ? 880 : 440) ?? audio.hitmark?.() : k === 'end' ? (v ? audio.victoryFanfare?.() : audio.cash?.()) : k === 'kick' ? audio.thud?.(3 * v) : null) });
             if (hud) hud.rush = bikes.rush.start;
           }
@@ -2803,6 +2805,7 @@ const onInputAction = (action) => {
     }
   }
   if (action === 'lights' && onFoot.bike) { onFoot.bike.lamps(); return; }
+  if (action === 'horn' && bikes?.rush?.on && onFoot.bike) { bikes.kick(); return; }      // a thumb and a pad kick with the bell's button
   if (action === 'horn' && onFoot.bike) { onFoot.bike.bell(); crowd?.people.forEach((p) => { if (p.live && !p.down && !p.scene && Math.hypot(p.x - onFoot.x - Math.cos(onFoot.yaw) * 5, p.z - onFoot.z + Math.sin(onFoot.yaw) * 5) < 4) p.panic = Math.max(p.panic || 0, 0.7); }); return; }
   if (action === 'lights' && onFoot.active) {        // H on foot: the next small natural movement (game/habits.js); in the car it is the lamps
     const did = onFoot.character?.human?.habit?.();
@@ -3000,7 +3003,7 @@ function touchLayout(dt) {
   const fit = garage?.browsing ? garage.offer() : null, speed = Math.abs((v ?? car).fwdSpeed || 0);
   touch.set({
     mode: onFoot.bike ? 'bike' : foot ? 'foot' : v?.type === 'helicopter' ? 'heli' : v?.type === 'tank' ? 'tank' : 'drive',
-    held, gun: weapon.spec.name, ammo: weapon.ammo, reserve: weapon.reserveNow, reloading: weapon.reloading, grenades: grenades.count, crouch,
+    rush: !!bikes?.rush?.on, moto: onFoot.bike?.kind === 'moto', held, gun: weapon.spec.name, ammo: weapon.ammo, reserve: weapon.reserveNow, reloading: weapon.reloading, grenades: grenades.count, crouch,
     use: offer, buy: fit, canExit: onFoot.bike ? true : v ? v.type !== 'helicopter' || v.landed || v.altitudeAboveGround <= 3.5 : speed <= 4, stopped: speed < 1 && !touch.state.gas,
     nos: !!onFoot.bike || !!garage?.hasNos, focus: !focusAllowed() ? null : focus.on ? 'on' : focus.meter >= FOCUS.minStart ? 'ready' : null, skip: !!story?.active?.guided || !!nextUp?.shown,
   });
@@ -3848,6 +3851,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   dome.position.set(you.x, 0, you.z);
 
   const seated = !storyCast?.on && !onFoot.active && !photo.on && !film?.shots && !idleCamShown && !titleOn && (!activeVehicle || activeVehicle === carVehicle) && chase.inside(car);
+  atWheel ??= new AtTheWheel(onFoot); atWheel.update(dt, garage?.fitted, hero, car, !seated && !flying && !onFoot.active && hero.visible && (!activeVehicle || activeVehicle === carVehicle));
   seatView(hero, seated, car);   // the cabin instead of the driver, the glass and the old trim, only while the lens is in there
   if (film && !film.shots && film.pilot.done) stopFilm();
   if (film?.shots) {

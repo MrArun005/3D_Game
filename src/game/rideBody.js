@@ -56,7 +56,7 @@ export const CRANK_STOP = Math.PI / 2;                       // the cranks wait 
 export class RideBody {
   constructor(who, size, kind) { this.fit(who, size, kind); this.on = 1; this.foot = this.stand = this.look = this.nod = this.t = 0; this.bike = { lean: 0, pitch: 0, steer: 0, crank: 0 }; }
   fit(who, size, kind) {
-    this.who = who; this.size = size; this.kind = kind; const B = this.spec = BIKES[kind], l = this.leg = legOf(who); this.seat = saddleFor(B, l, size); this.tall = (l.a + l.b + l.ankle) * 0.985;
+    this.who = who; this.size = size; this.kind = kind; const B = this.spec = BIKES[kind] ?? kind, l = this.leg = legOf(who); this.seat = saddleFor(B, l, size); this.tall = (l.a + l.b + l.ankle) * 0.985;
     this.reach = [0, 0]; for (const s of [0, 1]) this.reach[s] = this.#trunk(s);
   }
   /** How far this back has to come down for the arms to reach the grips with the elbows a little soft. */

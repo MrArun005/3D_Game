@@ -185,7 +185,7 @@ export function layoutFor(c) {
   }
   if (c.buy) b.buy = c.buy;
   if (c.canExit) b.use = 'EXIT';
-  if (c.mode === 'bike') return Object.assign(b, { gas: 'PEDAL', brake: 'BRAKE', nos: 'SPRINT', handbrake: 'HOP', fire: 'TRICK', camera: 'CAM', horn: 'BELL', lights: 'LAMPS' });
+  if (c.mode === 'bike') return Object.assign(b, { gas: c.moto ? 'GAS' : 'PEDAL', brake: 'BRAKE', nos: c.moto ? 'BOOST' : 'SPRINT', handbrake: c.moto ? 'SLIDE' : 'HOP', fire: 'TRICK', camera: 'CAM', horn: c.rush ? 'KICK' : 'BELL', lights: 'LAMPS' });
   if (c.mode === 'heli') return Object.assign(b, { handbrake: 'UP', down: 'DOWN' });
   b.gas = 'GAS'; b.brake = c.stopped ? 'REVERSE' : 'BRAKE';
   if (c.mode === 'tank') { b.fire = 'FIRE'; return b; }
