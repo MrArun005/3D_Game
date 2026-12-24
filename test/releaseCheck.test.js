@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { blockers, approvalBlockers, workflowProblems, signed, print, rulesSay, gapsSay, GATES, PRINTS } from '../tools/release-check.mjs';
+import { blockers, approvalBlockers, workflowProblems, signed, print, rulesSay, workSay, isRule, USED, FIGURES, gapsSay, GATES, PRINTS } from '../tools/release-check.mjs';
 import { failed, missing, LOST } from '../tools/play-gate.mjs';
 import { buildProblems, listOf, named, LEFT_OUT } from '../tools/build-check.mjs';
 import { testProblems, partOf, hollow, COUNT } from '../tools/ci.mjs';
@@ -137,9 +137,29 @@ test('a build is whole: nothing missing, changed or extra', () => {
 test('what the owner reads first: whether the rules changed, and whether a run was deleted', () => {
   const a = 'a'.repeat(40), t = (o = {}) => ({ truncated: false, tree: Object.entries({ '.github/workflows/ci.yml': '1', 'tools/ci.mjs': '2', 'src/main.js': '3', ...o }).map(([path, sha]) => ({ path, sha, type: 'blob' })) });
   assert.match(rulesSay(a, t(), t({ 'src/main.js': '9' })), /^The release rules are the same/);
-  for (const [o, f] of [[{ 'tools/ci.mjs': '9' }, 'tools/ci.mjs'], [{ '.github/workflows/x.yml': '9' }, 'x.yml'], [{ 'tools/release-check.mjs': '9' }, 'release-check'], [{ 'vite.config.mjs': '9' }, 'vite'], [{ 'tools/public-files.txt': '9' }, 'public-files'], ...['.npmrc', '.env', '.env.production', 'postcss.config.js', 'index.html', 'tools/new.mjs', 'tools/lib/new.mjs', 'something/new', 'test/releaseCheck.test.js', 'docs/RELEASE.md'].map((f) => [{ [f]: '9' }, f])]) { const l = rulesSay(a, t(), t(o)); assert.match(l, /^WARNING: THE RELEASE RULES CHANGED/); assert.ok(l.includes(f)); }
+  for (const [o, f] of [[{ 'tools/ci.mjs': '9' }, 'tools/ci.mjs'], [{ '.github/workflows/x.yml': '9' }, 'x.yml'], [{ 'tools/release-check.mjs': '9' }, 'release-check'], [{ 'vite.config.mjs': '9' }, 'vite'], ...['.npmrc', '.env', '.env.production', 'postcss.config.js', 'index.html', 'tools/browser/x.js', 'something/new', 'test/releaseCheck.test.js', 'docs/RELEASE.md'].map((f) => [{ [f]: '9' }, f])]) { const l = rulesSay(a, t(), t(o)); assert.match(l, /^WARNING: THE RELEASE RULES CHANGED/); assert.ok(l.includes(f)); }
   assert.match(rulesSay(a, t({ 'tools/ci.mjs': '9' }), { truncated: false, tree: t().tree.slice(0, 1) }), /tools\/ci\.mjs/, 'taken away');
-  assert.match(rulesSay(a, t(), t({ 'test/a.test.js': '9', 'test/b.test.js': '9', 'docs/x.md': '9' })), /^The release rules are the same .* 2 test files changed\.$/); assert.match(rulesSay(a, t(), t({ 'tools/ci.mjs': '9', 'test/a.test.js': '9' })), /^WARNING.* 1 test file changed\.$/);
+  assert.match(rulesSay(a, t(), t({ 'test/a.test.js': '9', 'test/b.test.js': '9', 'docs/x.md': '9' })), /^The release rules are the same .*\.$/);  assert.match(rulesSay(a, t(), t({ 'tools/public-files.txt': '9', 'tools/test-count.json': '9', 'tools/robot.mjs': '9', 'CLAUDE.md': '9' })), /^The release rules are the same/, 'ordinary work is no change of the rules');
   assert.match(rulesSay(null), /^THE RELEASE RULES ARE NEW/); for (const [x, y, z] of [[undefined], [a, null, t()], [a, t(), null], [a, { ...t(), truncated: true }, t()], [a, t(), { truncated: false, tree: [] }]]) assert.match(rulesSay(x, y, z), /Treat them as CHANGED/);
   const n = (...l) => l.map((run_number) => ({ run_number })); assert.match(gapsSay(n(7, 6, 5)), /^No CI run is missing/); assert.match(gapsSay(n(9, 7, 6)), /^WARNING: CI run 8 no longer/); for (const x of [null, [], {}]) assert.match(gapsSay(x), /cannot be told/);
+});
+test('ordinary work is told quietly, and loudly when something became less', () => {
+  const a = 'a'.repeat(40), t = (o = {}) => ({ truncated: false, tree: Object.entries({ 'tools/ci.mjs': '2', 'test/x.test.js': '1', ...o }).filter(([, sha]) => sha).map(([path, sha]) => ({ path, sha, type: 'blob' })) });
+  const tests = (n) => JSON.stringify({ 1: [n], 3: [n - 9, 4, 5] }), files = (o = {}) => Object.entries({ ...Object.fromEntries(Array.from({ length: 1000 }, (_, i) => [`models/a${i}.glb`, '0'])), ...o }).filter(([, v]) => v).map(([f, v]) => `${v.repeat(64)} 5 ${f}`).join('\n') + '\n';
+  const was = { tests: tests(1226), files: files() }, say = (is = {}, now = t(), old = was) => workSay(a, t(), now, old, { ...was, ...is }), loud = (l) => l.filter((x) => x.startsWith('WARNING'));
+  assert.deepEqual(say(), ['Tests: 1,226, as many as before.', 'Public files: the same.']); assert.deepEqual(workSay(null), []);
+  const l = say({ tests: tests(1249), files: files({ 'new.glb': '1', 'models/a3.glb': '2' }) }, t({ 'test/x.test.js': '2', 'test/y.test.js': '1', 'tools/robot.mjs': '1', 'CLAUDE.md': '1' }));
+  assert.deepEqual(l, ['Tests: 1,226 to 1,249.', 'Public files: 1 added (new.glb), 1 changed (models/a3.glb).', '2 test files added or changed.', 'Tools and notes that no release uses: CLAUDE.md, tools/robot.mjs.']);
+  assert.match(say({ tests: tests(1225) })[0], /^WARNING: FEWER TESTS .* 1,226 to 1,225/); assert.match(say({ files: files({ 'models/a3.glb': '', 'new.glb': '1' }) })[0], /^WARNING: 1 PUBLIC FILE REMOVED: models\/a3\.glb\./); assert.match(say({}, t({ 'test/x.test.js': '' }))[0], /^WARNING: 1 TEST FILE REMOVED: test\/x\.test\.js/);
+  for (const bad of [null, '', '{}', '{"1":[1249],"3":[1,2,3]}', '{"1":["9"],"3":[3,3,3]}', '{"1":[-3],"3":[-1,-1,-1]}']) { assert.equal(loud(say({ tests: bad })).length, 1, bad); assert.equal(loud(say({}, t(), { ...was, tests: bad })).length, 1, bad); }
+  for (const bad of [null, '', '5 a.glb', files() + 'x\n', files().slice(0, 400)]) assert.equal(loud(say({ files: bad })).length, 1);
+  assert.equal(loud(workSay(undefined, null, null, null, null)).length, 3); assert.equal(loud(say({}, { truncated: true, tree: [] })).length, 1);
+});
+test('every tool that a release runs counts as a rule', () => {
+  const seen = new Set(), todo = ['vite.config.js', ...readdirSync('.github/workflows').map((f) => '.github/workflows/' + f)], known = new Set(readdirSync('tools', { recursive: true }).filter((f) => !f.includes('node_modules')).map((f) => 'tools/' + f.replaceAll('\\', '/')));
+  while (todo.length) { const f = todo.pop(); if (seen.has(f) || !/\.\w+$/.test(f) || /^(src|public)\//.test(f) || !existsSync(f)) continue; seen.add(f); const text = readFileSync(f, 'utf8');
+    for (const [, p] of text.matchAll(/(?:from\s*|import\s*\(?\s*|new URL\(\s*)['"`](\.[^'"`]+)['"`]/g)) todo.push(join(dirname(f), p).replaceAll('\\', '/')); for (const [p] of text.matchAll(/tools\/[\w\-./]+\.\w+/g)) if (known.has(p)) todo.push(p); }
+  const tools = [...seen].filter((f) => f.startsWith('tools/')); assert.ok(tools.length >= 9, tools.join()); const figures = Object.values(FIGURES); assert.ok(figures.every((f) => existsSync(f)));
+  assert.deepEqual(tools.filter((f) => !isRule(f) && !figures.includes(f)), [], 'name it in USED (tools/release-check.mjs)'); assert.ok(['vite.config.js', 'package.json', '.npmrc', 'index.html', 'tools/browser/package-lock.json'].every(isRule));
+  assert.deepEqual([...known].filter((f) => USED.test(f) && f.endsWith('.mjs') && !seen.has(f)), [], 'no release runs it any more');
 });

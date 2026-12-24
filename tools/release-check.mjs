@@ -44,15 +44,53 @@ export function workflowProblems(files, prints = PRINTS) {
 }
 const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a !== '' && a.toLowerCase() === b.toLowerCase();
 
-/** What the owner is told about when it changed: everything outside src/, public/ and docs/, so that a new kind of file cannot be forgotten. Tests are only counted, except the two that guard the release itself. */
-const GUARDS = /^(test\/(releaseCheck|previewGuard)\.test\.js|docs\/RELEASE\.md)$/, isTest = (f) => f.startsWith('test/') && !GUARDS.test(f), isRule = (f) => GUARDS.test(f) || !/^(src|public|docs|test)\//.test(f);
+/** Two figures that move with ordinary work. The owner reads how they moved (workSay), not that a rule changed. */
+export const FIGURES = { tests: 'tools/test-count.json', files: 'tools/public-files.txt' };
+/** The tools a release runs. test/releaseCheck.test.js follows the imports and fails when one is not named here. */
+export const USED = /^tools\/(browser\/.*|(release-check|ci|test-events|play-gate|build-check|preview-guard|bake-city|offline-list)\.mjs)$/;
+const GUARDS = /^(test\/(releaseCheck|previewGuard)\.test\.js|docs\/RELEASE\.md)$/, isTest = (f) => f.startsWith('test/') && !GUARDS.test(f), isGame = (f) => /^(src|public|docs)\//.test(f) && !GUARDS.test(f);
+/** Changed and worth a name, but no part of a release: the other tools, and notes. */
+const isAside = (f) => !isGame(f) && !isTest(f) && !GUARDS.test(f) && !USED.test(f) && (f.startsWith('tools/') || f.endsWith('.md')) && !Object.values(FIGURES).includes(f);
+/** The rules: everything else, so that a new kind of file cannot be forgotten. */
+export const isRule = (f) => !isGame(f) && !isTest(f) && !isAside(f) && !Object.values(FIGURES).includes(f);
+/** What differs between two of GitHub's file trees, or null when they cannot be compared. */
+function differs(then, now) {
+  const [a, b] = [then, now].map((t) => (Array.isArray(t?.tree) && t.truncated === false ? new Map(t.tree.filter((f) => typeof f?.path === 'string' && f.type !== 'tree').map((f) => [f.path, f.sha])) : null));
+  if (![a, b].every((m) => m && [...m.keys()].some(isRule))) return null;
+  return { off: [...new Set([...a.keys(), ...b.keys()])].filter((f) => a.get(f) !== b.get(f)).sort(), gone: [...a.keys()].filter((f) => !b.has(f)).sort() };
+}
 /** The first thing the owner reads: did the rules change since the last release? `then` and `now` are GitHub's file trees, `last` the commit released last (null: none yet, undefined: not known). */
 export function rulesSay(last, then, now) {
   if (last === null) return 'THE RELEASE RULES ARE NEW: nothing has been released with them yet. Read docs/RELEASE.md before you approve.';
-  const map = (t) => (Array.isArray(t?.tree) && t.truncated === false ? new Map(t.tree.filter((f) => typeof f?.path === 'string' && f.type !== 'tree' && (isRule(f.path) || isTest(f.path))).map((f) => [f.path, f.sha])) : null), a = map(then), b = map(now);
-  if (!last || ![a, b].every((m) => m && [...m.keys()].some(isRule))) return 'WARNING: GitHub did not let me compare the release rules with the last release. Treat them as CHANGED and look at them before you approve.';
-  const off = [...new Set([...a.keys(), ...b.keys()])].filter((f) => a.get(f) !== b.get(f)).sort(), rules = off.filter(isRule), n = off.length - rules.length, tests = `${n} test file${n === 1 ? '' : 's'} changed.`;
-  return (rules.length ? `WARNING: THE RELEASE RULES CHANGED since the last release (${last.slice(0, 10)}): ${rules.join(', ')}. Whoever changed them could have loosened a check. Approve only if you know why. ` : `The release rules are the same as at the last release (${last.slice(0, 10)}). `) + tests;
+  const d = last && differs(then, now); if (!d) return 'WARNING: GitHub did not let me compare the release rules with the last release. Treat them as CHANGED and look at them before you approve.';
+  const rules = d.off.filter(isRule);
+  return rules.length ? `WARNING: THE RELEASE RULES CHANGED since the last release (${last.slice(0, 10)}): ${rules.join(', ')}. Whoever changed them could have loosened a check. Approve only if you know why.` : `The release rules are the same as at the last release (${last.slice(0, 10)}).`;
+}
+const some = (l) => l.slice(0, 40).join(', ') + (l.length > 40 ? ` and ${l.length - 40} more` : ''), many = (n, one) => `${n.toLocaleString('en-US')} ${one}${n === 1 ? '' : 's'}`;
+/** How many tests a commit asks for; null when that cannot be read or does not add up. */
+const testsIn = (text) => { try { const c = JSON.parse(text), n = c[1][0]; return Number.isInteger(n) && n > 0 && c[3].length === 3 && c[3].reduce((a, b) => a + b) === n ? n : null; } catch { return null; } };
+const filesIn = (text) => { const l = typeof text === 'string' ? text.trim().split('\n').map((x) => x.match(/^([0-9a-f]{64} \d+) (.+)$/)) : []; return l.length > 99 && l.every(Boolean) ? new Map(l.map((m) => [m[2], m[1]])) : null; };
+/** What ordinary work changed: quiet lines, but a warning when something became less, or cannot be read. `was` and `is` hold the texts of FIGURES at the two commits. */
+export function workSay(last, then, now, was, is) {
+  if (last === null) return [];
+  const loud = [], calm = [], t0 = testsIn(was?.tests), t1 = testsIn(is?.tests), f0 = filesIn(was?.files), f1 = filesIn(is?.files), d = last ? differs(then, now) : null;
+  if (!t0 || !t1) loud.push('WARNING: the number of tests cannot be compared with the last release.');
+  else if (t1 < t0) loud.push(`WARNING: FEWER TESTS than at the last release: ${t0.toLocaleString('en-US')} to ${t1.toLocaleString('en-US')}. Ask which were taken away, and why.`);
+  else calm.push(t1 === t0 ? `Tests: ${t1.toLocaleString('en-US')}, as many as before.` : `Tests: ${t0.toLocaleString('en-US')} to ${t1.toLocaleString('en-US')}.`);
+  if (!f0 || !f1) loud.push('WARNING: the list of public files cannot be compared with the last release.');
+  else {
+    const gone = [...f0.keys()].filter((f) => !f1.has(f)), added = [...f1.keys()].filter((f) => !f0.has(f)), other = [...f1.keys()].filter((f) => f0.has(f) && f0.get(f) !== f1.get(f));
+    if (gone.length) loud.push(`WARNING: ${many(gone.length, 'PUBLIC FILE')} REMOVED: ${gone.join(', ')}.`);
+    calm.push(added.length || other.length ? `Public files: ${[added.length && `${added.length} added (${some(added)})`, other.length && `${other.length} changed (${some(other)})`].filter(Boolean).join(', ')}.` : `Public files: ${gone.length ? 'none added or changed' : 'the same'}.`);
+  }
+  if (!d) loud.push('WARNING: GitHub did not let me compare the test files with the last release.');
+  else {
+    const gone = d.gone.filter(isTest), tests = d.off.filter((f) => isTest(f) && !gone.includes(f)), aside = d.off.filter(isAside);
+    if (gone.length) loud.push(`WARNING: ${many(gone.length, 'TEST FILE')} REMOVED: ${gone.join(', ')}.`);
+    if (tests.length) calm.push(`${many(tests.length, 'test file')} added or changed.`);
+    if (aside.length) calm.push(`Tools and notes that no release uses: ${some(aside)}.`);
+  }
+  return [...loud, ...calm];
 }
 /** A deleted CI run leaves a hole in the run numbers. Which commit it was for cannot be known, so this is shown and does not block. */
 export function gapsSay(runs) {
@@ -154,7 +192,9 @@ async function main() {
     else {      // for the owner's eyes before approving, the rules first, whatever the result
       const past = await get('actions/workflows/release.yml/runs?status=success&per_page=1'), known = Array.isArray(past?.workflow_runs) && Number.isInteger(past.total_count), last = known ? (past.total_count === 0 ? null : past.workflow_runs[0]?.head_sha) : undefined;
       const tree = (c) => (/^[0-9a-f]{40}$/.test(c ?? '') ? get(`git/trees/${c}?recursive=1`) : null);
-      page.push(rulesSay(last, last && await tree(last), last && await tree(commit)), gapsSay((await get('actions/workflows/ci.yml/runs?per_page=100'))?.workflow_runs));
+      const text = async (path, c) => { const f = await get(`contents/${path}?ref=${c}`); return f?.encoding === 'base64' && typeof f.content === 'string' ? Buffer.from(f.content, 'base64').toString('utf8') : null; };
+      const at = async (c) => (/^[0-9a-f]{40}$/.test(c ?? '') ? { tests: await text(FIGURES.tests, c), files: await text(FIGURES.files, c) } : null), then = last && await tree(last), now = last && await tree(commit);
+      page.push(rulesSay(last, then, now), ...workSay(last, then, now, last && await at(last), last && await at(commit)), gapsSay((await get('actions/workflows/ci.yml/runs?per_page=100'))?.workflow_runs));
       const one = (v) => JSON.stringify(String(v ?? '').slice(0, 200)), log = record && await get(`commits?sha=${RECORDS}&path=${commit}.json&per_page=100`);
       page.push('Signed by people:', ...Object.entries(record?.gates ?? {}).map(([k, v]) => `  ${one(k)}: ${one(v?.result)}, by ${one(v?.by)}, ${one(v?.date)}, ${one(v?.what)}`));
       page.push(`The record was written by: ${Array.isArray(log) && log.length ? [...new Set(log.map((c) => one(c.author?.login ?? c.commit?.author?.name)))].join(', ') : 'GitHub does not say. Look at the branch ' + RECORDS}`);

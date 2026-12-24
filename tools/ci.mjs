@@ -8,8 +8,8 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { buildProblems, named, LEFT_OUT } from './build-check.mjs';
 
-/** Exactly so many tests in a part of three, and in all. After adding tests put the new numbers here (the failure names them); a lower number only for a test you removed on purpose. */
-export const COUNT = { 3: [398, 556, 291], 1: [1245] };
+/** Exactly so many tests in a part of three, and in all. After adding tests put the new numbers into test-count.json (the failure names them); a lower number only for a test you removed on purpose. */
+export const COUNT = JSON.parse(readFileSync(new URL('test-count.json', import.meta.url), 'utf8'));
 /** Which part a test file belongs to: by its name, so that a new file does not move the others about. */
 export const partOf = (name, of) => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % of;
 /** What is wrong with a run, from what node's runner reported (tools/test-events.mjs). A test or group that was skipped, put off, left out, empty or stopped has not passed. */
