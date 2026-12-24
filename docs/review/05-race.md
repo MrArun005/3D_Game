@@ -6,7 +6,7 @@
 ## Repaired after session 7's check (docs/audit/7-tests/check-05-race)
 - **Started on foot, the race was always called off.** You walked up to a car that had already gone to the grid. `startCircuitRace` now puts you in it, from wherever you stand, also out of a tank or a helicopter on the ground. In the air it says LAND FIRST, inside a shop it refuses.
 - **Time off the raceway counts only once you have been there.** Until then the lights wait; after 20 s without you the race is called off.
-- **Standing about ends it.** No gate for 120 s and the race is over, with a warning at 90 s. A lap at 20 m/s takes 117 s, so somebody who goes round again for a missed gate has time.
+- **Standing about ends it.** No gate for 240 s and the race is over, with a warning 30 s before. It was 120 s first, and this note said that left time to go round again for a missed gate: wrong, the clock runs from the gate before it, and at 12 to 20 m/s the race was called off. Now there is time from 11 m/s (40 km/h) for every gate that can be missed; at 10 m/s there is not. The price: somebody who parks on the raceway waits four minutes for the story, not two.
 - **The place while driving backwards is right.** It is followed on from where you were. Session 7's `order.mjs`: wrong for 0.0% of the frames in every run but the missed gate.
 - **G asks where you are,** not where the car stands. With the car left at the raceway, G anywhere started a race.
 
@@ -20,6 +20,13 @@
 | `?mode=race` | race starts, as before |
 
 Not run: START from a helicopter, in the air or landed.
+
+## Follow-up (`review/05-race-2`)
+- **A missed gate is announced:** "GATE MISSED · 160 m FROM YOU · GO BACK OR ROUND AGAIN", about a second after you are clear of it, and every 15 s until you take it (`05-race-missed.jpg`). Run for gates 1 to 20 at 15 and 45 m/s: told 49 to 120 m past, each time. The last gate cannot be missed by 32 m to the side, so it was not tried. Never said to anybody who takes every gate: 10, 30 and 50 m/s, in the middle and 12 m to either side, and the KESTREL driver.
+- **START on a platform or a train** says NOT FROM THE RAILWAY. Before, nothing happened.
+- **Four minutes, not two,** for standing about: see above.
+- In the public edition: scene 7 of `race-check.mjs` for the first two, scenes 1, 4 and 5 again. The platform was set by the harness, not walked to.
+- Tests: two new, two longer; those four fail on 204c806.
 
 ## The rivals are slower, so that a real car can win
 With the right place shown, the race still could not be won: no car holds 45 m/s through the bends. `rival.topSpeed` in `raceCircuit.js` is now 32 m/s times the rival's skill, not 37 (104 to 127 km/h, was 120 to 147). Nothing else reads that number: no HUD text, story or police.
@@ -54,12 +61,12 @@ Pictures, `05-race.jpg` (left before, right after): at the flag, and back in the
 No page errors in either build.
 
 ## Tests
-`test/raceEnds.test.js`, ten tests. For the repair three are new and one is longer; those four fail on 1f6e91d. Of the first seven, five fail on 5fdf56e; the one with the KESTREL fails with the rivals at 37; the one on the rivals passing one another guards what was already so. One measures every rival's way round from outside and compares the place on every frame of a race with passing both ways. All 1,189 tests pass.
+`test/raceEnds.test.js`, twelve tests. For the repair three are new and one is longer; those four fail on 1f6e91d. Of the first seven, five fail on 5fdf56e; the one with the KESTREL fails with the rivals at 37; the one on the rivals passing one another guards what was already so. One measures every rival's way round from outside and compares the place on every frame of a race with passing both ways. All 1,191 tests pass.
 
 ## Limits
 - Nobody has driven it by hand. No real graphics card, no phone, WebGL only. Frame rate not measured; no draws added.
 - The flag still falls at the last gate, about 85 m before the line, as before. So lap 1 is short, and a best lap can come from it (finding 5-32).
 - The rivals disappear when the race ends, in view if you stay by the track (finding 5-33).
-- Miss a gate and you are held at it, up to five places down, until you come round again; nothing on the screen says so.
+- Miss a gate and you are held at it, up to five places down, until you come round again; the screen says so (below). It names the distance, not the way, and the gate is not on the map.
 - A race started with police after you takes you away from them, as it did in the car before.
 - R during a race puts you at the nearest junction, as before. If that is off the raceway, the race now ends.

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { RaceCircuit, PURSE } from '../src/game/raceCircuit.js';
-import { getSampledTrack } from '../src/world/raceTrack.js';
+import { getSampledTrack, TRACK_CHECKPOINTS } from '../src/world/raceTrack.js';
 import { drive as race3, DRIVERS } from '../tools/sim/raceway.mjs';
 
 /* The raceway race can be won, says your true place, and ends (audit 5-02, 5-03). The rivals are the game's own. */
@@ -16,6 +16,8 @@ function race() {
   rc.startCircuitRace(car);
   return { rc, car, paid, said, made };
 }
+/** Metres from the line to gate 8. */
+const gate8 = () => { const g = TRACK_CHECKPOINTS[8]; let b = Infinity, s = 0; for (let q = 0; q < LAP; q += 2) { const p = spot(q), d = Math.hypot(p.x - g.x, p.z - g.z); if (d < b) { b = d; s = q; } } return s; };
 /** Drive at a steady speed; `speed(t)` may change it. `each(s, t)` after every frame of the race. */
 function drive(R, speed, each = () => {}) {
   let s = 0, t = 0; const { rc, car } = R;
@@ -81,10 +83,29 @@ test('the lights wait until you are at the grid, and the race is called off if y
   const N = race(); let t = 0; while (N.rc.state !== 'idle' && t < 60) { N.rc.update(DT, N.car, CITY); t += DT; } assert.ok(t > 15 && t < 25, `${t} s`); assert.match(N.said.at(-1), /NEVER CAME/); assert.deepEqual(N.paid, []);
 });
 
-test('standing about on the raceway ends it after two minutes, with a warning; a slow lap does not', () => {
+test('standing about on the raceway ends it after four minutes, with a warning; a slow lap does not', () => {
   const R = race(); let t = 0, warned = 0; while (R.rc.state !== 'idle' && t < 600) { R.rc.update(DT, R.car); t += DT; if (!warned && /ENDS IN 30 S/.test(R.said.at(-1))) warned = t; }
-  assert.ok(t < 130, `${t} s`); assert.ok(t - warned > 28 && t - warned < 32, `warned at ${warned}`); assert.deepEqual(R.paid, []);
+  assert.ok(t > 230 && t < 250, `${t} s`); assert.ok(t - warned > 28 && t - warned < 32, `warned at ${warned}`); assert.deepEqual(R.paid, []);
   const S = race(); let s = 0; for (let i = 0; i < 300 / DT; i++) { if (S.rc.state === 'racing') Object.assign(S.car, spot(s += 8 * DT)); S.rc.update(DT, S.car); } assert.equal(S.rc.state, 'racing', 'about 29 km/h');
+});
+
+/** Past gate 8 at 45 m to the side in lap 1, then on at `v`; `each(rc, s)` after every frame. */
+function miss8(v, each = () => {}) {
+  const R = race(), g = TRACK_CHECKPOINTS[8]; let s = 0;
+  for (let t = 0; t < 900 && R.rc.state !== 'finished' && R.rc.state !== 'idle'; t += DT) { if (R.rc.state === 'racing') { s += v * DT; const p = spot(s); if (s < LAP && Math.hypot(p.x - g.x, p.z - g.z) < 60) p.z -= 45; Object.assign(R.car, p); } R.rc.update(DT, R.car); if (R.rc.state === 'racing') each(R.rc, s); }
+  return R;
+}
+test('a missed gate is announced, and there is time to go round for it once more, even slowly', () => {
+  for (const v of [12, 20, 40]) {
+    let took = 0, first = null; const R = miss8(v, (rc, s) => { if (first === null && rc.past >= 1) first = s; if (!took && rc.playerClearedCount > 8) took = s; });
+    assert.ok(took > LAP, `at ${v} m/s: gate 8 taken after ${took.toFixed(0)} m`); assert.equal(R.rc.state, 'finished', `at ${v} m/s`);
+    const told = R.said.filter((q) => /GATE MISSED/.test(q)); assert.ok(told.length >= 2, `told ${told.length} times`); assert.match(told[0], /^GATE MISSED · \d+ m FROM YOU/);
+    assert.ok(first < gate8() + 60 + 2 * v, `told ${(first - gate8()).toFixed(0)} m past it`);
+  }
+});
+test('nobody who takes every gate is told that they missed one', () => {
+  for (const v of [13, 25, 45]) { const R = race(); drive(R, () => v); assert.equal(R.rc.state, 'finished'); assert.ok(!R.said.some((q) => /MISSED|NO GATE/.test(q)), `at ${v} m/s`); }
+  const hud = []; for (const lat of Object.values(DRIVERS)) race3('kestrel-r', lat, { each: (rc) => { rc.hud ??= { flash: (q) => hud.push(q) }; } }); assert.ok(!hud.some((q) => /MISSED/.test(q)), hud.join(' / '));
 });
 
 test('driving backwards costs you places at once', () => {
@@ -101,6 +122,6 @@ test('arrest and death end the race, and main.js says where the player is', () =
   for (const f of ['onBust', 'onDeath']) assert.match(body(f), /raceCircuit\?\.endRace\(\)/, f);
   assert.match(src, /raceCircuit\.update\(dt, car, playerTarget\)/);
   /* Started on foot you are put in the car, before it goes to the grid: walking up to it took longer than the race waited. */
-  const go = body('startCircuitRace'); assert.doesNotMatch(go, /useVehicle\(/); assert.ok(go.indexOf('onFoot.enter()') > 0 && go.indexOf('onFoot.enter()') < go.indexOf('resetCar(car)'));
+  const go = body('startCircuitRace'); assert.match(go, /if \(rail\?\.at\) \{ hud\.flash\(/, 'the railway says why'); assert.doesNotMatch(go, /useVehicle\(/); assert.ok(go.indexOf('onFoot.enter()') > 0 && go.indexOf('onFoot.enter()') < go.indexOf('resetCar(car)'));
   assert.doesNotMatch(src, /action === 'run' && isRacewayArea\(car\.x/, 'G asks where you are, not where the car stands');
 });
