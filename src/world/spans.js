@@ -593,16 +593,18 @@ export function buildSpan(seg, district, opts = {}) {
        it (2026-12-24): where the edge is open another road runs in, and the post stood
        in its lane with no body (nine on the lift bridge, 61 in the whole bay). Then the
        other side, if that has one; on the raceway island, which has no parapets, the
-       ground beside the kerb, and there it is solid. */
+       ground behind the guard rail (raceTrack.js draws it 2.2 m out). No body there,
+       like the rail and all else beside that track: a post stopped a car dead that had
+       slid a metre off it at 180 km/h, at any distance up to 6 m. */
     const taken = (sd) => { const [qx, , qz] = pt(t, (half - UPSTAND_T * 0.5 - 1.1) * sd, 0), ly = edgeY(sd, t); return (street ??= farLampHeads(district, null, [seg])).some((h) => Math.hypot(h.x - qx, h.z - qz) < 6 && Math.abs(h.y - ly) < 10); };
     const on = (sd) => walls[sd].some(([a, b]) => t >= a && t <= b);
     let side = n % 2 ? 1 : -1, uOff = (half - UPSTAND_T * 0.5) * side, y = edgeY(side, t) + UPSTAND_H;
     if (taken(side)) continue;                    // the street's own lamp stands on the footway right there (dressing.js)
     if (!on(side)) {
-      const [qx, , qz] = pt(t, (half + 0.8) * side, 0);
-      if (district.isRacewayLand?.(qx, qz) && district.tarmacDepth(qx, qz) > 0.3) {
-        uOff = (half + 0.8) * side; y = elev(qx, qz);
-        solids.push({ x: qx, z: qz, hw: 0.2, hd: 0.2, angle: Math.atan2(dz, dx), baseY: y, height: 4 });
+      const [qx, , qz] = pt(t, (half + 3) * side, 0);
+      if (district.isRacewayLand?.(qx, qz)) {
+        if (district.tarmacDepth(qx, qz) < 2.5) continue;
+        uOff = (half + 3) * side; y = elev(qx, qz);
       } else if (on(-side) && !taken(-side)) { side = -side; uOff = -uOff; y = edgeY(side, t) + UPSTAND_H; } else continue;
     }
     const [px, , pz] = pt(t, uOff, 0);

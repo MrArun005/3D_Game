@@ -67,14 +67,20 @@ test('its lamps are its own: the city hangs none in the air beside the parapet, 
   for (const l of [put.filter(([n]) => /lamp_arterial/.test(n)).map(([, x, z]) => ({ x, z })), far]) assert.ok(l.some((h) => tOf(h.x, h.z) < 0 && tOf(h.x, h.z) > -45 && Math.abs(oOf(h.x, h.z)) < half + 3), 'the road up to it keeps its lamps');
 });
 
-test('every lamp the bridge builder hangs, in the whole bay, stands on a wall it built or beside the kerb with a body: none in a lane, none on the lift deck', async () => {
+test('every lamp the bridge builder hangs, in the whole bay, stands on a wall it built or behind the race track\'s rail: none in a lane, none on the lift deck', async () => {
   const { farLampHeads } = await import('../src/world/dressing.js'), { buildSpan, overLiftDeck } = await import('../src/world/spans.js'); let n = 0; const bad = [];
   for (const s of D.segments) {
     const r = buildSpan(s, D), l = Math.hypot(s.bx - s.ax, s.bz - s.az), nx = -(s.bz - s.az) / l, nz = (s.bx - s.ax) / l;
-    for (const p of r.lamps) { n++; const sd = Math.sign((p.x - s.ax) * nx + (p.z - s.az) * nz), x = p.x + nx * sd * 1.1, z = p.z + nz * sd * 1.1; if (overLiftDeck(D, x, z, 3) || !r.solids.some((b) => depthIn(b, x, z) > -0.3)) bad.push(`${s.cls} ${x | 0},${z | 0}`);
+    for (const p of r.lamps) { n++; const sd = Math.sign((p.x - s.ax) * nx + (p.z - s.az) * nz), x = p.x + nx * sd * 1.1, z = p.z + nz * sd * 1.1; if (overLiftDeck(D, x, z, 3) || !D.isRacewayLand(x, z) && !r.solids.some((b) => depthIn(b, x, z) > -0.3)) bad.push(`${s.cls} ${x | 0},${z | 0}`);
       if (farLampHeads(D, null, [s]).some((h) => Math.hypot(h.x - p.x, h.z - p.z) < 5)) bad.push(`beside a street lamp: ${s.cls} ${x | 0},${z | 0}`); }
   }
   assert.ok(n > 150, `${n} lamps`); assert.deepEqual(bad, []);
+});
+
+test('the race track keeps its room: its lamps stand behind the guard rail, clear of every lane, and nothing there stops a car that slides off', async () => {
+  const { buildSpan } = await import('../src/world/spans.js'), all = D.segments.map((s) => [s, buildSpan(s, D)]), land = (p) => D.isRacewayLand(p.x, p.z); let n = 0;
+  for (const [s, r] of all) { const l = Math.hypot(s.bx - s.ax, s.bz - s.az), nx = -(s.bz - s.az) / l, nz = (s.bx - s.ax) / l; for (const p of r.lamps.filter(land)) { n++; const sd = Math.sign((p.x - s.ax) * nx + (p.z - s.az) * nz); assert.ok(D.tarmacDepth(p.x + nx * sd * 1.1, p.z + nz * sd * 1.1) >= 2.5, `${p.x | 0},${p.z | 0}`); } }
+  assert.ok(n > 25, `${n} lamps`); assert.deepEqual(all.flatMap(([, r]) => r.solids).filter((b) => land(b) && b.hw < 0.5), []);
 });
 
 test('one railing along the deck: no other wall runs within 2 m outside it on dry ground', () => {
