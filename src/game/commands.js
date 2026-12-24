@@ -290,8 +290,8 @@ export class CommandEngine {
         const median = n ? (sorted[n >> 1]?.ms || 0).toFixed(1) : '-';
         const p95 = n ? (sorted[Math.min(n - 1, Math.floor(n * 0.95))]?.ms || 0).toFixed(1) : '-';
         const worst = n ? (sorted[n - 1]?.ms || 0).toFixed(1) : '-';
-        const draws = (stats.snapshot.draws || 0) + (stats.snapshot.bundledDraws || 0);
-        const mTris = (((stats.snapshot.tris || 0) + (stats.snapshot.bundledTris || 0)) / 1e6).toFixed(2);
+        const draws = stats.snapshot.draws || 0;
+        const mTris = ((stats.snapshot.tris || 0) / 1e6).toFixed(2);
         const liveChunks = this.ctx.world?.chunks?.size ?? '-';
         const pxRatio = renderer?.getPixelRatio ? renderer.getPixelRatio().toFixed(2) : '-';
         const quality = (this.ctx.isLite ? 'LITE' : 'FULL') + (this.ctx.quality ? `/${this.ctx.quality.name.toUpperCase()}` : '');

@@ -1921,7 +1921,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
     console.info(`car materials dressed: ${n}`);
   }
   world.onChunkBuilt = (ms) => stats.reportChunkBuild(ms);
-  world.onChunkDone = (ms) => stats.reportChunkTotal(ms);
+  world.onChunkDone = (ms, worst) => stats.reportChunkTotal(ms, worst);
   water = buildWater(scene, district, DAY, { pave: assets.mat.walkDistrict?.map });   // city ground wears the pavement slab (water.js)
   if (!new URLSearchParams(location.search).has('nobirds') && Q.birds) birds = createBirds(scene, district, { count: Q.birds });   // one draw; the preset sizes the pool (core/quality.js), ?nobirds off
   buildSurrounds(scene, district.bounds, DAY);
@@ -2297,7 +2297,7 @@ const clock = new GameClock({
   speed: +(new URLSearchParams(location.search).get('clockspeed') ?? 0.1),
 });
 hud.useClock(clock);
-const stats = new Stats();
+const stats = new Stats(renderer);
 window.stats = stats;
 window.renderer = renderer;
 window.scene = scene;
@@ -4113,9 +4113,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     texturesLoading: !!catalogueRef?.texturesLoading,
     bootPhase: boot ? bootPhaseName : null,
   });
-  // counted + replayed-from-bundles: renderer.info alone under-reports by ~75% since the chunks became render bundles
-  const draws = renderer.info.render.drawCalls + (stats.snapshot.bundledDraws || 0);
-  const tris = renderer.info.render.triangles + (stats.snapshot.bundledTris || 0);
+  const { draws, tris } = stats.snapshot;   // the whole frame, replayed chunks included (ui/stats.js sample)
 
   const missionTarget = (story && story.active && story.active.steps[story.stepIdx]?.target)
     ? { x: story.active.steps[story.stepIdx].target.x, z: story.active.steps[story.stepIdx].target.z }
