@@ -116,31 +116,12 @@ export const LANDMARKS = [
     name: 'Harbour Point Turbine & Signal',
     shift: { 498: [-74, 0] },   // metres along and across the lot: its east is the army base (militaryBase.js)
   },
-  /* A FRONTAGE, not a prop (2026-09-10): Poly Haven's CC0 modular tenement
-     facade (James Ray Cock), 51.5 x 17 m assembled, detail on its +Z face,
-     doors at y = -1 over a 1 m foundation. It stands at the lot edge facing
-     the nearest road with a plain massing block behind it, so from the
-     street it is a real Old Quarter block and from the alley a building,
-     not a stage flat. 10.6 MB and ~39k tris -- one of these in the city,
-     lazily loaded like every landmark, keeps the initial download under
-     the 25 MB budget; the factory set (13.8 MB) waits for KTX2. */
-  {
-    file: '/models/vendor/polyhaven/modular_urban_apartments_facade.glb',
-    district: 'OLD QUARTER',
-    minW: 44,
-    maxScale: 1.0,
-    frontage: { assemble: { bays: 17, floors: 4 }, groundY: 0, depth: 14, colour: 0x6f5548 },
-    name: 'Old Quarter tenements',
-    lazy: true,   // 10.6 MB when downloaded: by distance, like the Sketchfab props
-    /* On the full map its lot (block 244, at 1754,1349) is 603 m from the
-       Tokyo spawn (2354,1408), inside LOAD_R: on a machine that has the file
-       (gitignored; tools/polyhaven.mjs, and so on the owner's deploy) the
-       first 2 Hz poll fetched it, and the default boot was 10.6 MB heavier
-       than measured (review 2026-09-23). 450 m keeps it out of the boot with
-       150 m to spare, and still leaves ~20 s of city driving for the download
-       and the ~150-clone assembly. */
-    loadR: 450,
-  },
+  /* The Old Quarter tenements stood in this list until 2026-12-24. Their model
+     (Poly Haven's modular_urban_apartments_facade, CC0, 10.6 MB) was never in
+     the repository, so the game asked for a file that no server has. Their lot
+     (block 226, on the compact map 244) stays the open ground the plan gives
+     it. assembleTenement and `frontage` above and below still work: an entry
+     comes back together with its file, not before it. */
   /* Ours, authored in Blender (tools/blender/build_tokyo_neon_building.py):
      four seeded neon towers -- konbini ground floor, ribbon windows,
      cantilevered kanban blades, rooftop gantry and mast. They stand on the

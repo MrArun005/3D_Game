@@ -91,6 +91,7 @@ import { buildRiverside } from './world/riverside.js';
 import { useDistrict } from './world/metrics.js';
 import { buildCar } from './vehicle/model.js';
 import { createCarState, resetCar, stepVehicle } from './vehicle/dynamics.js';
+import { carPose } from './vehicle/carPose.js';
 import { Vehicle, CarVehicle } from './game/vehicle.js';
 import { HelicopterVehicle, FLIGHT_HELP } from './game/flight.js';
 import { TankVehicle } from './game/tank.js';
@@ -143,7 +144,7 @@ import { HeadlightStreaks, setStreakNight } from './world/streaks.js';
 let streaks = null;   // anamorphic headlight streak pool, built on the first frame that needs it
 import { glow } from './core/additive.js';
 import { titleShot, TITLE_HOUR } from './game/titleShots.js';
-import { absorb, hasLineOfSight } from './game/policeAi.js';
+import { absorb, hasLineOfSight, raceRefused } from './game/policeAi.js';
 import { SkidMarks } from './world/skidmarks.js';
 import { Damage } from './game/damage.js';
 import { signalState } from './world/signals.js';
@@ -600,6 +601,7 @@ let net = null;
 let bustFlash = 0;
 let health = 1;
 
+let sitOut = false;      // the room is racing without you: you were wanted when it started
 /**
  * Join or create a room. The URL is the invite: whoever opens it lands in the
  * same city, on the same course, and can see you drive.
@@ -613,11 +615,12 @@ async function joinRoom(id) {
     hud.setRoom(`ROOM FAILED — ${e.message}`);
     return;
   }
+  sitOut = false;
   net.onRace = (msg) => {
     if (!mission) return;
     // both ends lay the same course from the room's own seed
-    if (msg.k === 'start') mission.start(car, msg.seed);
-    if (msg.k === 'stop') {
+    if (msg.k === 'start') { sitOut = raceRefused(traffic, hud); if (!sitOut) mission.start(car, msg.seed); }
+    if (msg.k === 'stop' && !sitOut) {         // not in it: whatever you are on is yours
       mission.stop(`BEATEN · ${(msg.t ?? 0).toFixed(1)}s`);
     }
   };
@@ -791,6 +794,7 @@ function startHalsteadMile() {
   if (!districtRef) { hud.flash('THE HALSTEAD MILE · CITY STILL LOADING'); return; }
   // six of its eight marks (the lift bridge, the bay) are past the compact city's wall (world/playArea.js)
   if (districtRef.play) { hud.flash('THE HALSTEAD MILE · NEEDS ?fullmap (THE WHOLE BAY)'); return; }
+  if (raceRefused(traffic, hud)) return;
   const start = HALSTEAD_MILE[0];
   resetCar(car);
   car.x = start.x;
@@ -808,6 +812,7 @@ function startHalsteadMile() {
   const line = drivingLine(navigation);
   const n = traffic.startRace?.(line, RIVALS, car.yaw) ?? 0;
   hud.flash(n ? `THE HALSTEAD MILE · ${n} RIVALS · GOLDEN HOUR` : 'THE HALSTEAD MILE · 8 MARKS · GOLDEN HOUR');
+  return true;
 }
 
 function startCircuitRace() {
@@ -818,6 +823,7 @@ function startCircuitRace() {
     return;
   }
   if (dying > 0 || wastedAnim !== 0) return;
+  if (raceRefused(traffic, hud)) return;
   if (robbery?.inside) { hud.flash('HALSTEAD RACEWAY · NOT FROM INSIDE A SHOP'); return; }
   /* Your car goes to the grid, so you go in it, from wherever you stand. Walking up to a door took 7 s and the car had already gone. */
   if (activeVehicle && activeVehicle !== carVehicle) {
@@ -838,6 +844,7 @@ function startCircuitRace() {
   world?.update?.(car.x, car.z);
   spawnSnap = true;
   raceCircuit.startCircuitRace(car);
+  return true;
 }
 window._startCircuitRace = () => startCircuitRace();
 window.startTrackRace = () => startCircuitRace();
@@ -1918,7 +1925,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
     console.info(`car materials dressed: ${n}`);
   }
   world.onChunkBuilt = (ms) => stats.reportChunkBuild(ms);
-  world.onChunkDone = (ms) => stats.reportChunkTotal(ms);
+  world.onChunkDone = (ms, worst) => stats.reportChunkTotal(ms, worst);
   water = buildWater(scene, district, DAY, { pave: assets.mat.walkDistrict?.map });   // city ground wears the pavement slab (water.js)
   if (!new URLSearchParams(location.search).has('nobirds') && Q.birds) birds = createBirds(scene, district, { count: Q.birds });   // one draw; the preset sizes the pool (core/quality.js), ?nobirds off
   buildSurrounds(scene, district.bounds, DAY);
@@ -2048,6 +2055,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
   window._mission = mission;
   window.__startRun = () => {
     if (mission.active) { mission.stop('RUN ABANDONED'); return false; }
+    if (raceRefused(traffic, hud)) return false;
     if (jobs?.job) jobs.toggle(car);   // one route marker at a time
     mission.start(car);
     return true;
@@ -2293,7 +2301,7 @@ const clock = new GameClock({
   speed: +(new URLSearchParams(location.search).get('clockspeed') ?? 0.1),
 });
 hud.useClock(clock);
-const stats = new Stats();
+const stats = new Stats(renderer);
 window.stats = stats;
 window.renderer = renderer;
 window.scene = scene;
@@ -2889,7 +2897,7 @@ const onInputAction = (action) => {
     if (!started) { started = true; hud.dismiss(); }
     if (net) {                                   // a room races; alone you work
       if (mission.active) mission.stop('RUN ABANDONED');
-      else { mission.start(car); net.race({ k: 'start', seed: mission.seed }); }
+      else if (!raceRefused(traffic, hud)) { sitOut = false; mission.start(car); net.race({ k: 'start', seed: mission.seed }); }
     } else jobs?.toggle(car);
   }
   if (action === 'chat') {
@@ -3179,6 +3187,7 @@ let lastTime = performance.now();
 let worldTime = 0;      // shared by the signals and the cars that obey them
 const STEP = 1 / 120;
 let physicsAccumulator = 0;
+const _pose = {};   // carPose: the ground under your car, the body above it
 let frames = 0, elapsed = 0;
 
 let leaving = false, gpuNotice;
@@ -3470,8 +3479,7 @@ function frameBody() {
   if (!activeVehicle || activeVehicle === carVehicle) {
     hero.visible = true;                     // on foot too: it stands where you left it
     hero.userData.driver?.layers.set(onFoot.active ? 31 : 0);   // nobody at the wheel: a layer no camera draws, for skins and seatView own `visible`
-    const gy = (world.district?.elevationAt?.(renderX, renderZ) ?? groundHeightAt(renderX, renderZ));
-    hero.position.set(renderX, gy, renderZ);
+    hero.position.set(renderX, carPose(car, renderX, renderZ, alpha, STEP, _pose).ground, renderZ);   // the ground the physics drives on: kerb and deck too
     hero.rotation.set(0, renderYaw, 0);
   } else {
     hero.visible = false;
@@ -3483,7 +3491,7 @@ function frameBody() {
      height, so the sag has to land on the sprung mass too. */
   let sag = 0;
   for (const w of hero.userData.wheels) sag += (w.flat || 0);
-  body.position.y = renderHeave - (sag / 4) * WHEEL_R * 0.3;
+  body.position.y = (_pose.lift ?? renderHeave) - (sag / 4) * WHEEL_R * 0.3;
   // local x is forward and local z is lateral, so roll goes on x and pitch on z
   body.rotation.set(renderRoll, 0, renderPitch);
   // doors ease toward their target; a slam is a fast ease, not a snap
@@ -3499,7 +3507,7 @@ function frameBody() {
     if (w.front) w.steer.rotation.y = car.steer;
     const idx = (w.front ? 0 : 2) + (w.side > 0 ? 1 : 0);   // FL FR RL RR, the physics' wheel order (this line was lost in a rewrite: every frame threw, the camera froze)
     if (car.flat) car.flat[idx] = w.flat || 0;
-    const localWheelY = (car.wheelGround ? car.wheelGround[idx] - hero.position.y : 0);   // hero.position.y IS gy; gy itself is block-scoped above
+    const localWheelY = (car.wheelGround ? car.wheelGround[idx] - hero.position.y : 0);   // hero.position.y is the ground under the car, from carPose
     w.steer.position.y = localWheelY + WHEEL_R * (1 - (w.flat || 0) * 0.3);
     w.spin.rotation.z += car.wheelW[idx] * dt;
   }
@@ -4110,9 +4118,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     texturesLoading: !!catalogueRef?.texturesLoading,
     bootPhase: boot ? bootPhaseName : null,
   });
-  // counted + replayed-from-bundles: renderer.info alone under-reports by ~75% since the chunks became render bundles
-  const draws = renderer.info.render.drawCalls + (stats.snapshot.bundledDraws || 0);
-  const tris = renderer.info.render.triangles + (stats.snapshot.bundledTris || 0);
+  const { draws, tris } = stats.snapshot;   // the whole frame, replayed chunks included (ui/stats.js sample)
 
   const missionTarget = (story && story.active && story.active.steps[story.stepIdx]?.target)
     ? { x: story.active.steps[story.stepIdx].target.x, z: story.active.steps[story.stepIdx].target.z }

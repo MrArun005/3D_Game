@@ -124,8 +124,7 @@ export class CommandEngine {
       case 'circuit':
       case 'raceway': {
         // Halstead International Raceway -- also Shift+T.
-        this.ctx.startTrackRace?.();
-        chat.post('SYSTEM', '🏎️ HALSTEAD INTERNATIONAL RACEWAY: 2.34 km circuit. Staging 3-lap race…');
+        if (this.ctx.startTrackRace?.()) chat.post('SYSTEM', '🏎️ HALSTEAD INTERNATIONAL RACEWAY: 2.34 km circuit. Staging 3-lap race…');
         break;
       }
 
@@ -133,8 +132,7 @@ export class CommandEngine {
       case 'route':
       case 'scenic': {
         // THE HALSTEAD MILE -- also Shift+R. See game/scenicRoute.js.
-        this.ctx.mile?.();
-        chat.post('SYSTEM', 'THE HALSTEAD MILE: 5.7 km, 8 marks. Old Quarter, the river, the lift bridge at golden hour, the bay.');
+        if (this.ctx.mile?.()) chat.post('SYSTEM', 'THE HALSTEAD MILE: 5.7 km, 8 marks. Old Quarter, the river, the lift bridge at golden hour, the bay.');
         break;
       }
 
@@ -293,8 +291,8 @@ export class CommandEngine {
         const median = n ? (sorted[n >> 1]?.ms || 0).toFixed(1) : '-';
         const p95 = n ? (sorted[Math.min(n - 1, Math.floor(n * 0.95))]?.ms || 0).toFixed(1) : '-';
         const worst = n ? (sorted[n - 1]?.ms || 0).toFixed(1) : '-';
-        const draws = (stats.snapshot.draws || 0) + (stats.snapshot.bundledDraws || 0);
-        const mTris = (((stats.snapshot.tris || 0) + (stats.snapshot.bundledTris || 0)) / 1e6).toFixed(2);
+        const draws = stats.snapshot.draws || 0;
+        const mTris = ((stats.snapshot.tris || 0) / 1e6).toFixed(2);
         const liveChunks = this.ctx.world?.chunks?.size ?? '-';
         const pxRatio = renderer?.getPixelRatio ? renderer.getPixelRatio().toFixed(2) : '-';
         const quality = (this.ctx.isLite ? 'LITE' : 'FULL') + (this.ctx.quality ? `/${this.ctx.quality.name.toUpperCase()}` : '');

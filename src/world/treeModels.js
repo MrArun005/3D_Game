@@ -28,10 +28,10 @@ export async function loadTreeModels(assets) {
   });
   const done = [];
   const forest = await forestMaterials();
-  await Promise.all(Object.entries({...TREE_FILES,poplar:'tree_poplar'}).map(async ([key, stem]) => {
+  await Promise.all(Object.entries({...TREE_FILES,poplar:null}).map(async ([key, stem]) => {
     const kit = forest[key];
     const detailed = kit && await one('forest/'+key);
-    const gltf = detailed || await one(stem);
+    const gltf = detailed || (stem && await one(stem));   // the poplar has its forest/ model only
     if (!gltf) return;
     const built = split(gltf);
     if (!built) return;

@@ -306,8 +306,7 @@ const GUARDED = {
 };
 async function assets() {
   const has = (p) => existsSync(ROOT + 'public' + p), walk = (dir, f) => { for (const e of readdirSync(dir)) { const q = dir + '/' + e; if (statSync(q).isDirectory()) walk(q, f); else f(q); } };
-  const later = '/models/vendor/polyhaven/';                          // downloaded by tools/polyhaven.mjs, git-ignored, asked for with a HEAD first: may be absent
-  const file = (kind, p, by) => p.startsWith(later) ? mark('optional download', p, has(p) ? null : 'absent here, and skipped by the game') : mark(kind, p, has(p) ? null : `missing (${by})`);
+  const file = (kind, p, by) => mark(kind, p, has(p) ? null : `missing (${by})`);
   for (const [n, a] of Object.entries(manifest)) for (const u of [a.url, ...(a.lods ?? [])]) file('catalogue model', u, n);
   const lib = JSON.parse(readFileSync(ROOT + 'public/textures/library.json')).materials;
   for (const [n, m] of Object.entries(lib)) for (const k of ['albedo', 'orm', 'normal']) if (m[k]) { file('library texture', m[k], n); file('library texture (KTX2 twin)', m[k].replace(/^\/textures\/(.*)\.png$/, '/textures/ktx2/$1.ktx2'), n); }
