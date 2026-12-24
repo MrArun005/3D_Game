@@ -13,7 +13,7 @@
   "how": "read",
   "evidence": "The WebGL half of 1-21. New: the reason programs never go is in three itself: the WebGL backend's destroyProgram is an empty function (node_modules/three/build/three.webgpu.js:66282).",
   "severity": "P1",
-  "note": "Letting go of render objects is not enough on WebGL; the program itself has to be deleted or shared."
+  "note": "Corrected: the empty function is not itself a leak. Tested alone, Chromium frees a program once nothing holds it. With the repair in review/batch-1 the number alive levels off (260 to 431 over 513 blocks). What remains is needless rebuilding on WebGL, with a one-line cure tried in a scratch copy: PROGRAMS.md."
  },
  {
   "id": "9-03",
