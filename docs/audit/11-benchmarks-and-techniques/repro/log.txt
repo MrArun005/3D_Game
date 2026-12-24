@@ -143,3 +143,23 @@ coloured meshes with fog switched off in the scene: none
 beside the road, under the deck (3004, 388): physics car y 0.69, street 0, deck 7; car drawn at y 7
 on the crossing street (2893, 2518): physics car y 0.62, street 0, deck 7; car drawn at y 7 (picture: underpass-seen.jpg)
 open street (2358, 1562): physics car y 0.62; car drawn at y 0
+
+== slice 9, counted or as shares; built public edition at a23e3a4's code, no GPU (cross-9.mjs) ==
+tris webgpu high, river-bank: 1335 draws 4.58M tris; shadows 517/1.66M, picture 799/2.92M; textures 679.7 MiB (targets 168.6), three says 635 MB; game counter 3.44M
+tris webgpu high &nobundles: 1546 draws 5.13M; game counter 7.63M
+tris webgl medium, river-bank: 529 draws 2.12M; textures 619 MiB (targets 85.6), three says 596 MB
+hold none: playable, 49.85 MB sent in 282 (another run, line held to 3 Mbit/s: 50.37 in 272)
+hold models/humans/: playable, 45.68 MB sent, 6 files 5.68 MB held back
+hold /city/: playable, 40.50 MB sent, the index of the baked city held back
+hold /models/vendor/kenney/: not playable in 200 s, stops at 90%
+hold /terrain/|/models/vegetation/forest/: not playable in 150 s, stops at 75%
+drive webgpu balanced, benchmark route, share inside grade.render: 0.85, 0.85, 0.81 (960 frames; nearbyBuildings 7.3 calls a frame of 9, 78 of 1394 KB a frame, 0.24 ms)
+drive webgpu balanced &at=tokyo, warp not yet possible, car stayed at 1694,2302: 0.85; nearbyBuildings 66 of 1919 KB
+drive webgpu balanced &at=tokyo, at 2354,1431-1515: 0.71; nearbyBuildings 11.4 calls a frame of 54, 722 of 4289 KB a frame, 1.17 ms
+-- cross-9-lesson.mjs
+120 fps: landed@2.42s, landed@2.42s, landed@2.42s, landed@2.42s
+60 fps: landed@2.43s, landed@2.43s, landed@2.43s, landed@2.43s
+51 fps: landed@2.43s, landed@2.43s, landed@2.43s, landed@2.43s
+50 fps: landed@2.42s, flat@1.04s, flat@1.04s, flat@1.04s
+30 fps: landed@2.43s, flat@1.10s, flat@1.10s, flat@1.10s
+30 with one 10 ms frame as the wheel meets the ramp fps: landed@2.44s, landed@2.44s, landed@2.44s, landed@2.44s

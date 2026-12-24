@@ -22,5 +22,77 @@
   "evidence": "True: asked without a login, the addresses audit-11-benchmarks-and-techniques, audit-base, audit-9-runtime, audit-10-visual-evidence, audit-12-fog and fix-find-the-features all send the metro train model (200, model/gltf-binary, so not the stand-in page). Control: a made-up branch name gives 404. No longer true of every branch: with [skip ci] in the newest commit the Cloudflare build is skipped (audit/base 123f0a0, review/batch-1 ff57b45), and review-batch-1 answers 404.",
   "severity": "P1",
   "note": "Two additions. The GitHub repository is itself public, so pushed code and the do-not-ship files are readable there whatever the previews do: closing previews does not make a branch private. And old copies stay up until someone deletes them. Skipping depends on every pusher remembering the words, so the owner's switch in Cloudflare is still the real fix."
+ },
+ {
+  "id": "9-01",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "The same leak as 1-21, checked there with a control (with disposal the program count stayed at 284-303 instead of 411-1,127). Slice 9's WebGPU heap growth was not repeated.",
+  "severity": "P0",
+  "note": "Count it once with 1-21 and give both one severity. Nobody has yet seen a tab run out of memory."
+ },
+ {
+  "id": "9-02",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "The WebGL half of 1-21. New: the reason programs never go is in three itself: the WebGL backend's destroyProgram is an empty function (node_modules/three/build/three.webgpu.js:66282).",
+  "severity": "P1",
+  "note": "Letting go of render objects is not enough on WebGL; the program itself has to be deleted or shared."
+ },
+ {
+  "id": "9-03",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Counted on the graphics API, WebGPU, High, river bank: 1,335 draws, 4.58M triangles (theirs 1,333 / 4.57M). By pass: sun shadows 517 draws / 1.66M, the picture 799 / 2.92M. A count without render bundles is not lower either: 1,546 / 5.13M. The driving peak was not repeated.",
+  "severity": "P1",
+  "note": "Shadows are over a third of it, so the shadow list is the first place to cut. The game's own counter showed 3.44M for that frame, under the budget: on WebGPU it misses replayed shadow draws (on WebGL it counts too much). A gate must count on the API."
+ },
+ {
+  "id": "9-04",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Counted on the graphics API, one scene: High WebGPU 680 MiB, Medium WebGL 619 MiB; three's own total agrees within 2% (635 and 596). The other presets, and the 28 facade canvases, were not repeated.",
+  "severity": "P1",
+  "note": "Render targets are inside these figures at a 640x360 window (169 MiB on High WebGPU, 86 on Medium WebGL), so a real screen is higher. Slice 13's 558 MB at Medium was another place."
+ },
+ {
+  "id": "9-05",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "The bytes repeat: 49.9 MB in 282 requests (theirs 49.4 in 273). But that is what arrives while a slow machine loads, not what the game waits for. With the people's files never answered (5.7 MB) it still became playable; the same with the baked city files (40.5 MB sent). Without the Kenney cars, or without the trees and mountain relief, it did not start within 150-200 s.",
+  "severity": "P1",
+  "note": "Over 25 MB either way. Without people and baked city about 35 MB: an estimate, the two were not held back in one run. A faster computer would have fetched less by the first frame. Say 'up to 49 MB, at least about 35'."
+ },
+ {
+  "id": "9-06",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "A new list on every call: true. The size depends on the place. Balanced, WebGPU, heap sampler. Kingsway / Little Tokyo street: 11 calls a frame, 54 buildings each, 722 of 4,289 KB a frame (17%), 1.2 ms on this machine. The benchmark route's first 16 s: 7 calls of 9 buildings, 78 of 1,394 KB (6%), 0.24 ms; there three's getMaterialCacheKey makes more (223 KB).",
+  "severity": "P2",
+  "note": "Worth the small fix. Not a third of all garbage in either run, and no stutter was tied to it. Drawing work and material keys make garbage too, so expect a modest gain."
+ },
+ {
+  "id": "9-07",
+  "verdict": "confirmed",
+  "how": "ran",
+  "evidence": "Own stopwatch round grade.render, no profiler, draws dropped so the software rasteriser cannot inflate it: 71-85% of the main thread's frame in five runs on Balanced, WebGPU (theirs 77%).",
+  "severity": "P1",
+  "note": "A share, not a time: this machine has no GPU. The real driver's cost is missing, so the share on a player's computer may differ. Fewer objects drawn is what pays."
+ },
+ {
+  "id": "9-10",
+  "verdict": "confirmed",
+  "how": "read",
+  "evidence": "Looked at their picture; no picture of my own. The colours measured in it agree: road in shade 32,49,79, road in sun 50,65,92, pavement 89,106,137. Even sunlit tarmac is clearly blue, and sun is only about 1.7 times as bright as shade on screen.",
+  "severity": "P1",
+  "note": "An opinion with a number behind it. The first cheap thing to try is a warmer sun and less blue fill, before any new materials."
+ },
+ {
+  "id": "9-14",
+  "verdict": "partly",
+  "how": "ran",
+  "evidence": "The branch's own class, in node, four tries in a row. 120, 60 and 51 fps: landed every time. 50 and 30 fps: the first lands, every later one says 'try again' as the wheel meets the ramp. Cause as they say: flew is cleared only when the first frame of the step is shorter than 0.02 s.",
+  "severity": "P2",
+  "note": "Real, and must be fixed before that branch is merged; the latest branch code still has it. P2 because it is not in main or in the released game, and only the line on screen is wrong: the backflip itself works. One short frame at that moment also lets it pass, so players will see it come and go."
  }
 ]
