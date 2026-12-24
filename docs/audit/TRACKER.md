@@ -84,3 +84,9 @@ Until each exists, every release is blocked: no exceptions. Order and sizes are 
 | Pictures | frozen clock, approved references, comparison | L | |
 | Performance | ten scenes counted in CI, frame times from real devices | L | T3, T4 |
 | Missions | each job played by script in the built game | XL | |
+
+## Owner's message, 24 December about 14:50 IST: a story to play, and at most three sessions
+- **At most two, three at the outside, sessions or agents in total, this one counted.** Closed: 1, 2, 4, 6 to 14. Session 5 has been told to push and stop. Session 3 finishes returning players. With no second session free, checks that need another reader say so instead of being called passed.
+- **Story opening**: `review/15-story-opening` (452d293, on top of `review/batch-1`). Mika gives the first job in person, with a reason, and waits at its end. 1,305 of 1,305 tests; opening, beach and next ring seen in a browser (software renderer). Not read by a second session, not driven by hand from end to end. **Not in `review/batch-1`; waits for the owner.** Evidence: `docs/review/15-story-opening.md` there.
+- Memory after a drive (session 14, `audit/14-download` e984f14, unfinished): still rises 40 to 50 MB (WebGL) or about 118 MB (WebGPU) for each 13.4 km, cause unknown. Open.
+- Asked for: something like "Bike Rush". The game has bicycles and no motorbike. Not started; waits for the owner's choice.
