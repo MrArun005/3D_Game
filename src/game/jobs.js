@@ -1,3 +1,4 @@
+import { saves } from '../core/saves.js';
 import { roadDepth } from '../world/metrics.js';
 import { policeAfter } from './policeAi.js';
 
@@ -30,19 +31,17 @@ export class Jobs {
     let savedCash = 0, savedDone = 0;
     let grantedBonus = false;
     try {
-      if (typeof localStorage !== 'undefined') {
-        savedCash = Number(localStorage.getItem('hb.cash') || 0);
-        savedDone = Number(localStorage.getItem('hb.jobs') || 0);
-        if (!Number.isFinite(savedCash)) savedCash = 0;   // a corrupt value read as NaN, and NaN < price is false: spendCash never failed
-        if (!Number.isFinite(savedDone)) savedDone = 0;
-        // the test-funds grant is a dev convenience: only under ?debug (the flag semantics are unchanged)
-        const debug = typeof location !== 'undefined' && /[?&]debug/.test(location.search);
-        if (debug && !localStorage.getItem('hb.grant_50k')) {
-          savedCash += 50000;
-          grantedBonus = true;
-          localStorage.setItem('hb.grant_50k', '1');
-          localStorage.setItem('hb.cash', String(savedCash));
-        }
+      savedCash = Number(saves.getItem('hb.cash') || 0);
+      savedDone = Number(saves.getItem('hb.jobs') || 0);
+      if (!Number.isFinite(savedCash)) savedCash = 0;   // a corrupt value read as NaN, and NaN < price is false: spendCash never failed
+      if (!Number.isFinite(savedDone)) savedDone = 0;
+      // the test-funds grant is a dev convenience: only under ?debug (the flag semantics are unchanged)
+      const debug = typeof location !== 'undefined' && /[?&]debug/.test(location.search);
+      if (debug && !saves.getItem('hb.grant_50k')) {
+        savedCash += 50000;
+        grantedBonus = true;
+        saves.setItem('hb.grant_50k', '1');
+        saves.setItem('hb.cash', String(savedCash));
       }
     } catch { /* private mode */ }
     this.cash = savedCash;
@@ -200,7 +199,7 @@ export class Jobs {
       window._reputation.adjust(25, 'CIVIC CONTRACT COMPLETED');
     }
     this.cash += pay; this.done++;
-    try { localStorage.setItem('hb.cash', String(this.cash)); localStorage.setItem('hb.jobs', String(this.done)); } catch { /* private mode */ }
+    try { saves.setItem('hb.cash', String(this.cash)); saves.setItem('hb.jobs', String(this.done)); } catch { /* private mode */ }
 
     if (this.hud?.showVictoryBanner) {
       const sub = `${j.kind.toUpperCase()} CONTRACT · ${stars ? `${stars}★ HEAT PENALTY` : 'CLEAN RUN BONUS'}`;
@@ -216,7 +215,7 @@ export class Jobs {
   }
 
 
-  persist() { try { localStorage.setItem('hb.cash', String(this.cash)); } catch { /* private mode */ } this.#show(); }
+  persist() { try { saves.setItem('hb.cash', String(this.cash)); } catch { /* private mode */ } this.#show(); }
 
   fail(why) {
     if (!this.job) return;

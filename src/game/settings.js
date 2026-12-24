@@ -3,6 +3,7 @@
  * Every way of looking round -- mouse, thumb, right stick, photo mode -- goes
  * through turn(), so one setting means the same thing everywhere.
  */
+import { saves } from '../core/saves.js';
 const KEY = 'hb.settings';
 export const LIMITS = { sens: [0.2, 3, 0.1], volume: [0, 1, 0.05] };   // min, max, one press of - or +
 export const DEFAULTS = { invert: false, sens: 1, volume: 1, story: true, follow: false, first: false };    // follow: the camera comes round behind you by itself (off: 2026-12-23); story: the next one is marked in the street (game/nextStory.js)
@@ -17,7 +18,7 @@ export function tidy(raw) {
 }
 
 export class Settings {
-  constructor(store = globalThis.localStorage) {
+  constructor(store = saves) {
     this.store = store;
     let raw = null;
     try { raw = JSON.parse(store.getItem(KEY) || 'null'); } catch { /* private mode, or not ours */ }

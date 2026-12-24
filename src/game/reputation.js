@@ -1,3 +1,4 @@
+import { saves } from '../core/saves.js';
 import * as THREE from 'three';
 
 /**
@@ -108,16 +109,14 @@ export class ReputationSystem {
 
   #load() {
     try {
-      if (typeof localStorage !== 'undefined') {
-        const savedScore = localStorage.getItem('halstead_reputation');
-        if (savedScore !== null) this.score = Math.max(-1000, Math.min(1000, Number(savedScore) || 0));
+      const savedScore = saves.getItem('halstead_reputation');
+      if (savedScore !== null) this.score = Math.max(-1000, Math.min(1000, Number(savedScore) || 0));
 
-        const savedHouses = localStorage.getItem('halstead_safehouses');
-        if (savedHouses) {
-          const ids = JSON.parse(savedHouses);
-          if (Array.isArray(ids)) {
-            for (const id of ids) this.ownedSafehouses.add(id);
-          }
+      const savedHouses = saves.getItem('halstead_safehouses');
+      if (savedHouses) {
+        const ids = JSON.parse(savedHouses);
+        if (Array.isArray(ids)) {
+          for (const id of ids) this.ownedSafehouses.add(id);
         }
       }
     } catch {
@@ -127,10 +126,8 @@ export class ReputationSystem {
 
   #save() {
     try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem('halstead_reputation', String(this.score));
-        localStorage.setItem('halstead_safehouses', JSON.stringify([...this.ownedSafehouses]));
-      }
+      saves.setItem('halstead_reputation', String(this.score));
+      saves.setItem('halstead_safehouses', JSON.stringify([...this.ownedSafehouses]));
     } catch {
       // Ignore
     }

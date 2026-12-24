@@ -1,3 +1,4 @@
+import { saves } from '../core/saves.js';
 import { dress, STREET_START, STYLE_KEY, DEFAULT_STYLE } from '../game/streetStyle.js';
 
 export function wardrobe(foot) {
@@ -55,7 +56,7 @@ export function wardrobe(foot) {
   dialog.querySelector('[data-reset]').onclick = () => apply(DEFAULT_STYLE);
   dialog.querySelector('[data-save]').onclick = () => {
     if (!actor.ready || actor.index < STREET_START) return;
-    try { localStorage.setItem(STYLE_KEY, JSON.stringify(actor.style)); } catch { /* session only */ }
+    try { saves.setItem(STYLE_KEY, JSON.stringify(actor.style)); } catch { /* session only */ }
     dialog.close();
   };
   return {

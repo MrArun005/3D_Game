@@ -15,6 +15,7 @@
  * stall): shadows, bloom, aa (SMAA), msaa, precompile, blur, streamRadius, and the CONSTRUCTED counts.
  * RUNTIME-SAFE knobs: pixel ratio, traffic live count, farTraffic count.
  */
+import { saves } from './saves.js';
 
 export const QUALITY_NAMES = ['auto', 'mobile', 'low', 'balanced', 'medium', 'high', 'ultra'];   // the title-card cycle order
 export const STORAGE_KEY = 'hb.quality';                          // shared with core/gpu.js ('lite' | 'full' live there too)
@@ -178,7 +179,7 @@ export function resolveQuality({ isLite = false, mobile = false, search = null, 
        saved in hb.quality (or picked once from the menu) must never land a
        phone on High. Only ?quality= overrides it. */
     if (!mobile) try {
-      const store = storage ?? (typeof localStorage !== 'undefined' ? localStorage : null);
+      const store = storage ?? saves;
       const saved = (store?.getItem(STORAGE_KEY) || '').toLowerCase();
       if (PRESETS[saved]) { name = saved; source = 'saved'; }
     } catch { /* private mode */ }

@@ -1,3 +1,4 @@
+import { saves } from '../core/saves.js';
 import * as THREE from 'three';
 
 /**
@@ -24,7 +25,7 @@ export class Mission {
     this.points = [];
     this.index = 0;
     this.time = 0;
-    this.best = (typeof localStorage !== 'undefined') ? (Number(localStorage.getItem('hb.best') || 0) || null) : null;
+    this.best = Number(saves.getItem('hb.best') || 0) || null;
     this.message = '';
     this.messageFor = 0;
 
@@ -199,7 +200,7 @@ export class Mission {
     if (this.index >= this.points.length) {
       const t = this.time;
       const record = !this.isJob && (!this.best || t < this.best);
-      if (record) { this.best = t; try { localStorage.setItem('hb.best', String(t)); } catch { /* private mode */ } }
+      if (record) { this.best = t; try { saves.setItem('hb.best', String(t)); } catch { /* private mode */ } }
       this.stop(this.isJob ? '' : `${record ? 'NEW BEST' : 'FINISHED'} · ${t.toFixed(1)}s`);
       if (!this.isJob) {
         if (this.hud?.showVictoryBanner) {

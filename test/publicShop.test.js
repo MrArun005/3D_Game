@@ -1,3 +1,4 @@
+import { pageStorage } from './fixtures/storage.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
@@ -7,7 +8,7 @@ registerHooks({
   load(url, c, next) { const r = next(url, c); if (url.includes('/src/') && r.source) { const s = String(r.source); if (s.includes('import.meta.env')) r.source = s.replaceAll('import.meta.env', "({ VITE_HOSTED: '1' })"); } return r; },
 });
 let saved = {};
-globalThis.localStorage = { getItem: (k) => saved[k] ?? null, setItem: (k, v) => { saved[k] = String(v); } };
+pageStorage(() => saved);
 const { HOSTED, DEFAULT_BODY, isGone, BODIES } = await import('../src/world/vendorCars.js');
 const { Garage, CATALOGUE, PHONE_CARS, RACE_CAR, RACE_CLASS, RACE_NAME, inGarage, carTag, carName } = await import('../src/game/garage.js');
 const { sedans } = await import('../src/vehicle/sedans.js');
