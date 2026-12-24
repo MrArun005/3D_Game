@@ -1,3 +1,5 @@
+> Later the same day: the plan at 9df3a13 has taken in everything below. V00, V10 and V25 are ready too. V10 now has no parking at the kerb of the trial street and leaves the houses where they are; it waits for the owner's yes (D7), V24 for D6.
+
 # Visual plan e199cba: last look, 2026-12-24
 
 Only checked: are my points in, and is anything new wrong. **Nothing new is wrong.** This version was made before its author had my check of be0debf (below). 24 of 27 tasks are ready (V09, V16 and V19 have become so); V00 and V25 need one line changed, V10 is not ready.

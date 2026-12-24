@@ -17,7 +17,7 @@ Taken on 2026-12-24 for the visual plan (task V00). Game code: a23e3a4, whole ba
 Same commands, same seeds, on the commit V10 starts from ("before") and on the changed one ("after"). That commit may no longer be a23e3a4: if the traffic has been repaired by then, take these figures again first, because jams this heavy hide the effect of a narrower street.
 
 ```
-node docs/audit/4-people/base/traffic.mjs --cars=8,14,26,36 --out=traffic.json    # about 10 minutes on 4 cores
+node docs/audit/4-people/base/traffic.mjs --cars=8,14,26,36 --out=traffic.json    # about 10 minutes on 4 cores, prints the gap by vehicle too
 node docs/audit/4-people/base/police.mjs --out=police.json                        # about 5 minutes
 node docs/audit/4-people/base/missions.mjs --out=missions.json                    # about 2 minutes
 ```
@@ -101,7 +101,9 @@ Standing at the start you are too far away for the game to put cars there.
 | tour | 26 | 20 (18 to 98) | 23.2 (21.3 to 27.0) | 1.15 (0.22 to 1.32) |
 | tour | 36 | 49 (35 to 62) | 25.0 (21.3 to 26.5) | 1.14 (0.24 to 1.15) |
 
-The least gap falls to 0.20 m in some runs and is about 1.14 m in others. I did not look into which vehicles those were. No car had a corner more than 10 cm over a kerb; buses did in at most 0.2% of the moments, 1.1 m at the furthest. That is for all streets near you, not only this one.
+The small gaps are all buses. By passing vehicle, least gap to a parked car taken as 1.76 m wide (you at the trial street, all four car counts, 20 runs): cars, taxis, pickups and vans 1.3 to 1.4 m; bus 1.14 m at best, 0.25 m or less in half of the runs, 0.20 m at worst. No car touches a parked one today. In these 20 runs the other figures came out the same as before.
+
+No car had a corner more than 10 cm over a kerb; buses did in at most 0.2% of the moments, 1.1 m at the furthest. That is for all streets near you, not only this one.
 
 ## Police
 
