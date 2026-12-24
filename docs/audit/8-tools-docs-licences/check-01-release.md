@@ -1,5 +1,28 @@
 # Check of review/01-release
 
+## Third round, at 813a3ed (24 December 2026, IST)
+
+**Verdict: PASS.** R4 and R5 are closed, and the eight others still hold. I know of no way to publish without the owner's approval. No gate that is missing, failed, skipped, pending or unreadable gets through, as long as the check itself is not changed.
+
+This is about the code. It rests on the owner's settings (`DASHBOARDS.md`), and nothing of it has run on GitHub yet. No release is possible until the eight missing gates exist.
+
+| What I tried | Result |
+|---|---|
+| All tries against the release check. Session 7 changed the stand-in once more (the day of the commit) and added two; my 224 are untouched | 273 of 273 |
+| Groups of tests switched off: `describe.skip`, `skip: true`, `describe.todo`, a group inside a group, a reason and odd signs in the name; a test without a body | all fail |
+| The build with 320 files taken out, which passed last time | fails at once and names files |
+| 16 other faults in the build (`repro/build-attacks.mjs`): phone controls, helper scripts, a detail model, the garage, a changed byte in a model or script, an extra file, the "do not ship" train put back | 15 caught. One changed byte in the texture decoder, at the same length, is not; harmless |
+| Two folders deleted from `public/` itself. The build then agrees with it and passes | four unit tests go red |
+| Sound build | WebGL 267 s, WebGPU 408 s, both pass |
+| Tests | 1,217 pass (398 + 552 + 267), none skipped |
+
+**What remains, all known**
+- Whoever may write to the repository can change the check, or delete a red run. The ruleset for `main` and the owner reading the change are the lock.
+- The number of tests is now exact. Two branches that both add tests will clash there when merged, and the right number must be put in by hand. That is the price, not a fault.
+- To see on the first real run: the packing step, the play checks on GitHub's machines, and whether the check's token may read the settings. If it may not, releases are blocked, not let through.
+
+---
+
 ## Second round, at de4b542 (24 December 2026, IST)
 
 **Verdict: nearly. Eight of the ten repairs hold. Two (R4 and R5) still let a skipped or missing thing through.** Both are small. I again found no way to publish without the owner's approval.
