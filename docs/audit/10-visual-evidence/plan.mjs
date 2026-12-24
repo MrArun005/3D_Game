@@ -5,7 +5,7 @@ const waves = { A: 'small repairs, the opening crossing, the gate, your cars', B
 const areas = [...new Set(t.map((x) => x.area))];
 const plan = `# Implementation plan for the visual findings
 
-Third revision, after two checks by session 4 (\`plan-check.md\` on \`audit/4-people\`) and with session 2's \`STANDARD.md\` and \`GATE.md\` (\`audit/2-little-tokyo\`).
+Third revision, after three checks by session 4 (\`plan-check.md\` on \`audit/4-people\`) and with session 2's \`STANDARD.md\` and \`GATE.md\` (\`audit/2-little-tokyo\`).
 
 ## For Arun, in short
 | Task | What you get | How it is judged | Needs |
@@ -33,6 +33,8 @@ Third revision, after two checks by session 4 (\`plan-check.md\` on \`audit/4-pe
 | V20, V23 Sea, palms, sky | No straight rays; better palms, clouds, rock | Before beside after | The same |
 | **D** V21, V22 Edges, rain | Calm edges; rain fit to switch on | Your eye, and time on your Mac | Your Mac |
 
+**No figure for today yet**, so the first step of the task is to take it: V00, V01 (part by part), V08 (blank stretches), V10 (by V00), V15 (list of faults), V20, V21.
+
 A: small repairs. B: Little Tokyo to the standard. C: after your yes to Little Tokyo. D: after a measurement on your Mac. Every task is judged by numbers, by eye and in play, never by its author. Details below.
 
 ## Status
@@ -55,7 +57,7 @@ A proposal for the owner and for the lead session, which keeps the only tracker.
 | People within 30 m of the big crossing, balanced | 5 to 6 on average | 18 | \`measure-crossing.mjs\` |
 | People who cross in 120 s | 0 | 20 | \`measure-crossing.mjs\` |
 | Width of the trial street in Little Tokyo | 18 m | 12 m | \`measure-city.mjs\` |
-| Picture lit up by one shot, seen from behind the shoulder | 8 to 9% | 3% | \`measure-picture.py\` |
+| White part of the picture during a shot, from behind the shoulder | 7.0 to 7.1% | 2% | \`measure-picture.py\` |
 | Skin away from the lamps and doors it touched, 1 hit / 6 hits | about 160 mm / 628 mm | 10 mm | \`probe-dent.mjs\`, session 4 |
 | Open blocks without a use, Little Tokyo | 1 of 24 (309) | 0 | \`measure-blocks.mjs\` |
 | Open blocks without a use, whole bay | 121 of 506 | set per district, later | \`measure-blocks.mjs\` |
@@ -104,7 +106,7 @@ Each task starts from the merged one before it. T and 5-, 4- codes are other ses
 | \`quality.js\` | V12, V21 |
 
 ## Open questions for Arun
-**D6** the gate: a red steel arch instead of the shrine shape, with リトル東京 / LITTLE TOKYO and またどうぞ / SEE YOU AGAIN? It is a new gate, not a repair. **D7** widths in Little Tokyo: 12 m for inner streets, 18 m for the street from the gate to the crossing and for the edges? **D8** the twelve lines of STANDARD.md as the pass mark? **D1** the old port runs and is about 58,000 triangles, but has no solids; is switching it on repair or expansion? It stays off until answered. **D5** the plain yellow or white drum at the opening crossing is meant to be plain; keep it, or give it an advert? **D3** rain stays off until Arun has seen it repaired. **D4** V21 and V22 need a run of the hardware suite on the M2 Air.
+**D6** the gate: a red steel arch instead of the shrine shape, with リトル東京 / LITTLE TOKYO and またどうぞ / SEE YOU AGAIN? It is a new gate, not a repair. **D7** widths in Little Tokyo: 12 m for inner streets, while the street from the gate to the crossing (18 m), the edge streets and the viaduct street (26 m) stay as they are? **D8** the twelve lines of STANDARD.md as the pass mark? **D1** the old port runs and is about 58,000 triangles, but has no solids; is switching it on repair or expansion? It stays off until answered. **D5** the plain yellow or white drum at the opening crossing is meant to be plain; keep it, or give it an advert? **D3** rain stays off until Arun has seen it repaired. **D4** V21 and V22 need a run of the hardware suite on the M2 Air.
 
 ## Roads by district (V10)
 Width is kerb to kerb, averaged by length, counted with \`measure-city.mjs\`. The goal and the split into commercial, residential and industrial are my proposal for Arun; the first two columns are counted.
@@ -119,7 +121,7 @@ Width is kerb to kerb, averaged by length, counted with \`measure-city.mjs\`. Th
 | 6 | Northline | 30.0 m | 30.4 m | to be decided with Arun: homes or business | Its buildings are gabled houses, its roads those of an industrial estate |
 | 7 | Steelgate, Harbour Point | 28.0 / 29.4 m | 32.0 / 31.7 m | stay 22 to 28 m | Industrial: room for lorries to turn, rough edges, few trees. Harbour Point only after the harbour is taken up again |
 
-**Little Tokyo, street by street.** The average misleads: it mixes 18 m streets inside with 26 m streets that carry the railway or face another district. Widths proposed in STANDARD.md; places are crossroads (x, z).
+**Little Tokyo, street by street.** The average misleads: it mixes 18 m streets inside with 26 m streets that carry the railway or face another district. No average is a goal. Widths proposed in STANDARD.md (92be449); places are crossroads (x, z).
 
 | | Street | Length | Today | Proposed |
 |---|---|---|---|---|
@@ -131,8 +133,8 @@ Width is kerb to kerb, averaged by length, counted with \`measure-city.mjs\`. Th
 | | (2643, 1032) to (2636, 1248), and (2502, 1136) to (2499, 1244) | 324 m | 18 m | 12 m |
 | | (1937, 1551) to (2765, 1576), east to west, six pieces | 828 m | 18 m | 12 m |
 | | (2502, 1136) to (2778, 1144), and (1950, 1119) to (2088, 1124) | 414 m | 18 m | 12 m |
-| Last | 26 m streets on the edge, shared with another district | 4.2 km (session 4's count) | 26 m | 18 m; the other side has to move too |
-| Stays | The street of the railway viaduct, whose legs stand on the kerb | 0.5 km (session 4's count) | 26 m | 26 m |
+| Stays for now | Edge streets, Little Tokyo on one side | 4.76 km (session 2) | 26 m | 26 m; the houses opposite belong to another district |
+| Stays | The street of the railway viaduct, whose legs stand on the kerb | 0.56 km (session 2) | 26 m | 26 m |
 
 **Correction:** my first plan named the Old Quarter as the trial for narrowing. Its ordinary streets are already 14 m; what looks too wide there are the arterials and the empty plots.
 

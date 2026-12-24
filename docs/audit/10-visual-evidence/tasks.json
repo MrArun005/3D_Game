@@ -14,7 +14,7 @@
   "needs": [],
   "accept": [
    "Traffic: cars standing over 45 s, minute by minute, with 8, 14, 26 and 36 cars at five places, fixed seeds (`traffic-jam.mjs` of session 5). Session 5 has counted 21 of 26 after 15 minutes at the start; extend to 30 minutes.",
-   "Hard braking with nothing ahead (over 4 m/s2, no car, person or red light within 30 m), per car and hour, same runs.",
+   "Hard braking with nothing ahead (over 4 m/s2; no car, person or red light within 30 m, and no bend), per car and hour, same runs.",
    "Police: time from the first star until an officer is within 25 m, 20 seeds at each of three places (`tools/sim/police.mjs`).",
    "Every job, race start, shop and train step in Little Tokyo on one list, with the streets it uses, and whether it can be finished today.",
    "A second run with the same seed gives the same figures."
@@ -47,8 +47,8 @@
   ],
   "needs": [],
   "accept": [
-   "Both cars drawn in the same light and view, part by part (rim, lamp, grille, paint, glass): mean difference 6 of 255 or less per part. Fails today; today's values are written down first.",
-   "Same rim pieces and spokes in both, for all 7 street cars, driving and parked.",
+   "First step: today's difference part by part (rim, lamp, grille, paint, glass), same light and view, for all 7 street cars. Nobody has that figure yet; the limit is then set at no more than half of it, and 6 of 255 is only a first guess.",
+   "**Hard line:** same rim pieces and spokes in both, for all 7 street cars, driving and parked. A mean over a part can hide a wrong rim.",
    "Lamps on or off as they were; no frame in another colour.",
    "Length, width, height and wheel radius still agree to 1 mm (they do today; police bar 20 mm).",
    "Your own car keeps at least the triangles and pieces it has today close up: the street car comes up to it, not the other way round."
@@ -344,7 +344,7 @@
    "5-01 merged (traffic.js)"
   ],
   "accept": [
-   "**In the picture**, from behind the shoulder in shooting.mp4: the bright area that a shot adds covers at most 3% of the frame, glow included (today 8 to 9% in all nine shots; the ball alone about 7%).",
+   "**In the picture**, from behind the shoulder in shooting.mp4: at most 2% of the frame is white (over 200 of 255 in all three colours). Today 7.0 to 7.1% in each of the nine shots.",
    "The flash lasts one or two frames, and no two shots in a row look alike. Its size in metres is no test: 0.52 m passes already.",
    "Smoke: 4 shapes or more, each puff at its own angle, opacity at the edge of its quad 0.",
    "No draw added; one texture of 512 x 512 at most.",
@@ -383,7 +383,7 @@
    "V01"
   ],
   "accept": [
-   "Brightness inside the lit part of the tyre in car-wheel.jpg varies by at least 12 of 255 (standard deviation; today 4.8, at a mean of 1.8, so almost pure black).",
+   "Brightness of the lit part of the tyre in car-wheel.jpg varies by at least 12 of 255 (standard deviation; today 4.8 by measure-picture.py; session 4 gets 1.6 on another part of the tyre).",
    "No draw added; at most 1,500 triangles more on your own car.",
    "No white tyre edge at dusk (test/carLook.test.js still passes)."
   ],
@@ -426,7 +426,8 @@
    "In 50 of 50 scripted exits (carjack and road rage) the look of the person outside equals the look of the driver before.",
    "No driver without a face within 15 m of the lens, police included.",
    "At most 1 draw and 25,000 triangles more in the views carjack and police-close.",
-   "Ten cars taken give at least five different people, and nobody already on the street is taken away to play the driver."
+   "Ten cars taken give at least five different people, and nobody already on the street is taken away to play the driver.",
+   "Nobody in view vanishes."
   ],
   "verify": "Node test over 50 seeds; driver-rage.mp4 and police-close.jpg made again.",
   "evidence": [
@@ -474,7 +475,7 @@
    "Streets not on the list of the current district do not move by a centimetre.",
    "The kerb moves and the pavement gets wider; tarmac is not painted over. At least 2.5 m of pavement stays free of things.",
    "In wave C, arterials that stay wide have a planted median or trees on at least 60% of their length. Parked cars do not count.",
-   "Hard braking with nothing ahead: not more often than in V00, same seeds."
+   "Hard braking with nothing ahead (cars that slow for a bend do not count): not more often than in V00, same seeds."
   ],
   "verify": "measure-city.mjs; the scripts of V00; tools/robot.mjs and tools/inspect.mjs; the mission tests; new stills of the street. Everything repeated for each street.",
   "evidence": [
@@ -638,9 +639,9 @@
    "T5, T2, T8 merged"
   ],
   "accept": [
-   "**What counts as filled:** at least 75% of the points of a 4 m grid over the block lie within 8 m of something that stands or grows there, it has an entrance, and its use is written in the table. A car park, allotment or playground can be filled; bare paving cannot. Today's share is counted per block first.",
-   "309, 292 and 297 each reach the rule above (today 57%, 57% and 68%), with a use written down.",
-   "At least 3 people use each open place by day, and one thing in it is different at night.",
+   "**What counts as a place** (session 4's three lines; the older rule let bare paving pass with a lamp every 16 m): 1. No open stretch of plain ground larger than 12 x 12 m, unless it is the use itself (a pitch, a parking bay, a lawn); lamps, bins and bollards do not break up a stretch. 2. At least three kinds of thing that belong to the use, one of them taller than 2.5 m. 3. At least three people use it by day.",
+   "309 as a whole, and the unused ground of 292 and 297, meet all three lines, with a use written down.",
+   "One thing in each place is different at night.",
    "Other districts later, one at a time. **The number alone never passes the task.**",
    "Built share of at least 0.35 for row and mid blocks only, not for whole districts.",
    "No building kit or plan used more than twice within 150 m.",
@@ -713,7 +714,7 @@
   ],
   "needs": [],
   "accept": [
-   "All 12 bodies, in idle, walk and jog, 20 moments of each clip: no point of the bag inside the arm (0 points), and none over it when seen from the front.",
+   "All 12 bodies, in idle, walk and jog, 20 moments of each clip: no point of the bag inside the arm.",
    "The strap still touches the shoulder; triangles unchanged."
   ],
   "verify": "Node test on the posed bodies, which must fail on a23e3a4; the ten-body sheet of cross-10.jpg and crowd-walk.mp4 made again.",
@@ -743,10 +744,10 @@
   ],
   "needs": [],
   "accept": [
-   "Start: 885 large boards from the kit (`props/billboard_wall`), all with the same surface: The Flats 304, Ashmoor 232, Vellery Row 218, Marrow Hill 120, Old Quarter 11. 856 of them have another within 60 m (`measure-blocks.mjs`).",
+   "Start: 885 large boards from the kit (`props/billboard_wall`, up to 17.4 m2), all with the same surface: The Flats 304, Ashmoor 232, Vellery Row 218, Marrow Hill 120, Old Quarter 11. 856 of them have another within 60 m (`measure-blocks.mjs`).",
    "These are homes: at most one large board on a house front, and at most 300 boards left in the bay.",
    "No two of the same advert within 60 m; at least 12 different ones in use.",
-   "No face larger than 1.5 m2 wears plastic_signage.",
+   "0 of these boards wear plastic_signage. Shop fronts (4,765 pieces), small wall boxes, hoardings and playground slides wear it too and are **not** part of this task (session 4's count).",
    "At most 1 draw more in wall-ashmoor-close."
   ],
   "verify": "Count over all built blocks in node; wall-ashmoor-close.jpg made again.",
@@ -782,7 +783,7 @@
    "V10 for the same district"
   ],
   "accept": [
-   "Start, counted by `measure-blocks.mjs`: in Vellery Row 72% and in Ashmoor 74% of the street front has no ground-floor piece of the kit; 131 of 474 and 162 of 754 buildings have none at all. Houses drawn in one piece have doors of their own, which the script does not see: list those first.",
+   "Start, counted by `measure-blocks.mjs`: in Vellery Row 72% and in Ashmoor 74% of the street front has no ground-floor piece of the kit; 131 of 474 and 162 of 754 buildings have none at all. Houses drawn in one piece have doors of their own, which the script does not see: list those first. Session 4 finds 149 of 491 and 173 of 850 with another rule for what is a street front. First step: count the stretches over 8 m, which nobody has done.",
    "On street-facing ground floors in Vellery Row and Ashmoor, no blank stretch longer than 8 m, and a door on every building.",
    "No Japanese lettering in these districts.",
    "At most 6 draws and 60,000 triangles more in the views wall-vellery-close and wall-ashmoor-close.",
@@ -897,7 +898,8 @@
    "The cause is proven: rays gone with one named part switched off.",
    "**Foam stays:** surf at the shore and foam round piers are as bright and as wide as before in beach.jpg and the pier view (mean brightness of the foam band within 10%).",
    "In swim.mp4 and sea.mp4 no pale straight line longer than 5 m on the water.",
-   "No pass or draw added; at most 1 texture read more a pixel."
+   "No pass or draw added; at most 1 texture read more a pixel.",
+   "First step: today's number of straight lines and the brightness of the foam band, written down before anything changes."
   ],
   "verify": "swim.mp4 and sea.mp4 made again and read by a second reviewer.",
   "evidence": [
@@ -975,7 +977,8 @@
    "On the M2 Air the frame time rises by 1.0 ms or less (middle and 95th percentile), measured with the hardware suite.",
    "Wires in tokyo-crossing-day break into half as many dashes or fewer (today's number counted first).",
    "Off again by one switch.",
-   "Taken at the number of pixels the Mac really draws; lettering at 40 m is as readable as before."
+   "Taken at the number of pixels the Mac really draws; lettering at 40 m is as readable as before.",
+   "First step: today's number of broken pieces of wire, in a picture taken on the Mac."
   ],
   "verify": "Hardware suite on the owner's Mac; tokyo-crossing-day.jpg made again. The software renderer decides nothing about speed here.",
   "evidence": [

@@ -1,6 +1,6 @@
 # Implementation plan for the visual findings
 
-Third revision, after two checks by session 4 (`plan-check.md` on `audit/4-people`) and with session 2's `STANDARD.md` and `GATE.md` (`audit/2-little-tokyo`).
+Third revision, after three checks by session 4 (`plan-check.md` on `audit/4-people`) and with session 2's `STANDARD.md` and `GATE.md` (`audit/2-little-tokyo`).
 
 ## For Arun, in short
 | Task | What you get | How it is judged | Needs |
@@ -28,6 +28,8 @@ Third revision, after two checks by session 4 (`plan-check.md` on `audit/4-peopl
 | V20, V23 Sea, palms, sky | No straight rays; better palms, clouds, rock | Before beside after | The same |
 | **D** V21, V22 Edges, rain | Calm edges; rain fit to switch on | Your eye, and time on your Mac | Your Mac |
 
+**No figure for today yet**, so the first step of the task is to take it: V00, V01 (part by part), V08 (blank stretches), V10 (by V00), V15 (list of faults), V20, V21.
+
 A: small repairs. B: Little Tokyo to the standard. C: after your yes to Little Tokyo. D: after a measurement on your Mac. Every task is judged by numbers, by eye and in play, never by its author. Details below.
 
 ## Status
@@ -50,7 +52,7 @@ A proposal for the owner and for the lead session, which keeps the only tracker.
 | People within 30 m of the big crossing, balanced | 5 to 6 on average | 18 | `measure-crossing.mjs` |
 | People who cross in 120 s | 0 | 20 | `measure-crossing.mjs` |
 | Width of the trial street in Little Tokyo | 18 m | 12 m | `measure-city.mjs` |
-| Picture lit up by one shot, seen from behind the shoulder | 8 to 9% | 3% | `measure-picture.py` |
+| White part of the picture during a shot, from behind the shoulder | 7.0 to 7.1% | 2% | `measure-picture.py` |
 | Skin away from the lamps and doors it touched, 1 hit / 6 hits | about 160 mm / 628 mm | 10 mm | `probe-dent.mjs`, session 4 |
 | Open blocks without a use, Little Tokyo | 1 of 24 (309) | 0 | `measure-blocks.mjs` |
 | Open blocks without a use, whole bay | 121 of 506 | set per district, later | `measure-blocks.mjs` |
@@ -128,7 +130,7 @@ Each task starts from the merged one before it. T and 5-, 4- codes are other ses
 | `quality.js` | V12, V21 |
 
 ## Open questions for Arun
-**D6** the gate: a red steel arch instead of the shrine shape, with リトル東京 / LITTLE TOKYO and またどうぞ / SEE YOU AGAIN? It is a new gate, not a repair. **D7** widths in Little Tokyo: 12 m for inner streets, 18 m for the street from the gate to the crossing and for the edges? **D8** the twelve lines of STANDARD.md as the pass mark? **D1** the old port runs and is about 58,000 triangles, but has no solids; is switching it on repair or expansion? It stays off until answered. **D5** the plain yellow or white drum at the opening crossing is meant to be plain; keep it, or give it an advert? **D3** rain stays off until Arun has seen it repaired. **D4** V21 and V22 need a run of the hardware suite on the M2 Air.
+**D6** the gate: a red steel arch instead of the shrine shape, with リトル東京 / LITTLE TOKYO and またどうぞ / SEE YOU AGAIN? It is a new gate, not a repair. **D7** widths in Little Tokyo: 12 m for inner streets, while the street from the gate to the crossing (18 m), the edge streets and the viaduct street (26 m) stay as they are? **D8** the twelve lines of STANDARD.md as the pass mark? **D1** the old port runs and is about 58,000 triangles, but has no solids; is switching it on repair or expansion? It stays off until answered. **D5** the plain yellow or white drum at the opening crossing is meant to be plain; keep it, or give it an advert? **D3** rain stays off until Arun has seen it repaired. **D4** V21 and V22 need a run of the hardware suite on the M2 Air.
 
 ## Roads by district (V10)
 Width is kerb to kerb, averaged by length, counted with `measure-city.mjs`. The goal and the split into commercial, residential and industrial are my proposal for Arun; the first two columns are counted.
@@ -143,7 +145,7 @@ Width is kerb to kerb, averaged by length, counted with `measure-city.mjs`. The 
 | 6 | Northline | 30.0 m | 30.4 m | to be decided with Arun: homes or business | Its buildings are gabled houses, its roads those of an industrial estate |
 | 7 | Steelgate, Harbour Point | 28.0 / 29.4 m | 32.0 / 31.7 m | stay 22 to 28 m | Industrial: room for lorries to turn, rough edges, few trees. Harbour Point only after the harbour is taken up again |
 
-**Little Tokyo, street by street.** The average misleads: it mixes 18 m streets inside with 26 m streets that carry the railway or face another district. Widths proposed in STANDARD.md; places are crossroads (x, z).
+**Little Tokyo, street by street.** The average misleads: it mixes 18 m streets inside with 26 m streets that carry the railway or face another district. No average is a goal. Widths proposed in STANDARD.md (92be449); places are crossroads (x, z).
 
 | | Street | Length | Today | Proposed |
 |---|---|---|---|---|
@@ -155,8 +157,8 @@ Width is kerb to kerb, averaged by length, counted with `measure-city.mjs`. The 
 | | (2643, 1032) to (2636, 1248), and (2502, 1136) to (2499, 1244) | 324 m | 18 m | 12 m |
 | | (1937, 1551) to (2765, 1576), east to west, six pieces | 828 m | 18 m | 12 m |
 | | (2502, 1136) to (2778, 1144), and (1950, 1119) to (2088, 1124) | 414 m | 18 m | 12 m |
-| Last | 26 m streets on the edge, shared with another district | 4.2 km (session 4's count) | 26 m | 18 m; the other side has to move too |
-| Stays | The street of the railway viaduct, whose legs stand on the kerb | 0.5 km (session 4's count) | 26 m | 26 m |
+| Stays for now | Edge streets, Little Tokyo on one side | 4.76 km (session 2) | 26 m | 26 m; the houses opposite belong to another district |
+| Stays | The street of the railway viaduct, whose legs stand on the kerb | 0.56 km (session 2) | 26 m | 26 m |
 
 **Correction:** my first plan named the Old Quarter as the trial for narrowing. Its ordinary streets are already 14 m; what looks too wide there are the arterials and the empty plots.
 
@@ -171,7 +173,7 @@ Without these "no worse than before" in V10 means nothing. Only measuring: no ga
 
 **Numbers**
 - [ ] Traffic: cars standing over 45 s, minute by minute, with 8, 14, 26 and 36 cars at five places, fixed seeds (`traffic-jam.mjs` of session 5). Session 5 has counted 21 of 26 after 15 minutes at the start; extend to 30 minutes.
-- [ ] Hard braking with nothing ahead (over 4 m/s2, no car, person or red light within 30 m), per car and hour, same runs.
+- [ ] Hard braking with nothing ahead (over 4 m/s2; no car, person or red light within 30 m, and no bend), per car and hour, same runs.
 - [ ] Police: time from the first star until an officer is within 25 m, 20 seeds at each of three places (`tools/sim/police.mjs`).
 - [ ] Every job, race start, shop and train step in Little Tokyo on one list, with the streets it uses, and whether it can be finished today.
 - [ ] A second run with the same seed gives the same figures.
@@ -224,7 +226,7 @@ Street by street, never by average. **Trial: one street**, from (2078, 1447) by 
 - [ ] Streets not on the list of the current district do not move by a centimetre.
 - [ ] The kerb moves and the pavement gets wider; tarmac is not painted over. At least 2.5 m of pavement stays free of things.
 - [ ] In wave C, arterials that stay wide have a planted median or trees on at least 60% of their length. Parked cars do not count.
-- [ ] Hard braking with nothing ahead: not more often than in V00, same seeds.
+- [ ] Hard braking with nothing ahead (cars that slow for a bend do not count): not more often than in V00, same seeds.
 
 **What must be seen**
 - [ ] The trial street from both ends and the middle, by day and at 22:00, before and after: the houses close it in, and it looks like a side street of Tokyo.
@@ -251,8 +253,8 @@ Priority 1, wave A, size M. Files: `src/game/garage.js`, `src/world/vendorCars.j
 First write down what differs (rims, lit lamps, paint shine; the size already agrees). Then give both the same rim pieces, lamp state and shine, and find the one greenish frame. Within 6 m of the lens a street car, parked ones included, shows the detail you will drive off in: parked cars are always the middle level today.
 
 **Numbers**
-- [ ] Both cars drawn in the same light and view, part by part (rim, lamp, grille, paint, glass): mean difference 6 of 255 or less per part. Fails today; today's values are written down first.
-- [ ] Same rim pieces and spokes in both, for all 7 street cars, driving and parked.
+- [ ] First step: today's difference part by part (rim, lamp, grille, paint, glass), same light and view, for all 7 street cars. Nobody has that figure yet; the limit is then set at no more than half of it, and 6 of 255 is only a first guess.
+- [ ] **Hard line:** same rim pieces and spokes in both, for all 7 street cars, driving and parked. A mean over a part can hide a wrong rim.
 - [ ] Lamps on or off as they were; no frame in another colour.
 - [ ] Length, width, height and wheel radius still agree to 1 mm (they do today; police bar 20 mm).
 - [ ] Your own car keeps at least the triangles and pieces it has today close up: the street car comes up to it, not the other way round.
@@ -304,7 +306,7 @@ Priority 3, wave B, size S. Files: `src/vehicle/bodies.js`, `src/vehicle/streetA
 Sidewall lettering ring, shoulder and tread pattern on the shared sheet and as relief on your own car.
 
 **Numbers**
-- [ ] Brightness inside the lit part of the tyre in car-wheel.jpg varies by at least 12 of 255 (standard deviation; today 4.8, at a mean of 1.8, so almost pure black).
+- [ ] Brightness of the lit part of the tyre in car-wheel.jpg varies by at least 12 of 255 (standard deviation; today 4.8 by measure-picture.py; session 4 gets 1.6 on another part of the tyre).
 - [ ] No draw added; at most 1,500 triangles more on your own car.
 - [ ] No white tyre edge at dusk (test/carLook.test.js still passes).
 
@@ -331,6 +333,7 @@ Cars within about 25 m carry a body of the street crowd in the seat; the same bo
 - [ ] No driver without a face within 15 m of the lens, police included.
 - [ ] At most 1 draw and 25,000 triangles more in the views carjack and police-close.
 - [ ] Ten cars taken give at least five different people, and nobody already on the street is taken away to play the driver.
+- [ ] Nobody in view vanishes.
 
 **What must be seen**
 - [ ] driver-rage.mp4: the face, hair and coat at the wheel are those of the person who steps out.
@@ -431,9 +434,9 @@ Priority 1, wave B then C, size L. Files: `src/world/district.js`, `src/world/di
 The plan file shows four Little Tokyo blocks without a building, but three are in use: 313 is the garage, 292 has KINGSWAY WINES and the way down to the metro hall, 297 has NIGHT OWL 24, which a job robs. So the trial is **block 309 at (2004, 1607)**, the only open one, and the leftover ground round the two shops. 313 is left alone. Garage, shops, metro stairs, bicycle ramps and the waiting place of the getaway car stay where they are. Other districts only after Little Tokyo meets the standard. No filling with copies: a place without a good idea stays open and is planted.
 
 **Numbers**
-- [ ] **What counts as filled:** at least 75% of the points of a 4 m grid over the block lie within 8 m of something that stands or grows there, it has an entrance, and its use is written in the table. A car park, allotment or playground can be filled; bare paving cannot. Today's share is counted per block first.
-- [ ] 309, 292 and 297 each reach the rule above (today 57%, 57% and 68%), with a use written down.
-- [ ] At least 3 people use each open place by day, and one thing in it is different at night.
+- [ ] **What counts as a place** (session 4's three lines; the older rule let bare paving pass with a lamp every 16 m): 1. No open stretch of plain ground larger than 12 x 12 m, unless it is the use itself (a pitch, a parking bay, a lawn); lamps, bins and bollards do not break up a stretch. 2. At least three kinds of thing that belong to the use, one of them taller than 2.5 m. 3. At least three people use it by day.
+- [ ] 309 as a whole, and the unused ground of 292 and 297, meet all three lines, with a use written down.
+- [ ] One thing in each place is different at night.
 - [ ] Other districts later, one at a time. **The number alone never passes the task.**
 - [ ] Built share of at least 0.35 for row and mid blocks only, not for whole districts.
 - [ ] No building kit or plan used more than twice within 150 m.
@@ -463,10 +466,10 @@ Priority 2, wave C, size S. Files: `src/world/dressing.js`. Needs: nothing.
 Take the large boards from the sign atlas; keep the old surface for small plastic parts.
 
 **Numbers**
-- [ ] Start: 885 large boards from the kit (`props/billboard_wall`), all with the same surface: The Flats 304, Ashmoor 232, Vellery Row 218, Marrow Hill 120, Old Quarter 11. 856 of them have another within 60 m (`measure-blocks.mjs`).
+- [ ] Start: 885 large boards from the kit (`props/billboard_wall`, up to 17.4 m2), all with the same surface: The Flats 304, Ashmoor 232, Vellery Row 218, Marrow Hill 120, Old Quarter 11. 856 of them have another within 60 m (`measure-blocks.mjs`).
 - [ ] These are homes: at most one large board on a house front, and at most 300 boards left in the bay.
 - [ ] No two of the same advert within 60 m; at least 12 different ones in use.
-- [ ] No face larger than 1.5 m2 wears plastic_signage.
+- [ ] 0 of these boards wear plastic_signage. Shop fronts (4,765 pieces), small wall boxes, hoardings and playground slides wear it too and are **not** part of this task (session 4's count).
 - [ ] At most 1 draw more in wall-ashmoor-close.
 
 **What must be seen**
@@ -488,7 +491,7 @@ Priority 2, wave C, size M. Files: `src/world/dressing.js`, `src/world/shopRooms
 Use the painted shop rooms with English signs in Vellery Row, Ashmoor and the Old Quarter; doors and porches where people live.
 
 **Numbers**
-- [ ] Start, counted by `measure-blocks.mjs`: in Vellery Row 72% and in Ashmoor 74% of the street front has no ground-floor piece of the kit; 131 of 474 and 162 of 754 buildings have none at all. Houses drawn in one piece have doors of their own, which the script does not see: list those first.
+- [ ] Start, counted by `measure-blocks.mjs`: in Vellery Row 72% and in Ashmoor 74% of the street front has no ground-floor piece of the kit; 131 of 474 and 162 of 754 buildings have none at all. Houses drawn in one piece have doors of their own, which the script does not see: list those first. Session 4 finds 149 of 491 and 173 of 850 with another rule for what is a street front. First step: count the stretches over 8 m, which nobody has done.
 - [ ] On street-facing ground floors in Vellery Row and Ashmoor, no blank stretch longer than 8 m, and a door on every building.
 - [ ] No Japanese lettering in these districts.
 - [ ] At most 6 draws and 60,000 triangles more in the views wall-vellery-close and wall-ashmoor-close.
@@ -668,7 +671,7 @@ Priority 1, wave A, size S. Files: `src/game/weapon.js`, `src/game/traffic.js`, 
 A star-shaped flash picture for one or two frames, turned at random; four drawn smoke shapes that grow, turn and fade.
 
 **Numbers**
-- [ ] **In the picture**, from behind the shoulder in shooting.mp4: the bright area that a shot adds covers at most 3% of the frame, glow included (today 8 to 9% in all nine shots; the ball alone about 7%).
+- [ ] **In the picture**, from behind the shoulder in shooting.mp4: at most 2% of the frame is white (over 200 of 255 in all three colours). Today 7.0 to 7.1% in each of the nine shots.
 - [ ] The flash lasts one or two frames, and no two shots in a row look alike. Its size in metres is no test: 0.52 m passes already.
 - [ ] Smoke: 4 shapes or more, each puff at its own angle, opacity at the edge of its quad 0.
 - [ ] No draw added; one texture of 512 x 512 at most.
@@ -698,6 +701,7 @@ First find the cause by switching parts off (the line named in the finding is a 
 - [ ] **Foam stays:** surf at the shore and foam round piers are as bright and as wide as before in beach.jpg and the pier view (mean brightness of the foam band within 10%).
 - [ ] In swim.mp4 and sea.mp4 no pale straight line longer than 5 m on the water.
 - [ ] No pass or draw added; at most 1 texture read more a pixel.
+- [ ] First step: today's number of straight lines and the brightness of the foam band, written down before anything changes.
 
 **What must be seen**
 - [ ] swim.mp4 and sea.mp4: water that moves in irregular patches; foam only where waves break.
@@ -746,6 +750,7 @@ Follow 3-P06. Try the cheapest pass first. It goes in only after a measurement o
 - [ ] Wires in tokyo-crossing-day break into half as many dashes or fewer (today's number counted first).
 - [ ] Off again by one switch.
 - [ ] Taken at the number of pixels the Mac really draws; lettering at 40 m is as readable as before.
+- [ ] First step: today's number of broken pieces of wire, in a picture taken on the Mac.
 
 **What must be seen**
 - [ ] tokyo-crossing-day.jpg and a slow camera move: wires hold together and do not crawl; signs stay sharp.
@@ -815,7 +820,7 @@ Priority 3, wave B, size S. Files: `src/world/humanParts.js`. Needs: nothing.
 The finding was wrong at first: the white block is a shoulder bag, both sleeves are sound. Hang the bag behind the hip or lower, so that the arm swings free. Repair shoulderBag, not the sleeves.
 
 **Numbers**
-- [ ] All 12 bodies, in idle, walk and jog, 20 moments of each clip: no point of the bag inside the arm (0 points), and none over it when seen from the front.
+- [ ] All 12 bodies, in idle, walk and jog, 20 moments of each clip: no point of the bag inside the arm.
 - [ ] The strap still touches the shoulder; triangles unchanged.
 
 **What must be seen**
