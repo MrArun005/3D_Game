@@ -6,10 +6,10 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { buildProblems, named, KNOWN_ABSENT, LEFT_OUT } from './build-check.mjs';
+import { buildProblems, named, LEFT_OUT } from './build-check.mjs';
 
 /** Exactly so many tests in a part of three, and in all. After adding tests put the new numbers here (the failure names them); a lower number only for a test you removed on purpose. */
-export const COUNT = { 3: [398, 553, 291], 1: [1242] };
+export const COUNT = { 3: [398, 556, 291], 1: [1245] };
 /** Which part a test file belongs to: by its name, so that a new file does not move the others about. */
 export const partOf = (name, of) => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % of;
 /** What is wrong with a run, from what node's runner reported (tools/test-events.mjs). A test or group that was skipped, put off, left out, empty or stopped has not passed. */
@@ -22,8 +22,8 @@ export function testProblems(events, count) {
   if (c.passed !== c.tests) no.push(`${c.passed} of ${c.tests} passed`);
   return no;
 }
-/** Tests that are only a name: node passes and counts them. */
-export const hollow = (code) => [...code.matchAll(/\b(?:test|it)(?:\.only)?\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1\s*,?\s*(?:\{[^{}]*\}\s*,?\s*)?\)/g)].map((m) => m[2]);
+/** Tests that are only a name: node passes and counts them. A help against forgetting, not a check: a name in a variable or an empty body gets past it. */
+export const hollow = (code) => [...code.matchAll(/(?<![.\w$])(?:test|it)(?:\.only)?\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1\s*,?\s*(?:\{[^{}]*\}\s*,?\s*)?\)/g)].map((m) => m[2]);
 
 const [what = 'all', part = '0', of = '1'] = process.argv.slice(2);
 const run = (cmd, args, env = {}) => { const r = spawnSync(cmd, args, { stdio: 'inherit', env: { ...process.env, ...env } }); if (r.status !== 0) { console.log(`FAILED: ${cmd} ${args.slice(0, 4).join(' ')}`); process.exit(1); } };
@@ -43,8 +43,7 @@ const steps = {
     for (const f of Object.keys(LEFT_OUT)) rmSync('dist/' + f, { recursive: true, force: true });
     run(process.execPath, ['tools/bake-city.mjs']); run(process.execPath, ['tools/offline-list.mjs']);
     writeFileSync('dist/.nojekyll', '');
-    const absent = named(), no = [...buildProblems(['dist']), ...absent.filter((f) => !KNOWN_ABSENT.includes(f)).map((f) => `the game names a file that public/ does not have: ${f}`)];
-    for (const f of absent.filter((x) => KNOWN_ABSENT.includes(x))) console.log(`KNOWN FAULT, not mended yet: the game asks for ${f}, which does not exist`);
+    const no = [...buildProblems(['dist']), ...named().map((f) => `the game names a file that public/ does not have: ${f}`)];
     if (no.length) { console.log(`FAILED: ${no.length} faults in the build: ${no.slice(0, 20).join(', ')}`); process.exit(1); }
   },
   play() { run(process.execPath, ['tools/play-gate.mjs', 'dist']); },

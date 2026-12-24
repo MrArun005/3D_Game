@@ -40,8 +40,8 @@ From then on nothing goes out until the eight missing gates exist, **an urgent r
    `{ "commit": "<full id>", "gates": { "phones": { "result": "pass", "by": "name", "date": "2026-12-24", "what": "iPhone 15, Safari, 20 minutes" } } }`,
    one entry for each gate with `"person": true` in `.github/release-gates.json`. Name, day and words must be real; a blank is no signature, nor is a day before the commit.
 3. Actions, Release, Run workflow on `main`, with the full commit id and the CI number. It lists every reason against, or waits for you.
-   The page of the run then shows, for you to read **before you approve**: in its first line whether any file of the release rules changed since the last
-   release; whether a CI run was deleted; who signed for what; and which account wrote the record. A warning there does not block, you decide.
+   The page of the run then shows, for you to read **before you approve**: in its first line whether anything outside `src/`, `public/` and `docs/` changed since the last
+   release, by name, and how many test files did; whether a CI run was deleted; who signed for what; and which account wrote the record. A warning there does not block, you decide.
 4. The owner opens the run, "Review deployments", "Approve and deploy". The files published are the ones CI built and tested.
    After your approval, right before publishing, everything is read once more. If a tester has taken a pass back or a setting was loosened meanwhile, nothing goes out.
 
@@ -70,10 +70,10 @@ A machine broke down, or a check is flaky. There is no button for it, because th
   If the two differ, nothing goes out. A new gate job is added in both, and written out once more in `test/releaseCheck.test.js`.
 - `ci.yml` and `release.yml` are fingerprinted (`PRINTS`), and their jobs and commands are listed there too. After an agreed change: `sha256sum .github/workflows/*.yml`,
   put the new values and the new commands in. Actions are held to full commit ids, never to a tag.
-- Skipped and postponed tests fail the job, whole groups included, and so do tests without a body. The number of tests must be exactly `COUNT` in `tools/ci.mjs`:
+- Skipped and postponed tests fail the job, whole groups included. A test that is only a name is mostly noticed too, but that is a help, not a check. The number of tests must be exactly `COUNT` in `tools/ci.mjs`:
   **every branch that adds or removes tests puts the new numbers there**, the failure names them. A lower number only for a test removed on purpose.
-- `public/` must be exactly what `tools/public-files.txt` lists, and the build exactly `public/` without the six files of `LEFT_OUT` (`tools/build-check.mjs`, with the reasons),
-  plus what Vite and the two bake steps make. A missing, changed or extra file fails the build job and both play jobs. After changing `public/`:
+- `public/` must be exactly what `tools/public-files.txt` lists (checksum, size, name), and the build exactly `public/` without the six files of `LEFT_OUT` (`tools/build-check.mjs`, with the reasons),
+  plus what Vite and the two bake steps make. A missing, changed or extra file fails the build job and both play jobs. So does a file the code names and nobody has (build job): there is no list of excuses. After changing `public/`:
   `node tools/build-check.mjs --list`, and read the difference before you commit it.
 
 ## The eight gates that have no complete check yet

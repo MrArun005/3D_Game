@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { blockers, approvalBlockers, workflowProblems, signed, print, rulesSay, gapsSay, GATES, PRINTS } from '../tools/release-check.mjs';
 import { failed, missing, LOST } from '../tools/play-gate.mjs';
-import { buildProblems, listOf, named, KNOWN_ABSENT, LEFT_OUT } from '../tools/build-check.mjs';
+import { buildProblems, listOf, named, LEFT_OUT } from '../tools/build-check.mjs';
 import { testProblems, partOf, hollow, COUNT } from '../tools/ci.mjs';
 
 const { gates } = JSON.parse(readFileSync('.github/release-gates.json', 'utf8')), sha = 'a'.repeat(40), owner = 'MrArun005', repo = 'MrArun005/game';
@@ -103,7 +103,7 @@ test('skipped, put off, stopped or vanished tests are not passed tests', () => {
   assert.ok(testProblems(said({}, { off: 'skipped', name: 'g' }), 100).length); for (const t of ['', '{', '{}', '{"off":"only"}']) assert.ok(testProblems(t, 100).length, t);
   for (const f of [undefined, 0, NaN]) assert.ok(testProblems(said(), f).length);
   assert.equal(COUNT[3].reduce((a, b) => a + b), COUNT[1][0]); assert.ok(COUNT[3].every((n) => n > 200));
-  const T = 'te' + 'st'; for (const [t, n] of [["('an idea');", 1], ["('an idea', { timeout: 5 })", 1], ['("it\\"s", )', 1], ["('real', () => {})", 0], ["('real', { timeout: 5 }, () => {})", 0]]) assert.equal(hollow(T + t).length, n, t);
+  const T = 'te' + 'st'; for (const [t, n] of [["('an idea');", 1], ["('an idea', { timeout: 5 })", 1], ['("it\\"s", )', 1], ["('real', () => {})", 0], ["('real', { timeout: 5 }, () => {})", 0], ["X; assert.ok(/a/.test('abc'))", 0]]) assert.equal(hollow(T + t).length, n, t);
   for (const f of readdirSync('test').filter((x) => x.endsWith('.test.js'))) assert.ok([0, 1, 2].includes(partOf(f, 3)));
 });
 test('node itself tells of every way to switch a test off', () => {
@@ -127,8 +127,9 @@ test('a build is whole: nothing missing, changed or extra', () => {
     put(made, 'offline.json', JSON.stringify({ bytes: 3, files: ['/assets/kit-BBBBBBB_.js'] })); };
   make(); assert.deepEqual(buildProblems([made], pub, list), []); assert.equal(Object.keys(LEFT_OUT).length, 6);
   rmSync(join(made, 'models/a7.glb')); rmSync(join(pub, 'models/a7.glb')); assert.match(buildProblems([made], pub, list).join(), /a7\.glb/, 'gone from both'); assert.ok(buildProblems([made], pub, join(dir, 'none')).length, 'no list');
+  make(); for (const r of [pub, made]) put(r, 'models/a7.glb', 'mX'); assert.match(buildProblems([made], pub, list).join(), /a7\.glb/, 'changed in both, the same size');
   make(); put(pub, 'models/metro/new.glb', 'x'); assert.ok(buildProblems([made], pub, list).length, 'a new file next to those left out');
-  assert.equal(readFileSync('tools/public-files.txt', 'utf8'), listOf(), 'after a change in public/: node tools/build-check.mjs --list'); assert.deepEqual(named(), KNOWN_ABSENT);
+  assert.equal(readFileSync('tools/public-files.txt', 'utf8'), listOf(), 'after a change in public/: node tools/build-check.mjs --list'); assert.deepEqual(named(), [], 'the game names a file that nobody has');
   for (const f of ['models/a7.glb', 'index.html', 'assets/index-AAAAAAAA.js', 'assets/kit-BBBBBBB_.js', 'city/' + bin, 'city/index.json', '.nojekyll', 'offline.json']) { make(); rmSync(join(made, f)); assert.ok(buildProblems([made], pub, list).length, 'gone: ' + f); }
   for (const [f, t] of [['models/a7.glb', 'mX'], ['models/a7.glb', ''], ['assets/kit-BBBBBBB_.js', 'k'], ['city/' + bin, 'y'], ['city/index.json', '{}'], ['offline.json', '{}'], ['index.html', ''], ['models/metro/train_ride.glb', 'x'], ['notes.txt', 'x']]) { make(); put(made, f, t); assert.ok(buildProblems([made], pub, list).length, `${f} = "${t}"`); }
   assert.ok(buildProblems([join(dir, 'none')], pub, list).length); assert.ok(buildProblems([], pub, list).length); assert.ok(buildProblems([made], join(dir, 'none'), list).length); rmSync(dir, { recursive: true, force: true });
@@ -136,8 +137,9 @@ test('a build is whole: nothing missing, changed or extra', () => {
 test('what the owner reads first: whether the rules changed, and whether a run was deleted', () => {
   const a = 'a'.repeat(40), t = (o = {}) => ({ truncated: false, tree: Object.entries({ '.github/workflows/ci.yml': '1', 'tools/ci.mjs': '2', 'src/main.js': '3', ...o }).map(([path, sha]) => ({ path, sha, type: 'blob' })) });
   assert.match(rulesSay(a, t(), t({ 'src/main.js': '9' })), /^The release rules are the same/);
-  for (const [o, f] of [[{ 'tools/ci.mjs': '9' }, 'tools/ci.mjs'], [{ '.github/workflows/x.yml': '9' }, 'x.yml'], [{ 'tools/release-check.mjs': '9' }, 'release-check'], [{ 'vite.config.mjs': '9' }, 'vite'], [{ 'tools/public-files.txt': '9' }, 'public-files']]) { const l = rulesSay(a, t(), t(o)); assert.match(l, /^WARNING: THE RELEASE RULES CHANGED/); assert.ok(l.includes(f)); }
+  for (const [o, f] of [[{ 'tools/ci.mjs': '9' }, 'tools/ci.mjs'], [{ '.github/workflows/x.yml': '9' }, 'x.yml'], [{ 'tools/release-check.mjs': '9' }, 'release-check'], [{ 'vite.config.mjs': '9' }, 'vite'], [{ 'tools/public-files.txt': '9' }, 'public-files'], ...['.npmrc', '.env', '.env.production', 'postcss.config.js', 'index.html', 'tools/new.mjs', 'tools/lib/new.mjs', 'something/new', 'test/releaseCheck.test.js', 'docs/RELEASE.md'].map((f) => [{ [f]: '9' }, f])]) { const l = rulesSay(a, t(), t(o)); assert.match(l, /^WARNING: THE RELEASE RULES CHANGED/); assert.ok(l.includes(f)); }
   assert.match(rulesSay(a, t({ 'tools/ci.mjs': '9' }), { truncated: false, tree: t().tree.slice(0, 1) }), /tools\/ci\.mjs/, 'taken away');
+  assert.match(rulesSay(a, t(), t({ 'test/a.test.js': '9', 'test/b.test.js': '9', 'docs/x.md': '9' })), /^The release rules are the same .* 2 test files changed\.$/); assert.match(rulesSay(a, t(), t({ 'tools/ci.mjs': '9', 'test/a.test.js': '9' })), /^WARNING.* 1 test file changed\.$/);
   assert.match(rulesSay(null), /^THE RELEASE RULES ARE NEW/); for (const [x, y, z] of [[undefined], [a, null, t()], [a, t(), null], [a, { ...t(), truncated: true }, t()], [a, t(), { truncated: false, tree: [] }]]) assert.match(rulesSay(x, y, z), /Treat them as CHANGED/);
   const n = (...l) => l.map((run_number) => ({ run_number })); assert.match(gapsSay(n(7, 6, 5)), /^No CI run is missing/); assert.match(gapsSay(n(9, 7, 6)), /^WARNING: CI run 8 no longer/); for (const x of [null, [], {}]) assert.match(gapsSay(x), /cannot be told/);
 });

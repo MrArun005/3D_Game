@@ -44,15 +44,15 @@ export function workflowProblems(files, prints = PRINTS) {
 }
 const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a !== '' && a.toLowerCase() === b.toLowerCase();
 
-/** The files that decide what may be published. */
-const RULES = /^(\.github\/|tools\/browser\/|tools\/(release-check|ci|test-events|play-gate|build-check|preview-guard|bake-city|offline-list)\.mjs$|tools\/public-files\.txt$|test\/(releaseCheck|previewGuard)\.test\.js$|(vite\.config\.\w+|package(-lock)?\.json|vercel\.json|wrangler\.\w+)$|docs\/RELEASE\.md$)/;
+/** What the owner is told about when it changed: everything outside src/, public/ and docs/, so that a new kind of file cannot be forgotten. Tests are only counted, except the two that guard the release itself. */
+const GUARDS = /^(test\/(releaseCheck|previewGuard)\.test\.js|docs\/RELEASE\.md)$/, isTest = (f) => f.startsWith('test/') && !GUARDS.test(f), isRule = (f) => GUARDS.test(f) || !/^(src|public|docs|test)\//.test(f);
 /** The first thing the owner reads: did the rules change since the last release? `then` and `now` are GitHub's file trees, `last` the commit released last (null: none yet, undefined: not known). */
 export function rulesSay(last, then, now) {
   if (last === null) return 'THE RELEASE RULES ARE NEW: nothing has been released with them yet. Read docs/RELEASE.md before you approve.';
-  const map = (t) => (Array.isArray(t?.tree) && t.truncated === false ? new Map(t.tree.filter((f) => f?.type === 'blob' && RULES.test(f.path)).map((f) => [f.path, f.sha])) : null), a = map(then), b = map(now);
-  if (!last || !a?.size || !b?.size) return 'WARNING: GitHub did not let me compare the release rules with the last release. Treat them as CHANGED and look at them before you approve.';
-  const off = [...new Set([...a.keys(), ...b.keys()])].filter((f) => a.get(f) !== b.get(f)).sort();
-  return off.length ? `WARNING: THE RELEASE RULES CHANGED since the last release (${last.slice(0, 10)}): ${off.join(', ')}. Whoever changed them could have loosened a check. Approve only if you know why.` : `The release rules are the same as at the last release (${last.slice(0, 10)}).`;
+  const map = (t) => (Array.isArray(t?.tree) && t.truncated === false ? new Map(t.tree.filter((f) => typeof f?.path === 'string' && f.type !== 'tree' && (isRule(f.path) || isTest(f.path))).map((f) => [f.path, f.sha])) : null), a = map(then), b = map(now);
+  if (!last || ![a, b].every((m) => m && [...m.keys()].some(isRule))) return 'WARNING: GitHub did not let me compare the release rules with the last release. Treat them as CHANGED and look at them before you approve.';
+  const off = [...new Set([...a.keys(), ...b.keys()])].filter((f) => a.get(f) !== b.get(f)).sort(), rules = off.filter(isRule), n = off.length - rules.length, tests = `${n} test file${n === 1 ? '' : 's'} changed.`;
+  return (rules.length ? `WARNING: THE RELEASE RULES CHANGED since the last release (${last.slice(0, 10)}): ${rules.join(', ')}. Whoever changed them could have loosened a check. Approve only if you know why. ` : `The release rules are the same as at the last release (${last.slice(0, 10)}). `) + tests;
 }
 /** A deleted CI run leaves a hole in the run numbers. Which commit it was for cannot be known, so this is shown and does not block. */
 export function gapsSay(runs) {

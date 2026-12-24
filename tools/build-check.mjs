@@ -1,10 +1,10 @@
 // Is the finished build whole? It must hold exactly: public/ without the six files left out on purpose, the scripts and styles its
 // own code names, the baked city, index.html, offline.json and .nojekyll. Nothing missing, nothing changed, nothing extra.
-// And public/ itself must hold exactly what tools/public-files.txt says, so that a file lost from both is seen.
+// And public/ itself must hold exactly what tools/public-files.txt says, so that a file lost from both, or changed in both, is seen.
 //   node tools/build-check.mjs --list     after adding or changing a file in public/: writes that list anew. Read the difference before you commit it.
 // ci.mjs asks this at the end of the build, and play-gate.mjs again before it starts the browser.
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -19,12 +19,11 @@ export const LEFT_OUT = {
 const PUBLIC = fileURLToPath(new URL('../public', import.meta.url));
 const walk = (d, p = '') => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name), p + e.name + '/') : [p + e.name]));
 const LIST = fileURLToPath(new URL('public-files.txt', import.meta.url));
-/** "size path" for every file of public/, in the order of their names. */
-export const listOf = (pub = PUBLIC) => walk(pub).sort().map((f) => `${statSync(join(pub, f)).size} ${f}`).join('\n') + '\n';
+const sha = (b) => createHash('sha256').update(b).digest('hex');
+/** "sha256 size path" for every file of public/, in the order of their names. */
+export const listOf = (pub = PUBLIC) => walk(pub).sort().map((f) => { const b = readFileSync(join(pub, f)); return `${sha(b)} ${b.length} ${f}`; }).join('\n') + '\n';
 
-/** Asked for by the game and never in this repository: the Old Quarter tenements, on the whole map only (world/landmarks.js). A known fault of the game, said at every build until it is mended. */
-export const KNOWN_ABSENT = ['models/vendor/polyhaven/modular_urban_apartments_facade.glb'];
-/** Files that the game's code names in full and public/ does not have. A path put together from pieces cannot be seen here; the list and the play check are for those. */
+/** Files that the game's code names in full and public/ does not have. Any one of them fails the build; there is no list of excuses. Paths put together from pieces: test/modelFiles.test.js for the models. */
 export function named(src = fileURLToPath(new URL('../src', import.meta.url)), pub = PUBLIC) {
   const code = walk(src).filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(src, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')).join('\n');
   return [...new Set([...code.matchAll(/['"`(]\.?\/?((?:basis|boot|fonts|icons|models|share|terrain|textures)\/[\w\-./]+\.\w+)['"`)?]/g)].map((m) => m[1]))].filter((f) => !existsSync(join(pub, f)));
@@ -47,7 +46,7 @@ export function buildProblems(roots, pub = PUBLIC, list = LIST) {
     while (queue.length) { const f = 'assets/' + queue.pop(); if (known.has(f)) continue; const b = need(f); scripts++; if (b && !b.length) no.push(`empty: ${f}`); if (/\.(js|css)$/.test(f)) queue.push(...names(b)); }
     if (scripts < 2) no.push('index.html names no scripts');
     const cells = Object.values(json('city/index.json') ?? {}); if (!cells.length) no.push('the baked city is empty');
-    for (const c of cells) { const b = need('city/' + c); if (b && createHash('sha256').update(b).digest('hex').slice(0, 20) + '.bin' !== c) no.push(`changed: city/${c}`); }
+    for (const c of cells) { const b = need('city/' + c); if (b && sha(b).slice(0, 20) + '.bin' !== c) no.push(`changed: city/${c}`); }
     const saved = json('offline.json'); let bytes = 0;
     if (!saved?.files?.length) no.push('offline.json lists nothing');
     for (const f of saved?.files ?? []) { const p = where(f.slice(1)); if (p) bytes += readFileSync(p).length; else no.push(`offline.json lists a missing file: ${f}`); }
