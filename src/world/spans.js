@@ -66,6 +66,7 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../core/rng.js';
 import { boxM, quadM, cylM, at, Parts } from './artKit.js';
+import { farLampHeads } from './dressing.js';
 import { DECK_T, FOOTWAY, profileAt } from './district.js';
 
 export const WATER_Y = -2.6;        // water.js WATER_Y, and districtWorld's `ground()` over water
@@ -427,6 +428,7 @@ export function buildSpan(seg, district, opts = {}) {
     }
   }
 
+  const walls = { 1: [], [-1]: [] };             // where each side's parapet stands and is solid: what a lamp may stand on
   /** The parapet across the road at `t`, from offset `a` to `b`: upstand, rails, posts and its solid. */
   const across = (t, a, b, y) => {
     fence(push, pt(t, a, y), pt(t, b, y), rails);
@@ -478,6 +480,9 @@ export function buildSpan(seg, district, opts = {}) {
        UNDER the edge is at another level and keeps the parapet over it.
        Sampled every metre; the open stretches come back as intervals. */
     const ivs = [];
+    /* Nothing on the lift bridge's own deck: a street that leaves it at a slant had
+       its first 7 m of wall standing in there, end on to the traffic (2026-12-24). */
+    const onLift = (t) => { const [qx, , qz] = pt(t, uOff, 0); return overLiftDeck(district, qx, qz) || (overLiftDeck(district, qx, qz, 2.2) && !open1(t)); };   // nor a second one a step outside its wall, unless there is water under it
     /* On whole metres of the segment, so two chunks ask at the same places. A
        run begins half a metre before the first metre that needs it. */
     for (const [da, db] of low ? decked.map(([a, b]) => [Math.max(tLo, a - 2), Math.min(tHi, b + 2)]).flatMap((r) => (cut ? without(r, [cut]) : [r])) : decked) {
@@ -485,9 +490,9 @@ export function buildSpan(seg, district, opts = {}) {
       for (let t = da; ; t = Math.min(db, Math.floor(t + 1 + 1e-6))) {
         const [px, , pz] = pt(t, uOff, 0);
         // water right outside the kerb is never a junction, whatever road ends round the corner
-        const ok = open1(t) || (need(t) && !junctionAt(district, seg, px, pz, edgeY(side, t)));
-        if (ok && open === null) open = Math.max(da, t - 0.5);
-        if ((!ok || t >= db) && open !== null) { if (t - open > 0.5) ivs.push([open, t]); open = null; }
+        const ok = !onLift(t) && (open1(t) || (need(t) && !junctionAt(district, seg, px, pz, edgeY(side, t))));
+        if (ok && open === null) { open = Math.max(da, t - 0.5); while (open < t && onLift(open)) open += 0.1; }
+        if ((!ok || t >= db) && open !== null) { let end = t; while (end > open && onLift(end)) end -= 0.1; if (end - open > 0.5) ivs.push([open, end]); open = null; }
         if (t >= db) break;
       }
     }
@@ -532,7 +537,7 @@ export function buildSpan(seg, district, opts = {}) {
            stand > 0.3 m over the surface there go. */
         const mx = (pa[0] + pb[0]) * 0.5, mz = (pa[2] + pb[2]) * 0.5;
         if (baseY < 2.4 && elev(mx, mz, baseY) < baseY - 0.3) continue;   // the surface on the parapet's own layer
-        solids.push({ x: mx, z: mz, hw: (b - a) / 2, hd: UPSTAND_T * 0.5 + 0.15, angle: Math.atan2(dz, dx), baseY });
+        solids.push({ x: mx, z: mz, hw: (b - a) / 2, hd: UPSTAND_T * 0.5 + 0.15, angle: Math.atan2(dz, dx), baseY }); walls[side].push([a, b]);
       }
     }
   }
@@ -579,13 +584,29 @@ export function buildSpan(seg, district, opts = {}) {
   }
 
   // ---------------------------------------------------------------- lamps
+  let street = null;
   for (let tc = LAMP_STEP * 0.5, n = 0; tc < L && n < 64; tc += LAMP_STEP, n++) {
     const t = tOf(tc);
     if (!inChunk(t)) continue;
     if (midY(t) < 1.2) continue;                  // still on the embankment
-    const side = n % 2 ? 1 : -1;                  // alternating, indexed from the segment start
-    const uOff = (half - UPSTAND_T * 0.5) * side;
-    const y = edgeY(side, t) + UPSTAND_H;
+    /* Alternating, indexed from the segment start, and only where a parapet carries
+       it (2026-12-24): where the edge is open another road runs in, and the post stood
+       in its lane with no body (nine on the lift bridge, 61 in the whole bay). Then the
+       other side, if that has one; on the raceway island, which has no parapets, the
+       ground behind the guard rail (raceTrack.js draws it 2.2 m out). No body there,
+       like the rail and all else beside that track: a post stopped a car dead that had
+       slid a metre off it at 180 km/h, at any distance up to 6 m. */
+    const taken = (sd) => { const [qx, , qz] = pt(t, (half - UPSTAND_T * 0.5 - 1.1) * sd, 0), ly = edgeY(sd, t); return (street ??= farLampHeads(district, null, [seg])).some((h) => Math.hypot(h.x - qx, h.z - qz) < 6 && Math.abs(h.y - ly) < 10); };
+    const on = (sd) => walls[sd].some(([a, b]) => t >= a && t <= b);
+    let side = n % 2 ? 1 : -1, uOff = (half - UPSTAND_T * 0.5) * side, y = edgeY(side, t) + UPSTAND_H;
+    if (taken(side)) continue;                    // the street's own lamp stands on the footway right there (dressing.js)
+    if (!on(side)) {
+      const [qx, , qz] = pt(t, (half + 3) * side, 0);
+      if (district.isRacewayLand?.(qx, qz)) {
+        if (district.tarmacDepth(qx, qz) < 2.5) continue;
+        uOff = (half + 3) * side; y = elev(qx, qz);
+      } else if (on(-side) && !taken(-side)) { side = -side; uOff = -uOff; y = edgeY(side, t) + UPSTAND_H; } else continue;
+    }
     const [px, , pz] = pt(t, uOff, 0);
     const colH = 4.2;
     push('metal', at(boxM(0.16, colH, 0.16, IRON), px, y + colH * 0.5, pz, yawAcross));
@@ -720,6 +741,16 @@ export function fence(push, p0, p1, rails = 2, deep = 0, more = false, pitch = P
  * The predicate stays because the caller still needs it: districtWorld must
  * not dress a bridge world/liftBridge.js has already built.
  */
+/** Is (x, z) on the lift bridge's twin deck? It has its own parapets and lands on both banks. */
+export function overLiftDeck(D, x, z, beside = 0) {
+  const s = D?.liftSystem;
+  if (!s) return false;
+  const vx = s.b[0] - s.a[0], vz = s.b[1] - s.a[1], L = Math.hypot(vx, vz), t = ((x - s.a[0]) * vx + (z - s.a[1]) * vz) / L;
+  return t > 0 && t < L && Math.abs((x - s.a[0]) * vz - (z - s.a[1]) * vx) / L < s.width / 2 + beside;
+}
+/** The kerb row of a road that rides that deck: there is no footway out there, only air past the parapet, and the bridge has its own lamps (liftBridge.js). */
+export const offLiftDeck = (seg, D, x, z) => !!D?.liftSystem && overLiftDeck(D, x, z, 3) && signatureBridge(seg, D);
+
 /** [t0, t1] of `seg` that runs beside the lift bridge's own deck, or null when it is none of its roads. */
 export function liftStretch(seg, district) {
   const sys = district?.liftSystem;

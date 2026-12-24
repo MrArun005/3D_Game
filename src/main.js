@@ -1848,7 +1848,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
     return Promise.race([(grade.warmActor?.(renderer, obj) ?? renderer.compileAsync(obj, camera, scene)), new Promise((r) => setTimeout(r, 3000))])
       .finally(() => { for (const o of unculled) o.frustumCulled = true; });
   };
-  landmarks = RACE_MODE || HOSTED ? null : new Landmarks(scene, district, world, { prepare: prepareLandmark, skip: kit && pixels && kit.tooBig });   // Phase 6 skyline + gun shop, supermarket, street set (world/landmarks.js); none on the race run
+  landmarks = RACE_MODE ? null : new Landmarks(scene, district, world, { bridgeOnly: HOSTED, prepare: prepareLandmark, skip: kit && pixels && kit.tooBig });   // Phase 6 skyline + gun shop, supermarket, street set (world/landmarks.js); the public edition gets the lift bridge alone; none on the race run
   /* The garage building, after Landmarks (it replaces world.extraSolids) and
      before the first chunk (which reads them). The sedans plus the vendor cars
      this machine may wear; the rest of the catalogue stays on B. */
