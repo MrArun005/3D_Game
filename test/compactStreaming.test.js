@@ -65,6 +65,19 @@ test('every stretch of road is built by exactly one chunk, and inside the city b
   assert.ok(inside > 30000, `${inside} m of road inside sampled`);
 });
 
+test('road under your feet: inside the city every stretch is laid by its own cell or one beside it, so the smallest ring always holds it', () => {
+  let n = 0, shared = 0;
+  city.segments.forEach((s, i) => {
+    const L = Math.hypot(s.bx - s.ax, s.bz - s.az); if ((bucketsOf.get(i) ?? []).length > 2) shared++;
+    for (let t = 2; t < L; t += 4) {
+      const x = s.ax + (s.bx - s.ax) * t / L, z = s.az + (s.bz - s.az) * t / L; if (!city.play.contains(x, z)) continue; n++;
+      const [cx, cz] = builders(i, t)[0].split(',').map(Number);
+      assert.ok(Math.max(Math.abs(cx - Math.floor(x / 256)), Math.abs(cz - Math.floor(z / 256))) <= 1, `segment ${i} at (${x | 0},${z | 0}) is laid by ${cx},${cz}`);
+    }
+  });
+  assert.ok(n > 8000 && shared >= 15, `${n} spots, ${shared} long streets shared out`);
+});
+
 test('kerbs and markings: every graph edge that reaches into the city is owned by a chunk that streams', () => {
   let n = 0;
   for (const [k, list] of world.edgeByChunk) for (const i of list) {

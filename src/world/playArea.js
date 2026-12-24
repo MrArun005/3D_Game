@@ -263,6 +263,35 @@ export function segmentSplit(s, kept, chunk = 256, step = 4) {
   return { key, lo, hi, mid, rest, L };
 }
 
+/**
+ * Who lays each stretch of a LONG segment (2026-12-24): [[cell key, pieces], ...],
+ * or null when its one owner will do. A street is built whole by the cell of its
+ * middle, and the grid streets run up to 2.3 km: at one end of such a street that
+ * cell lies outside the ring round the player, so its paint and kerbs (graph edges,
+ * short) stood on bare ground. 3.9 km of the city's 35 km of road was missing under
+ * the player's own feet with the small ring of Low and phones, 0.4 km with the big
+ * one. A segment that reaches more than one cell from its owner is laid by every
+ * kept cell it runs through, each its own stretch; what lies in no kept cell goes to
+ * the kept cell before it, or stays with an unkept middle as segmentSplit has it.
+ */
+export function segmentShares(s, kept, split = segmentSplit(s, kept), chunk = 256, step = 4) {
+  if (!kept) return null;
+  const owner = split ? split.key : `${Math.floor((s.ax + s.bx) / 2 / chunk)},${Math.floor((s.az + s.bz) / 2 / chunk)}`;
+  if (!kept.has(owner)) return null;
+  const [ox, oz] = owner.split(',').map(Number), L = Math.hypot(s.bx - s.ax, s.bz - s.az), n = Math.max(1, Math.ceil(L / step)), runs = [];
+  let far = false;
+  for (let j = 0; j < n; j++) {
+    const t = ((j + 0.5) * L) / n; if (split && (t < split.lo || t >= split.hi)) continue;
+    const cx = Math.floor((s.ax + ((s.bx - s.ax) * t) / L) / chunk), cz = Math.floor((s.az + ((s.bz - s.az) * t) / L) / chunk), k = `${cx},${cz}`, own = kept.has(k), last = runs.at(-1);
+    if (own && Math.max(Math.abs(cx - ox), Math.abs(cz - oz)) > 1) far = true;
+    if (!last) runs.push([own ? k : null, (j * L) / n]); else if (own && last[0] === null) last[0] = k; else if (own && last[0] !== k) runs.push([k, (j * L) / n]);
+  }
+  if (!far) return null;
+  const by = new Map(), end = split ? split.hi : L;
+  runs.forEach(([k, lo], i) => { (by.get(k) ?? by.set(k, []).get(k)).push([i ? lo : split ? split.lo : 0, runs[i + 1]?.[1] ?? end]); });
+  return [...by];
+}
+
 /** Is `t` metres along a segment inside one of its build `pieces` ([[lo, hi), ...]; null = the whole segment)? */
 export function pieceHas(pieces, t) {
   if (!pieces) return true;

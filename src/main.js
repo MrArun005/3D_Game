@@ -2018,7 +2018,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
           bikes?.street(crowd);
           if (bikes && garage) {
             bikes.rush = new Rush({ district, bikes, crowd, traffic, scene, ground: (x, z) => Math.max(district.elevationAt?.(x, z) ?? 0, groundHeightAt(x, z)), tint: bikes.tint, flash: (t) => hud.flash(t), pay: (n, why) => garage.addCash(n, why), store: saves, how: () => (TOUCH ? 'KICK THEM OFF WITH KICK · TRICK LIFTS THE WHEEL · BOOST ON THE STRAIGHTS' : padSeen ? 'L3 KICKS · R1 WHEELIE · PASS CARS CLOSE FOR POINTS' : 'CLICK TO KICK · E WHEELIE · SHIFT BOOST · PASS CARS CLOSE FOR POINTS'),
-              sound: (k, v) => (k === 'beep' ? audio.chime?.(v ? 880 : 440) ?? audio.hitmark?.() : k === 'end' ? (v ? audio.victoryFanfare?.() : audio.cash?.()) : k === 'kick' ? audio.thud?.(3 * v) : null) });
+              sound: (k, v) => (k === 'beep' ? audio.chime?.(v ? 880 : 440) ?? audio.hitmark?.() : k === 'end' ? (v ? audio.victoryFanfare?.() : audio.cash?.()) : k === 'kick' ? audio.thud?.(3 * v) : k === 'swing' ? audio.swing?.(v) : null) });
             if (hud) hud.rush = bikes.rush.start;
           }
           if (beach) bathers = new BeachPeople(crowd, beach.people, beach.hide);

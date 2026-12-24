@@ -28,7 +28,7 @@ import { loadIndustrial, industrialYard, INDUSTRIAL } from './industrialYard.js'
 import { boardCell, tokyoBoardMesh } from './tokyoSigns.js';
 import { buildDecals, decalMaterial, decalGeometry } from './decals.js';
 import { buildGlare, setGlareRing, setGlareClip } from './glare.js';
-import { keptCellSet, wallProps, ringHides, segmentSplit, pieceHas } from './playArea.js';
+import { keptCellSet, wallProps, ringHides, segmentSplit, segmentShares, pieceHas } from './playArea.js';
 import { buildSpan, builtElsewhere, signatureBridge, deckProfile, profileAt } from './spans.js';
 import { buildQuay } from './waterEdge.js';
 import { skirtFoot } from './district.js';
@@ -306,7 +306,8 @@ export class DistrictWorld {
       if (pieces) this.segPieces.set(`${k}|${i}`, pieces);
     };
     district.segments.forEach((s, i) => {
-      const sp = this.segSplit[i];
+      const sp = this.segSplit[i], shares = segmentShares(s, this.keptCells, sp, CHUNK);
+      if (shares) { for (const [key, pieces] of shares) bucketSeg(key, i, pieces); if (sp?.rest.length) bucketSeg(sp.mid, i, sp.rest); return; }      // a long street: every cell lays its own stretch
       if (!sp) { bucketSeg(ck(Math.floor((s.ax + s.bx) / 2 / CHUNK), Math.floor((s.az + s.bz) / 2 / CHUNK)), i, null); return; }
       bucketSeg(sp.key, i, [[sp.lo, sp.hi]]);
       if (sp.rest.length) bucketSeg(sp.mid, i, sp.rest);
@@ -757,7 +758,8 @@ export class DistrictWorld {
         const include = (x,z) => bounds.expandByPoint(_v.set(x, 0, z));
         for (const i of this.segByChunk.get(b.k) ?? []) {
           const seg = this.district.segments[i];
-          include(seg.ax, seg.az); include(seg.bx, seg.bz);
+          const own = this.segPieces.get(`${b.k}|${i}`), L = own ? Math.hypot(seg.bx - seg.ax, seg.bz - seg.az) : 1;      // the stretches it lays, not the whole of a street it shares
+          for (const [lo, hi] of own ?? [[0, 1]]) for (const t of [lo / L, hi / L]) include(seg.ax + (seg.bx - seg.ax) * t, seg.az + (seg.bz - seg.az) * t);
         }
         for (const i of this.edgeByChunk.get(b.k) ?? []) {
           for (const [x,z] of this.graph.edges[i].points) include(x,z);

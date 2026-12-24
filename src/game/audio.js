@@ -670,6 +670,14 @@ export function createAudio() {
       const ng = ctx.createGain(); ng.gain.setValueAtTime(0.08, t + 0.02); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
       n.connect(lp); lp.connect(ng); ng.connect(master); n.start(t + 0.02); n.stop(t + 0.14);
     },
+    /** A leg or an arm through the air: a short rush of wind that rises and falls, `k` how hard. */
+    swing(k = 1) {
+      if (!ctx || ctx.state !== 'running') return;
+      const t = ctx.currentTime, n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = makeNoise(ctx, 0.26);
+      bp.type = 'bandpass'; bp.Q.value = 1.6; bp.frequency.setValueAtTime(420, t); bp.frequency.exponentialRampToValueAtTime(1500, t + 0.11); bp.frequency.exponentialRampToValueAtTime(380, t + 0.24);
+      g.gain.setValueAtTime(0.0008, t); g.gain.exponentialRampToValueAtTime(0.2 * k, t + 0.1); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.24);
+      n.connect(bp); bp.connect(g); g.connect(master); n.start(t); n.stop(t + 0.25);
+    },
     /** The key: `wait` s from now the starter turns it over for 0.55 s, then it catches (the engine is silent until then). */
     ignition(wait = 0) {
       if (!ctx || ctx.state !== 'running') return;
