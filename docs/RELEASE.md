@@ -42,7 +42,8 @@ From then on nothing goes out until the eight missing gates exist, **an urgent r
 3. Actions, Release, Run workflow on `main`, with the full commit id and the CI number. It lists every reason against, or waits for you.
    The page of the run then shows, for you to read **before you approve**: in its first line whether the **rules** changed since the last release, and which: what a release runs,
    and everything else outside `src/`, `public/`, `docs/` and `test/`. This warning should be rare. Then, quietly, what ordinary work changed: the number of tests, the public
-   files, test files, the tools the tests measure with (a fault can hide in one of those while every test passes: look when one is named), and tools and notes that nothing here uses. That becomes a warning when there are fewer tests, or a public file or a test file is gone; whether a CI run was deleted; who signed for what; and which account wrote the record. A warning there does not block, you decide.
+   files, test files, and tools and notes that nothing here uses. Right under the first line stands **CHECKS CHANGED** when a tool that decides whether tests
+   pass was changed: a fault can hide in one of those while every test passes, so ask what changed. That becomes a warning when there are fewer tests, or a public file or a test file is gone; whether a CI run was deleted; who signed for what; and which account wrote the record. A warning there does not block, you decide.
 4. The owner opens the run, "Review deployments", "Approve and deploy". The files published are the ones CI built and tested.
    After your approval, right before publishing, everything is read once more. If a tester has taken a pass back or a setting was loosened meanwhile, nothing goes out.
 
@@ -73,8 +74,9 @@ A machine broke down, or a check is flaky. There is no button for it, because th
   put the new values and the new commands in. Actions are held to full commit ids, never to a tag.
 - Skipped and postponed tests fail the job, whole groups included. A test that is only a name is mostly noticed too, but that is a help, not a check. The number of tests must be exactly what `tools/test-count.json` says (three parts, and all):
   **every branch that adds or removes tests puts the new numbers there**, the failure names them. A lower number only for a test removed on purpose.
-- Which tools a release runs (`USED`) and which the tests measure with (`MEASURES`) stands in `tools/release-check.mjs`. Two tests follow the imports and fail when a list is wrong.
-  They cannot follow a file name that is put together from pieces.
+- Which tools a release runs and which the tests measure with is worked out anew from the files of the very commit (`toolsOf` in `tools/release-check.mjs`): a tool is
+  quiet only when nothing leads to it and nothing that counts names it. A test forbids what could not be followed: npm scripts that run by themselves,
+  new settings files, a second script in `index.html`, the game taking more from `tools/`, `require`, and script names put together from pieces.
 - `public/` must be exactly what `tools/public-files.txt` lists (checksum, size, name), and the build exactly `public/` without the six files of `LEFT_OUT` (`tools/build-check.mjs`, with the reasons),
   plus what Vite and the two bake steps make. A missing, changed or extra file fails the build job and both play jobs. So does a file the code names and nobody has (build job): there is no list of excuses. After changing `public/`:
   `node tools/build-check.mjs --list`, and read the difference before you commit it.
@@ -138,6 +140,7 @@ Missing files, tried on WebGL (the same rule holds for both). Before this check 
 - A deleted CI run leaves a hole in the run numbers. The page shows it, for the newest 100 runs, but not which commit it was for, so it does not block.
 - Somebody using the owner's GitHub account is the owner to GitHub, and can approve or change all this.
 - Whoever may write to the repository can change these files, the held copies included, write a record, or delete a red run. The copies make a change visible, not impossible. The ruleset (4) and reading the list before approving are what guard against it.
+- Two ways to start a tool stay unseen by CHECKS CHANGED: a test that spawns it by a name whose ending is kept apart (`'tools/x.' + e`), and one that reads a folder and spawns what it finds.
 - GitHub's software graphics are not a real card: the play checks say nothing about frame rate or real drivers. They do not notice a
   camera or a display that stands still.
 - `play-webgpu` checks that the game starts on WebGPU, advances frames and draws a picture without a GPU error. It does **not** drive: that
