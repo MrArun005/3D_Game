@@ -45,6 +45,8 @@ set it back afterwards). Close other apps. Battery above half, not charging: cha
 6. If Safari closes the page ("a problem repeatedly occurred"), open the same address again. It goes on where it stopped,
    and the report says where it happened. That is a result too, not a mistake of yours.
 7. The report is saved on the Mac by itself. If not: **Send …** or **Copy** on the phone.
+8. Afterwards: set Auto-Lock back, and see "Take the trust back from the phone" in [README.md](README.md). Each start of
+   the black window makes a new certificate, so Safari asks again then.
 
 Why https: a browser only allows WebGPU, the fast way to the graphics chip, on https addresses and on the computer
 itself. Over plain http the phone falls back to WebGL and you measure something else. The report says which one it was.
@@ -105,6 +107,7 @@ Play five minutes on each machine, on the same day as the measurement, and answe
 ## If it does not work
 
 - **"Port 8813 is taken"**: it is already running in another window. Use that one, or close it.
+- **"No browser could be opened"**: open Chrome or Safari yourself and type `http://localhost:8813/`.
 - **The phone cannot reach the address**: same Wi-Fi? Guest networks often keep devices apart. Turn off a VPN on either.
 - **The report says WebGL on the phone**: was it https? On older iOS versions WebGPU does not exist; then WebGL is right.
 - **"30 times a second"**: Low Power Mode is on.

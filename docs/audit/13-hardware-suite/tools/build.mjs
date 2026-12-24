@@ -11,6 +11,8 @@ import { gameDigest, SAME_CONFIG, PINNED_GAME, blob } from './same-game.mjs';
 const HAZE = process.argv.includes('--haze'), repo = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..'), root = HAZE ? join(repo, 'docs/audit/13-hardware-suite/haze-build') : repo, proto = join(repo, 'docs/audit/12-fog/prototype');
 const PINNED = 'a23e3a499d14946fe640531d6e19a2651a273ee8';                          // the commit the audit is about
 const git = (...a) => { try { return execFileSync('git', a, { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return null; } };
+/** Which commit this is: from git, or from the file GitHub fills in when it packs a download (.gitattributes); null when neither knows. */
+const commitOf = () => { if (existsSync(join(repo, '.git'))) return git('rev-parse', 'HEAD'); try { return /^[0-9a-f]{40}$/.exec(readFileSync(join(repo, 'docs/audit/13-hardware-suite/COMMIT'), 'utf8').trim())?.[0] ?? null; } catch { return null; } };
 const run = (cmd, args, env = {}, cwd = root) => {
   const r = spawnSync(cmd, args, { cwd, stdio: 'inherit', env: { ...process.env, ...env } });
   if (r.status !== 0) { console.error(`\nThe build stopped at: ${cmd} ${args.join(' ')}`); process.exit(1); }
@@ -32,7 +34,7 @@ const game = gameDigest(repo);                                                  
 const same = game === PINNED_GAME && SAME_CONFIG.includes(blob(join(repo, 'vite.config.js')));
 if (HAZE) cpSync(join(proto, 'options.json'), join(root, 'dist/options.json'));
 const info = {
-  commit: existsSync(join(repo, '.git')) ? git('rev-parse', 'HEAD') : null, game, src: gameDigest(root, ['src']), pinned: PINNED,
+  commit: commitOf(), game, src: gameDigest(root, ['src']), pinned: PINNED,
   samePinnedGame: !HAZE && same, ...(HAZE ? { prototype: '12-fog', prototypeFiles: gameDigest(proto, ['air', 'game.patch', 'options.json']), onPinnedGame: same } : {}),
   edition: 'public (VITE_HOSTED=1)', builtAt: new Date().toISOString(),
 };

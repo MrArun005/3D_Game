@@ -3,6 +3,20 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process'; import { mkdtempSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 import * as S from '../suite/stats.js'; import { plan, flagsOf, optionsOf, seriesOrder, seriesMinutes, wrongOption } from '../suite/plan.js'; import { textureBytes, wholeFrame } from '../suite/count.js'; import { patched, read as readPatch } from './patch.mjs'; import { readFileSync } from 'node:fs'; import { rail, orderOf, QUICK, SCENES, SPEED } from '../suite/scenes.js'; import { blob, gameDigest } from './same-game.mjs'; import { fileFor } from './serve.mjs'; import { byFrame } from '../suite/probe.js'; 
 
+import { certificate, isLocal } from './serve.mjs'; import { gameName } from '../suite/report.js'; import { X509Certificate, createPrivateKey } from 'node:crypto'; import { readdirSync } from 'node:fs';
+
+test('the phone\'s certificate: three days, own addresses only, and no key left on the disk', () => {
+  const left = () => readdirSync(tmpdir()).filter((f) => f.startsWith('nightfall-bench-')).length, was = left();
+  const c = certificate(['192.168.1.20', '10.0.0.7']), x = new X509Certificate(c.cert);
+  assert.ok(x.checkPrivateKey(createPrivateKey(c.key))); assert.equal(x.subjectAltName, 'IP Address:192.168.1.20, IP Address:10.0.0.7'); assert.equal(x.ca, false);
+  assert.equal(Math.round((new Date(x.validTo) - new Date(x.validFrom)) / 864e5), 3); assert.equal(left(), was);
+  assert.throws(() => certificate(['10.0.0.7'], 'no-such-program')); assert.equal(left(), was);
+  assert.deepEqual(['192.168.0.2', '10.1.1.1', '172.20.10.2', '169.254.3.3', '172.32.0.1', '8.8.8.8', '100.64.0.1'].map(isLocal), [true, true, true, true, false, false, false]);
+});
+test('the report names the game, also when the commit is not known', () => {
+  assert.equal(gameName(null), 'unknown'); assert.equal(gameName({ commit: null, samePinnedGame: true }), 'commit unknown · same game files as a23e3a4');
+  assert.equal(gameName({ commit: 'a'.repeat(40), prototype: '12-fog' }), 'commit aaaaaaa · the haze test build'); assert.equal(gameName({ commit: null, game: 'b'.repeat(40) }), 'commit unknown · game files bbbbbbb');
+});
 test('frame numbers: known input, known output', () => {
   const ms = [...Array(98).fill(16), 40, 60], f = S.frames(ms, 16.667);
   assert.equal(f.n, 100); assert.equal(f.over16, 2); assert.equal(f.over33, 2); assert.equal(f.late, 2);

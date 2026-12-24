@@ -5,7 +5,7 @@
 import http from 'node:http';
 import https from 'node:https';
 import { execFileSync } from 'node:child_process';
-import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { networkInterfaces, tmpdir } from 'node:os';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -76,13 +76,21 @@ function serve(req, res) {
   createReadStream(f, { start: from, end: to }).on('error', () => res.destroy()).pipe(res);
 }
 
-const wifi = () => Object.values(networkInterfaces()).flat().filter((a) => a.family === 'IPv4' && !a.internal).map((a) => a.address);
-/** A certificate for this computer's own addresses, valid 30 days, kept in a temporary folder that only you can read. */
-function certificate(ips) {
-  const dir = mkdtempSync(join(tmpdir(), 'nightfall-bench-')), conf = join(dir, 'c.cnf'), key = join(dir, 'k.pem'), crt = join(dir, 'c.pem');
-  writeFileSync(conf, `[req]\ndistinguished_name=d\nx509_extensions=e\nprompt=no\n[d]\nCN=Nightfall Drive benchmark\n[e]\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:localhost,IP:127.0.0.1${ips.map((i) => `,IP:${i}`).join('')}\n`);
-  execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-days', '30', '-keyout', key, '-out', crt, '-config', conf], { stdio: 'ignore' });
-  return { key: readFileSync(key), cert: readFileSync(crt) };
+/** This computer's addresses in its own network (the ranges that do not exist on the internet). */
+export const isLocal = (ip) => /^(10|192\.168|172\.(1[6-9]|2\d|3[01])|169\.254)\./.test(ip);
+const wifi = () => Object.values(networkInterfaces()).flat().filter((a) => a.family === 'IPv4' && !a.internal && isLocal(a.address)).map((a) => a.address);
+/** A certificate for these addresses only, good for three days. The key never touches the disk: openssl hands both over
+ *  directly (no -keyout, no -out), and they are gone when this window closes. Only the settings, no secret, are a file for a moment. */
+export function certificate(ips, openssl = 'openssl') {
+  const dir = mkdtempSync(join(tmpdir(), 'nightfall-bench-'));
+  try {
+    const conf = join(dir, 'c.cnf');
+    writeFileSync(conf, `[req]\ndistinguished_name=d\nx509_extensions=e\nprompt=no\n[d]\nCN=Nightfall Drive benchmark\n[e]\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=${ips.map((i) => `IP:${i}`).join(',')}\n`);
+    const both = execFileSync(openssl, ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-days', '3', '-config', conf], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const part = (what) => new RegExp(`-----BEGIN ${what}-----[^-]+-----END ${what}-----`).exec(both)?.[0], key = part('(?:RSA )?PRIVATE KEY'), cert = part('CERTIFICATE');
+    if (!key || !cert) throw new Error('openssl gave no certificate');
+    return { key, cert };
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -94,7 +102,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     if (!ips.length) console.log('No Wi-Fi address found: the phone cannot reach this computer.');
     else {
       let c; try { c = certificate(ips); } catch { console.error('openssl could not make the certificate; see "If it does not work" in HOW-TO.md.'); process.exit(1); }
-      https.createServer(c, serve).on('error', busy).listen(PORT + 1, '0.0.0.0', () => console.log(`On the phone (same Wi-Fi), open:   ${ips.map((i) => `https://${i}:${PORT + 1}/`).join('   or   ')}\n`));
+      for (const ip of ips) https.createServer(c, serve).on('error', busy).listen(PORT + 1, ip, () => console.log(`On the phone (same Wi-Fi), open:   https://${ip}:${PORT + 1}/\n`));
     }
   }
   console.log('Leave this window open while you measure. Ctrl+C stops it.');

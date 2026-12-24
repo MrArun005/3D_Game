@@ -2,6 +2,7 @@
  *  node docs/audit/13-hardware-suite/tools/compare.mjs before.json after.json [--force] [--scale=1] [--all]
  *  Exit 0: no regression. 1: a regression. 2: these two cannot be compared (another machine, browser, preset, size ...).
  *  One A/B result alone also works: compare.mjs ab.json compares its B with its A. */
+import { gameName } from '../suite/report.js';
 import { readFileSync } from 'node:fs';
 import { compare } from '../suite/stats.js';
 
@@ -20,7 +21,7 @@ else if (runs.some((r) => r.variants)) stop('An A/B result is compared with itse
 
 const r = compare(a, b, { ab, scale }), n = (x) => (x >= 10000 ? `${(x / 1e6).toFixed(2)}M` : x.toFixed(x >= 100 ? 0 : 2)), pct = (x) => `${x > 0 ? '+' : ''}${(x * 100).toFixed(1)}%`;
 for (const d of r.differ) console.log(`${ab ? 'Differs' : 'NOT THE SAME'}: ${d.say}: ${d.base ?? '?'} | ${d.next ?? '?'}`);
-if (a.build?.src && b.build?.src && a.build.src !== b.build.src) console.log(`Game source: ${a.build.commit?.slice(0, 7)} | ${b.build.commit?.slice(0, 7)}`);
+if (a.build?.src && b.build?.src && a.build.src !== b.build.src) console.log(`Game source: ${gameName(a.build)} | ${gameName(b.build)}`);
 for (const x of runs) { if (x.software) console.log('SOFTWARE RENDERER: not a result.'); if (x.status !== 'done') console.log(`Not complete: ${x.status}`); if (x.lowPower) console.log('Measured at 30 refreshes a second (Low Power Mode?).'); }
 const wide = [18, 7, 10, 10, 9, 10], line = (c) => console.log(c.map((x, i) => (i ? String(x).padStart(wide[i]) : String(x).padEnd(wide[i]))).join(' '));
 line(['scene', 'what', 'before', 'after', 'change', 'allowed']);

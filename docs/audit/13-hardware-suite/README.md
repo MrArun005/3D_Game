@@ -6,6 +6,19 @@ It measures the game that is built from the folder it lies in. To measure anothe
 (`docs/audit/13-hardware-suite`) into a checkout of that version and start it there. The result says when the game is not
 the one of the audit (a23e3a4). Never compare a result of an old suite with one of a new suite in the columns below.
 
+## Take the trust back from the phone
+On the iPhone you told Safari once to visit your Mac's address although nobody vouches for it. That is no installed profile
+and holds for that one certificate only. Its key exists only in the memory of the black window: when you close the window
+it is gone, and nobody can use that certificate again. It also ends by itself after three days. So: **close the black window
+and you are done.**
+
+To tidy the phone as well: Settings, Apps, Safari (older iOS: Settings, Safari), Advanced, Website Data, and delete the entry
+with your Mac's address. That removes what the page stored. Apple does not describe how to make an iPhone forget the
+confirmation itself, and some people report that clearing data does not do it; with the key gone it is of no use to anyone.
+
+Versions up to a843548 left the key in the Mac's temporary folder. If you ever started one, close its window and run this
+once in Terminal: `rm -rf "${TMPDIR:-/tmp/}"nightfall-bench-*`
+
 ## Which columns of older results were wrong
 **Every time is right in every version** (frame, script, graphics chip, queue): none depends on a counter.
 
