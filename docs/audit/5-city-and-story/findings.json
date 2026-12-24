@@ -5,15 +5,15 @@
   "severity": "P1",
   "kind": "bug",
   "where": [
-   "src/game/traffic.js:2007",
-   "src/game/traffic.js:2038",
-   "src/game/traffic.js:2085",
-   "src/game/traffic.js:1446"
+   "src/game/traffic.js:741",
+   "src/game/traffic.js:538",
+   "src/game/traffic.js:1446",
+   "src/game/traffic.js:2007"
   ],
-  "evidence": "Counted in node: the real Traffic on the compact city for 15 minutes, the player beside the road near the spawn, with the car counts of the presets (quality.js: 8, 14, 14, 26, 36, 36; 40 at night). Standing over 45 s at the end: 6 of 8, 11 of 14, 21 of 26, 36 of 36, 39 of 40. With 26 cars 4 stood after two minutes, with 36 cars 14. An earlier run with 18 cars at five places gave 12 to 16 of 18. Three causes. Two cars face to face: the straight test in #leaderLimit does not ask which way the other car points, so each waits for the other. Cars crossing at a junction, and full queues that block it: slice 6 showed that with the first cause removed 26 and 36 cars still lock. Nothing breaks a tie; a stuck car only sounds its horn. It clears when the player drives off, because cars despawn 320 m away.",
+  "evidence": "Counted in node: the real Traffic on the compact city for 15 minutes, the player beside the road near the spawn, with the car counts of the presets (quality.js: 8, 14, 14, 26, 36, 36; 40 at night). Standing over 45 s at the end: 6 of 8, 11 of 14, 21 of 26, 36 of 36, 39 of 40. With 26 cars 4 stood after two minutes, with 36 cars 14. An earlier run with 18 cars at five places gave 12 to 16 of 18. Three causes. Two cars face to face: the straight test in #leaderLimit does not ask which way the other car points, so each waits for the other. Cars crossing at a junction, and full queues that block it: slice 6 showed that with the first cause removed 26 and 36 cars still lock. Nothing breaks a tie; a stuck car only sounds its horn. It clears when the player drives off, because cars despawn 320 m away. UPDATE 2026-12-24 (JAMS.md): measured cause by cause. Most jams start because a path goes back on itself near a junction (41 of 994 directions on the compact plan) and the car turns round on the spot; they last because nobody goes first. The heading check explains little.",
   "how": "measured",
   "effect": "Stay in one part of town for a few minutes and the streets around fill with cars that do not move until you leave. It fails the directive's \"the city must feel alive even when the player does nothing\".",
-  "fix": "All of: respawn a car that has not moved for 30 s, out of sight; no car enters a junction it cannot leave; one car yields by a fixed rule; cars pointing the other way count only if they are in this car's path. The heading check alone does not cure it. Keep the 15-minute run as a test, with 14, 26 and 36 cars.",
+  "fix": "Paths that never go back, a rule for who goes first, and room when a car is put down: 5-P01 and JAMS.md. No removing of stuck cars. Keep the long run as a test.",
   "effort": "M",
   "phase": 3,
   "crosscheck": "Accepted: preset counts, wider cause and \"clears when you leave\". My own rerun gives 21 of 26 where slice 6 has 25; the start places differ."

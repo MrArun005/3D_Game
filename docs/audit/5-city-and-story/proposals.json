@@ -5,15 +5,15 @@
   "answers": [
    "5-01"
   ],
-  "current": "Each car brakes for the nearest thing in front of it. A car that cannot move sounds its horn and waits.",
-  "limitation": "Cars facing each other, cars crossing at a junction and full queues all lock. Counted in node after 15 minutes at the preset counts: 6 of 8, 11 of 14, 21 of 26, 36 of 36, 39 of 40 cars stood.",
-  "solution": "Three parts, in this order. 1: a car that has not moved for 30 s, is over 60 m away and out of the picture respawns. 2: a car enters a junction only if there is room on the far side, and one car yields by a fixed rule. 3: cars pointing the other way count only if they are on this car's path. Part 1 is only a safety net: if the player keeps looking at the jam, 18 to 33 of 36 cars still stood at two of five places (counted, repro/respawn-in-view.mjs). Part 3 alone is no cure either: slice 6 tried it and 26 of 26 and 33 of 36 cars still locked.",
+  "current": "Each car brakes for the nearest thing in front of it. At some junctions its path goes back on itself, so it turns round on the spot. A car that cannot move sounds its horn and waits.",
+  "limitation": "On average 21.2 of 26 cars have stood for over 45 s after 30 minutes (whole bay, six places, five seeds). Of 363 jams on the compact plan 316 begin with two cars nose to nose, and in 233 one of the cars had just turned round on the spot. Causes and shares: JAMS.md.",
+  "solution": "Three repairs, all in traffic.js. A: a path never goes back to a bend point behind the end of a turn. C: when cars have waited for one another in a ring for 6 s, the one with the lowest number goes first. E: a car is put down only where there is room, as a bus already is. Dropped from the older version: removing stuck cars, keeping the junction clear (tried in a rough version, worse) and the heading check (adds nothing beside A and C).",
   "quality": "Streets keep moving for as long as you stay in them.",
-  "cost": "One number per car and one comparison a frame (estimate, from the code). Trying the safety net alone in the node run left no car standing over 30 s in ten runs with 18 to 40 cars (counted). Without a check of the view, 81 of 227 of those cars had no building between them and the lens (counted, ORDER.md), so the check is needed.",
+  "cost": "One number per path and one per car; a walk along the ring only for a car that has stood for 6 s (estimate, from the code). No draws. No car is removed.",
   "complexity": "M",
   "dependsOn": [],
-  "accept": "After 15 minutes at each of the five places, with 14, 26 and 36 cars, none has stood for over 45 s unless it is held by a light or by the player; no car vanishes in view, also when the player stares at the jam; and the same with part 1 switched off.",
-  "verify": "node docs/audit/5-city-and-story/repro/traffic-jam.mjs pave 36; add \"cure\" as a third word for the safety net. Places: spawn, pave, west, regent, north."
+  "accept": "With session 4's script and seeds, 8, 14, 26 and 36 cars: nobody jammed after 30 minutes in any run, nobody standing over 60 s without a light, the player or a driver who got out; 25 km/h or more; two cars in one place under 0.1% of the time; no path that goes back. By eye at junctions 16, 3 and 14, and in play: JAMS.md.",
+  "verify": "JAMS.md, last section. The trial gave 0 jammed cars in 120 runs."
  },
  {
   "id": "5-P02",
