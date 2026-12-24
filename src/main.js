@@ -137,7 +137,7 @@ import { tokyoBoardMesh } from './world/tokyoSigns.js';
 import { setGlareNight } from './world/glare.js';
 import { setWindowNight, setSignNight } from './world/signs.js';
 import { FarTraffic } from './world/farTraffic.js';
-import { playerNow } from './game/player.js';
+import { playerNow, boardForFilm, backFromFilm } from './game/player.js';
 import { HeadlightStreaks, setStreakNight } from './world/streaks.js';
 let streaks = null;   // anamorphic headlight streak pool, built on the first frame that needs it
 import { glow } from './core/additive.js';
@@ -810,13 +810,21 @@ function startHalsteadMile() {
 }
 
 function startCircuitRace() {
-  if (rail?.at) return;                                  // not from a platform or a moving train
+  if (rail?.at) { hud.flash('HALSTEAD RACEWAY · NOT FROM THE RAILWAY'); return; }
   if (!districtRef) { hud.flash('HALSTEAD RACEWAY · CITY STILL LOADING'); return; }
-  if (onFoot?.active) useVehicle();
   if (!raceCircuit) {
     hud.flash('HALSTEAD RACEWAY · CIRCUIT STILL PREPARING');
     return;
   }
+  if (dying > 0 || wastedAnim !== 0) return;
+  if (robbery?.inside) { hud.flash('HALSTEAD RACEWAY · NOT FROM INSIDE A SHOP'); return; }
+  /* Your car goes to the grid, so you go in it, from wherever you stand. Walking up to a door took 7 s and the car had already gone. */
+  if (activeVehicle && activeVehicle !== carVehicle) {
+    if (activeVehicle.type === 'helicopter' && activeVehicle.altitudeAboveGround > 3.5 && !activeVehicle.landed) { hud.flash('HALSTEAD RACEWAY · LAND FIRST'); return; }
+    activeVehicle.exit(); activeVehicle = window._activeVehicle = carVehicle; car.type = 'car';
+  }
+  if (onFoot.active) onFoot.enter();
+  hero.visible = true;
   resetCar(car);
   car.x = 3560;
   car.z = 2457;
@@ -903,7 +911,7 @@ function onDeath() {
   /* The hospital bills you: GTA's rule, and the reason a death costs something
      when the ammo comes back with you. Never more than you have. */
   if (garage && garage.cash > 0) { const fee = Math.min(garage.cash, 500); garage.spendCash(fee); hud.flash(`HOSPITAL FEE · -$${fee}`); }
-  jobs?.fail('WASTED · JOB LOST'); robbery?.lose();
+  jobs?.fail('WASTED · JOB LOST'); robbery?.lose(); raceCircuit?.endRace();
   hud.setDead(true);
   traffic.standDown();
   if (mission && mission.active) mission.stop('WASTED');
@@ -979,7 +987,7 @@ function onBust() {
   weapon.mags.pistol = ARSENAL.pistol.mag; weapon.switchTo('pistol'); held = 'gun';
   grenades.count = 0; armour = 0; refreshHeldGun(); saveArsenal();
   hud.flash('BUSTED · WEAPONS CONFISCATED');
-  jobs?.fail('BUSTED · JOB LOST'); robbery?.lose();
+  jobs?.fail('BUSTED · JOB LOST'); robbery?.lose(); raceCircuit?.endRace();
   bustFlash = 2.6;
   traffic.standDown();
   if (heli) heli.update(car, traffic, 0);
@@ -1574,7 +1582,7 @@ function driverDoor(hold = 0.9) {
    throttle you were holding is still down, 2 once it is up: then W calls it off. */
 let pullUp = 0;
 function useVehicle() {
-  if (onFoot.door || onFoot.script || onFoot.vault || onFoot.swimming || onFoot.climb) return;
+  if (film || onFoot.door || onFoot.script || onFoot.vault || onFoot.swimming || onFoot.climb) return;
   if (!started) { started = true; hud.dismiss(); }
   if (activeVehicle && activeVehicle !== carVehicle) {
     if (activeVehicle.type === 'helicopter' && activeVehicle.altitudeAboveGround > 3.5 && !activeVehicle.landed) {
@@ -1893,6 +1901,8 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
   if (bikes) lightPool.bike = bikes.lamp;
   world.onBreakables = (k, tracked, solids, pools, rails) => { debris.registerChunk(k, tracked, solids, pools); bikes?.park.arrive(k, tracked, solids, rails); };
   debris.onGone = (x, z) => world.things.gone(x, z);
+  world.onSolids = (k, solids) => debris.solidsBack(k, solids);
+  debris.standing = () => [car, ...(world.leftSolids ?? []), ...(dispatch?.dispatchedVehicles ?? []).map((v) => ({ x: v.x, z: v.z, offsets: [0], radius: v.type === 'tank' ? 3.5 : 1.5 }))];
   world.onBreakablesGone = (k) => { debris.dropChunk(k); bikes?.park.leave(k); };
   /* buildCar CLONES mats.paint so each car keeps its own colour, so dressing
      the shared library material would never reach the car you are driving.
@@ -2566,11 +2576,13 @@ let film = null;
 
 async function startFilm({ record = true, bench = false } = {}) {
   if (film) return;
+  const foot = boardForFilm(onFoot, rail);   // it films your car: for as long as it runs you are in it (game/player.js)
   resetCar(car);
   const start = ROUTE[0], next = ROUTE[Math.min(2, ROUTE.length - 1)];
   car.x = start[0]; car.z = start[1];
   car.yaw = Math.atan2(-(next[1] - start[1]), next[0] - start[0]);
-  if (!onFoot.active) world.update(car.x, car.z);
+  if (foot) rail?.update?.(0, car.x, car.z, onFoot);   // the tunnel's lid and the hall's lamps are not for up here
+  if (foot && world.bring) world.bring(car.x, car.z); else world.update(car.x, car.z);
 
   const pilot = new Autopilot(ROUTE, { cruise: 26 });
   /* The benchmark rides the normal chase camera: the film's flyby stands
@@ -2583,14 +2595,15 @@ async function startFilm({ record = true, bench = false } = {}) {
   document.body.classList.add('filming');
   audio.mute(true);
   if (recorder) recorder.start();
-  film = { pilot, shots, recorder };
+  film = { pilot, shots, recorder, foot };
   return film;
 }
 
 async function stopFilm({ download = true } = {}) {
   if (!film) return null;
-  const { recorder } = film;
+  const { recorder, foot } = film;
   film = null;
+  if (backFromFilm(onFoot, foot, rail)) world.bring?.(onFoot.x, onFoot.z);      // and the city is yours again
   document.body.classList.remove('filming');
   audio.mute(false);
   camera.fov = 58; camera.updateProjectionMatrix();
@@ -2872,7 +2885,7 @@ const onInputAction = (action) => {
   if (action === 'use' && !(onFoot.bike ? onFoot.bike.use() : onFoot.active && !onFoot.door && (rail?.use(onFoot) || robbery?.use(onFoot.x, onFoot.z) || bikes?.use()))) useVehicle();
   if (action === 'room') joinRoom(roomFromUrl());
   if (action === 'fire') pullTrigger();
-  if (action === 'run' && isRacewayArea(car.x, car.z)) { startCircuitRace(); return; }
+  if (action === 'run') { const at = onFoot.active ? onFoot : activeVehicle ?? car; if (isRacewayArea(at.x, at.z)) { startCircuitRace(); return; } }      // where you are, not where you left the car
   if (action === 'run' && mission && !photo.on) {   // photo mode uses G to cycle grade filters (photo.js); the run toggle stays out of it
     if (!started) { started = true; hud.dismiss(); }
     if (net) {                                   // a room races; alone you work
@@ -3270,9 +3283,7 @@ function frameBody() {
      are in: pushed back to the inset, the outward speed taken off, no damage,
      no shake, no star. district.wall is the city plus the raceway island and
      null under ?fullmap. It stays ON through a circuit race: every point of
-     the track surface is >= 27 m inside the island's outline (tested), and
-     suspending it on raceCircuit.state switched it off for the session --
-     the state rests at 'finished' after a race, never 'idle' again. Frame
+     the track surface is >= 27 m inside the island's outline (tested). Frame
      scope: the on-foot, tank and helicopter branches below and the car's
      physics steps read it. */
   const wall = districtRef?.wall ?? null;
@@ -3577,7 +3588,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     }
   }
   if (raceCircuit) {
-    raceCircuit.update(dt, car);
+    raceCircuit.update(dt, car, playerTarget);
   }
   if (jobs) jobs.update(playerTarget, dt);
   if (story) {
@@ -3762,7 +3773,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
   if (water) water.update(dt);
   if (birds) birds.update(dt, onFoot.active ? onFoot.x : car.x, onFoot.active ? onFoot.z : car.z, onFoot.active ? (onFoot.speed || 0) : Math.abs(car.speed || 0));
 
-  const you = playerNow(onFoot, currentVehicle, rail);      // the sky, the rain and the city go with you, not with the car you left
+  const you = film ? car : playerNow(onFoot, currentVehicle, rail);      // the sky, the rain and the city go with you, not with the car you left
   dome.position.set(you.x, 0, you.z);
 
   const seated = !storyCast?.on && !onFoot.active && !photo.on && !film?.shots && !idleCamShown && !titleOn && (!activeVehicle || activeVehicle === carVehicle) && chase.inside(car);

@@ -168,7 +168,7 @@ export class Catalogue {
   }
 
   setBatchedVisible(list, visible) {
-    for (const { batch, id } of list) batch.setVisibleAt(id, visible);
+    for (const it of list) it.batch.setVisibleAt(it.id, visible && !it.down);   // `down`: knocked over (breakables.js); a block coming near again does not draw it
   }
 
   releaseBatched(list) {
@@ -689,8 +689,8 @@ export class InstanceBatch {
           const geoId = this.cat.geometryIdFor(b, it.part);
           const id = this.cat.addBatched(b, geoId, it.matrix);
           if (it.color) b.mesh.setColorAt(id, it.color);
-          list.push({ batch: b.mesh, id });
-          if (this.trackNames?.has(it.name)) this.#trackRec(it.name, it.matrix).instances.push({ batch: b.mesh, id });
+          const one = { batch: b.mesh, id }; list.push(one);
+          if (this.trackNames?.has(it.name)) this.#trackRec(it.name, it.matrix).instances.push(one);
         }
       }
       // a hidden group (ring LOD) hides its instances too

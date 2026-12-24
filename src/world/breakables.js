@@ -72,6 +72,10 @@ const PROP_R = 0.5;
 
 const _q = new THREE.Quaternion();
 const _axis = new THREE.Vector3();
+/** One placement, the same every time its chunk is built. */
+const idOf = (e) => `${e.name}@${e.x.toFixed(1)},${e.z.toFixed(1)}`;
+/** The collision solid dressing.js put on a lamp, a pole or a phone box. */
+const isOf = (s, e) => s.tag === 'prop' && Math.abs(s.x - e.x) < 0.6 && Math.abs(s.z - e.z) < 0.6;
 const _zero = new THREE.Matrix4().makeScale(0, 0, 0);
 
 /** soft round sprite for the particle systems */
@@ -100,10 +104,37 @@ export class Debris {
        vehicle sweep built nine "ix,iz" strings per moving vehicle per frame
        (~200 a frame with traffic). Kept in step by registerChunk/dropChunk. */
     this.byCell = new Map();
+    /* What lies knocked over, by chunk: key -> Map("name@x,z" -> { x, z, held }).
+       A block is thrown away when you walk far and built anew when you come
+       back, with everything standing. A thing whose place a car has taken stays
+       down (audit T8 check, 2026-12-24: the lamp stood up inside your parked car
+       and pushed it off). `standing`: () => the cars that may be on it. */
+    this.down = new Map();
+    this.standing = null;
     this.active = [];                   // tumbling / resting debris bodies
     this.effects = [];                  // water fountains, spark bursts
     this.boxes = new Map();             // asset name -> cached bounding box
     this.dot = null;                    // lazy: not every session breaks things
+  }
+
+  /**
+   * A chunk is back and its solids are about to be somebody's. Before a car can
+   * meet them: whatever was knocked over here and has a car on its place is
+   * taken out again, and registerChunk() takes it out of the picture. All the
+   * rest stands again and is forgotten.
+   */
+  solidsBack(key, solids) {
+    const down = this.down.get(key);
+    if (!down) return;
+    const cars = this.standing?.() ?? [];
+    for (const [id, d] of down) {
+      d.held = cars.some((c) => { const fx = Math.cos(c.yaw || 0), fz = -Math.sin(c.yaw || 0), r = (c.radius ?? CAR_R) + PROP_R; return (c.offsets ?? CAR_OFFSETS).some((o) => Math.hypot(c.x + fx * o - d.x, c.z + fz * o - d.z) < r); });
+      if (!d.held) { down.delete(id); continue; }
+      const i = d.cls === 'heavy' ? solids.findIndex((s) => isOf(s, d)) : -1;
+      if (i >= 0) solids.splice(i, 1);
+      this.onGone?.(d.x, d.z);
+    }
+    if (!down.size) this.down.delete(key);
   }
 
   /**
@@ -122,7 +153,7 @@ export class Debris {
          things it could not see and took the crime report for it. */
       if (e[13] > 1.2) continue;
       const entry = {
-        name: t.name, cls: spec.cls, effect: spec.effect,
+        key, name: t.name, cls: spec.cls, effect: spec.effect,
         x: e[12], y: e[13], z: e[14],
         scale: Math.hypot(e[0], e[1], e[2]) || 1,
         ranges: t.ranges, instances: t.instances ?? [], solids, solid: null, pool: null, broken: false,
@@ -130,8 +161,7 @@ export class Debris {
       if (spec.cls === 'heavy') {
         // dressing.js pushed a collision solid for lamps and phone boxes;
         // find it by proximity so the break can remove it
-        entry.solid = solids.find((s) => s.tag === 'prop'
-          && Math.abs(s.x - entry.x) < 0.6 && Math.abs(s.z - entry.z) < 0.6) || null;
+        entry.solid = solids.find((s) => isOf(s, entry)) || null;
         /* a lamp's sodium glow pool is its own instanced quad, emitted 1.4m
            off the base by the same loop that placed the lamp — claim it so a
            felled lamp doesn't leave its light spill floating on the pavement */
@@ -146,6 +176,7 @@ export class Debris {
         }
       }
       entries.push(entry);
+      if (this.down.get(key)?.get(idOf(entry))?.held) { entry.broken = true; this.#vanish(entry); }   // no knock, no noise, no second bill: it was down already
     }
     if (entries.length) { this.byChunk.set(key, entries); const n = cellOf(key); if (n !== null) this.byCell.set(n, entries); }
   }
@@ -259,9 +290,8 @@ export class Debris {
     }
   }
 
-  #break(entry, car, speed) {
-    entry.broken = true;
-    console.info(`prop broke: ${entry.name} @ ${(speed * 3.6).toFixed(0)} km/h`);
+  /** Out of the picture, wherever it is drawn. */
+  #vanish(entry) {
     // vanish from the merged batch: three identical vertices draw nothing
     for (const r of entry.ranges) {
       const pos = r.mesh.geometry.attributes.position;
@@ -270,16 +300,24 @@ export class Debris {
       pos.needsUpdate = true;
     }
     // city-wide batches: the prop is an instance, so it just stops being drawn
-    for (const b of entry.instances) { try { b.batch.setVisibleAt(b.id, false); } catch (e) { /* chunk gone */ } }
-    // a felled lamp stops blocking the car, and its glow pool goes with it
+    for (const b of entry.instances) { b.down = true; try { b.batch.setVisibleAt(b.id, false); } catch (e) { /* chunk gone */ } }
+    // a felled lamp's glow pool goes with it
+    if (entry.pool) {
+      entry.pool.mesh.setMatrixAt(entry.pool.index, _zero);
+      entry.pool.mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  #break(entry, car, speed) {
+    entry.broken = true;
+    if (entry.key !== undefined) { let m = this.down.get(entry.key); if (!m) this.down.set(entry.key, m = new Map()); m.set(idOf(entry), { x: entry.x, z: entry.z, cls: entry.cls, held: true }); }
+    console.info(`prop broke: ${entry.name} @ ${(speed * 3.6).toFixed(0)} km/h`);
+    this.#vanish(entry);
+    // a felled lamp stops blocking the car
     this.onGone?.(entry.x, entry.z);
     if (entry.solid) {
       const i = entry.solids.indexOf(entry.solid);
       if (i >= 0) entry.solids.splice(i, 1);
-    }
-    if (entry.pool) {
-      entry.pool.mesh.setMatrixAt(entry.pool.index, _zero);
-      entry.pool.mesh.instanceMatrix.needsUpdate = true;
     }
     // the car feels it: a bin is a tap, a lamp post is a proper hit
     if (entry.cls === 'heavy') {
