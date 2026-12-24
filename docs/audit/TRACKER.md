@@ -13,6 +13,15 @@ Kept by the lead session on `audit/base`. Sessions report; only the lead edits t
 ## Owner's decisions
 Licence files stay as they are until ownership, contributor agreements and third-party duties are verified. Hosting stays for now; audit it first. Assets with unclear licences leave distributable builds, their history stays, replacements follow. Crossings come back with the traffic and pedestrian work. Haze: compare all on real devices, the owner chooses. Budgets stay until real devices justify a change. First batch 1 to 10 approved for review branches; 11 needs its own yes. Little Tokyo is the reference district; no new world until it meets the standard.
 
+**24 December, second set, in the owner's words where quoted.**
+- Uploads of `review/01-release`, `review/07-car-height`, `review/00-counters`, `audit/9-runtime` (and its remaining measurements) and `audit/11-benchmarks-and-techniques`: allowed. "These approvals are for branch uploads only. No merge into main or public deployment."
+- Harbour: "Defer until Little Tokyo meets the agreed quality standard. Existing broken harbour functionality may be repaired, but no expansion."
+- Roads: "realistic, district-specific road design". Old Quarter narrow, on foot, dense; Little Tokyo dense streets, alleys, crossings, believable pavements; commercial wider where justified, with parking and planting; industrial wide for heavy vehicles. "Do not redesign every road simultaneously. Validate traffic, navigation, collisions and mission compatibility."
+- Police: START refuses a race while the player is actively wanted, says why, and works again once the police are lost (T13).
+- Skyline: more landmarks stay off. The Little Tokyo entrance gate repair is approved for the next batch.
+- "Independently verify all 23 proposed tasks. Numerical targets must be accompanied by visual and gameplay acceptance criteria." Counts mean nothing if people behave unnaturally or blocks repeat.
+- Report verified results and remaining blockers before asking for the next approval.
+
 ## Audit: open until every line is done
 | | Requirement | Who | State |
 |---|---|---|---|
@@ -47,11 +56,12 @@ Started 24 December, 03:40 IST: T6, T7, T8, T9. T6 goes before T5, because T5 wa
 | T9 car body on its wheels | 7 | `main.js` car pose, `vehicle/carPose.js`. State: made (e335249, `review/07-car-height`), waits for the owner's yes in session 6 to upload, then session 3 checks | 6 | |
 | T10 lift bridge in the public game | 8 | `landmarks.js`, `main.js:1835` region. State: made on `review/08-lift-bridge` (ca3b9d1), cut from T8, with session 6 for the check. The bridge only; its span stays down, as the game means it (`liftBridge.js`); an opening span would be a separate task | 3 | T8 |
 | T11 quarantine unclear assets | 10 | `public/models`, manifest, ledger, build (plan: `QUARANTINE.md`, 701748c; its group C waits for the owner's word on who made 21 models) | 8 | T5 |
+| T13 START refuses while wanted | owner's decision | race start lines, `main.js`. State: started on `review/05-race-3`; session 7 checks | 5 | T7 |
 
 ## Next, not started
 Proposed batch 2, not approved: startup waste, double textures and texture memory, planned as S0 to S8 in `audit/14-download`, `PLAN.md` (4093b79; needs T1, T2, T3, T5, T8). Five compressed textures are worse than their PNGs and must be encoded again before the PNGs go. Also garbage from `nearbyBuildings` (9-06) and shader permutations, not planned yet; and two 512x256 canvases uploaded every frame on WebGPU (reported by session 13, source not confirmed; compare 2-10). "Small textures first" needs its own yes: some seconds of softness. Item 11 of the batch waits for its own approval.
 
-Visual plan: 23 tasks V01 to V23 with acceptance criteria, `PLAN.md` on `audit/10-visual-evidence`, asked for by the owner on 24 December. The owner's order: vehicle consistency, city density, road proportions, pedestrian activity, harbour construction, character consistency, visual effects; the plan comes before further game changes, and software-rendered films prove nothing about speed. Not started, not approved; being checked by session 4. V14 is T10. Open for the owner: harbour now or after Little Tokyo (D1), narrower streets or filled ones (D2).
+Visual plan: 23 tasks V01 to V23 with acceptance criteria, `PLAN.md` on `audit/10-visual-evidence`, asked for by the owner on 24 December. The owner's order: vehicle consistency, city density, road proportions, pedestrian activity, harbour construction, character consistency, visual effects; the plan comes before further game changes, and software-rendered films prove nothing about speed. Not started, not approved. The owner decided on harbour and roads (above); session 10 revises the plan with visual and gameplay criteria, session 4 checks all 23. V14 is T10.
 
 Skyline landmarks that are off in public (3-P14, `SKYLINE.md` on `audit/3-world`): held back, because the owner does not want the world expanded before Little Tokyo meets the standard. Seven could be switched on as they are, six need repair, three Kenney models and the statues stay out.
 
