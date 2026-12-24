@@ -22,8 +22,11 @@ software renderer, counted at the calls to the graphics interface.
 | `threeTotalMB` (in the file only) | too low by the two lines above | now `askedMB` | |
 | `worstBuildMs` (in the file only) | always 0 | now the longest time one frame spent on building streets | the game never handed the figure over. Read as "no hitch from building" it was wrong |
 
+**db6d13d** had two faults left, both on WebGL only and in the texture figure only: on ULTRA it left out about 530 MB,
+and on Balanced it could read 13 to 18 MB too high, probably files counted before they were uploaded. Its other columns are right.
+
 On a game with the mended counters (review/00-counters) c2bc409 had draws and triangles right, and textures right from
-aeb8be9 on; the last three lines were wrong there too.
+aeb8be9 on (on ULTRA from the commit after 7c30579); the last three lines were wrong there too.
 
 Now the suite counts for itself (`suite/count.js`), in the same way for every version of the game. Held against the
 graphics calls on both games: draws equal; triangles equal on WebGL and 0.1% low on WebGPU, where the check also counts

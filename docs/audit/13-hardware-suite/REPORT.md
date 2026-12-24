@@ -85,9 +85,10 @@ Asked for by buffers as large as the picture, WebGPU, in MB of 1,048,576 bytes. 
 | Mobile, Balanced | 4 (estimate) | 40 (estimate) | **127, no copies** (counted) |
 | Medium | 17, of which 13 copies (counted) | **188, of which 148** (counted) | **594, of which 469** (counted) |
 | High | 27, of which 13 (counted) | 306, of which 148 (estimate) | **981, of which 475** (counted) |
-| Ultra | as High (estimate) | as High (estimate) | as High (estimate) |
+| Ultra | always draws 4K | always draws 4K | copies 475 (counted), the rest as High (estimate) |
 
-- WebGL asks for more: copies 18, 198, 625 (Medium) and 633 MB (High, 4K), all counted.
+- WebGL asks for more: copies 18, 198, 625 (Medium) and 633 MB (High and Ultra, 4K), all counted.
+- ULTRA at 4K asks for about 2.2 GB in all: 1,669 MB of textures, picture targets included, and 475 MB of copies (WebGPU, counted).
 - A phone on Mobile at 1.8 million pixels: about 27 MB (estimate), so this is a matter for big screens, not for the iPhone.
 - **Not knowable from a page:** what a tile-based chip (Apple's) really keeps. It may hold the samples in tile memory and never write them out. Also not in it: the canvas's own pictures, which the browser makes.
 - Smaller buffers of the bloom chain and shadow maps are not in this table; they are in the texture figure.
