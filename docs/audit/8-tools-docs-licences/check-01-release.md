@@ -15,12 +15,13 @@ A changed tool that the tests use, or one it does not know, now stands under the
 | Tests | 1,271 pass (406 + 557 + 308), none skipped. The build passes |
 | Play checks | not repeated: no game file changed since 762e681, where both passed |
 
-**Only the difference 2343028..e68a9a9: is it stricter everywhere?** Yes, but for three small things. None carries weight in my earlier PASS.
-- The same 23 ways at both commits: 10 noticed before, 17 now, and none of the 10 is lost. The mend below is needed in both; it did not come in with this change.
+**Only the difference 2343028..e68a9a9: is it stricter everywhere?** Yes, but for four small things. None carries weight in my earlier PASS.
+- The same 23 ways at both commits: 10 noticed before, 17 now. One of the 10 is lost, see "Less strict 4". The mend below is needed in both; it did not come in with this change.
 - All 2,633 files sorted by both: none that was loud became quiet. Eight tools that were quiet are loud now, and so is any tool it does not know.
 - Less strict 1: a release tool that is **deleted** is now named under "CHECKS CHANGED", no longer under "RULES CHANGED". Still loud.
 - Less strict 2: a new `.md` file in `tools/browser/` is quiet now. No check reads one.
 - Less strict 3: a tool newly used by a test no longer turns a test red until somebody enters it in a list. The page names it as "CHECKS CHANGED" instead, then and at every later change. Before, later changes were quiet.
+- Less strict 4: a tool started by a shell script. Before, a test turned red because of the unknown script. Now the script itself is loud ("CHECKS CHANGED"), but the tool it starts is called unused, and no test turns red. Before, the tool itself was called unused too.
 
 **The mend: a comment in front of an import hides it**
 `codeOf()` drops every line that begins with `/*` or `*`, also when code follows on the same line. So this plain import is not seen, and the page then says "nothing here uses" that tool:
