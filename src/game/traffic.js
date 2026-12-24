@@ -59,6 +59,8 @@ const flashGeo = () => (_flashGeo ??= new THREE.SphereGeometry(0.12, 8, 6));
 const flashMat = () => (_flashMat ??= glow(new THREE.MeshBasicMaterial({ color: 0xfff0c0, toneMapped: false }), 2.5));
 
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+/** Whether a path [x, z, s] comes within `r` of a point, 35 m or more along it. */
+const passes = (path, q, r) => path.some((p, i) => { if (!i || p[2] < 35) return false; const a = path[i - 1], vx = p[0] - a[0], vz = p[1] - a[1], u = Math.max(0, Math.min(1, ((q.x - a[0]) * vx + (q.z - a[1]) * vz) / (vx * vx + vz * vz || 1))); return Math.hypot(a[0] + vx * u - q.x, a[1] + vz * u - q.z) < r; });
 
 /** Free-flow speed by road class, m/s. A street is not a bypass. */
 const CLASS_SPEED = { freeway: 27, ramp: 14, arterial: 17, boundary: 13, street: 10.5 };
@@ -779,7 +781,7 @@ export class Traffic {
     // choose a way out: never double back unless the junction is a dead end
     const cand = (this.adj.get(far) ?? []).filter((id) => id !== car.edge);
     const heading = Math.atan2(stopAt[1] - line[0][1], stopAt[0] - line[0][0]);
-    const next = cand.length ? this.#pickExit(cand, far, heading, car.hunt ? this.quarryAt ?? this.player : null) : car.edge;
+    const next = cand.length ? this.#pickExit(cand, far, heading, car.hunt ? this.quarryAt ?? this.player : car.goal ?? null, car.goal ? (car.been ??= new Map()) : null) : car.edge;
 
     const ne = this.E[next];
     car.lane = Math.min(car.lane, Math.max(1, ne.lanes || 1) - 1);
@@ -823,7 +825,7 @@ export class Traffic {
 
   /** Mostly straight on, the way real traffic distributes -- unless hunting,
       in which case take whichever exit closes on the target. */
-  #pickExit(cand, from, heading, target) {
+  #pickExit(cand, from, heading, target, been = null) {
     const n = this.N.get(from);
     let best = cand[0], bestW = -Infinity;
     for (const id of cand) {
@@ -835,13 +837,14 @@ export class Traffic {
       let w;
       if (target && far) {
         // greedy descent on the graph: the exit that ends up nearest the player
-        w = -Math.hypot(far.x - target.x, far.y - target.z) - turn * 6;
+        w = -Math.hypot(far.x - target.x, far.y - target.z) - turn * 6 - (been?.get(id) ?? 0) * 150;      // `been`: a bus on its way somewhere does not go round one block for ever (game/busRide.js)
       } else {
         // weight straight-ahead heavily, then jitter so the fleet does not convoy
         w = (Math.PI - turn) * 2 + this.rand() * 1.4;
       }
       if (w > bestW) { bestW = w; best = id; }
     }
+    been?.set(best, (been.get(best) ?? 0) + 1);
     return best;
   }
 
@@ -895,6 +898,28 @@ export class Traffic {
     car.mesh.visible = true;
     // Little Tokyo runs on taxis: two in five civilians spawning there take the classic liveries (black, yellow-green, deep green) -- not a bus or a black cab, whose paint is the point
     if (!car.hunt && !car.fixedPaint && this.world?.district?.districtAt?.(car.x, car.z) === 'LITTLE TOKYO' && this.rand() < 0.4) car.mesh.material?.color?.setHex([0x101214, 0xd8d24c, 0x1d5a3a][Math.floor(this.rand() * 3)]);
+  }
+
+  /** A bus on its way to where you stand (game/busRide.js): one of the fleet, put on a road that comes past you, out of your sight. The car, or null. */
+  sendBus(player) {
+    const bus = this.cars.filter((c) => c.style === 'bus' && !c.held).sort((a, b) => (a.live ? Math.hypot(a.x - player.x, a.z - player.z) : 1e9) - (b.live ? Math.hypot(b.x - player.x, b.z - player.z) : 1e9)).pop();
+    if (!bus || !this.E) return null;
+    const cam = this.#cam(), goal = { x: player.x, z: player.z };
+    for (const seen of [false, true]) for (let id = 0; id < this.E.length; id++) {
+      const e = this.E[id]; if (e.class === 'freeway' || e.class === 'ramp') continue;
+      for (const from of [e.a, e.b]) {
+        const pts = this.#oriented(e, from), d = Math.hypot(pts[0][0] - goal.x, pts[0][1] - goal.z);
+        if (d < 35 || d > 170 || (!seen && inView(pts[0][0], pts[0][1], cam, 240)) || this.#edgeLen(pts) < bus.spec.L + 12) continue;
+        const lane = Math.max(1, e.lanes || 1) - 1, c = { edge: id, node: from, lane, goal, spec: bus.spec, path: [], gates: [], pathLen: 0, s: 0 };
+        this.#push(c, this.#shift(pts, this.#laneOffset(e, lane))[0]);
+        for (let k = 0; k < 12 && c.pathLen < LOOKAHEAD + 40; k++) this.#extendGraph(c);
+        if (!c.path.some((p) => p[2] > 35 && Math.hypot(p[0] - goal.x, p[1] - goal.z) < 60) || !passes(c.path, goal, 13)) continue;
+        Object.assign(bus, c, { s: bus.spec.L * 0.5 + 1, cruise: 11, speed: 8, fleeT: 0, vhp: undefined, baseCruise: undefined, stoppedBy: undefined, live: false });
+        this.#place(bus); if (this.#crowded(bus)) continue;
+        bus.live = true; bus.mesh.visible = true; return bus;
+      }
+    }
+    return null;
   }
 
   /** Append the next block plus the manoeuvre through the junction at its end. */

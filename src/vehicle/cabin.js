@@ -24,7 +24,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 /** What a cabin is cut to. `cowl` and `head` are the foot and the top of the
     windscreen, [x, y]; `roof` and `half` the inside height and half-width at the
     window line; `belt` the window line; `back` the rear window's foot; `floor`
-    (tall cars only) the height of the floor. */
+    (tall cars only) the height of the floor; `open`: no roof, no pillars behind the screen. */
 export function sedanFit({ roof, width, rear }, shift) {
   const at = (x) => shift - x;                                         // sedans.js counts from the front bumper back
   const h = Math.max(roof, 1.27);      // under the 1.18 m roof the road was a slit; nobody sees this roof from outside
@@ -175,13 +175,15 @@ export function buildCabin(f, trim = 0x3a3d44) {
     box(DARK, face - 0.45, B - 0.27, z - s * 0.025, 0.62, 0.045, 0.085, 0.018);
     box(METAL, face - 0.2, B - 0.14, z - s * 0.02, 0.12, 0.016, 0.014, 0.005);
     box(PANEL, face - 0.12, floor + 0.17, z, 0.17, 0.17, 0.03, 0.06);
-    box(DARK, (x0 + x1) / 2, B, z + s * 0.035, x0 - x1, 0.026, 0.09, 0.01);
+    box(DARK, (x0 + x1) / 2, B, z + s * 0.035, x0 - x1, 0.026, f.open ? 0.16 : 0.09, 0.01);
     // pillars and the rail over the doors
     const zt = s * Ht, xb = eye.x - 0.38;
     bar(SOFT, [cx - 0.02, B - 0.03, s * (H + 0.03)], [hx, hy + 0.01, zt], 0.075, 0.05);
+    if (!f.open) {
     bar(SOFT, [hx + 0.02, top - 0.012, zt], [back + 0.2, top - 0.02, zt], 0.05, 0.07);
     bar(SOFT, [xb, B - 0.02, s * (H + 0.03)], [xb - 0.05, top - 0.01, zt], 0.12, 0.05);
     bar(SOFT, [back, B - 0.02, s * (H + 0.02)], [back + 0.32, top - 0.02, zt], 0.16, 0.05);
+    }
     // seats: cushion, wings, back, headrest. Yours is behind the eye
     const S = s * 0.37 * Math.min(1, H / 0.76), sx = eye.x - 0.02;
     box(TRIM, sx + 0.08, floor + 0.2, S, 0.52, 0.15, 0.4, 0.05, 0.1);
@@ -191,16 +193,16 @@ export function buildCabin(f, trim = 0x3a3d44) {
     box(SOFT, hx - 0.06, top - 0.01, s * 0.36, 0.09, 0.012, 0.3, 0.005);                                // sun visor, folded
   }
   // roof, screen rail, mirror, shelf and the wall behind
-  box(ROOF, (hx + back + 0.3) / 2, top + 0.012, 0, hx - back - 0.22, 0.03, Ht * 2 + 0.06, 0.01);
+  if (!f.open) box(ROOF, (hx + back + 0.3) / 2, top + 0.012, 0, hx - back - 0.22, 0.03, Ht * 2 + 0.06, 0.01);
   bar(SOFT, [hx, hy + 0.012, -Ht], [hx, hy + 0.012, Ht], 0.05, 0.07);
-  if (top - hy > 0.03) box(ROOF, hx - 0.02, (top + hy) / 2 + 0.01, 0, 0.03, top - hy, Ht * 2, 0.008);
+  if (top - hy > 0.03 && !f.open) box(ROOF, hx - 0.02, (top + hy) / 2 + 0.01, 0, 0.03, top - hy, Ht * 2, 0.008);
   const my = Math.min(hy - 0.035, eye.y + 0.12);
   bar(DARK, [hx + 0.02, hy, 0.02], [hx - 0.01, my, 0.02], 0.016, 0.016);
   box(DARK, hx - 0.01, my, 0.02, 0.03, 0.052, 0.19, 0.012, 0, 0.12);
   box(METAL, hx - 0.0265, my, 0.018, 0.003, 0.04, 0.172, 0.001, 0, 0.12);
   box(SOFT, back + 0.05, B - 0.05, 0, 0.45, 0.03, H * 2, 0.01);
   box(TRIM, back + 0.24, (B + floor) / 2 - 0.05, 0, 0.12, B - floor, H * 1.8, 0.04, 0.12);
-  bar(SOFT, [back + 0.3, top - 0.015, -Ht], [back + 0.3, top - 0.015, Ht], 0.06, 0.05);
+  if (!f.open) bar(SOFT, [back + 0.3, top - 0.015, -Ht], [back + 0.3, top - 0.015, Ht], 0.06, 0.05);
 
   const mat = reflectStreet(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.04 }), 1.5);   // the street's light comes in through the glass: under the sky alone it was a black hole after dusk
   const shell = new T.Mesh(mergeGeometries(parts.map((g) => { const o = new T.BufferGeometry(); for (const k of ['position', 'normal', 'uv', 'color']) o.setAttribute(k, g.attributes[k]); return o; })), mat);

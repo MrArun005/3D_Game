@@ -1,0 +1,12 @@
+import * as THREE from 'three/webgpu';
+import { buildHotels, palmShape, HOTELS, kerb, buildSeawall, sunbeds, guardHut } from '../../src/world/seafront.js';
+import { siteMaterial } from '../../src/world/railSiteLook.js';
+const r = new THREE.WebGPURenderer({ forceWebGL: true, antialias: true }); r.setSize(1280, 720); r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; document.body.append(r.domElement); await r.init();
+const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 900), sun = new THREE.DirectionalLight(0xfff0d8, 3.4), sky = new THREE.HemisphereLight(0xbfdcff, 0xcdbb98, 1.7), m = siteMaterial('day'); s.add(sun, sun.target, sky);
+sun.castShadow = true; Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, far: 300 }); sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -5e-4;
+const { kit, trim } = buildHotels(), add = (g) => { const q = new THREE.Mesh(g, m); q.castShadow = q.receiveShadow = true; s.add(q); return q; }; add(kit.geometry()); add(trim.geometry());
+const ps = [1, 2, 3].map((i) => palmShape(8.6, i).geometry()); for (let u = -240, i = 0; u < 130; u += 15, i++) { const q = add(ps[i % 3]); q.position.set(u, 0.2, kerb(u) + 5); q.rotation.y = i * 1.9; }
+add(buildSeawall().geometry()); { const h = add(guardHut(0xf7a8b8, 0xfff1d6, 0x23a7b5).geometry()); h.position.set(-90, 0.1, 90); h.rotation.y = -Math.PI / 2; const b = [sunbeds(0xef5f6b, 0xfff6e6).geometry(), sunbeds(0x23a7b5, 0xfff6e6).geometry()]; for (let i = 0; i < 24; i++) { const q = add(b[i % 2]); q.position.set(-110 + (i % 12) * 5.2, 0.1, 66 + (i > 11 ? 7.5 : 0)); q.rotation.y = -Math.PI / 2; } }
+const ground = (c, w, d, y, z) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: c })); q.position.set(0, y, z); q.receiveShadow = true; s.add(q); }; ground(0x6f8a4e, 900, 900, -0.02, 0); ground(0xcfc7b8, 700, 10, 0.2, 45); ground(0xe2cfa0, 900, 60, 0.0, 80);
+window.look = async (a, night) => { sun.intensity = night ? 0.12 : 3.4; sky.intensity = night ? 0.22 : 1.7; s.background = new THREE.Color(night ? 0x0a1024 : 0x9fcdf0); cam.position.set(a[0], a[1], a[2]); cam.lookAt(a[3], a[4], a[5]); sun.target.position.set(a[3], 0, a[5]); sun.position.set(a[3] - 40, 70, a[5] + 90); await r.renderAsync(s, cam); await r.renderAsync(s, cam); };
+window.ready = { kit: kit.tris, trim: trim.tris, palm: palmShape(8.6, 1).tris, hotels: HOTELS.length };

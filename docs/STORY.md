@@ -34,6 +34,8 @@ You are "driver" and never speak. They notice.
 | camp_1 | GOOD BONES | meet Teddy; drive the gold without denting the car |
 | camp_2 | RENT REVIEW | rob Kingsway Wines; back in 150 s; lose the police |
 | camp_3 | LOST PROPERTY | ride the train to the Sands; find Pip on foot (no railway: the quay) |
+| sea_1 | HIGH SEASON | train to the Sands; Teddy at Cafe Sol; watch the Meridian; the bag by the lifeguard hut in 45 s (with the railway only) |
+| sea_2 | HAND LUGGAGE | collect Mrs. Oda; drive smoothly while she opens it; three stars, get clear (with the railway only) |
 | camp_4 | ON PAPER | meet Vale; hold Kabukicho, three down; get clear |
 | camp_5 | OPEN HOUSE | watch the gate and the tower, find the motor pool, get home clean |
 | camp_6 | NOISE COMPLAINT | keep three stars in Kingsway for 60 s; get clear |

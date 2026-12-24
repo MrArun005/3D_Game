@@ -2,9 +2,11 @@ import { placed, boxesOf } from './footThings.js';
 import * as THREE from 'three';
 import { M4, mergeGeos } from '../core/geometry.js';
 import { FigureFleet, FOOT_DROP } from './figure.js';
-import { buildSpecies } from './props.js';
 import { InstanceBatch } from './catalogue.js';
 import { SHADOW_FAR_LAYER } from '../core/renderer.js';
+import { onFront, palmShape, sunbeds, guardHut } from './seafront.js';
+import { siteMaterial } from './railSiteLook.js';
+import { into, out } from './railPlan.js';
 import { ViewCone } from '../core/viewCone.js';
 
 /**
@@ -22,7 +24,7 @@ import { ViewCone } from '../core/viewCone.js';
 
 const DRY = 58;                    // metres of dry sand behind the waterline
 const WET = 34;                    // and submerged toe in front of it
-const CROWD = 160;
+const CROWD = 230;
 
 const WATER_TOP = -2.54;           // a hair above water.js's WATER_Y of -2.6
 
@@ -253,16 +255,20 @@ export function buildBeach(scene, district, day = true, catalogue = null, things
     for (let i = 0; i < 8; i++) if (k(x + r * Math.cos(i * 0.785), z + r * Math.sin(i * 0.785), 0.5)) return true;
     return k(x, z, 0.5);
   };
-  const poles = [], shades = [], towels = [], shadeCol = [], towelCol = [];
+  /* The hotels by the terminus (seafront.js) have their own wall, trees and tables. */
+  const front = (x, z, pad = 0) => { const f = district.railSands; if (!f) return false; const [u, v] = into(f, x, z); return onFront(u, v, pad); };
+  const deco = siteMaterial('day'), towels = [], towelCol = [], beds = [[], [], [], []];
   const c = new THREE.Color();
   const SHADE = [0xe8503c, 0xf0b429, 0x2f9ed8, 0xe8e2d2, 0x35b57a];
   for (let i = 0; i < 46; i++) {
     const t = hash(i, 7) * total, across = 8 + hash(i, 13) * (DRY - 20);
     const [x, z] = at(t, across); if (taken(x, z, 1.5)) continue;
-    const sy = 0.06 + (across / DRY) * 0.12;
-    poles.push(M4(x, sy, z, 0, 0, 0, 0.07, 2.4, 0.07));
-    shades.push(M4(x, sy + 2.05, z, 0, hash(i, 31) * 6.28, 0, 1, 1, 1));
-    shadeCol.push(SHADE[i % SHADE.length]);
+    beds[i % 4].push([t, across, hash(i, 31)]);
+  }
+  /* before the hotels they stand in rows, each house its own colours */
+  if (district.railSands) for (let t = 0; t < total; t += 5.2) {
+    const [x, z] = at(t, DRY + 6), [u] = into(district.railSands, x, z); if (u < -250 || u > 140 || Math.floor((t + 9) / 42) % 4 === 3) continue;
+    for (const row of [0, 1, 2]) if (hash(t, 401 + row) < 0.82) beds[Math.floor((t + 9) / 42) % 4].push([t + (row % 2) * 2.6 + (hash(t, 411 + row) - 0.5) * 0.7, 26 + row * 7.5 + (hash(t, 421 + row) - 0.5), (hash(t, 431 + row) - 0.5) * 0.3 + 0.5]);
   }
   for (let i = 0; i < 90; i++) {
     const t = hash(i, 19) * total, across = 6 + hash(i, 23) * (DRY - 16);
@@ -287,9 +293,6 @@ export function buildBeach(scene, district, day = true, catalogue = null, things
     return m;
   };
 
-  const parasol = new THREE.ConeGeometry(1.5, 0.55, 10);
-  inst(new THREE.CylinderGeometry(1, 1, 1, 6), new THREE.MeshLambertMaterial({ color: 0xd8d2c4 }), poles);
-  inst(parasol, new THREE.MeshLambertMaterial({ color: 0xffffff }), shades, shadeCol, true);
   inst(new THREE.PlaneGeometry(1, 1), new THREE.MeshLambertMaterial({
     color: 0xffffff, side: THREE.DoubleSide,
   }), towels, towelCol);
@@ -319,6 +322,7 @@ export function buildBeach(scene, district, day = true, catalogue = null, things
   };
   // yaw that lays a box's local +X along the SEAWARD normal of segment r
   const seawardYaw = (r) => Math.atan2(r.nz, -r.nx);
+  { const PAIR = [[0xef5f6b, 0xfff6e6], [0x23a7b5, 0xfff6e6], [0xf5b52e, 0xfff6e6], [0xf38fb4, 0x8fd9d2]]; beds.forEach((list, i) => { const m = inst(sunbeds(...PAIR[i]).geometry(), deco, list.map(([t, a, q]) => { const [x, z] = at(t, a); return M4(x, 0.06 + (a / DRY) * 0.12, z, 0, seawardYaw(frameAt(t)) + (q - 0.5) * 0.9, 0, 1, 1, 1); }), null, true); if (m) m.name = 'sunbeds'; }); }
   const solid = (parts, mat, shadow = true) => {
     if (!parts.length) return null;
     const m = new THREE.Mesh(mergeGeos(parts), mat);
@@ -390,16 +394,13 @@ export function buildBeach(scene, district, day = true, catalogue = null, things
 
   // palms along the promenade every 15 m, each leaning its own way
   {
-    const palm = buildSpecies('palm');
-    const trunks = [], fronds = [];
+    const trees = [[], [], []]; let n = 0;
     for (let t = 8; t < total - 8; t += 15) {
       const [x, z] = at(t, DRY + 6); if (taken(x, z, 2)) continue;
       const sc = 0.9 + hash(t, 61) * 0.3, yaw = hash(t, 67) * 6.28;
-      trunks.push(M4(x, 0.22, z, 0, yaw, 0, sc, sc, sc));
-      fronds.push(M4(x, 0.22, z, 0, yaw, 0, sc, sc, sc));
+      trees[n++ % 3].push(M4(x, 0.22, z, 0, yaw, 0, sc, sc, sc));
     }
-    inst(palm.trunk, new THREE.MeshLambertMaterial({ color: 0x7a5a3a }), trunks, null, true);
-    inst(palm.canopy, new THREE.MeshLambertMaterial({ color: 0x2f6b32, side: THREE.DoubleSide }), fronds, null, true);
+    trees.forEach((l, i) => { const m = inst(palmShape(8.2 + i * 0.7, i + 1).geometry(), deco, l, null, true); if (m) { m.name = 'palms'; m.receiveShadow = true; } });
   }
 
   /* the pier: 120 m out over the water on piles, railed, a pavilion at the
@@ -440,22 +441,12 @@ export function buildBeach(scene, district, day = true, catalogue = null, things
 
   // lifeguard towers every ~230 m on the dry sand, facing the sea, none in the pier's lap
   {
-    const posts = [], huts = [], roofs = [];
-    for (let t = 115; t < total - 60; t += 230) {
+    const huts = [[], [], []]; let n = 0;
+    for (let t = 115; t < total - 60; t += 115) {
       if (Math.abs(t - pierT) < 70) continue;
-      const r = frameAt(t), yaw = seawardYaw(r), [x, z] = at(t, 26);
-      const put = (list, du, y, dv, lx, ly, lz) => {
-        const g2 = metreUVs(new THREE.BoxGeometry(lx, ly, lz), lx, ly, lz);
-        g2.applyMatrix4(M4(x - r.nx * du + r.dx * dv, y, z - r.nz * du + r.dz * dv, 0, yaw, 0, 1, 1, 1));
-        list.push(g2);
-      };
-      for (const a of [-1, 1]) for (const b of [-1, 1]) put(posts, a * 1.2, 1.85, b * 1.2, 0.18, 3.4, 0.18);
-      put(huts, 0, 4.75, 0, 3.0, 2.4, 3.0);
-      put(roofs, 0, 6.1, 0, 3.7, 0.3, 3.7);
+      const [x, z] = at(t, 17); huts[n++ % 3].push(M4(x, 0.1, z, 0, seawardYaw(frameAt(t)), 0, 1, 1, 1));
     }
-    solid(posts, lib('timber_painted', 0xf2efe6));
-    solid(huts, lib('timber_painted', 0xf7f3ea));
-    solid(roofs, lib('metal_painted', 0x2f7dc0));
+    const PAINT = [[0xf7a8b8, 0xfff1d6, 0x23a7b5], [0x8fdad0, 0xfdf6e3, 0xf0785a], [0xffd873, 0xfdf6e3, 0xe5558c]]; huts.forEach((l, i) => { const m = inst(guardHut(...PAINT[i]).geometry(), deco, l, null, true); if (m) { m.name = 'guard_huts'; m.receiveShadow = true; } });
   }
 
   /* --- the Riviera promenade: the eight authored props (2026-09-14) ---
@@ -493,7 +484,7 @@ export function buildBeach(scene, district, day = true, catalogue = null, things
        was a quarter of a million triangles seen from the train. */
     const NAME = 'props/stone_balustrade_section', runs = new Map(), fence = [];
     for (let t = 4; t < total - 4; t += 3) {
-      const r = frameAt(t), [x, z] = at(t, DRY + 1.2); if (Math.round((t - 4) / 3) % 10 === 5 || taken(x, z, 0.8)) continue;      // every 30 m a way down to the sand: you cannot walk through it any more
+      const r = frameAt(t), [x, z] = at(t, DRY + 1.2); if (Math.round((t - 4) / 3) % 10 === 5 || taken(x, z, 0.8) || front(x + r.nx * 12, z + r.nz * 12)) continue;      // every 30 m a way down to the sand: you cannot walk through it any more
       const k = Math.floor(t / 96); if (!runs.has(k)) runs.set(k, []);
       const m = M4(x, 0.22, z, 0, seawardYaw(r) + Math.PI / 2, 0, 1, 1, 1);
       runs.get(k).push(m); fence.push(...boxesOf(NAME, m.elements, { min: [-1.5, 0, -0.2], max: [1.5, 1.1, 0.2] }, 0.22));
@@ -507,7 +498,7 @@ export function buildBeach(scene, district, day = true, catalogue = null, things
     });
 
     // classical lamps down the middle of the band, offset from the palms at DRY+6
-    for (let t = 20; t < total - 20; t += 26) put('props/double_lantern_lamp', t, DRY + 3.2);
+    for (let t = 20; t < total - 20; t += 26) if (!front(...at(t, DRY + 8))) put('props/double_lantern_lamp', t, DRY + 3.2);
 
     // planters between the lamps, alternating side, breaking the long empty band
     for (let t = 33; t < total - 20; t += 26) {
@@ -570,7 +561,7 @@ export function buildBeach(scene, district, day = true, catalogue = null, things
            the face these assets are modelled on (their ground floors sit at
            max +Z). Same turn the balustrade uses, one axis over. */
         const yaw = seawardYaw(r) + Math.PI / 2;
-        if (taken(x, z, Math.max(w, d) / 2 + 1.5) || [4, 24, 38, 52].some((q) => taken(x, z, q))) { t += w + 0.6 + hash(i, 137) * 1.2; i++; continue; }
+        if (taken(x, z, Math.max(w, d) / 2 + 1.5) || front(x, z, w / 2 + 2) || [4, 24, 38, 52].some((q) => taken(x, z, q))) { t += w + 0.6 + hash(i, 137) * 1.2; i++; continue; }
         batch.add(asset, M4(x, 0.22, z, 0, yaw, 0, 1, 1, 1));
         if (!isSolid) {
           /* The body: a plain block filling the depth the facade only claims.
@@ -610,9 +601,13 @@ export function buildBeach(scene, district, day = true, catalogue = null, things
 
   /* --- the crowd --- */
   const SKIN = [0xf0c8a0, 0xd9a173, 0xa8724a, 0x7a4f33, 0x5a3a26];
-  const WEAR = [0x2f6dff, 0xe8503c, 0xf0b429, 0xffffff, 0x35b57a, 0xd63cff, 0x1f2a36];
+  const WEAR = [0x1f8f9a, 0xe8637a, 0xf4a63a, 0xf7f2e6, 0x8fd6c8, 0xf7c6cf, 0x2b4a80, 0xf3e08a], SHORTS = [0xf3ead6, 0xe9d3a7, 0x2c3f63, 0xef7a6a, 0xffffff, 0x86c9e6];
   const people = [];
   for (let i = 0; i < CROWD; i++) {
+    /* seven in twenty walk the promenade before the hotels or stand about on it, most of the rest are on the sand below */
+    const S = district.railSands, u0 = -118 + hash(i, 3) * 214, walks = S && i % 20 < 7;
+    if (S && i % 20 < 15) { const [ox, oz] = out(S, u0, 60), across = walks ? DRY + 2.6 + hash(i, 11) * 6.8 : hash(i, 5) < 0.2 ? -4 - hash(i, 11) * 9 : 3 + hash(i, 11) * (DRY - 8), [x, z] = at(tOf(ox, oz), across); if (taken(x, z, 1)) { people.push({ x, z, y: 0, home: [x, z], heading: 0, speed: 0, phase: 0, away: true, lent: true }); continue; }
+      const r = frameAt(tOf(ox, oz)), along = Math.atan2(r.dz, r.dx) + (hash(i, 17) < 0.5 ? Math.PI : 0); people.push({ x, z, y: walks ? 0.22 : across < 0 ? -1.0 : 0, home: [x, z], heading: walks ? along : hash(i, 17) * 6.28, along: walks ? along : undefined, speed: hash(i, 41) < (walks ? 0.25 : 0.5) ? 0 : (walks ? 0.95 : 0.5) + hash(i, 43) * (walks ? 0.55 : 0.8), phase: hash(i, 47) * 6.28 }); continue; }
     // two in five set up within 80 m of the pier -- that is where a beach crowds
     const t = i % 5 < 2 ? Math.max(0, Math.min(total, pierT + (hash(i, 3) - 0.5) * 160)) : hash(i, 3) * total;
     // most on the dry sand, some paddling in the shallows
@@ -626,7 +621,7 @@ export function buildBeach(scene, district, day = true, catalogue = null, things
     });
   }
   const fleet = new FigureFleet(group, CROWD, { shadows: true });
-  people.forEach((_, i) => fleet.colour(i, WEAR[i % WEAR.length], SKIN[(i * 7) % SKIN.length]));
+  people.forEach((_, i) => fleet.colour(i, WEAR[i % WEAR.length], SKIN[(i * 7) % SKIN.length], SHORTS[(i * 5) % SHORTS.length], null, null, { shorts: 1, longSleeve: 0, pattern: i % 3 }));
   fleet.flush();
 
   scene.add(group);
@@ -649,10 +644,11 @@ export function buildBeach(scene, district, day = true, catalogue = null, things
         const p = people[i];
         if (p.speed) {
           // wander, but never far from where they set their towel down
-          p.heading += Math.sin(clock * 0.4 + p.phase) * dt * 0.9;
+          if (p.along === undefined) p.heading += Math.sin(clock * 0.4 + p.phase) * dt * 0.9;
           if (!p.lent) { p.x += Math.cos(p.heading) * p.speed * dt; p.z += Math.sin(p.heading) * p.speed * dt; }
           const dx = p.x - p.home[0], dz = p.z - p.home[1];
-          if (dx * dx + dz * dz > 400) p.heading = Math.atan2(-dz, -dx);
+          if (p.along !== undefined) { const s = dx * Math.cos(p.along) + dz * Math.sin(p.along); if (Math.abs(s) > 26) p.heading = s > 0 ? p.along + Math.PI : p.along; }      // up and down the front
+          else if (dx * dx + dz * dz > 400) p.heading = Math.atan2(-dz, -dx);
         }
         p.phase += (p.speed || 0.55) * dt * 2.6;
         if (p.lent) continue;                          // a real body has their place (game/beachPeople.js)

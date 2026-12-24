@@ -77,7 +77,7 @@ export const NO_BASE = {
 /**
  * The jobs, for a city's places.
  * @param {{ base?: object|null, rail?: { stairs, beach }|null }} places
- *   base: world/militaryBase.js basePlan(district).spots; rail: firstTrain.js firstPlaces(district)
+ *   base: world/militaryBase.js basePlan(district).spots; rail: firstTrain.js firstPlaces(district), which also has the front: cafe, meridian, hut
  */
 export function campaign({ base = null, rail = null } = {}) {
   const P = PLACES, B = { ...NO_BASE, ...base };
@@ -122,7 +122,38 @@ export function campaign({ base = null, rail = null } = {}) {
       ],
       end: [['pip', "It's papers. What goes into the army base, and what doesn't come out."], ['mika', 'Ninety crates in. Sixty counted. Somebody up there is shopping.'], ['pip', "They're all signed by a Sergeant Vale. Nice handwriting. Worried, but nice."]],
     }),
-    job('camp_4', 'ACT I: ON PAPER', 'Sergeant Vale signs for everything at the base. She would like to stop.', 14000, 'camp_3', {
+    ...(rail ? [job('sea_1', 'ACT I: HIGH SEASON', "The Colonel's laundry is done at the seafront, in the best hotel on it. Go and look.", 9000, 'camp_3', {
+      ring: [['mika', "One page in Pip's briefcase is a hotel bill. Forty thousand dollars. For towels."]],
+      call: [['mika', 'The Meridian, on the front at the Sands. Army money goes in, clean money comes out.'], ['teddy', 'I know the hotel. I sold it. Twice, as it happens. Dress for the beach.']],
+      steps: [
+        { text: 'TAKE THE TRAIN TO HALSTEAD SANDS', target: rail.stairs, radius: 6, ride: 'sands', say: [['teddy', "Take the train. The front has no parking. I left that out of the brochure."]],
+          drive: [['mika', 'Is anybody on that beach not a criminal?'], ['teddy', "There's a man who sells ice cream. I'd want to see his books."]] },
+        { text: 'FIND TEDDY AT CAFE SOL · ON FOOT', target: rail.cafe, radius: 10, onFoot: true, near: [['teddy', "Over here! No, don't wave. Fine, wave. You look worse not waving."]] },
+        { text: 'WATCH THE DOOR OF THE MERIDIAN', target: rail.meridian, radius: 13, onFoot: true, hold: 14,
+          say: [['teddy', 'Sea view, neon by the metre, and a laundry that has never washed a sheet.'], ['teddy', "Stroll over to the Meridian. Look rich. No, richer. Oh dear. Look lost."]],
+          near: [['pip', "Army boots, flowery shirt, big holdall. He's going down to the sand."]] },
+        { text: "HE LEFT IT BY THE LIFEGUARD HUT · GET THERE FIRST", target: rail.hut, radius: 8, onFoot: true, within: 45,
+          say: [['pip', "He's put it down by the lifeguard's hut. Somebody else is coming to fetch it."], ['mika', "Then somebody else had better be slow. Run."]] },
+      ],
+      lost: [['mika', "It's gone. So is the tide, and so is my good mood. Again."]],
+      end: [['pip', 'You did it! I clapped. People looked. I said it was for a gull.'], ['mika', "It's locked, and it's heavy. Bring it to the city. I know a woman with good hands."], ['teddy', 'Lovely spot, though. If we ever get rich, first floor, corner balcony.']],
+    }),
+    job('sea_2', 'ACT I: HAND LUGGAGE', "A locked holdall, a safecracker in the passenger seat, and somebody who wants it back.", 11000, 'sea_1', {
+      ring: [['oda', 'Mika says you have a lock for me. I have put the broth on low. Come.']],
+      call: [['oda', 'I will open it in the car. A moving car is private. A kitchen has ears.'], ['mika', 'She once opened a bank vault on a ferry. In a swell.']],
+      steps: [
+        { text: 'COLLECT MRS. ODA AT THE RAMEN ALLEY', target: P.alley, radius: 24, needCar: true, drive: [['mika', "Don't offer to help her. The last man who offered to help her walks with a stick."]] },
+        { text: 'DRIVE HER TO THE QUAY · SMOOTHLY', target: P.quay, radius: 24, needCar: true, intact: 0.3,
+          say: [['oda', 'Four wheels, four numbers. You keep the first four quiet.']],
+          drive: [['oda', 'Seven. Good. Mind the kerb.'], ['oda', 'Two. In my day a lock had manners.'], ['oda', 'Nine. If you brake like that again I start charging you.']] },
+        { text: "THERE IS A TRACKER IN IT · LOSE THEM · TEDDY'S STREET", target: P.teddys, radius: 24, needZeroHeat: true, heat: 3,
+          say: [['oda', 'Open. Money, a ledger, and a small box with a red light. That is not mine.'], ['mika', "It's a tracker. Throw it at something that's moving. Then you move."]],
+          drive: [['oda', 'I am seventy-one. I have not been chased since the spring. Faster.'], ['pip', 'I can see you from here. I can see them, too. There are more of them.']] },
+      ],
+      lost: [['oda', 'It has locked itself again. I like this lock. I do not like your driving.']],
+      end: [['oda', 'You drive like a drawer falling downstairs. But we are here.'], ['pip', 'The ledger says towels, towels, towels. Then crates, thirty. They left it in!'], ['mika', 'So the Colonel robs the army and a hotel irons the money. Now I want the crates.']],
+    })] : []),
+    job('camp_4', 'ACT I: ON PAPER', 'Sergeant Vale signs for everything at the base. She would like to stop.', 14000, rail ? 'sea_2' : 'camp_3', {
       ring: [['vale', 'Sergeant Vale, Supply. You have my papers. I want them in the order I filed them.']],
       call: [['vale', 'Colonel Strake sells army stock. I sign for it. Guess which of us goes to prison.'], ['vale', "Meet me by the hospital. Come as you are. I'll write down something better."]],
       steps: [
@@ -148,7 +179,7 @@ export function campaign({ base = null, rail = null } = {}) {
           drive: [['mika', 'Gate, armoury, helipad. In and out while the kettle boils.'], ['teddy', "I'll bring the helicopter. I know a man. He owes me a helicopter."], ['mika', 'Who owes somebody a helicopter?'], ['teddy', 'Mika, I sold him an island. It was a tide.']] },
       ],
       lost: [['teddy', "We didn't get the house. There'll be others."]],
-      end: [['oda', 'What lock is on the armoury?'], ['pip', 'A big one.'], ['oda', 'The boy has a gift.'], ['vale', 'The Colonel asked who was at the fence. I logged you as birds.']],
+      end: [['mika', 'Sit down. Eat. Tell me about the doors.'], ['oda', 'What lock is on the armoury?'], ['pip', 'A big one.'], ['oda', 'The boy has a gift.'], ['vale', 'The Colonel asked who was at the fence. I logged you as birds.']],
     }),
     job('camp_6', 'ACT II: NOISE COMPLAINT', 'The base lends its patrols to the police when town gets loud. Be loud.', 10000, 'camp_5', {
       ring: [['vale', "There's a form that sends our patrols into town. Box one says 'disturbance'."], ['vale', 'You are box one.']],
@@ -204,7 +235,7 @@ export function campaign({ base = null, rail = null } = {}) {
       steps: [
         { text: "FETCH TEDDY BEFORE STRAKE'S MEN DO", target: P.bins, radius: 24, needCar: true, drive: [['pip', "I'm glad it's this one. I'd have felt sick with the other one."]] },
         { text: 'GET TEDDY TO THE CAPSULE HOTEL · HE BRUISES', target: P.hotel, radius: 24, needCar: true, intact: 0.45, heat: 1,
-          say: [['teddy', "Thank you. I'd shake your hand, but I've been in that bin."]],
+          say: [['teddy', "Thank you. I'd shake your hand, but I've been in that bin."], ['teddy', 'I sold you for a flat with a balcony. There was no balcony.']],
           drive: [['teddy', 'The Colonel pays on completion. It turns out I was the completion.'], ['mika', 'Does he sound sorry?'], ['teddy', "So sorry I've stopped rounding up."]] },
       ],
       lost: [['teddy', "I'm back in the bin. No rush. It's growing on me."]],

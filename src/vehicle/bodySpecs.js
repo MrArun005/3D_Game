@@ -17,6 +17,13 @@ export const classics = {
   'morrow-v8': { name: 'MORROW V8', color: 0x1f5c43, trim: 0x8b6a45, plate: 'MW  390', length: 4.76, half: 0.92, roof: 1.31,
     front: 0.94, rear: 3.72, tyre: [0.345, 0.36], tread: [0.112, 0.128], track: 1.56, metal: 0.6, rough: 0.2, coat: 1, wheel: 'five',
     fit: { cowl: [1.95, 0.965], head: [2.52, 1.255], roof: 1.3, half: 0.7, belt: 0.95, back: 3.45 } },
+  /* The five the garage began with, drawn anew (2026-12-24; Arun: "make great cars"). */
+  'kestrel-r': { name: 'KESTREL R', color: 0xffaa16, trim: 0x33363d, plate: 'KR  810', length: 4.52, half: 0.985, roof: 1.145,
+    front: 0.96, rear: 3.62, tyre: [0.345, 0.36], tread: [0.122, 0.145], track: 1.68, metal: 0.45, rough: 0.2, coat: 1, wheel: 'seven', low: 0.14,
+    fit: { cowl: [1.4, 0.85], head: [2.02, 1.09], roof: 1.135, half: 0.68, belt: 0.86, back: 2.95, floor: 0.26 } },
+  'lumen-t': { name: 'LUMEN TOURING', color: 0x8fd6cf, trim: 0xe6d7bd, plate: 'LT  420', length: 4.7, half: 0.92, roof: 1.36, open: true,
+    front: 0.94, rear: 3.66, tyre: [0.345, 0.345], tread: [0.112, 0.118], track: 1.56, metal: 0.2, rough: 0.18, coat: 1, wheel: 'five', low: 0.06,
+    fit: { cowl: [1.8, 0.925], head: [2.3, 1.335], roof: 1.36, half: 0.64, belt: 0.92, back: 3.3, open: true } },
 };
 export const street = {
   'h-saloon': { name: 'HALE SALOON', color: 0x6d7a86, trim: 0x3c3f45, plate: 'HL  214', length: 4.62, half: 0.88, roof: 1.44,
@@ -38,6 +45,11 @@ export const street = {
 Object.assign(street, {   // a saloon in working clothes: a sign on the roof, or a light bar and a livery
   'h-taxi': { ...street['h-saloon'], name: 'HALE TAXI', color: 0xc08a12, plate: 'TX  118', metal: 0.2, shape: 'h-saloon', dress: 'taxi' },
   'h-police': { ...street['h-saloon'], name: 'HALE CRUISER', color: 0x0d1526, plate: 'PD  020', metal: 0.35, shape: 'h-saloon', dress: 'police' },
+});
+Object.assign(classics, {
+  'alpine-rs': { ...street['h-saloon'], name: 'AERON RS', color: 0x126eda, trim: 0x2b3d58, plate: 'RS  630', half: 0.91, tyre: [0.34, 0.345], tread: [0.118, 0.13], track: 1.58, metal: 0.55, rough: 0.2, wheel: 'seven' },
+  'alpine-s': { ...street['h-estate'], name: 'AERON S8', color: 0x49706b, trim: 0x8a6f52, plate: 'S8  850', half: 0.91, tyre: [0.345, 0.345], tread: [0.118, 0.126], track: 1.58, metal: 0.65, rough: 0.2, wheel: 'five' },
+  'vela-gt': { ...street['h-hatch'], name: 'VELA GT', color: 0xe42726, trim: 0x5a2022, plate: 'GT  160', half: 0.88, tyre: [0.325, 0.325], tread: [0.114, 0.114], track: 1.54, metal: 0.4, rough: 0.2, wheel: 'seven' },
 });
 /** Any body bodies.js draws, by id. */
 export const drawn = { ...classics, ...street };

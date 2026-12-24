@@ -26,7 +26,9 @@ const stars = (w) => w.wanted > 0;
 export function firstPlaces(district) {
   const f = railFrame(district); if (!f) return null;
   const S = railRoute(district).sands, p = (fr, u, v, up = 0) => { const [x, z] = out(fr, u, v); return { x, z, up }; };
-  return { stairs: p(f, RISE.foot + 1.6, -7.1), platform: p(f, EL.stop, -2.6, EL.y), sands: p(S, SANDS.steps.b - 1, 3, SANDS.floor), beach: p(S, 30, 60) };
+  return { stairs: p(f, RISE.foot + 1.6, -7.1), platform: p(f, EL.stop, -2.6, EL.y), sands: p(S, SANDS.steps.b - 1, 3, SANDS.floor), beach: p(S, 30, 60),
+    /* the front (seafront.js): the pavement by the cafe's tables, the one across from the Meridian's door, and the dry side of the lifeguard hut */
+    cafe: p(S, 14, 42), meridian: p(S, 60, 34), hut: p(S, 80, 72) };
 }
 
 export function firstTrain(places) {

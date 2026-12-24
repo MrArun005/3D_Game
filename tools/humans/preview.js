@@ -42,7 +42,7 @@ window.shot = async (o) => {
   for (let i = 0; i < fleet.capacity; i++) fleet.release(i);
   const lod = o.lod; fleet.opts.nearR = lod === undefined ? o.nearR ?? 11 : lod === 0 ? 1e9 : 0; fleet.opts.midR = lod === undefined ? 34 : lod === 1 ? 1e9 : 0; if (lod === undefined) fleet.opts.nearCap = 8; else fleet.opts.nearCap = 99;
   for (const p of o.who) {
-    const L = typeof p.wear === 'string' ? CAST[p.wear] : p.wear, v = p.v ?? names.indexOf(L.body), id = fleet.spawn(v, p.seed ?? 0); if (L) fleet.dress(id, v, p.seed ?? 0, wear(L));
+    const L = typeof p.wear === 'string' ? CAST[p.wear] : p.wear, v = p.v ?? names.indexOf(L.body), id = fleet.spawn(v, p.seed ?? 0); if (L) fleet.dress(id, v, p.seed ?? 0, wear(L)); else if (p.over) fleet.dress(id, v, 0, p.over);
     if (p.curl !== undefined) fleet.setHands(id, p.curl); if (p.look) fleet.setLook(id, p.look, p.nod ?? 0);
     const eye = o.eye === undefined ? 0 : fleet.at[v].eye[1] + o.eye;      // sheets of heads: `y` is where the eyes go
     fleet.setPose(id, p.x ?? 0, (p.y ?? 0) - eye, p.z ?? 0, p.yaw ?? 0, real[p.clip?.replace('real_', '')] && p.clip.startsWith('real_') ? real[p.clip.slice(5)] : p.clip ?? 'idle', p.t ?? 0, p.clipB, p.tB, p.mix);

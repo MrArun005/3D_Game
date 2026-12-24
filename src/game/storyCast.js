@@ -21,7 +21,7 @@ export const LOOKS = Object.fromEntries(['mika', 'teddy', 'oda', 'pip', 'vale', 
 export const MEET = {
   first_train: { last: 'mika' },
   crew_1: { 2: 'mika' }, crew_2: { 2: 'mika' }, crew_3: { 2: 'mika' }, crew_4: { 2: 'mika' },
-  camp_1: { 0: 'teddy', 1: 'mika' }, camp_2: { 2: 'oda', 3: 'oda' }, camp_3: { last: 'pip' }, camp_4: { 0: 'vale', 2: 'mika' }, camp_5: { last: 'mika' },
+  camp_1: { 0: 'teddy', 1: 'mika' }, camp_2: { 2: 'oda', 3: 'oda' }, camp_3: { last: 'pip' }, sea_1: { 1: 'teddy' }, sea_2: { 0: 'oda' }, camp_4: { 0: 'vale', 2: 'mika' }, camp_5: { last: 'mika' },
   camp_6: { last: 'mika' }, camp_7: { last: 'mika' }, camp_8: { 0: 'vale', last: 'oda' }, camp_9a: { 0: 'teddy' }, camp_9b: { last: 'vale' }, camp_10: { last: 'mika' }, camp_11: { 0: 'mika', last: 'oda' },
 };
 export function addMeetings(defs) {

@@ -180,6 +180,7 @@ test('whoever drives sits inside: head, shoulders and hands under the skin of ev
       for (let i = 0; i < p.count; i++) {
         const x = Math.round((s.length / 2 - p.getX(i)) * 50) / 50, sec = cut.get(x) ?? cut.set(x, section(x)).get(x), y = p.getY(i), z = Math.abs(p.getZ(i));
         let half = 0; for (let j = 1; j < sec.length; j++) { const [z0, y0] = sec[j - 1], [z1, y1] = sec[j]; if ((y0 - y) * (y1 - y) <= 0 && y0 !== y1) half = Math.max(half, z0 + (z1 - z0) * (y - y0) / (y1 - y0)); }
+        if (s.open && y > s.fit.belt) continue;                            // out in the air: nothing to be under
         worst = Math.min(worst, half - z);
       }
       assert.ok(worst > 0.01, `${id}: the driver is ${(-worst).toFixed(3)} m through the skin`); assert.ok(new T.Box3().setFromBufferAttribute(p).max.z < 0, `${id}: on the left`);

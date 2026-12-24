@@ -17,7 +17,7 @@ import { toTex } from '../world/textures.js';
 export const SHAPES = ['h-saloon', 'h-hatch', 'h-estate', 'h-suv', 'h-van'], TALL = 2.1;
 export const row = (spec, id) => SHAPES.indexOf(spec.shape ?? id);
 /** A spot of the skin, in metres back from the nose and up, on the paint strip of its shape. */
-export const paintUV = (id, spec, x, y) => [Math.max(0.002, Math.min(0.998, x / spec.length)), (row(spec, id) + Math.max(0.01, Math.min(0.99, y / TALL))) / SHAPES.length];
+export const paintUV = (id, spec, x, y) => (row(spec, id) < 0 ? [0.5, 0.99 / SHAPES.length] : [Math.max(0.002, Math.min(0.998, x / spec.length)), (row(spec, id) + Math.max(0.01, Math.min(0.99, y / TALL))) / SHAPES.length]);   // a shape with no picture of its own is plain paint: it wore the lines of somebody else's doors
 
 /* Cells of the detail sheet: x, y (from the top), width, height, in pixels of 1024. */
 export const CELL = {

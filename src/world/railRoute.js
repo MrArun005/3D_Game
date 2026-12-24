@@ -101,7 +101,7 @@ export function trenchHole(route) {
 }
 /** Where the Sands' ground may be walked on (playArea.js): the terminus, its forecourt, a path between the hotels, the promenade and the sand. */
 export function sandsPoly(route) {
-  const f = route.sands; return [[-8, -18], [47, -18], [47, 26], [38.5, 26], [38.5, 45], [100, 45], [100, 72], [60, 88], [-120, 88], [-120, 45], [19.5, 45], [19.5, 26], [-8, 26]].map(([u, v]) => out(f, u, v));
+  const f = route.sands; return [[-8, -18], [47, -18], [47, 26], [38.5, 26], [38.5, 30.6], [47.5, 29.3], [100, 21.3], [100, 72], [60, 88], [-120, 88], [-120, 36], [-26, 36], [19.5, 29.4], [19.5, 26], [-8, 26]].map(([u, v]) => out(f, u, v));
 }
 
 /* ---------------------------------------------------------------- the clock */

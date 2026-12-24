@@ -4,6 +4,8 @@
  * with a face, clothes, a proper walk and small habits. crowd.js moves them (`p.scene`), so rounds, fists and bumpers find them;
  * a shot, a fall or a fright makes an ordinary pedestrian of them, who runs. Nothing is built or drawn that was not there.
  */
+import { beachLook } from '../world/looks.js';
+
 const NEAR = 70, FAR = 85, MOST = 60;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -13,6 +15,7 @@ export class BeachPeople {
   #lend(k, you) {
     const q = this.folk[k], C = this.crowd, p = C.stepOut(q.x, q.z, -q.heading, you); if (!p) return false;
     const i = C.people.indexOf(p), B = C.bodies;
+    if (B?.fleet?.dress && B.ids) { const id = B.ids[i], v = B.fleet.variant[id]; B.fleet.dress(id, v, k + 11, beachLook(B.fleet.variants[v].name, k + 11)); }      // the same clothes every time you come by
     const scene = { kind: 'beach', q, p, i, k, under: (car) => Math.hypot(car.x - p.x, car.z - p.z) < 1.7, leave: () => this.#free(scene, true) };
     Object.assign(p, { scene, want: 0, dir: 0, posture: 'normal', lift: q.y, up: 0, lean: 0, headYaw: 0, headNod: 0, pin: false, panic: 0, watch: 0 });
     q.lent = true; this.hide(k); this.on.push(scene); if (B) B.habits[i].wait = 2 + Math.random() * 8;

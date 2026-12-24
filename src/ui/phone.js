@@ -460,6 +460,15 @@ export class Phone {
       };
       this.content.appendChild(heliCard);
 
+      // The bus comes to you (game/busRide.js)
+      if (this.bus) {
+        const card = document.createElement('div');
+        card.style.cssText = 'background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 12px; display:flex; justify-content:space-between; align-items:center;';
+        card.innerHTML = '<div><div style="font-weight:800; font-size:13px; color:#e0483e;">BUS</div><div style="font-size:11px; color:#aaa;">$5 · on foot · it goes towards your next job</div></div><button style="padding:8px 14px; border-radius:8px; border:none; background:#a8121a; color:#fff; font-weight:800; font-size:11px; cursor:pointer;">CALL A BUS</button>';
+        card.querySelector('button').onclick = (e) => { e.stopPropagation(); window.hud?.flash?.(this.bus.call() ? 'A BUS IS ON ITS WAY · WAIT AT THE KERB' : 'NO BUS COMES HERE'); this.toggle(false); };
+        this.content.appendChild(card);
+      }
+
       // A bicycle, for nothing (game/bikes.js)
       if (this.bikes) {
         const card = document.createElement('div');

@@ -73,9 +73,13 @@ export const OLD_FLEET = (() => { try { return new URLSearchParams(location.sear
 const DRAWN_CARS = {
   sedan: 'h-saloon', hatch: 'h-hatch', suv: 'h-suv', van: 'h-van', wagon: 'h-estate', pickup: 'drayman',
   taxi: 'h-taxi', police: 'h-police', sports: 'morrow-v8', sports2: 'bracken', hatch2: 'h-hatch',
+  coupe: 'riva-6', open: 'lumen-t', super: 'kestrel-r', saloon2: 'alpine-rs', hatch3: 'vela-gt',   // 2026-12-24: something to look at between the family cars, and worth stealing
 };
 /** Paint of the street cars: what is on real streets, mostly quiet, some not. The taxi and the cruiser have their own. */
-const STREET_PAINT = [0x1b1e23, 0x2f343a, 0x6f7479, 0xa9acae, 0xd2d4d3, 0x27333f, 0x1f3f66, 0x5e1f22, 0x30392c, 0x55504a, 0x7c8a8a];
+const STREET_PAINT = [0x1b1e23, 0x2f343a, 0x6f7479, 0xa9acae, 0xd2d4d3, 0x27333f, 0x1f3f66, 0x5e1f22, 0x30392c, 0x55504a, 0x7c8a8a, 0xefe6d2, 0x2c6e73];
+/** And of the ones people buy with their eyes: loud for the fast ones, ice cream for the open one. */
+const LOUD_PAINT = [0xb4100a, 0xffaa16, 0x126eda, 0xf2f2ee, 0x101216, 0x1f8f5a, 0xe4552b, 0x5b2a86], PASTEL_PAINT = [0x8fd6cf, 0xf2a7b5, 0xf6d98a, 0xbfe0f2, 0xf4efe2, 0xd3485a];
+const paletteOf = (id) => (id === 'lumen-t' ? PASTEL_PAINT : ['riva-6', 'kestrel-r', 'alpine-rs', 'vela-gt', 'morrow-v8'].includes(id) ? LOUD_PAINT : STREET_PAINT);
 export const KENNEY_CARS = {
   sedan: 'q-normal1', hatch: 'q-normal2', suv: 'q-suv', van: 'k-van',
   wagon: 'k-suv-luxury', pickup: 'k-truck',
@@ -102,7 +106,7 @@ export const FLEET_ONLY = { bus: 'l-bus' };
    RANDOM pick because it is a quota instead -- traffic.js forces pool slot 4
    of every 11 (londonVehicles.fleetStyle), so there are always a few and
    never a race grid of them (rivals use the random pick). */
-const STYLE_WEIGHT = { sedan: 4, hatch: 3, suv: 3, van: 2, wagon: 2, pickup: 2, taxi: 3, hatch2: 2, sports: 1, sports2: 1, cab: 4, bus: 0 };   // explicit 0: the picker defaults a missing key to 1
+const STYLE_WEIGHT = { sedan: 2, hatch: 2, suv: 2, van: 1, wagon: 1, pickup: 1, taxi: 3, hatch2: 1, sports: 1, sports2: 1, coupe: 2, open: 2, super: 1, saloon2: 2, hatch3: 1, cab: 4, bus: 0 };   // explicit 0: the picker defaults a missing key to 1
 /* Never bodywork, whatever else a car is made of -- the fallback below may
    pick a neutral as the paint, but never one of these. */
 const NON_PAINT = new Set(['windows', 'window', 'glass', 'headlights', 'taillights', 'lights', 'chrome', 'tyre', 'tire', 'rubber']);
@@ -503,7 +507,7 @@ const drawnKit = (id, assets) => (queue = queue.catch(() => {}).then(async () =>
   assets.mat.parkedFar ??= Object.assign(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.42, envMapIntensity: 0.6 }), { name: 'street_car_far' });
   return {
     body: k.near.paint, glass: k.near.detail, detail: k.near.detail, detailMat: mats.seen, lodBody: k.far, lodMat: assets.mat.parkedFar, occupant: k.drivers[0], vendor: true,
-    street: k, paintMat: mats.paint, sheet: detailSheet(), spec: k.spec, lamps: k.near, finish, paints: dress === 'taxi' ? [drawn[id].color] : null, palette: STREET_PAINT,
+    street: k, paintMat: mats.paint, sheet: detailSheet(), spec: k.spec, lamps: k.near, finish, paints: dress === 'taxi' ? [drawn[id].color] : null, palette: paletteOf(id),
     // along the kerb: nobody inside, so the middle distance version and nothing to blend
     kerb: { paintMat: mats.paint, body: k.mid.paint, detail: k.mid.detail, detailMat: mats.shut, lodBody: k.far, lodMat: assets.mat.parkedFar },
   };

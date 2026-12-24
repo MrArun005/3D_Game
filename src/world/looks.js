@@ -51,7 +51,7 @@ export function wear(look) {
   const pair = (k, kind, colour) => { if (!L[k]) return; const [a, b] = Array.isArray(L[k]) ? L[k] : [undefined, L[k]]; if (a) o[kind] = a; if (b) o[colour] = b; };
   pair('hair', 'hairStyle', 'hair'); pair('top', 'topKind', 'top'); pair('bottom', 'bottomKind', 'bottom'); pair('shoes', 'shoeKind', 'shoe');
   if (L.shirt) o.accent = L.shirt;
-  for (const k of ['skin', 'trim', 'hat', 'gear', 'build', 'thin', 'stubble', 'face', 'size', 'long', 'trousers']) if (L[k] !== undefined) o[k] = L[k];
+  for (const k of ['skin', 'trim', 'hat', 'gear', 'build', 'thin', 'stubble', 'face', 'size', 'long', 'trousers', 'bareArms']) if (L[k] !== undefined) o[k] = L[k];
   if (L.age !== undefined) o.wrinkles = clamp((L.age - 34) / 36, 0, 1);
   o.fixed = true;                                              // nothing left to chance: no bag, hat or shade out of the seed
   return o;
@@ -70,6 +70,17 @@ const LONG = new Set(['jacket', 'hoodie', 'cardigan', 'suit', 'raglan', 'check']
 const SHORT_SLEEVED = new Set(['andre', 'emma', 'amara', 'yuki', 'omar']);
 /** Bare legs below the garment: shorts and a skirt. */
 const BARE_LEGS = new Set(['yuki']);
+
+/** Somebody at the seaside: the face, hair and height of the seed, holiday shirts, shorts, bright colours, a hat or shades. */
+const SEA = { ground: ['#f7f2e6', '#1f8f9a', '#e8637a', '#f4a63a', '#2b4a80', '#f7c6cf', '#8fd6c8', '#f3e08a', '#1f2a36'], bloom: ['#ff6f86', '#ffd45a', '#ffffff', '#ff9a4d', '#58d0c4', '#f7b3d2'], shorts: ['#f3ead6', '#e9d3a7', '#1f8f9a', '#ef7a6a', '#2c3f63', '#f6c945', '#ffffff', '#86c9e6', '#f2a7bd'] };
+export function beachLook(name, seed) {
+  const c = crowdLook(name, seed), r = mulberry32((seed * 5381 + name.length * 77) | 0), pick = (l) => l[Math.floor(r() * l.length)], o = { ...c, fixed: true }, man = BODIES[name]?.sex === 'm', plain = ONLY[name];
+  const top = plain ? 'plain' : r() < (man ? 0.62 : 0.4) ? 'aloha' : r() < 0.5 ? 'plain' : 'stripes'; o.topKind = top; o.top = pick(SEA.ground); do o.trim = pick(SEA.bloom); while (o.trim === o.top); o.accent = '#f7f2e6';
+  o.bottomKind = 'shorts'; o.bottom = pick(SEA.shorts); if (o.bottom === o.top) o.bottom = SEA.shorts[0]; o.long = false; o.bareArms = !SHORT_SLEEVED.has(name) && name !== 'kenji'; o.trousers = false; o.tights = false;
+  o.shoeKind = 'trainers'; o.shoe = pick(['#f4efe4', '#f4efe4', '#e7b089', '#2f8f98', '#ef7a6a']); delete o.gear; delete o.hat; const h = r(); if (r() < 0.08 && !man) o.gear = 'shoulderBag';
+  if (o.hairStyle === 'afro' ? h < 0.4 : h < 0.32) o.hat = 'shades'; else if (o.hairStyle !== 'afro' && h < 0.55) { o.hat = 'sunHat'; o.trim = '#e6cf9b'; if (top !== 'plain' && o.top === '#f3e08a') o.top = '#1f8f9a'; } else if (o.hairStyle !== 'afro' && h < 0.65) o.hat = 'baseballCap';
+  o.shade = Math.min(1.02, (c.shade ?? 1) * 0.96); return o;
+}
 
 /** Somebody at work: a face, hair and height out of the seed, and only the clothes `over` names. */
 export function uniform(name, seed, over = {}) {

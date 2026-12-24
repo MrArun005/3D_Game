@@ -166,7 +166,7 @@ export class OnFoot {
 
   resetMotion() {
     const s = this.script; this.script = null; s?.return?.();   // arrested, dead or carried off half way into a car: let go of it
-    this.bike?.drop();
+    this.bike?.drop(); this.bus?.off();
     this.swimming = this.jumpHeld = false;
     this.vault = this.door = this.climb = this.sit = null;
     this.land = this.stroke = this.jumpBuffer = 0;
@@ -196,6 +196,8 @@ export class OnFoot {
   update(c, dt, camera, solid, elevationAt = null, wet = null, clear = null) {
     if (!this.active) return;
     if (this.bike) { this.bike.clear = clear; this.bike.step(c, dt, camera, solid, elevationAt, wet); return; }      // on a bicycle (game/cycling.js)
+
+    if (this.bus) { if (camera) { const w = this.bus.view(clear); camera.position.fromArray(w.eye); camera.lookAt(...w.at); } return; }      // on the bus (game/busRide.js)
 
     if (this.script) { c = {}; if (this.script.next(dt).done) this.script = null; if (!this.active) return; }   // getting into a car (game/takeCar.js)
     if (this.door) {

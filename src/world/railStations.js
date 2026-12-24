@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { KERB_H } from './metrics.js';
 import { Kit, FACE, STEEL, DARK, BLACK, WHITE, GREY, LAMP, rounded } from './railParts.js';
 import { SITE as S } from './railSiteLook.js';
+import { palmShape } from './seafront.js';
 import { LINE, EL, EL_POSTS, EL_BENCHES, EL_VENDS, RISE, STAIR, SHOPS, STEPS, HALL, COLUMNS, COLUMN, BENCHES, SANDS, SANDS_BENCHES, SANDS_VENDS } from './railPlan.js';
 
 /**
@@ -247,7 +248,7 @@ export function buildSands() {
     for (const v of [mid - 9.2, mid - 3.4, mid + 3.4, mid + 9.2]) k.lathe([u, P, v], 'y', [[0.3, 0, PALE], [0.3, 0.3, PALE], [0.19, 0.42], [0.17, 2.7], [0.3, 3.0], [0.3, 3.04]], WH, 18); }
   /* the forecourt, down to the sand */
   k.slab(st.b - 0.4, 46, -18, 24, 0.045, { ...paver, c: 0xcfc6b0 }); k.slab(24, 34, 24, 74, 0.05, { ...paver, c: 0xd8cba8 }); for (let u = st.b + 1; u < 46; u += 6) k.slab(u, u + 0.4, -18, 24, 0.052, { c: 0x2f9a98, r: 0.4, w: S.mosaic });
-  for (const [u, v, h, s] of [[24, -13, 7.4, 1], [33, -13.5, 6.6, 2], [42, -12.5, 7.9, 3], [24, 19.5, 7.0, 4], [40, 20, 7.6, 5], [22.5, 34, 6.8, 6], [35.6, 42, 7.3, 7], [22.6, 54, 7.7, 8], [35.4, 63, 6.9, 9]]) { k.palm(u, v, h, s, 0.04); k.lathe([u, 0.04, v], 'y', [[1.1, 0], [1.1, 0.42], [0.95, 0.42], [0.9, 0.3], [0, 0.34, { c: 0x4a3a26, r: 1 }]], PALE, 20); }
+  for (const [u, v, h, s] of [[24, -13, 7.4, 1], [33, -13.5, 6.6, 2], [42, -12.5, 7.9, 3], [24, 19.5, 7.0, 4], [40, 20, 7.6, 5], [22.5, 34, 6.8, 6], [35.6, 42, 7.3, 7], [22.6, 54, 7.7, 8], [35.4, 63, 6.9, 9]]) { k.at(u, 0.04, v, 0, () => palmShape(h, s, 11, 14, k)); k.lathe([u, 0.04, v], 'y', [[1.1, 0], [1.1, 0.42], [0.95, 0.42], [0.9, 0.3], [0, 0.34, { c: 0x4a3a26, r: 1 }]], PALE, 20); }
   for (const [u, v, f] of [[28.5, -11.5, 'Z'], [37.5, -11.5, 'Z'], [28.5, 17.5, 'z'], [36, 17.5, 'z']]) { k.put(u, 0.05, v, f, () => { for (const x of [-0.8, 0.8]) k.box(x, 0.2, 0, 0.12, 0.4, 0.5, 0.03, PALE); for (let i = 0; i < 5; i++) k.box(0, 0.44, -0.2 + i * 0.1, 2.1, 0.04, 0.085, 0.01, WOOD); for (let i = 0; i < 3; i++) k.box(0, 0.6 + i * 0.12, -0.27 - i * 0.03, 2.1, 0.09, 0.035, 0.01, WOOD); }); }
   for (const [u, v] of [[21, -9], [31, 21.5], [44, -4], [44, 10], [21.5, 28], [36.5, 34], [21.5, 46], [36.5, 56]]) k.lamppost(u, 0.04, v, 4.4, true); for (let v = -16; v < 23; v += 2.2) { k.lathe([45.6, 0.04, v], 'y', [[0.1, 0], [0.09, 0.7], [0.11, 0.74], [0.06, 0.84], [0, 0.86]], DARK, 12); }
   k.put(30, 0, 25.5, 'z', () => { for (const x of [-2.6, 2.6]) k.tube([[x, 0, 0], [x, 3.4, 0]], 0.11, { ...WOOD, c: 0xa57b4c }, 9); k.box(0, 3.1, 0, 6.2, 0.8, 0.12, 0.03, SEA); k.pic('exitH', 0, 3.1, 0.065, 4.2, 0.74, { g: 0.5 }); k.put(0, 0, 0, 'z', () => k.pic('sands', 0, 3.1, 0.065, 5.8, 0.6, { g: 0.5 })); });

@@ -55,6 +55,8 @@ try {
     // and three of them from start to finish
     for (const [name, v] of [['scratch_crotch', 0], ['stretch', 1], ['sneeze', 4]]) shots[`habits-strip-${name}`] = { w: 1920, h: 600, who: Array.from({ length: 8 }, (_, k) => ({ v, z: (3.5 - k) * 1.0, yaw: -28 * D, clip: 'real_idle', t: .8 + k * .3, habit: name, u: .04 + k * .131 })), cam: [18, 1.6, 0], at: [0, .93, 0], fov: 9.4, r: 6, lod: 0 };
   }
+  // holiday clothes (beachLook): every body, two seeds, from the front quarter and from behind
+  { const { beachLook } = await import('../../src/world/looks.js'); for (const [k, yaw] of [['front', -25], ['back', 160]]) for (const s of [0, 1]) shots[`beach-${k}-${s}`] = { w: 1920, h: 640, who: names.map((n, i) => ({ v: i, over: beachLook(n, i * 7 + s * 31 + 11), z: (5.5 - i) * .78, yaw: yaw * D, clip: i % 3 ? 'idle' : 'walk', t: .3 + i * .2 })), cam: [18, 1.6, 0], at: [0, .92, 0], fov: 6.4, r: 6, lod: 0 }; }
   // the cast of the story (src/world/looks.js), and passers-by out of the first seeds
   const CASTED = ['mika', 'teddy', 'oda', 'pip', 'vale', 'strake'];
   for (const [k, yaw] of [['front', -20], ['back', 160]]) shots[`cast-${k}`] = { w: 1920, h: 800, who: CASTED.map((wear, i) => ({ wear, z: (2.5 - i) * 1.0, yaw: yaw * D, clip: 'idle', t: .3 })), cam: [18, 1.5, 0], at: [0, .93, 0], fov: 7.2, r: 4, lod: 0 };

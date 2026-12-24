@@ -8,13 +8,13 @@ import { sedanFit } from './cabin.js';
 import { doorLining } from './carRig.js';
 import { classics, drawn } from './bodySpecs.js';
 
-export const sedans = {
+const first = {
   ...coupes,
   'alpine-rs': {name:'AERON RS',color:0x126eda,trim:0x2b3d58,roof:1.39,width:.948,plate:'RS  630',rear:3.92},
   'alpine-s': {name:'AERON S8',color:0x49706b,trim:0x8a6f52,roof:1.47,width:.965,plate:'S8  850',rear:4.04},
-  'vela-gt': {name:'VELA GT',color:0xe42726,trim:0x5a2022,roof:1.46,width:.905,plate:'GT  160',rear:3.81},
-  ...classics
+  'vela-gt': {name:'VELA GT',color:0xe42726,trim:0x5a2022,roof:1.46,width:.905,plate:'GT  160',rear:3.81}
 };
+export const sedans = {...first, ...classics};
 /** Is this body built here, in code, wheels and doors and all? */
 export const isBuilt = (id) => Object.hasOwn(sedans,id)||Object.hasOwn(drawn,id);
 /** Any built car by id. Those in bodySpecs.js are built by a file of their own, fetched when first needed. */
@@ -22,7 +22,7 @@ export async function builtKit(id,u) {
   return Object.hasOwn(drawn,id)?playerKit(id,u):sedanKit(id,u);
 }
 export function sedanKit(id,u) {
-  const spec=sedans[id], gt=id==='vela-gt', sport=id==='alpine-rs';
+  const spec=first[id], gt=id==='vela-gt', sport=id==='alpine-rs';
   const {width:w,roof:h,rear:r}=spec;
   const group=new T.Group(), buckets=new Map();
   const finish=new T.MeshPhysicalMaterial({color:spec.color,roughness:.19,metalness:.62,envMapIntensity:1.35,clearcoat:1,clearcoatRoughness:.13});

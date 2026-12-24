@@ -73,7 +73,7 @@ export class Shape3 {
     let q = pts;
     if (bend) { q = [pts[0]]; for (let i = 1; i < pts.length - 1; i++) { const a = unit(sub(pts[i - 1], pts[i])), b = unit(sub(pts[i + 1], pts[i])), l = Math.min(bend, Math.hypot(...sub(pts[i - 1], pts[i])) * 0.49, Math.hypot(...sub(pts[i + 1], pts[i])) * 0.49); for (let k = 0; k <= 4; k++) { const t = k / 4, A = (1 - t) * (1 - t) * l, B = t * t * l; q.push([0, 1, 2].map((d) => pts[i][d] + a[d] * A + b[d] * B)); } } q.push(pts.at(-1)); }
     let up = null; const rings = q.map((p, i) => {
-      const d = unit(sub(q[Math.min(q.length - 1, i + 1)], q[Math.max(0, i - 1)])); if (!up) up = Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+      const d = unit(sub(q[Math.min(q.length - 1, i + 1)], q[Math.max(0, i - 1)])); if (!up) up = Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]; if (Math.hypot(...cross(up, d)) < 1e-3) up = Math.abs(d[2]) > 0.9 ? [0, 1, 0] : [0, 0, 1];
       const s = unit(cross(up, d)), t = cross(d, s); up = t; const R = typeof r === 'function' ? r(i / (q.length - 1)) : r;
       return Array.from({ length: sides + 1 }, (_, k) => { const a = (k / sides) * Math.PI * 2, n = [0, 1, 2].map((e) => s[e] * Math.cos(a) + t[e] * Math.sin(a)); return this.vert([0, 1, 2].map((e) => p[e] + n[e] * R), n, [k / sides, i / (q.length - 1)], o); });
     });

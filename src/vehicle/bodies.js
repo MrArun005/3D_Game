@@ -72,7 +72,7 @@ export function wheel(style, R, w, level) {
 /* -------------------------------------------- what is not skin, both kits */
 /** Wheel houses, the cabin seen through the glass, mirrors and wipers. `add(bucket, geometry, tag)`. */
 export function fittings(id, spec, s, level, add) {
-  const L = spec.length, w = spec.half, f = spec.fit, tall = f.floor ?? 0.3, low = tall - 0.08, wide = level ? 1.08 : 9, van = id === 'h-van', truck = id === 'drayman', coupe = id === 'morrow-v8', jeep = id === 'bracken';
+  const L = spec.length, w = spec.half, f = spec.fit, tall = f.floor ?? 0.3, low = tall - 0.08, wide = level ? 1.08 : 9, van = id === 'h-van', truck = id === 'drayman', coupe = id === 'morrow-v8' || !!s.b.open, jeep = id === 'bracken';
   const n = [18, 9, 6][level] ?? 0;
   if (n) for (const [x, r] of [[spec.front, spec.tyre[0]], [spec.rear, spec.tyre[1]]]) for (const z of [1, -1]) {
     // a wheel house: half a drum, open below and to the side, seen from inside
@@ -101,7 +101,7 @@ export function fittings(id, spec, s, level, add) {
   const sx = f.head[0] + (van ? -0.02 : 0.12), span = f.back - f.cowl[0];
   add('inside', rbox((f.cowl[0] + f.back) / 2, low, 0, span, 0.05, Math.min(wide, w * 2 - 0.36), 0)); add('inside', rbox(f.cowl[0] + 0.2, f.cowl[1] - 0.13, 0, 0.34, 0.2, Math.min(wide, f.half * 2 - 0.04), level ? 0 : 0.07));
   if (level) for (const z of [1, -1]) add('inside', new T.PlaneGeometry(span + 0.1, f.belt - low - 0.03).rotateY(z > 0 ? Math.PI : 0).translate((f.cowl[0] + f.back) / 2, (f.belt + low - 0.03) / 2, z * (w - 0.15)));   // the far side from within: door cards
-  if (!level) for (const z of [0.36, -0.36]) seat(sx, z, 0.48); else for (const z of [0.36, -0.36]) { add('trim', rbox(sx + 0.29, tall + 0.5, z * 0.92, 0.13, 0.62, 0.4, 0, -0.22)); add('trim', rbox(sx + 0.4, tall + 0.87, z * 0.92, 0.08, 0.15, 0.24, 0, -0.12)); }
+  if (!level) for (const z of [0.36, -0.36]) seat(sx, z, 0.48); else for (const z of [0.36, -0.36]) { const d = drop * 1.5; add('trim', rbox(sx + 0.29, tall + 0.5 - d / 2, z * 0.92, 0.13, 0.62 - d, 0.4, 0, -0.22)); add('trim', rbox(sx + 0.4, tall + 0.87 - d, z * 0.92, 0.08, 0.15, 0.24, 0, -0.12)); }
   if (!van && !truck) { if (!level) seat(Math.min(f.back - 0.3, sx + 0.95), 0, f.half * 2 - 0.16 - drop * 2, 0.62 - drop * 2.6); }
   else if (!level) add('inside', rbox(f.back - 0.02, (low + f.belt) / 2 + 0.05, 0, 0.04, f.belt - low, f.half * 2 - 0.05, 0));
   if (!level) { add('inside', new T.TorusGeometry(0.178, 0.0145, 8, 28).rotateY(Math.PI / 2).rotateZ(-0.35).translate(sx - 0.42, f.cowl[1] + 0.0, 0.36)); add('inside', rod([sx - 0.42, f.cowl[1], 0.36], [sx - 0.62, f.cowl[1] - 0.09, 0.36], 0.03)); add('inside', rbox(sx, tall + 0.05, 0, 0.9, 0.2, 0.2, 0.04)); }
@@ -118,7 +118,15 @@ export function fittings(id, spec, s, level, add) {
     add('black', glass.clone().scale(1, rh, rw).translate(mx, my, z * mz), tag); add('chrome', glass.scale(1, rh * 0.88, rw * 0.9).translate(mx + 0.002, my, z * mz), tag);
     add('black', rod([mx - 0.02, my - (big ? 0.06 : 0.04), z * (mz - 0.02)], [mx - 0.05, s.b.dlo[0][1] - (coupe ? 0.03 : 0.012), z * (w - (coupe ? 0.09 : 0.1))], big ? 0.017 : 0.014, level ? 5 : 12), tag);
   }
-  if (!level && s.b.screen) { // wipers lie along the foot of the screen
+  if (s.b.open) {   // the open car: a raked screen in a bright frame, the hood folded behind the seats
+    const F = s.b.screen, [y0, y1] = F.y, n = level ? 6 : 16, at = (u, v) => { const z = (F.z[0] + (F.z[1] - F.z[0]) * v) * u; return [F.x[0] + (F.x[1] - F.x[0]) * v + 0.16 * z * z, y0 + (y1 - y0) * v, z]; }, P = [], U = [];
+    for (let i = 0; i < n; i++) { const a = -1 + 2 * i / n, b = -1 + 2 * (i + 1) / n; for (const [u, v] of [[a, 0], [b, 0], [b, 1], [a, 0], [b, 1], [a, 1]]) { P.push(...at(u, v)); U.push(u / 2 + 0.5, v); } }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); add('glass', g);
+    const bar = (a, b, r) => add('chrome', rod(at(...a), at(...b), r, level ? 5 : 10)); for (const z of [-1, 1]) bar([z, -0.06], [z, 1], 0.016); for (let i = 0; i < n; i++) bar([-1 + 2 * i / n, 1], [-1 + 2 * (i + 1) / n, 1], 0.014);
+    if (!level) add('gap', rbox(at(0, 0.9)[0] + 0.05, at(0, 0.9)[1], 0, 0.02, 0.055, 0.2, 0.015));
+    add('trim', rbox(3.5, 0.965, 0, 0.34, 0.13, 1.4, level ? 0 : 0.055)); if (!level) for (const x of [3.42, 3.5, 3.58]) add('black', rbox(x, 1.027, 0, 0.012, 0.012, 1.18, 0));
+  }
+  if (!level && s.b.screen && !s.b.open) { // wipers lie along the foot of the screen
     const y = s.b.screen.y[0] + 0.012, S = s.sweep.section, foot = (z) => { let x = s.b.screen.x[0]; while (x < 3 && S(x)[7][1] < y + 0.012) x += 0.01; return x + 0.05 * (z / 0.6) ** 2 - 0.02; };
     for (const [a, b] of [[0.5, -0.08], [-0.12, -0.56]]) add('gap', rod([foot(a), y + 0.012, a], [foot(b) + 0.035, y + 0.05, b], 0.006, 6));
   }

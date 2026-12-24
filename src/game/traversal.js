@@ -6,7 +6,7 @@ export function vaultPath(actor,dx,dz,solid,elevation,wet) {
   dx/=length; dz/=length;
   const {x,z,y}=actor;
   for (const car of solid.obstacles(x,z) || []) {
-    if (car.tag!=='parked' || !['hatch','sedan','sports','sports2','wagon','taxi','cab'].includes(car.body)) continue;
+    if (car.tag!=='parked' || !['hatch','sedan','sports','sports2','coupe','saloon2','hatch3','wagon','taxi','cab'].includes(car.body)) continue;
     const fx=Math.cos(car.yaw),fz=-Math.sin(car.yaw);
     const cross=dx*fz-dz*fx;
     if (Math.abs(cross)<.86) continue;

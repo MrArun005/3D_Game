@@ -9,6 +9,7 @@ import { buildCar } from './railCars.js';
 import { carMaterial, paneMaterial, boardOf, goingOf, dropLook } from './railLook.js';
 import { siteMaterial, glassMaterial, setClocks, dropSite } from './railSiteLook.js';
 import { CHUNK, SLEEPER_GAP, lineChunk, tunnelChunk, metroChunk, westBox, sleeperGeometry, clipGeometry } from './railWay.js';
+import { HOTELS, SEAWALL, buildHotels, buildSeawall, hotelSolids, wallLine, kerb } from './seafront.js';
 import { buildElevated, buildWay, buildHall, buildSands } from './railStations.js';
 import { seatsOf } from './railPeople.js';
 
@@ -112,6 +113,9 @@ export class TokyoRail {
       const top = g.clone(); top.setIndex(up); g.setIndex(down); low.below = P.EL.y + 0.8; o.push({ mesh: this.#mesh(top, day, 'rail_platform_trim', root, { matrix: at(f) }), range: TRIM, above: P.EL.y }); return o;      // the platform's furniture: not seen from the street
     });
     const q = this.places.sands.frame, [tx, tz] = P.out(q, -30, 2); this.#piece(tx, tz, 80, false, () => kits(buildSands(), q, 0, day, 'rail_sands', true, [FAR, TRIM + 30]));
+    /* the hotels on the front, two to a piece, and the wall by the sand */
+    for (let i = 0; i < HOTELS.length; i += 2) { const l = HOTELS.slice(i, i + 2), [x, z] = P.out(q, (l[0].u + l.at(-1).u) / 2, l[0].v - 7); this.#piece(x, z, 26, false, () => kits(buildHotels(l), q, 0, day, 'sands_hotels', true, [1100, 170])); }
+    for (let i = 0; i < SEAWALL.length; i += 11) { const l = SEAWALL.slice(i, i + 11), m = (l[0][0] + l.at(-1)[1]) / 2, [x, z] = P.out(q, m, wallLine(m)); this.#piece(x, z, 66, false, () => kits({ kit: buildSeawall(l) }, q, 0, day, 'sands_seawall', true, [380])); }
     for (const s of this.stations) this.#piece(s.x, s.z, 6, false, () => kits(buildWay(s.id), s.way, 0, day, 'rail_way_down', true, [320, 160]));
     for (const id of [0, 1]) { const pl = this.places[`hall${id}`]; const [hx, hz] = P.out(pl.frame, 0, 5); pl.piece = this.#piece(hx, hz, 50, true, () => { const o = kits(buildHall(id), pl.frame, P.HALL.y, hallM, `rail_hall_${id}`, true, [140, 140]); for (const p of o) this.#warm(p.mesh); return o; }); }
     /* the trains: every length of detail once, shared by all their cars */
@@ -361,5 +365,7 @@ export function railSolidsAll(district, R) {
   const { a } = trench(R.metro); for (let s = a; s < R.metro.length - 116; s += 12) put(R.metro, s + 6, 0, 6.1, 3.2, 1.6, 'cutting');
   const A = P.SANDS, [x, z] = P.out(R.sands, (A.u0 + A.u1) / 2 - 3, (A.v0 + A.v1) / 2); list.push({ x, z, hw: (A.u1 - A.u0) / 2 + 3, hd: (A.v1 - A.v0) / 2 + 0.7, angle: R.sands.angle, height: 10, what: 'terminus' });
   for (const v of [A.steps.v0 - 0.4, A.steps.v1 + 0.4]) { const [q, w] = P.out(R.sands, 15.8, v); list.push({ x: q, z: w, hw: 1.9, hd: 0.3, angle: R.sands.angle, height: 2, what: 'steps' }); }
+  for (const q of hotelSolids()) { const [x, z] = P.out(R.sands, q.u, q.v); list.push({ x, z, hw: q.hw, hd: q.hd, angle: R.sands.angle + q.a, height: q.h, what: 'hotel' }); }
+  for (const [a, b] of SEAWALL) { const u = (a + b) / 2, [x, z] = P.out(R.sands, u, wallLine(u)); list.push({ x, z, hw: (b - a) / 2 + 0.3, hd: 0.28, angle: R.sands.angle + Math.atan2(kerb(b) - kerb(a), b - a), height: 1, what: 'seawall' }); }
   return list;
 }

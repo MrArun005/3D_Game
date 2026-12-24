@@ -69,7 +69,7 @@ export const KEYS = {
   'hb.story': names, 'hb.first': record({ step: text, off: flag }), 'hb.memo': record({ id: text }),
   'hb.arsenal': record({ kind: text, ammo: count, mags: counts, reserve: counts, grenades: count, armour: number(0, 1).clean }),
   halstead_reputation: number(), halstead_safehouses: names,
-  'hb.best': number(0), 'hb.best.range': number(0), 'hb.best.holdout': number(0), 'hb.track_best_lap': number(0),
+  'hb.best': number(0), 'hb.best.range': number(0), 'hb.best.holdout': number(0), 'hb.rush': number(0), 'hb.track_best_lap': number(0),
   'hb.clock': number(), 'hb.muted': word(/^[01]$/), 'hb.settings': record(), 'hb.coach': record(), 'hb.buzz': word(/^[01]$/), 'hb.street.v1': record(),
   'hb.quality': NAME, 'hb.difficulty': NAME, 'hb.handling': NAME, 'hb.map': NAME,
   'hb.px': pixels, ...Object.fromEntries(['auto', 'low', 'balanced', 'medium', 'high', 'ultra', 'mobile'].map((k) => ['hb.px.' + k, pixels])),

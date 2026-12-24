@@ -193,7 +193,7 @@ export class HumanFleet {
     const top = Math.max(0, TOPS.indexOf(suits(who.name, W.topKind) ? W.topKind : 'plain')), tunic = W.topKind === 'suit' || W.topKind === 'dress', a = at ?? { skull: { c: [0, 0, 0], h: [1, 1, 1] }, chest: { c: [0, 0, 0], h: [1, 1, 1] }, hips: { c: [0, 0, 0], h: [1, 1, 1] }, eye: [0, 0, 0] };
     [[[0, 0, 0], [1, 1, 1]], [a.skull.c, a.skull.h], [a.chest.c, a.chest.h], [a.hips.c, a.hips.h]].forEach(([c, h], i) => { put(ANCHORS + i * 2, ...c, 0); put(ANCHORS + i * 2 + 1, ...h, i === 1 ? a.ear ?? 1.1 : 0); });
     const crop = W.long && a.hemY > a.hipY + .15, f = W.face ?? [0, 0, 0, 0], long = W.hem ?? (tunic ? a.hipY - .075 : W.topKind === 'combat' ? a.hipY - .02 : crop ? a.hipY + .015 : 0);
-    put(STYLE, top, Math.max(0, BOTTOMS.indexOf(W.bottomKind)), W.long ? 1 : 0, W.trousers || W.tights ? 1 : 0);
+    put(STYLE, top, Math.max(0, BOTTOMS.indexOf(W.bottomKind)), W.long ? 1 : W.bareArms ? -1 : 0, W.trousers || W.tights ? 1 : 0);
     put(STYLE + 1, W.build ?? 0, W.thin ?? 0, W.stubble ?? 0, W.wrinkles ?? (who.name === 'ruth' || who.name === 'walter' ? .8 : 0));
     _c.set(W.trim ?? '#8d9196'); put(STYLE + 2, _c.r, _c.g, _c.b, !piece ? 0 : style === 'crew' ? 2 : W.thin > .25 ? 0 : 1);
     put(STYLE + 3, Math.max(0, drawnShoe), (seed * .6180339887) % 1, long && a.hemY > long ? long : 0, piece ? STYLES.indexOf(style) + 1 : 0);

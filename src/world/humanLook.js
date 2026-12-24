@@ -24,8 +24,10 @@ import { REG, VERT_W, INDEX_W, HAIRLINE, COVER_H, STYLES } from './humanParts.js
 /* a person's row in the float texture: 36 bones x 3 texels, then these */
 export const ROOT = NB * 3, LOOK = ROOT + 1, TINT = ROOT + 2, ANCHORS = ROOT + 8, STYLE = ROOT + 16, SIZES = ROOT + 20, FACE = ROOT + 22, SKIN = ROOT + 24, TEX_W = ROOT + 26;
 /** Kinds of top, trousers and shoes the shader can draw. looks.js speaks these names. */
-export const TOPS = ['plain', 'stripes', 'check', 'print', 'jacket', 'hoodie', 'suit', 'combat', 'dress', 'shirt', 'raglan', 'cardigan'];
-export const BOTTOMS = ['plain', 'camo', 'stripe', 'tailored', 'cargo'];
+export const TOPS = ['plain', 'stripes', 'check', 'print', 'jacket', 'hoodie', 'suit', 'combat', 'dress', 'shirt', 'raglan', 'cardigan', 'aloha'];
+export const BOTTOMS = ['plain', 'camo', 'stripe', 'tailored', 'cargo', 'shorts'];
+/** Where shorts end above the knee, and a short sleeve below the shoulder, metres. */
+const SHORTS = .055, SLEEVE = .15;
 export const SHOES = ['leather', 'trainers', 'boots'];
 
 const bump = (x, c, w) => { const d = x.sub(c).div(w); return exp(d.mul(d).negate()); };
@@ -77,15 +79,19 @@ export function humanMaterial(people, maps, geo, { bones, detail, shadow = false
       const push = S1.x.mul(trunk.mul(.017).add(limb.mul(.004))).add(belly.mul(.03)).toVar();
       // cloth where there was skin, and room in a jacket
       const skin = select(reg.equal(REG.skin), 1, 0).toVar(), roomy = step(3.5, S0.x).mul(step(S0.x, 8.5));
-      push.addAssign(skin.mul(S0.z).mul(step(y, Z1.z.sub(.03))).mul(step(Z0.w, y)).mul(smoothstep(Z0.x.sub(.004), Z0.x.sub(.022), az)).mul(smoothstep(Z1.y.sub(.004), Z1.y.add(.018), az).mul(bump(az, Z1.y, .11)).mul(step(Z1.y.add(.06), Z0.x)).mul(.007).add(.011)).mul(max(smoothstep(Z1.y.sub(.016), Z1.y.add(.004), az), step(az, Z0.z.sub(.02)).mul(max(smoothstep(-.02, -.045, rest.x), smoothstep(Z1.z.sub(.23), Z1.z.sub(.255), y))))));
-      push.subAssign(select(reg.equal(REG.top), 1, 0).mul(S0.z).mul(step(Z1.y.add(.06), Z0.x)).mul(smoothstep(Z1.y.sub(.06), Z1.y, az)).mul(.003));       // a short sleeve drawn long: no step where it ended
+      push.addAssign(skin.mul(S0.z.max(0)).mul(step(y, Z1.z.sub(.03))).mul(step(Z0.w, y)).mul(smoothstep(Z0.x.sub(.004), Z0.x.sub(.022), az)).mul(smoothstep(Z1.y.sub(.004), Z1.y.add(.018), az).mul(bump(az, Z1.y, .11)).mul(step(Z1.y.add(.06), Z0.x)).mul(.007).add(.011)).mul(max(smoothstep(Z1.y.sub(.016), Z1.y.add(.004), az), step(az, Z0.z.sub(.02)).mul(max(smoothstep(-.02, -.045, rest.x), smoothstep(Z1.z.sub(.23), Z1.z.sub(.255), y))))));
+      push.subAssign(select(reg.equal(REG.top), 1, 0).mul(S0.z.max(0)).mul(step(Z1.y.add(.06), Z0.x)).mul(smoothstep(Z1.y.sub(.06), Z1.y, az)).mul(.003));       // a short sleeve drawn long: no step where it ended
       push.addAssign(skin.mul(S0.w).mul(step(y, Z0.w.add(.05))).mul(smoothstep(Z0.y.sub(.012), Z0.y.add(.02), y)).mul(.012));
       push.addAssign(select(reg.equal(REG.top), 1, 0).mul(roomy).mul(smoothstep(Z1.z, Z1.z.sub(.07), y)).mul(.005));
       push.addAssign(select(reg.equal(REG.bottom), 1, 0).mul(step(.1, S3.z)).mul(smoothstep(S3.z.sub(.012), S3.z, y)).mul(.013));
       const loose = select(S0.y.greaterThan(3.5).or(S0.y.sub(1).abs().lessThan(.5)), 1, 0);
       push.addAssign(max(select(reg.equal(REG.bottom), 1, 0), skin.mul(S0.w)).mul(loose).mul(smoothstep(Z0.y.add(.02), Z0.y.add(.1), y)).mul(smoothstep(Z0.w.sub(.02), Z0.w.sub(.14), y)).mul(.014));
-      push.addAssign(select(S0.x.sub(7).abs().lessThan(.5), .006, 0).mul(max(select(reg.equal(REG.top), 1, 0), skin.mul(S0.z).mul(step(Z0.w, y)).mul(step(.1, az)))).mul(smoothstep(Z1.z, Z1.z.sub(.07), y)));
-      push.subAssign(select(reg.equal(REG.accent), 1, 0).mul(smoothstep(.06, .08, az)).mul(.012));       // a shirt stays under its jacket
+      push.addAssign(select(S0.x.sub(7).abs().lessThan(.5), .006, 0).mul(max(select(reg.equal(REG.top), 1, 0), skin.mul(S0.z.max(0)).mul(step(Z0.w, y)).mul(step(.1, az)))).mul(smoothstep(Z1.z, Z1.z.sub(.07), y)));
+      push.subAssign(select(reg.equal(REG.accent), 1, 0).mul(smoothstep(.06, .08, az)).mul(.012));
+      // shorts and short sleeves on a body in long ones: below the cut the cloth draws in to where the skin is
+      const kneeY = Z0.y.add(Z0.w).mul(.5).add(SHORTS), cutY = select(S0.y.greaterThan(4.5), 1, 0).mul(select(reg.equal(REG.bottom), 1, 0)).toVar(), cutZ = select(S0.z.lessThan(-.5), 1, 0).mul(select(reg.equal(REG.top), 1, 0)).mul(step(Z1.z.sub(.35), y)).toVar();
+      push.assign(mix(push, float(-.011).sub(smoothstep(Z0.y.add(.22), Z0.y.add(.04), y).mul(.012)), cutY.mul(step(y, kneeY)))); push.addAssign(cutY.mul(smoothstep(kneeY.sub(.004), kneeY, y)).mul(smoothstep(kneeY.add(.16), kneeY, y)).mul(.012));
+      push.assign(mix(push, float(-.007).sub(smoothstep(Z0.x.sub(.12), Z0.x.sub(.01), az).mul(.004)), cutZ.mul(step(Z0.z.add(SLEEVE), az)))); push.addAssign(cutZ.mul(smoothstep(Z0.z.add(SLEEVE), Z0.z.add(SLEEVE - .004), az)).mul(smoothstep(Z0.z.add(.02), Z0.z.add(SLEEVE), az)).mul(.009));       // a shirt stays under its jacket
       p.addAssign(n0.mul(push.mul(body)));
       if (detail) {
         // no two faces alike: jaw, nose, chin, cheeks; and the lids come down to blink
@@ -256,11 +262,20 @@ export function humanMaterial(people, maps, geo, { bones, detail, shadow = false
         const pk = inside(float(.047).sub(abs(p.z.add(.088)))).mul(inside(float(.05).sub(abs(d.sub(.21))))).mul(front).mul(arm.oneMinus()); h.addAssign(pk.mul(.0015)); seam.assign(max(seam, ln(d.sub(.176), .0012).mul(pk)));
         seam.assign(max(seam, max(ln(out.sub(.055), .0014).mul(arm), ln(d.sub(.11), .0014).mul(front.oneMinus()).mul(arm.oneMinus()))));
       }).ElseIf(kind.lessThan(10.5), () => { col.assign(mix(col, S.mul(lum(was).mul(2)), max(inside(az.sub(shoulder.sub(.06)).add(d.sub(.1).mul(-.55))), inside(float(.02).sub(d)))));
-      }).Else(() => {
+      }).ElseIf(kind.lessThan(11.5), () => {
         const gap = float(.034).add(smoothstep(.3, .02, d).mul(.018)).toVar(), open = inside(gap.sub(az)).mul(front).mul(arm.oneMinus());
         const e = inside(gap.add(.02).sub(az)).mul(open.oneMinus()).mul(front).mul(arm.oneMinus()); ribs.assign(max(e.mul(.0), max(inside(float(.045).sub(up)).mul(open.oneMinus()), inside(float(.045).sub(out)).mul(arm))));
         col.assign(mix(col, A.mul(lum(was).mul(2)), open)); h.addAssign(e.mul(.0022)); h.subAssign(open.mul(.0025)); seam.assign(ln(az.sub(gap), .0018).mul(front).mul(arm.oneMinus()));
         const t = fract(d.div(.085)).sub(.5).mul(.085), b = inside(float(.006).sub(length(vec2(p.z.sub(gap).sub(.01), t)))).mul(front).mul(arm.oneMinus()).mul(step(.12, d)); col.assign(mix(col, S, b)); h.addAssign(b.mul(.002));
+      }).Else(() => {
+        /* a holiday shirt: big flowers and leaves over the ground, an open collar, a line of buttons */
+        const u = vec2(mix(p.z.add(p.x.mul(front.mul(2).sub(1)).mul(.7)), p.x.mul(1.4), arm), mix(y, az, arm)).div(.105).add(seed.mul(13)).toVar(), row = floor(u.y), q = vec2(u.x.add(row.mul(.5)), u.y), c = floor(q), f = fract(q).sub(.5).toVar();
+        const r1 = fract(sin(c.x.mul(127.1).add(c.y.mul(311.7))).mul(4375.5)), a = atan(f.y, f.x).add(r1.mul(6.28)), R = length(f), petal = cos(a.mul(5)).mul(.085).add(.27).toVar(), aa = px.mul(11);
+        const flower = smoothstep(aa.negate(), aa, petal.sub(R)), core = smoothstep(aa.negate(), aa, float(.075).sub(R)), b = a.mul(1.5), leaf = smoothstep(aa.negate(), aa, abs(sin(b)).mul(.52).sub(R).sub(.03)).mul(step(.18, R)).mul(flower.oneMinus());
+        col.assign(mix(col, mix(S.mul(.45), vec3(.03, .2, .09), .55), leaf.mul(.9))); col.assign(mix(col, S.mul(float(1.05).sub(petal.sub(R).mul(1.3))), flower)); col.assign(mix(col, vec3(.8, .48, .06), core)); h.addAssign(flower.mul(.0002));
+        const w = float(.03).add(smoothstep(.13, .0, d).mul(.035)), vee = inside(float(1).sub(d.div(.125)).mul(.05).sub(az)).mul(inside(float(.125).sub(d))).mul(front).mul(arm.oneMinus());
+        col.assign(mix(col, cellF(SKIN).xyz.mul(tint(5)).mul(.92), vee)); h.subAssign(vee.mul(.002)); const lap = inside(w.mul(1.35).sub(az)).mul(vee.oneMinus()).mul(inside(float(.135).sub(d))).mul(front).mul(arm.oneMinus()); h.addAssign(lap.mul(.0026)); seam.assign(max(seam, ln(w.mul(1.35).sub(az), .0014).mul(inside(float(.135).sub(d))).mul(front).mul(arm.oneMinus())));
+        const t = fract(d.sub(.06).div(.088)).sub(.5).mul(.088), bt = inside(float(.006).sub(length(vec2(p.z, t)))).mul(front).mul(arm.oneMinus()).mul(step(.14, d)); col.assign(mix(col, vec3(.75, .7, .6), bt)); h.addAssign(bt.mul(.002)); seam.assign(max(seam, ln(az.sub(.015), .001).mul(front).mul(arm.oneMinus()).mul(step(.14, d))));
       });
       // every garment: a stitched hem and cuff, a shoulder seam, a rib that ribs
       if (detail) {
@@ -284,6 +299,11 @@ export function humanMaterial(people, maps, geo, { bones, detail, shadow = false
       const hemL = ln(y.sub(ankle.add(.018)), .0012); col.mulAssign(float(1).sub(hemL.mul(.3)));
     });
 
+    const skinHere = float(0).toVar();
+    { const kneeY = ankle.add(hip).mul(.5).add(SHORTS), cy = bottom.mul(step(4.5, S0.y)).toVar(), cz = top.mul(arm).mul(step(S0.z, -.5)).toVar();
+      skinHere.assign(max(cy.mul(inside(kneeY.sub(y))), cz.mul(inside(az.sub(shoulder.add(SLEEVE))))));
+      col.mulAssign(float(1).sub(max(cy.mul(ln(y.sub(kneeY.add(.022)), .0012)), cz.mul(ln(az.sub(shoulder.add(SLEEVE - .02)), .0012))).mul(.35))); }
+
     /* folds: cloth hangs from the shoulders, creases where a joint bends, and stacks on the shoe */
     if (detail) If(top.add(bottom).add(flag(REG.accent)).greaterThan(.5), () => {
       const soft = select(S0.x.greaterThan(5.5).and(S0.x.lessThan(8.5)).and(top.greaterThan(.5)), .6, 1), elbow = shoulder.add(wrist).mul(.5), knee = ankle.add(hip).mul(.5), lz = az.sub(Z1.w);
@@ -296,6 +316,7 @@ export function humanMaterial(people, maps, geo, { bones, detail, shadow = false
       if (detail > 1) { const g = smoothstep(.0011, .0004, px), wv = sin(p.x.add(p.z).mul(2300)).mul(sin(y.add(p.x.mul(.5)).mul(2300))); col.mulAssign(float(1).add(wv.mul(g).mul(.09))); h.addAssign(wv.mul(g).mul(.00006)); }     // the weave, from arm's length
     });
     If(is(REG.accent), () => { col.assign(tex.mul(tint(3))); if (detail) { const tieOn = step(5.5, S0.x).mul(step(S0.x, 8.5)).mul(step(S0.x.sub(7).abs(), .5).oneMinus()), t = inside(float(.014).add(d.mul(.04)).sub(az)).mul(tieOn); col.assign(mix(col, trim.mul(float(.75).add(step(.5, fract(y.add(p.z).mul(48))).mul(.45))), t)); h.addAssign(t.mul(.003)); } });
+    If(skinHere.greaterThan(.01), () => { const s = cellF(SKIN).xyz.mul(tint(5)).mul(mx_noise_float(p.mul(9)).mul(.05).add(.93)); col.assign(mix(col, s, skinHere)); h.mulAssign(skinHere.oneMinus()); });
     If(is(REG.asis), () => { col.assign(tex); });
 
     If(is(REG.shoe), () => {

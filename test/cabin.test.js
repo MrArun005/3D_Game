@@ -61,7 +61,7 @@ for (const file of cars) test(`${file}: a dash below, the road above it, a roof,
     assert.ok(inCabin(h?.object), `a hole at ${x.toFixed(2)}, ${y}`);
   }
   for (const d of [[0.5, -1, 0], [0.9, -0.8, 0.5], [0.01, -1, 0.1], [-0.4, -1, 0.3], [0.3, -0.7, -0.6], [0.3, -0.7, 0.9]]) assert.ok(inCabin(hit(0, 0, d)?.object), `road through the floor looking ${d}`);
-  for (const d of [[0.02, 1, 0.1], [-0.3, 1, 0.2]]) assert.ok(inCabin(hit(0, 0, d)?.object), 'a roof over you');
+  for (const d of [[0.02, 1, 0.1], [-0.3, 1, 0.2]]) if (f.open) assert.equal(hit(0, 0, d), null, 'the sky over you'); else assert.ok(inCabin(hit(0, 0, d)?.object), 'a roof over you');
   // the wheel is in the picture, below the road
   const w = u.seat.cabin.wheel.getWorldPosition(new THREE.Vector3()).project(cam.camera);
   assert.ok(Math.abs(w.x) < 0.25 && w.y < -0.5 && w.y > -1.35, `wheel at ${w.x.toFixed(2)}, ${w.y.toFixed(2)}`);

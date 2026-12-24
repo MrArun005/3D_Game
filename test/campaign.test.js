@@ -33,7 +33,7 @@ test('the targets: inside the wall, dry, out of buildings, with a road in the ri
   const area = makePlayArea([COMPACT_POLY, RACEWAY_POLY, sandsPoly(railRoute(d))]);
   for (const m of [...jobs, ...plain]) m.steps.forEach((s, i) => {
     const t = s.target, id = `${m.id}:${i}`; assert.ok(area.contains(t.x, t.z), `${id} outside`); assert.ok(!d.inWater(t.x, t.z), `${id} wet`); assert.ok(s.rob || !inBuilding(d, t.x, t.z), `${id} in a building`); assert.ok(d.elevationAt(t.x, t.z) < 0.5, `${id} under a deck`);
-    if (t === rail.beach || t === rail.stairs) return;
+    if (Object.values(rail).includes(t)) { if (s.within) assert.ok(Math.hypot(m.steps[i - 1].target.x - t.x, m.steps[i - 1].target.z - t.z) * 1.4 / s.within < 3, `${id} is too tight on foot`); return; }     // the front has no road: train and feet
     if (s.onFoot && s.needCar) assert.fail(id);
     let road = false; for (let a = 0; a < 36; a++) for (let k = 0; k < s.radius - 4; k++) road ||= d.tarmacDepth(t.x + Math.cos(a * Math.PI / 18) * k, t.z + Math.sin(a * Math.PI / 18) * k) < -1; assert.ok(road, `${id} cannot be driven to`);
     if (s.within) { assert.ok(i, `${id}: from where?`); const p = m.steps[i - 1].target; assert.ok(Math.hypot(p.x - t.x, p.z - t.z) * 1.4 / s.within < 9, `${id} is too tight`); }
