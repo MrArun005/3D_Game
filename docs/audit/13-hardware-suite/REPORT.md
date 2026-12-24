@@ -58,6 +58,7 @@ Test windows of 1 to 3 seconds unless noted, 320 x 180 window, preset Low.
 | Haze run, Chromium, WebGPU: today, light volume and an option that does not exist, 2 scenes | ran to the end. The false option was refused both times. The light volume's compute passes are in the chip time (403 of 1,067 ms in the harbour, software renderer). One good start was refused too, because the page waited in seconds for something that comes with the 8th picture; it now counts pictures and tries a refused start once more |
 | Haze run, Chromium, WebGL: today, `?haze`, height fog in the materials, 2 scenes | 14 of 14, each option confirmed on by the game |
 | Haze run again after that repair, WebGPU: today, light volume, recommended mix, harbour | 7 of 7, nothing refused; the light volume's two visits agree within 5% |
+| The suite with its own counts, two scenes, Medium, on the game of the audit and on review/00-counters (7c30579), WebGPU; WebGL on the first | complete, no errors. In the heaviest view both games give the same: 805 draws, 3,147,242 triangles, 615 MB of textures, 14 MB for smooth edges |
 | `start.command haze` in a clean copy without git (Linux) | installs, builds, serves; the page offers 5 options (about 20 minutes) and all 14 (about 57) |
 | `tools/suite.test.mjs` | 19 of 19: arithmetic, order and warming in the haze run, refusals, compute time, the patch, same game, counting, plan, rail, flags, compare and its exit codes, the server's folder guard |
 
@@ -101,6 +102,6 @@ Asked for by buffers as large as the picture, WebGPU, in MB of 1,048,576 bytes. 
 - `start.command` on a Mac: its syntax was checked, it was not double-clicked. The certificate warning on iOS is described from knowledge, not seen.
 - The minutes given are the sum of the windows plus an allowance for loading; the first run will tell.
 - Traffic is not the same from visit to visit: it has a fixed seed, but its course depends on the pace of the frames (13-P02). The report shows how far apart two visits lay.
-- Draws and triangles on WebGPU are the renderer's figure plus each visible chunk once; chunks replayed into shadow maps are not in it (read, not measured). So do not compare these two figures between WebGPU and WebGL.
-- Results saved by the first version (e958a07) hold doubled draws and triangles if they ran on WebGL; compare.mjs leaves those two out against newer files. Their times are good.
+- While blocks load, the game draws the shadow map between frames too; no counter of draws or triangles shows that work (audit 14).
+- Results of older versions of the suite: README.md says which columns are wrong. Their times are good.
 - `docs/audit/check.mjs` needs a file slice; this task has none, so there is no files.csv. findings.json was checked for the same rules separately.

@@ -6,17 +6,9 @@
  * clock at the frame's start: the same clock its own F9 benchmark uses. A microtask queued there runs when the
  * frame's script is over. So: interval = start to start, script = start to end, and no second animation loop.
  */
+import { textureBytes, wholeFrame } from './count.js';
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const NEED = ['grade', 'renderer', 'camera', 'car', 'photo', 'stats', 'traffic', 'debris', 'damageModel', 'start', '__warp', '__time', '__rain', '_world'];
-
-/**
- * Draws and triangles of a frame. On WebGPU three.js replays each city chunk from a recording (a render bundle) that its own
- * counter does not see, so the game counts those apart and they are added. Its WebGL backend cannot record (no beginBundle):
- * there the chunks are in the first figure already, and adding them counts the city twice. The same holds with ?nobundles.
- * A game with the mended counter (review/00-counters) has `replayedDraws` and no `bundledDraws`: its figures are whole already.
- */
-export const replays = (renderer, chunks) => typeof renderer.backend?.beginBundle === 'function' && [...chunks.values()].some((g) => g.isBundleGroup);
-export const countOf = (s, replayed) => ({ draws: s.draws + (replayed ? s.bundledDraws || 0 : 0), tris: s.tris + (replayed ? s.bundledTris || 0 : 0) });
 
 /** Times of single passes -> per frame: everything the chip did, and the part of it that was compute work. Only frames that drew something. */
 export function byFrame(pools) {
@@ -30,12 +22,12 @@ export class Probe {
   constructor(frame) { this.frame = frame; this.errors = []; this.reset(); }
   get win() { return this.frame.contentWindow; }
 
-  reset() { this.t = []; this.cpu = []; this.sub = []; this.draws = []; this.tris = []; this.sizes = new Set(); this.long = []; this.longFrom = this.win?.performance?.now?.() ?? 0; }
+  reset() { this.buildMs = 0; this.t = []; this.cpu = []; this.sub = []; this.draws = []; this.tris = []; this.sizes = new Set(); this.long = []; this.longFrom = this.win?.performance?.now?.() ?? 0; }
 
   /** Load the game. Resolves with the load figures when its loading screen is gone and the city stands. */
   async boot(url, { limit = 180000, say = () => {} } = {}) {
     const t0 = performance.now(); let win = null, seen = null, dcl = 0;
-    this.errors = []; this.hooked = null; this.replayed = undefined;
+    this.errors = []; this.hooked = null;
     this.frame.src = url;
     for (;;) {
       await sleep(seen ? 100 : 4);
@@ -77,7 +69,10 @@ export class Probe {
   #hook(win) {
     if (this.hooked === win.document) return;
     this.hooked = win.document;
-    const { grade, renderer, photo, debris } = win, me = this;
+    const { grade, renderer, photo, debris } = win, me = this, world = win._world, bundles = [];
+    win.scene?.traverse((o) => { if (o.isBundleGroup) bundles.push(o); }); for (const g of world.chunks.values()) if (g.isBundleGroup && !bundles.includes(g)) bundles.push(g);
+    wholeFrame(renderer, bundles);
+    const built = world.onChunkBuilt; world.onChunkBuilt = function (ms) { me.buildMs = Math.max(me.buildMs, ms); return built?.apply(this, arguments); };      // the time one frame spent on building streets
     const draw = grade.render;
     grade.render = function (r, seconds) {
       const a = win.performance.now(), out = draw.apply(grade, arguments), b = win.performance.now(), start = seconds * 1000;
@@ -122,7 +117,7 @@ export class Probe {
   }
   calm() { const w = this.win; w.__wanted?.(0); w.traffic.wanted = 0; try { w.damageModel.repair(); } catch { /* nothing to mend */ } }
 
-  count1() { const w = this.win; return countOf(w.stats.snapshot, this.replayed ??= replays(w.renderer, w._world.chunks)); }
+  count1() { const { draws, tris } = this.win.stats.snapshot; return { draws, tris }; }      // what the game adds to it for its own display is left out
 
   ready() {
     const w = this.win, c = w._catalogue;
@@ -161,10 +156,10 @@ export class Probe {
   }
 
   memory() {
-    const w = this.win, m = w.renderer.info.memory, p = w.performance.memory, mb = (x) => (x ? +(x / 1e6).toFixed(1) : null);
+    const w = this.win, m = w.renderer.info.memory, p = w.performance.memory, size = textureBytes(w.renderer), mb = (x) => (x ? +(x / 1e6).toFixed(1) : null);
     return {
-      heapMB: mb(p?.usedJSHeapSize), textures: m.textures, texturesMB: mb(m.texturesSize), geometries: m.geometries, buffersMB: mb((m.attributesSize || 0) + (m.indexAttributesSize || 0) + (m.storageAttributesSize || 0)),
-      threeTotalMB: mb(m.total), programs: m.programs || null, chunks: w._world.chunks.size, people: w.crowd?.people?.filter((x) => x.live).length ?? null, cars: w.traffic.cars.filter((x) => x.live).length,
+      heapMB: mb(p?.usedJSHeapSize), textures: m.textures, texturesMB: mb(size.textures), pictureMB: size.picture ? mb(size.picture) : 0, geometries: m.geometries, buffersMB: mb((m.attributesSize || 0) + (m.indexAttributesSize || 0) + (m.storageAttributesSize || 0)),
+      askedMB: mb(m.total - m.texturesSize + size.textures + size.picture), programs: m.programs || null, chunks: w._world.chunks.size, people: w.crowd?.people?.filter((x) => x.live).length ?? null, cars: w.traffic.cars.filter((x) => x.live).length,
     };
   }
 
@@ -175,7 +170,7 @@ export class Probe {
     const w = this.win, b = w.renderer.backend, a = b.device?.adapterInfo;
     return {
       backend: b.isWebGPUBackend ? 'WebGPU' : 'WebGL2', gpu: w.__gpuInfo?.gpuDesc || [a?.vendor, a?.architecture].filter(Boolean).join(' ') || null, softwareGpu: a?.isFallbackAdapter ?? null,
-      timestamps: b.isWebGPUBackend ? !!b.device?.features?.has('timestamp-query') : !!b.disjoint, counts: 'replayedDraws' in w.stats.snapshot ? 'whole frame' : replays(w.renderer, w._world.chunks) ? 'chunks added' : 'counter alone', quality: w.__quality?.name, qualitySource: w.__quality?.source, lite: !!w.__isLite,
+      timestamps: b.isWebGPUBackend ? !!b.device?.features?.has('timestamp-query') : !!b.disjoint, counts: b.isWebGPUBackend ? 'whole frame' : 'counter alone', sizes: 'by the suite', quality: w.__quality?.name, qualitySource: w.__quality?.source, lite: !!w.__isLite,
       map: w._world.district?.play ? 'compact' : 'full', view: [w.innerWidth, w.innerHeight], dpr: w.devicePixelRatio, isolated: !!w.crossOriginIsolated, haze: this.haze(), revision: w.__THREE__ ?? null,
     };
   }

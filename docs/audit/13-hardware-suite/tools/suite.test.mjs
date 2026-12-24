@@ -1,7 +1,7 @@
 // node --test docs/audit/13-hardware-suite/tools/suite.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process'; import { mkdtempSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
-import * as S from '../suite/stats.js'; import { plan, flagsOf, optionsOf, seriesOrder, seriesMinutes, wrongOption } from '../suite/plan.js'; import { byFrame } from '../suite/probe.js'; import { patched, read as readPatch } from './patch.mjs'; import { readFileSync } from 'node:fs'; import { rail, orderOf, QUICK, SCENES, SPEED } from '../suite/scenes.js'; import { blob, gameDigest } from './same-game.mjs'; import { fileFor } from './serve.mjs'; import { countOf, replays } from '../suite/probe.js';
+import * as S from '../suite/stats.js'; import { plan, flagsOf, optionsOf, seriesOrder, seriesMinutes, wrongOption } from '../suite/plan.js'; import { textureBytes, wholeFrame } from '../suite/count.js'; import { patched, read as readPatch } from './patch.mjs'; import { readFileSync } from 'node:fs'; import { rail, orderOf, QUICK, SCENES, SPEED } from '../suite/scenes.js'; import { blob, gameDigest } from './same-game.mjs'; import { fileFor } from './serve.mjs'; import { byFrame } from '../suite/probe.js'; 
 
 test('frame numbers: known input, known output', () => {
   const ms = [...Array(98).fill(16), 40, 60], f = S.frames(ms, 16.667);
@@ -41,17 +41,32 @@ test('compare: another backend, size, chip or a software picture is refused', ()
   assert.equal(S.compare(run({ software: true }), run({ software: true })).comparable, false);
   assert.ok(S.compare(run(), run({ device: { ...run().device, browser: 'Chrome 141.0.9' } })).comparable);
 });
-test('draws and triangles: the recorded chunks are added on WebGPU only', () => {
-  const snap = { draws: 500, tris: 2e6, bundledDraws: 400, bundledTris: 1e6 }, gpu = { backend: { beginBundle() {} } }, gl = { backend: {} }, rec = new Map([['a', {}], ['b', { isBundleGroup: true }]]);
-  const see = (r, chunks) => countOf(snap, replays(r, chunks));
-  assert.deepEqual(see(gpu, rec), { draws: 900, tris: 3e6 }); assert.deepEqual(see(gl, rec), { draws: 500, tris: 2e6 });     // WebGL draws them itself: once is enough
-  assert.deepEqual(see(gpu, new Map([['a', {}]])), { draws: 500, tris: 2e6 });                                               // ?nobundles
-  assert.deepEqual(countOf({ draws: 5, tris: 6 }, true), { draws: 5, tris: 6 });
+test('WebGPU, a game with the old counter: a chunk counts each time it is replayed, a mipmap level too', () => {
+  const info = { render: { drawCalls: 0, triangles: 0 }, update(o, n, k) { this.render.drawCalls++; this.render.triangles += n * k; } }, r = { info, _currentRenderBundle: null, backend: { beginBundle() {}, finishBundle() {}, addBundle() {}, textureUtils: { _generateMipmaps() {} } } }, b = r.backend, chunk = {}, group = {};
+  assert.equal(wholeFrame(r, [group]), true); assert.equal(group.needsUpdate, true, 'recorded once more, so that there is a note'); wholeFrame(r, []);                 // twice is once
+  r._currentRenderBundle = chunk; info.update({}, 10, 3); info.update({}, 5, 1); r._currentRenderBundle = null; b.finishBundle({}, chunk); b.addBundle({}, chunk);
+  assert.deepEqual(info.render, { drawCalls: 2, triangles: 35 }, 'the frame that records: counted already'); info.render = { drawCalls: 0, triangles: 0 };
+  b.addBundle({}, chunk); b.addBundle({}, chunk); assert.deepEqual(info.render, { drawCalls: 4, triangles: 70 }, 'the picture and a shadow map');
+  b.textureUtils._generateMipmaps({ mipLevelCount: 10, depthOrArrayLayers: 1 }); assert.equal(info.render.drawCalls, 13);
+});
+test('a mended game and WebGL count for themselves', () => {
+  const update = () => {}, mended = { info: { update }, backend: { beginBundle() {}, __replays: {} } }, gl = { info: { update }, backend: {} }, g = {};
+  wholeFrame(mended, [g]); wholeFrame(gl, [g]); assert.equal(mended.info.update, update); assert.equal(gl.info.update, update); assert.equal(g.needsUpdate, undefined);
+});
+test('texture bytes: levels, compressed files, the samples on top, and renderbuffers on WebGL', () => {
+  const gpuTex = (o) => ({ width: 8, height: 8, depthOrArrayLayers: 1, mipLevelCount: 1, sampleCount: 1, format: 'rgba8unorm', ...o }), t = () => ({ isTexture: true }), map = new Map(), data = new Map();
+  const put = (g) => { const x = t(); map.set(x, 1); data.set(x, g); }; map.set({ isAttribute: true }, 99);
+  put({ texture: gpuTex({ mipLevelCount: 4 }) }); put({ texture: gpuTex({ format: 'bc7-rgba-unorm' }) }); put({ texture: gpuTex({ format: 'rgba16float' }), msaaTexture: gpuTex({ format: 'rgba16float', sampleCount: 4 }) }); put({ texture: gpuTex({ format: 'depth24plus', sampleCount: 4 }) });
+  assert.deepEqual(textureBytes({ info: { memoryMap: map }, backend: { get: (x) => data.get(x) } }), { textures: (64 + 16 + 4 + 1) * 4 + 64 + 512 + 256, picture: 2048 + 768 });
+  let bound = null; const target = {}, a = { RENDERBUFFER_WIDTH: 10, RENDERBUFFER_HEIGHT: 10, RENDERBUFFER_INTERNAL_FORMAT: 0x881A, RENDERBUFFER_SAMPLES: 4 }, d = { ...a, RENDERBUFFER_INTERNAL_FORMAT: 0x81A6 };
+  const gl = { RENDERBUFFER: 1, bindRenderbuffer: (_, r) => { bound = r; }, getRenderbufferParameter: (_, k) => bound[k] }; for (const k of Object.keys(a)) gl[k] = k;
+  const two = new Map([[{ isTexture: true, renderTarget: target }, 1], [{ isTexture: true, renderTarget: target }, 1], [{ isTexture: true, isCompressedTexture: true, mipmaps: [{ data: new Uint8Array(70) }] }, 1]]);
+  assert.deepEqual(textureBytes({ info: { memoryMap: two, _getTextureMemorySize: () => 100 }, backend: { gl, get: (x) => (x === target ? { msaaRenderbuffers: [a], depthRenderbuffer: d } : {}) } }), { textures: 270, picture: 3200 + 1600 }); assert.equal(bound, null);
 });
 test('compare: figures counted in two ways are left out, times are not', () => {
   const gl = (counts) => run({ about: { ...run().about, backend: 'WebGL2', counts } }), has = (a, b) => S.compare(a, b).rows.map((r) => r.metric);
   assert.ok(has(gl('counter alone'), gl('counter alone')).includes('tris')); const old = has(gl(undefined), gl('counter alone')); assert.ok(!old.includes('tris') && !old.includes('draws') && old.includes('mean'));
-  assert.ok(has(run(), run({ about: { ...run().about, counts: 'chunks added' } })).includes('tris'));
+  assert.ok(!has(run(), run({ about: { ...run().about, counts: 'whole frame' } })).includes('tris'), 'WebGPU results of c2bc409 and before lack the shadow maps\' chunks');
 });
 test('the same game is known by its files, without git', () => {
   const d = mkdtempSync(join(tmpdir(), 'nf13-')); writeFileSync(join(d, 'x'), 'hello\n'); writeFileSync(join(d, '.DS_Store'), 'mac');
