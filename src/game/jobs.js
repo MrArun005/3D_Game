@@ -1,4 +1,5 @@
 import { roadDepth } from '../world/metrics.js';
+import { policeAfter } from './policeAi.js';
 
 /**
  * Jobs: the reason to drive to the next street.
@@ -85,7 +86,7 @@ export class Jobs {
       this.#show();
       return;
     }
-    const kind = KINDS[(Math.random() * KINDS.length) | 0];
+    const kind = KINDS[(Math.random() * (KINDS.length - (policeAfter(this.traffic) ? 1 : 0))) | 0];          // no street race (the last one) while the police are after you; the others you can still take
     const rating = 1 + Math.min(3, Math.floor(this.done / 4));          // longer runs as you prove yourself
     if (kind === 'race') return this.#race(car, rating);
     const a = this.#pick({ x: car.x, z: car.z }, 120, 260 + 80 * rating);
