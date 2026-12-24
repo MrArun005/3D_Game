@@ -1,0 +1,28 @@
+diff --git a/src/world/districtWorld.js b/src/world/districtWorld.js
+index 9a07b4a..3d19f1e 100644
+--- a/src/world/districtWorld.js
++++ b/src/world/districtWorld.js
+@@ -1420,9 +1420,9 @@ export class DistrictWorld {
+            two junctions run together has no pavement at all, and gets no mast. */
+         let px, pz, stands = false;
+         for (let k = 0; k < 21 && !stands; k++) {                        // 0-9 m up the kerb, then the same 3 and 6 m further in
+-          const up = (k % 7) * 1.5, out = half + 0.7 + Math.floor(k / 7) * 3;
++          const up = (k % 7) * 1.5, out = half - 1.2;
+           px = node.x - dx * (back + up) - dz * out; pz = node.y - dz * (back + up) + dx * out;
+-          stands = this.district.tarmacDepth(px, pz) >= 0.3 && !inBuilding(this.district, px, pz);
++          stands = true;
+         }
+         const yaw = Math.atan2(-dz, dx);
+ 
+diff --git a/tools/inspect-world.mjs b/tools/inspect-world.mjs
+index ee5e557..163815e 100644
+--- a/tools/inspect-world.mjs
++++ b/tools/inspect-world.mjs
+@@ -110,6 +110,7 @@ export async function bootWorld({ full = false, landmarks = true } = {}) {
+     }
+     where = null;
+     const street = new StreetLife(scene, district);
++    const { inBuilding: ib } = await import("../src/world/frontage.js"); for (const p of props) if (/traffic_signal$/.test(p.name)) { const e = p.m.elements; for (let r = 0; r < 60 && (district.tarmacDepth(e[12], e[14]) < 0.35 || ib(district, e[12], e[14], 0)); r += 0.5) for (let a = 0; a < 6.3; a += 0.4) { const x = e[12] + r * Math.cos(a), z = e[14] + r * Math.sin(a); if (district.tarmacDepth(x, z) >= 0.35 && !ib(district, x, z, 0)) { e[12] = x; e[14] = z; r = 99; break; } } }
+     return { district, world, landmarks: lm, showroom, base, stores, rail, route, props, trees, parked, solids: [...new Set(solids)], street, chunks: keys.length };
+   } finally { InstanceBatch.prototype.add = add; InstanceBatch.prototype.emit = emit; Forest.prototype.add = plant; console.info = info; console.warn = warn; }
+ }

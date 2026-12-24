@@ -1,5 +1,40 @@
 # Check of review/01-release
 
+## Sixth round, at 762e681 (24 December 2026, IST)
+
+**Verdict: FAILS, on one point.** The approval page says "Tools and notes that no release uses" about 19 tools that do decide a release: the tests run them. Everything else holds.
+The PASS below was for eeb9485 only.
+
+**The fault, shown**
+- `node repro/quiet-tools.mjs <checkout>` lists the 19, among them `tools/inspect-world.mjs`, `tools/sim/city.mjs`, `tools/sim/police.mjs` and `tools/robot.mjs`.
+- I put the traffic lights back into the road (`districtWorld.js`). `inspect.test.js` failed, as it should: 1,267 lights in a road.
+- Then I changed one line in `tools/inspect-world.mjs`, so that it reports them somewhere else. Both test files I ran, `inspect.test.js` and `releaseCheck.test.js`, pass, 30 of 30. The other tests I did not run with this fault.
+- The page for that change reads: "The release rules are the same", "Tests: 1,270, as many as before", "Tools and notes that no release uses: tools/inspect-world.mjs". The owner is told not to look at the one file that hides the fault. (`repro/hidden-fault.patch`)
+
+**What mends it**
+1. Follow the imports of `test/*.test.js` as well. Give those tools their own line, for example "Tools that the tests run changed: ... They decide whether a test passes." It need not be a warning: test files are only counted too. It must not say the opposite.
+2. Hold that group with a test, as `USED` is held.
+
+**A smaller gap, worth closing at the same time**
+The test "every tool that a release runs counts as a rule" follows only plain imports in `vite.config.js` and the workflows. I connected a new tool in seven other ways, and it noticed none:
+an npm `postinstall`, a script in `index.html`, a new `postcss.config.js`, `new URL('x.mjs', ...)` without a dot, a name put together, `require`, and an import from `src/` that the bake step runs.
+Six of the seven change a file that is a rule, so the owner is warned **that once**. Every later change of the tool itself is quiet. The seventh, through `src/`, is never loud.
+Starting the test from `package.json`, `index.html` and every config file too, and following `src/`, closes four. The other three need a rule: a tool a release runs is imported by its plain name.
+
+**Notes (`*.md`)**
+No check reads one. Quiet is right for them. `docs/RELEASE.md` and `tools/browser/` stay loud. `CLAUDE.md` and `.agents/` steer the helpers that write code, not a release; they are named on the page.
+
+**What holds**
+
+| Point | Result |
+|---|---|
+| Fewer tests, a public file or test file gone, unreadable lists | a WARNING each, in session 7's attack script |
+| Tries against the release check | 289 of 289, my 224 untouched |
+| Tests | 1,270 pass (406 + 557 + 307), none skipped |
+| Sound build | both play checks pass: WebGL 273 s, WebGPU 504 s, software renderer |
+
+---
+
 ## Fifth round, at eeb9485 (24 December 2026, IST)
 
 **Verdict: PASS.** The excuse list is gone, and both improvements are made. This verdict is for this commit only and replaces the earlier ones.
