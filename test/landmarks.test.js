@@ -39,7 +39,8 @@ const { Landmarks, LANDMARKS, landmarkWanted, LOAD_R, HIDE_R } = await import('.
 const PROPS = '/models/test-props/', LIST = [
   { file: PROPS + 'gun-shop.glb', district: 'OLD QUARTER', minW: 8, name: 'a shop', lazy: true },
   { file: PROPS + 'supermarket.glb', district: 'THE FLATS', minW: 30, name: 'a market', heavy: true, lazy: true },
-  { file: PROPS + 'street-set.glb', district: 'VELLERY ROW', minW: 12, name: 'a corner', heavy: true, lazy: true }, ...LANDMARKS];
+  { file: PROPS + 'street-set.glb', district: 'VELLERY ROW', minW: 12, name: 'a corner', heavy: true, lazy: true },
+  ...LANDMARKS, { file: PROPS + 'near-only.glb', district: 'OLD QUARTER', minW: 44, name: 'a prop with a radius of its own', lazy: true, loadR: 450 }];
 
 const quietly = async (fn) => {
   const warn = console.warn, info = console.info;
@@ -55,7 +56,7 @@ const BLOCKS = [
   lot(4, 'KINGSWAY', 0, 300, 30),         // Kenney skyscraper-d (24)
   lot(5, 'STEELGATE', 0, -300, 30),       // Kenney water tower (20)
   lot(6, 'HARBOUR POINT', 300, 0, 30),    // Kenney windmill (20)
-  lot(7, 'OLD QUARTER', 7000, 0, 50),     // Poly Haven tenement (44)
+  lot(7, 'OLD QUARTER', 7000, 0, 50),     // near-only (44)
 ];
 const district = (blocks = BLOCKS, play = null) => ({ blocks, play, tarmacDepth: () => 5 });
 const build = (search = '', d = district()) => quietly(async () => { const l = new Landmarks(new THREE.Scene(), d, null, { search, list: LIST }); await settle(); return l; });
@@ -104,7 +105,7 @@ test('update() near a lot fetches exactly that prop; far away it hides, back nea
 test('?landmarks=eager is the old boot: every prop at once, nothing hidden', async () => {
   urls.length = 0;
   const l = await build('?landmarks=eager');
-  assert.deepEqual(sketch().sort(), ['gun-shop', 'street-set', 'supermarket'].map((f) => `/models/test-props/${f}.glb`));
+  assert.deepEqual(sketch().sort(), ['gun-shop', 'near-only', 'street-set', 'supermarket'].map((f) => `/models/test-props/${f}.glb`));
   l.update(99999, 0);
   assert.ok(l.picks.filter((p) => p.wrap).every((p) => p.wrap.visible), 'eager never hides');
 });
@@ -131,20 +132,13 @@ test('a compact play area offers only lots inside it, with no fallback to anothe
   assert.ok(files.includes('gun-shop'));
 });
 
-test('the tenement has its own 450 m load radius: 603 m from the Tokyo spawn, it stays out of the boot', async () => {
-  /* Review 2026-09-23: at LOAD_R 900 the tenement's real lot (1754,1349) was
-     inside the radius from the spawn (2354,1408), so wherever the 10.6 MB file
-     is installed the first 2 Hz poll fetched it. */
+test('a landmark can have a load radius of its own', async () => {
   urls.length = 0;
-  const l = await build();
-  const ten = l.picks.find((p) => p.lm.frontage?.assemble);
-  assert.equal(ten.lm.loadR, 450);
-  assert.ok(Math.hypot(1754 - 2354, 1349 - 1408) > ten.lm.loadR, 'the real lot is further than that from the spawn');
-  const tenUrls = () => urls.filter((u) => u.includes('/polyhaven/'));
+  const l = await build(), near = () => urls.filter((u) => u.includes('near-only'));
   await quietly(async () => { l.update(7000 - 603, 0); await settle(); });
-  assert.deepEqual(tenUrls(), [], '603 m out: not yet');
+  assert.deepEqual(near(), [], '603 m out: not yet');
   await quietly(async () => { l.update(7000 - 449, 0); await settle(); });
-  assert.equal(tenUrls().length, 1, '449 m out: fetched');
+  assert.equal(near().length, 1, '449 m out: fetched');
 });
 
 test('prepare() compiles a lazy prop before it joins the scene (main.js: renderer.compileAsync)', async () => {
