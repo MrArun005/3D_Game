@@ -25,8 +25,150 @@ const BUDGET = {
 
 const PERF = typeof location !== 'undefined' && new URLSearchParams(location.search).has('perf');
 
+/**
+ * Make `renderer.info.render` tell the truth on WebGPU. three r185 counts a draw
+ * when it is issued, and a chunk's draws are issued once, into its render bundle;
+ * every later frame, and every shadow pass, only replays the bundle and counts
+ * nothing. So each bundle's own draws are noted while it is recorded and added
+ * each time it is replayed. WebGL cannot record (no beginBundle): the chunks are
+ * ordinary draws there, already counted, and this does nothing.
+ * WebGPU also has no call for mipmaps: three draws a triangle for each level of
+ * a texture it refreshes, and does not count those either. Here they count.
+ * Install before the first frame: a bundle recorded earlier has no note.
+ * Returns the frame's replayed share, or null on WebGL. Nothing is allocated
+ * per frame, only once per bundle.
+ */
+export function countReplays(renderer) {
+  const backend = renderer?.backend, info = renderer?.info;
+  if (typeof backend?.beginBundle !== 'function') return null;
+  if (backend.__replays) return backend.__replays;
+  const share = backend.__replays = { draws: 0, tris: 0 }, notes = new WeakMap();
+  const update = info.update, reset = info.reset, finish = backend.finishBundle, add = backend.addBundle;
+  info.update = function (object, count, instances) {
+    const before = this.render.triangles;
+    update.call(this, object, count, instances);
+    // null inside a nested pass (core/renderer.js patchNestedRenderInBundle), so a shadow map drawn while a chunk is recorded stays out of its note
+    const bundle = renderer._currentRenderBundle;
+    if (!bundle) return;
+    let n = notes.get(bundle);
+    if (!n) notes.set(bundle, n = { draws: 0, tris: 0, newDraws: 0, newTris: 0, fresh: false });
+    n.newDraws++; n.newTris += this.render.triangles - before;
+  };
+  info.reset = function () { share.draws = share.tris = 0; reset.call(this); };
+  backend.finishBundle = function (context, bundle) {
+    finish.call(this, context, bundle);
+    const n = notes.get(bundle);
+    if (n) { n.draws = n.newDraws; n.tris = n.newTris; n.newDraws = n.newTris = 0; n.fresh = true; }
+  };
+  const pictures = backend.textureUtils, levels = pictures?._generateMipmaps;
+  if (typeof levels === 'function') pictures._generateMipmaps = function (texture, encoder) {
+    levels.call(this, texture, encoder);
+    const n = (texture.mipLevelCount - 1) * texture.depthOrArrayLayers;
+    info.render.drawCalls += n; info.render.triangles += n;
+  };
+  backend.addBundle = function (context, bundle) {
+    add.call(this, context, bundle);
+    const n = notes.get(bundle);
+    if (!n) return;
+    if (n.fresh) { n.fresh = false; return; }      // recorded just now: three has counted it
+    info.render.drawCalls += n.draws; info.render.triangles += n.tris;
+    share.draws += n.draws; share.tris += n.tris;
+  };
+  return share;
+}
+
+/**
+ * three r185 books every compressed texture as ONE byte (Info.js
+ * _getTextureMemorySize), so its texture sum leaves the KTX2 library out. Book
+ * the bytes that are uploaded instead: the levels the file brings.
+ * It also books a texture once, when it is first used: one whose image is still
+ * loading is a 1 x 1 stand-in then, and stays 5 bytes in the sum for ever. Book
+ * it again when its real texture is made. The levels are added up right there:
+ * the ultra set drops its own copy as soon as it is uploaded, before three books it.
+ */
+export function sizeTextures(renderer) {
+  const info = renderer?.info, backend = renderer?.backend;
+  if (!info?.memoryMap || info.__sized) return;
+  info.__sized = true;
+  const create = info.createTexture, sent = new WeakMap();
+  const levels = (texture) => { let n = 0; for (const level of texture.mipmaps ?? []) n += level.data?.byteLength ?? 0; return n; };
+  const mend = (texture) => {
+    if (!texture.isCompressedTexture || info.memoryMap.get(texture) !== 1) return;
+    const bytes = levels(texture) || sent.get(texture);
+    if (!bytes) return;
+    info.memoryMap.set(texture, bytes); info.memory.texturesSize += bytes - 1; info.memory.total += bytes - 1;      // destroyTexture() takes away what the map holds
+  };
+  info.createTexture = function (texture) { create.call(this, texture); mend(texture); };
+  for (const texture of info.memoryMap.keys()) mend(texture);
+  const make = backend?.createTexture;
+  if (typeof make === 'function') backend.createTexture = function (texture, options) {
+    make.call(this, texture, options);
+    if (texture.isCompressedTexture) sent.set(texture, levels(texture));
+    const was = info.memoryMap.get(texture);
+    if (was === undefined) return;              // the first time: three books it itself, right after this
+    const now = info._getTextureMemorySize(texture);
+    info.memoryMap.set(texture, now); info.memory.texturesSize += now - was; info.memory.total += now - was;
+    mend(texture);
+  };
+}
+
+/* Bytes of one pixel in the formats a picture buffer is made of; four unless listed. */
+const WIDE = { rgba16float: 8, rgba32float: 16, rg16float: 4, rg32float: 8, r16float: 2, r8unorm: 1, rg8unorm: 2, depth16unorm: 2, 'depth32float-stencil8': 8,
+  0x881A: 8, 0x8814: 16, 0x822F: 4, 0x8230: 8, 0x822D: 2, 0x8229: 1, 0x822B: 2, 0x81A5: 2, 0x8CAD: 8 };
+const pixels = (g) => g.width * g.height * (g.depthOrArrayLayers ?? 1) * (WIDE[g.format] ?? 4);
+
+/**
+ * Picture buffers: the copies with several samples a pixel (smooth edges), and
+ * WebGL's renderbuffers. They grow with the picture, and three r185 books none of
+ * them: on WebGPU it books a colour target without its `-msaa` twin and a depth
+ * target as if it had one sample; on WebGL no renderbuffer at all. This adds up
+ * exactly what the texture figure leaves out, so textures + these = the whole.
+ *
+ * It is what the game ASKS the driver for. It cannot be known from a page what a
+ * tile-based chip (Apple's, a phone's) really keeps: it may hold the samples in
+ * tile memory and never write them out. Nor are the canvas's own pictures in it:
+ * the browser makes those and does not say how many.
+ * Returns () => bytes. Install before the first frame.
+ */
+export function countPictureBuffers(renderer) {
+  const backend = renderer?.backend, made = new Map(), tools = backend?.textureUtils, gl = backend?.gl;
+  let bytes = 0, stale = false;
+  if (gl?.renderbufferStorageMultisample) {
+    let bound = null;
+    const on = (name, note) => { const call = gl[name]; gl[name] = function (...a) { note(a); return call.apply(this, a); }; };
+    const put = (samples, format, width, height) => { made.set(bound, pixels({ width, height, format }) * Math.max(1, samples)); stale = true; };
+    on('bindRenderbuffer', ([, b]) => { bound = b; });
+    on('renderbufferStorage', ([, f, w, h]) => put(1, f, w, h));
+    on('renderbufferStorageMultisample', ([, n, f, w, h]) => put(n, f, w, h));
+    on('deleteRenderbuffer', ([b]) => { stale = made.delete(b) || stale; });
+    return () => { if (stale) { stale = false; bytes = 0; for (const b of made.values()) bytes += b; } return bytes; };
+  }
+  if (typeof tools?.createTexture !== 'function') return () => 0;
+  const create = tools.createTexture, destroy = tools.destroyTexture, colour = tools.getColorBuffer;
+  tools.createTexture = function (texture, options) {
+    create.call(this, texture, options);
+    const { texture: one, msaaTexture: twin } = backend.get(texture);
+    if (twin || one?.sampleCount > 1) { made.set(texture, { one, twin }); stale = true; }
+  };
+  tools.destroyTexture = function (texture, isDefault) { stale = made.delete(texture) || stale; destroy.call(this, texture, isDefault); };
+  // the canvas's own colour buffer, only without the post stack (?nopost)
+  if (colour) tools.getColorBuffer = function () { const one = colour.call(this); if (made.get(tools)?.one !== one) { made.set(tools, { one }); stale = true; } return one; };
+  return () => {
+    if (!stale) return bytes;
+    stale = false; bytes = 0;
+    for (const [texture, { one, twin }] of made) {
+      if (twin) bytes += pixels(twin) * twin.sampleCount;
+      if (one?.sampleCount > 1) bytes += pixels(one) * one.sampleCount - (renderer.info.memoryMap.get(texture) ?? 0);      // one sample of a depth target is in the texture figure already
+    }
+    return bytes;
+  };
+}
+
 export class Stats {
-  constructor() {
+  constructor(renderer = null) {
+    this.replays = countReplays(renderer);
+    sizeTextures(renderer);
+    this.pictureBuffers = countPictureBuffers(renderer);
     this.on = false;
     this.samples = [];          // rolling 600 frames
     this.spikeLog = [];         // recorded spikes
@@ -48,7 +190,7 @@ export class Stats {
     this.chunkTotals = [];      // whole-chunk build cost, last ten, for photo.line()
     this.worstStepMs = 0;       // longest single un-yielded generator step of any chunk since load
     this.el = null;
-    this.snapshot = { draws: 0, tris: 0, bundledDraws: 0, bundledTris: 0 };
+    this.snapshot = { draws: 0, tris: 0, replayedDraws: 0, replayedTris: 0, textureMB: 0, pictureMB: 0 };
 
     if (typeof window !== 'undefined') {
       /* The paste-back report. Plain text, one call, everything a stall
@@ -70,7 +212,7 @@ export class Stats {
           `  last 600  p50 ${q(0.5)} ms · p95 ${q(0.95)} ms · p99 ${q(0.99)} ms · worst ${q(1)} ms`,
           `  worst     ${this.sessionWorst.ms.toFixed(1)} ms at ${this.sessionWorst.t.toFixed(1)} s (frame ${this.sessionWorst.frame}): ${this.sessionWorst.cause}`,
           `  chunks    last ten whole builds: ${this.chunkTotals.map((m) => m.toFixed(0)).join(' ') || '-'} ms · worst slice ${this.worstChunkMs.toFixed(1)} ms`,
-          `  scene     ${this.snapshot.draws} draws · ${(this.snapshot.tris / 1e6).toFixed(2)}M tris · ${this.snapshot.programs} pipelines · ${this.snapshot.textures} textures`,
+          `  scene     ${this.snapshot.draws} draws · ${(this.snapshot.tris / 1e6).toFixed(2)}M tris · ${this.snapshot.programs} shader programs · ${this.snapshot.textures} textures · ${this.snapshot.textureMB.toFixed(0)} MB + ${this.snapshot.pictureMB.toFixed(0)} MB picture buffers`,
           `  gpu       ${window.__gpuInfo ? JSON.stringify(window.__gpuInfo).slice(0, 120) : 'n/a'}${window.__isLite ? ' · LITE' : ''}`,
           `  spikes by cause:`, causes,
           `  last 20 spikes:`, recent,
@@ -126,10 +268,18 @@ export class Stats {
   }
 
   /**
+   * THE count: everything else (F3, photo mode, /perf, the banner) reads the
+   * snapshot this writes. `draws` and `tris` are the whole frame on both
+   * backends, replayed chunks included; `replayed*` is the part of it that came
+   * out of bundles. Never add the two.
+   *
    * Read `renderer.info` AFTER grade.render() -- the counters accumulate
    * across every pass in the frame (the renderer's own animation pump resets
    * them once per rAF), and since Tier 1.1 the pipeline render IS the frame:
    * scene MRT pass, shadows, GTAO, bloom chain, output quad, all of it.
+   * Not in any figure here: while blocks load, compileAsync draws the shadow
+   * map BETWEEN frames, and three clears its counter before this is read
+   * (High, WebGPU: about 232 draws and 0.8M triangles each time; audit 14).
    */
   sample(renderer) {
     /* WebGPU counts differently: `render.calls` includes every pass three
@@ -138,10 +288,14 @@ export class Stats {
        `calls`. Prefer it where it exists so the budget still means something. */
     const r = renderer.info.render;
     this.snapshot.draws = r.drawCalls ?? r.calls;
-    this.snapshot.tris = renderer.info.render.triangles;
-    this.snapshot.programs = renderer.info.programs ? renderer.info.programs.length : 0;
+    this.snapshot.tris = r.triangles;
+    this.snapshot.replayedDraws = this.replays?.draws ?? 0;
+    this.snapshot.replayedTris = this.replays?.tris ?? 0;
+    this.snapshot.programs = renderer.info.memory.programs;      // vertex, fragment and compute shaders alive; r185 has no info.programs
     this.snapshot.geometries = renderer.info.memory.geometries;
     this.snapshot.textures = renderer.info.memory.textures;
+    this.snapshot.textureMB = (renderer.info.memory.texturesSize ?? 0) / 1048576;   // size, format and levels of every texture and render target, as asked for; not what the chip really holds
+    this.snapshot.pictureMB = this.pictureBuffers() / 1048576;      // on top of textureMB, see countPictureBuffers
   }
 
   update(dt, world, renderer, framePhases = null, ctx = null) {
@@ -171,7 +325,7 @@ export class Stats {
       reasons.push(`chunk build (${chunkSlices} slice${chunkSlices > 1 ? 's' : ''}, ${chunkMs.toFixed(1)}ms)`);
     }
     if (compiles > 0) {
-      reasons.push(`${compiles} pipeline compile${compiles > 1 ? 's' : ''}`);
+      reasons.push(`${compiles} new shader program${compiles > 1 ? 's' : ''}`);
     }
     if (framePhases) {
       if (framePhases.physics > 6.0) reasons.push(`physics (${framePhases.physics.toFixed(1)}ms)`);
@@ -241,13 +395,6 @@ export class Stats {
       }
     }
 
-    // Every 10th frame, overlay or not: photo.line() reads these too
-    if (world?.bundleStats && (this.frameIndex % 10) === 0) {
-      const b = world.bundleStats();
-      this.snapshot.bundledDraws = b.draws;
-      this.snapshot.bundledTris = b.tris;
-    }
-
     if (!this.on) return;
 
     // Statistical percentiles (computed only when F3 overlay is visible)
@@ -261,7 +408,6 @@ export class Stats {
     this.worstCause = worstSample?.cause || 'normal';
 
     const live = world && world.chunks ? world.chunks.size : 0;
-    const texMB = this.snapshot.textures * 0.35; // rough: most are 1024^2 RGBA
     const isLite = world?.isLite ?? (world?.radius === 1);
     const chunkBudget = isLite ? 9 : BUDGET.chunks;
 
@@ -278,11 +424,11 @@ export class Stats {
     out += row('frame 99th', p99, 24, ' ms', (v) => v.toFixed(1));
     out += row('frame worst', worst, 33.3, ' ms', (v) => v.toFixed(1));
     out += `  worst cause: ${this.worstCause}\n`;
-    // counted draws + what the chunk bundles replay: the number the budget is about
-    out += row('draw calls', this.snapshot.draws + this.snapshot.bundledDraws, BUDGET.draws);
-    out += row('triangles', (this.snapshot.tris + this.snapshot.bundledTris) / 1e6, BUDGET.tris / 1e6, ' M', (v) => v.toFixed(2));
-    out += `  of which bundled ${String(this.snapshot.bundledDraws).padStart(5)} draws / ${(this.snapshot.bundledTris / 1e6).toFixed(2)} M\n`;
-    out += row('texture mem', texMB, BUDGET.textureMB, ' MB');
+    out += row('draw calls', this.snapshot.draws, BUDGET.draws);
+    out += row('triangles', this.snapshot.tris / 1e6, BUDGET.tris / 1e6, ' M', (v) => v.toFixed(2));
+    out += `  of which replayed ${String(this.snapshot.replayedDraws).padStart(4)} draws / ${(this.snapshot.replayedTris / 1e6).toFixed(2)} M\n`;
+    out += row('texture mem', this.snapshot.textureMB, BUDGET.textureMB, ' MB');
+    out += `  picture bufs${String(Math.round(this.snapshot.pictureMB)).padStart(7)} MB asked for, not in texture mem; a tiled chip may keep less\n`;
     out += row('live chunks', live, chunkBudget);
     out += row('chunk build', this.worstChunkMs, BUDGET.chunkBuildMs, ' ms', (v) => v.toFixed(1));
     out += row('chunk step', this.worstStepMs, BUDGET.chunkBuildMs, ' ms', (v) => v.toFixed(1));   // longest un-yielded generator step

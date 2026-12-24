@@ -89,6 +89,7 @@ import { buildRiverside } from './world/riverside.js';
 import { useDistrict } from './world/metrics.js';
 import { buildCar } from './vehicle/model.js';
 import { createCarState, resetCar, stepVehicle } from './vehicle/dynamics.js';
+import { carPose } from './vehicle/carPose.js';
 import { Vehicle, CarVehicle } from './game/vehicle.js';
 import { HelicopterVehicle, FLIGHT_HELP } from './game/flight.js';
 import { TankVehicle } from './game/tank.js';
@@ -1920,7 +1921,7 @@ Promise.all([districtReady, catalogueReady, moduleReady, kitReady]).then(async (
     console.info(`car materials dressed: ${n}`);
   }
   world.onChunkBuilt = (ms) => stats.reportChunkBuild(ms);
-  world.onChunkDone = (ms) => stats.reportChunkTotal(ms);
+  world.onChunkDone = (ms, worst) => stats.reportChunkTotal(ms, worst);
   water = buildWater(scene, district, DAY, { pave: assets.mat.walkDistrict?.map });   // city ground wears the pavement slab (water.js)
   if (!new URLSearchParams(location.search).has('nobirds') && Q.birds) birds = createBirds(scene, district, { count: Q.birds });   // one draw; the preset sizes the pool (core/quality.js), ?nobirds off
   buildSurrounds(scene, district.bounds, DAY);
@@ -2296,7 +2297,7 @@ const clock = new GameClock({
   speed: +(new URLSearchParams(location.search).get('clockspeed') ?? 0.1),
 });
 hud.useClock(clock);
-const stats = new Stats();
+const stats = new Stats(renderer);
 window.stats = stats;
 window.renderer = renderer;
 window.scene = scene;
@@ -3181,6 +3182,7 @@ let lastTime = performance.now();
 let worldTime = 0;      // shared by the signals and the cars that obey them
 const STEP = 1 / 120;
 let physicsAccumulator = 0;
+const _pose = {};   // carPose: the ground under your car, the body above it
 let frames = 0, elapsed = 0;
 
 let leaving = false, gpuNotice;
@@ -3472,8 +3474,7 @@ function frameBody() {
   if (!activeVehicle || activeVehicle === carVehicle) {
     hero.visible = true;                     // on foot too: it stands where you left it
     hero.userData.driver?.layers.set(onFoot.active ? 31 : 0);   // nobody at the wheel: a layer no camera draws, for skins and seatView own `visible`
-    const gy = (world.district?.elevationAt?.(renderX, renderZ) ?? groundHeightAt(renderX, renderZ));
-    hero.position.set(renderX, gy, renderZ);
+    hero.position.set(renderX, carPose(car, renderX, renderZ, alpha, STEP, _pose).ground, renderZ);   // the ground the physics drives on: kerb and deck too
     hero.rotation.set(0, renderYaw, 0);
   } else {
     hero.visible = false;
@@ -3485,7 +3486,7 @@ function frameBody() {
      height, so the sag has to land on the sprung mass too. */
   let sag = 0;
   for (const w of hero.userData.wheels) sag += (w.flat || 0);
-  body.position.y = renderHeave - (sag / 4) * WHEEL_R * 0.3;
+  body.position.y = (_pose.lift ?? renderHeave) - (sag / 4) * WHEEL_R * 0.3;
   // local x is forward and local z is lateral, so roll goes on x and pitch on z
   body.rotation.set(renderRoll, 0, renderPitch);
   // doors ease toward their target; a slam is a fast ease, not a snap
@@ -3501,7 +3502,7 @@ function frameBody() {
     if (w.front) w.steer.rotation.y = car.steer;
     const idx = (w.front ? 0 : 2) + (w.side > 0 ? 1 : 0);   // FL FR RL RR, the physics' wheel order (this line was lost in a rewrite: every frame threw, the camera froze)
     if (car.flat) car.flat[idx] = w.flat || 0;
-    const localWheelY = (car.wheelGround ? car.wheelGround[idx] - hero.position.y : 0);   // hero.position.y IS gy; gy itself is block-scoped above
+    const localWheelY = (car.wheelGround ? car.wheelGround[idx] - hero.position.y : 0);   // hero.position.y is the ground under the car, from carPose
     w.steer.position.y = localWheelY + WHEEL_R * (1 - (w.flat || 0) * 0.3);
     w.spin.rotation.z += car.wheelW[idx] * dt;
   }
@@ -4112,9 +4113,7 @@ traffic.honk = (x, z) => {   // a stuck driver's horn, panned and faded from whe
     texturesLoading: !!catalogueRef?.texturesLoading,
     bootPhase: boot ? bootPhaseName : null,
   });
-  // counted + replayed-from-bundles: renderer.info alone under-reports by ~75% since the chunks became render bundles
-  const draws = renderer.info.render.drawCalls + (stats.snapshot.bundledDraws || 0);
-  const tris = renderer.info.render.triangles + (stats.snapshot.bundledTris || 0);
+  const { draws, tris } = stats.snapshot;   // the whole frame, replayed chunks included (ui/stats.js sample)
 
   const missionTarget = (story && story.active && story.active.steps[story.stepIdx]?.target)
     ? { x: story.active.steps[story.stepIdx].target.x, z: story.active.steps[story.stepIdx].target.z }

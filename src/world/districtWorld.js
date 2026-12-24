@@ -738,9 +738,11 @@ export class DistrictWorld {
       const b = this.building;
       const t1 = performance.now();
       const done = b.gen.next().done;
-      b.ms = (b.ms || 0) + performance.now() - t1;   // whole-chunk cost, across frames
+      const step = performance.now() - t1;
+      b.ms = (b.ms || 0) + step;                     // whole-chunk cost, across frames
+      b.worst = Math.max(b.worst || 0, step);        // its longest step: nothing can interrupt one, so this is the hitch
       if (done) {
-        if (wasPrimed && this.onChunkDone) this.onChunkDone(b.ms);
+        if (wasPrimed && this.onChunkDone) this.onChunkDone(b.ms, b.worst);
         // bundle rule: nothing inside a bundle is culled per object
         b.group.traverse(o => {
           if (!o.isMesh) return;
