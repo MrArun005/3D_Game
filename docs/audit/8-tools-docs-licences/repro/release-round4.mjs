@@ -19,4 +19,4 @@ for(const [n,r] of [['one gone',[9,7,6]],['two gone',[9,6]],['newest gone',[8,7]
 // 4. dates
 const now=Date.parse('2026-12-24T12:00:00Z'),made=Date.parse('2026-12-24T01:00:00Z');for(const d of ['2020-01-01','2026-12-22','2026-12-23','2026-12-24','2026-12-25','2026-12-26'])console.log('signed',d,X.signed({result:'pass',by:'A',date:d,what:'played'},now,made));
 // 5. the excuse
-console.log('excused by name:',B.KNOWN_ABSENT,'really absent now:',B.named());
+console.log("absent now:",B.named());

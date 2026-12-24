@@ -1,5 +1,27 @@
 # Check of review/01-release
 
+## Fifth round, at eeb9485 (24 December 2026, IST)
+
+**Verdict: PASS.** The excuse list is gone, and both improvements are made. This verdict is for this commit only and replaces the earlier ones.
+
+| Point | Result |
+|---|---|
+| `KNOWN_ABSENT` | Gone. I planted one name of a model that does not exist: the build fails and names it. The landmark entry is out; the public edition never used it |
+| A file changed at the same size in `public/` and `dist` together | Now seen: the list holds a checksum for each file |
+| First line of the approval page | Now names every changed file outside `src/`, `public/` and `docs/`, and counts changed tests. All eleven kinds I tried are said |
+| Test without a body | Still easy to fool, and now called a help, not a check. That is right |
+| Tries against the release check | 282 of 282, my 224 untouched |
+| Tests | 1,245 pass (398 + 556 + 291), none skipped |
+| Sound build | both play checks pass: WebGL 283 s, WebGPU 490 s, software renderer |
+
+**What the PASS rests on, unchanged**
+- The owner's settings (`DASHBOARDS.md`) and the ruleset for `main`. Whoever may write can otherwise change the check.
+- Nothing of this has run on GitHub yet. Watch the first run: the packing step, the play checks, and whether the check may read the settings.
+- No release is possible until the eight missing gates exist.
+- A test that ends the program early can hide the tests after it, if somebody then copies the lower number into `COUNT`. Read any change of that number.
+
+---
+
 ## Fourth round, at 84e9811 (24 December 2026, IST)
 
 **Verdict: one thing fails, the list of excused faults (`KNOWN_ABSENT`).** Everything else I was asked to look at holds. The merge of batch 1 broke none of the repairs that held before. This version replaces 813a3ed.
