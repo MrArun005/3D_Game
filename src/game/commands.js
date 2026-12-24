@@ -123,8 +123,7 @@ export class CommandEngine {
       case 'circuit':
       case 'raceway': {
         // Halstead International Raceway -- also Shift+T.
-        this.ctx.startTrackRace?.();
-        chat.post('SYSTEM', '🏎️ HALSTEAD INTERNATIONAL RACEWAY: 2.34 km circuit. Staging 3-lap race…');
+        if (this.ctx.startTrackRace?.()) chat.post('SYSTEM', '🏎️ HALSTEAD INTERNATIONAL RACEWAY: 2.34 km circuit. Staging 3-lap race…');
         break;
       }
 
@@ -132,8 +131,7 @@ export class CommandEngine {
       case 'route':
       case 'scenic': {
         // THE HALSTEAD MILE -- also Shift+R. See game/scenicRoute.js.
-        this.ctx.mile?.();
-        chat.post('SYSTEM', 'THE HALSTEAD MILE: 5.7 km, 8 marks. Old Quarter, the river, the lift bridge at golden hour, the bay.');
+        if (this.ctx.mile?.()) chat.post('SYSTEM', 'THE HALSTEAD MILE: 5.7 km, 8 marks. Old Quarter, the river, the lift bridge at golden hour, the bay.');
         break;
       }
 

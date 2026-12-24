@@ -30,7 +30,7 @@ export class Chat {
       left: 24px;
       top: 24px;
       width: 440px;
-      max-width: calc(100vw - 48px);
+      max-width: min(calc(100vw - 48px), max(220px, calc(50vw - 250px)));      /* the mission line stands in the middle, up to 450 px wide: the feed ends before it */
       z-index: 85;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
       pointer-events: none;

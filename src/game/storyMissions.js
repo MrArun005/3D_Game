@@ -1,6 +1,7 @@
 import { remapMission } from '../world/playArea.js';
 import { opensAfter, resolve } from './campaign.js';
 import { Improv } from './improv.js';
+import { raceRefused } from './policeAi.js';
 
 /* The crew's story (2026-12-22): four jobs in the stores you can really rob
    (world/stores.js, by block number). `after` keeps a job locked until the one
@@ -212,6 +213,7 @@ export class StoryManager {
   startMission(missionId, car) {
     let def = this.all.find((m) => m.id === missionId);
     if (!def || this.lockedBy(def) || !this.playable(def)) return false;
+    if (def.type === 'race' && raceRefused(this.traffic, this.hud)) return false;      // before anything is touched: the job you are on goes on
     def = resolve(def, this.done);
     this.talk?.stop();
     if (def.call) {
