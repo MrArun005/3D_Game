@@ -1,18 +1,31 @@
 // Does the BUILT game live? Starts it in a browser without a GPU (software) and fails unless frames advance, something is drawn,
-// the picture is not blank, the car moves when W is held, and the traffic moves. A check that did not run is a failure.
+// the picture is not blank, the car moves when W is held, the traffic moves, and every file it asks for comes. A check that did not run is a failure.
 //   node tools/play-gate.mjs [--webgpu] [folder, dist] [more folders to look in]        exit 0 = pass
 // --webgpu: frames and picture on the WebGPU backend, no driving (a key press can stall for minutes there). Run it ALONE on its
 // machine: beside other browsers it failed a sound build. One try; a failure stays a failure.
 // smoke-boot.mjs passes a build whose frame loop returns at once (audit 7-03); this one must not. How it was proved: docs/RELEASE.md.
 // It says nothing about frame rate, looks, real graphics drivers, or a camera or display that stands still.
 import http from 'node:http';
-import { createReadStream, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
-const NEED = { webgl: ['booted', 'frames', 'drawn', 'picture', 'drives', 'traffic', 'noErrors'], webgpu: ['booted', 'backend', 'frames', 'picture', 'noErrors'] };
+const NEED = { webgl: ['booted', 'frames', 'drawn', 'picture', 'drives', 'traffic', 'files', 'noErrors'], webgpu: ['booted', 'backend', 'frames', 'picture', 'files', 'noErrors'] };
 /** The verdict alone, so that a test can hold it. */
 export const failed = (ok, gpu = 'webgl') => NEED[gpu].filter((k) => ok?.[k] !== true);
+
+/** What the game writes when a model, building, prop, texture or person did not come. A sound build writes none of these; frame-time, driver and adapter notes are not among them. */
+export const LOST = /^(?!\[lag\]|\[\.WebGL)(.*(no asset named|unavailable|failed|could not|not loaded|unexpected (token|end)|no part|no lot for|district not)|(asset|texture|ktx2:|kit building|kit buildings:|hero skin|vendor car|vendor cars:|tree models:|street people|street walker|character|landmark|skyline|lift bridge|showroom|tokyo tower|tokyo towers:|industrial:|terraces:|base|ultra)\b)/i;
+/** Everything models/manifest.json and textures/library.json name must be there and not empty, asked for in this short drive or not. */
+export function missing(roots) {
+  const read = (f) => { for (const r of roots) if (existsSync(join(r, f))) return JSON.parse(readFileSync(join(r, f), 'utf8')); return null; };
+  const there = (f) => roots.some((r) => { try { return statSync(join(r, f)).size > 0; } catch { return false; } });
+  try {
+    const m = Object.values(read('models/manifest.json')?.assets ?? {}).map((a) => a.url), t = Object.values(read('textures/library.json')?.materials ?? {}).flatMap((a) => [a.albedo, a.orm, a.normal]).filter(Boolean);
+    if (!m.length || !t.length) return ['models/manifest.json or textures/library.json names nothing'];
+    return [...new Set([...m, ...t])].filter((f) => typeof f !== 'string' || !there(f));
+  } catch (e) { return [`the lists cannot be read: ${e.message}`]; }
+}
 
 function serve(roots) {
   const server = http.createServer((q, r) => {
@@ -27,8 +40,10 @@ function serve(roots) {
 }
 
 export async function play(roots, { gpu = 'webgl', limit = gpu === 'webgpu' ? 1200 : 600, log = () => {} } = {}) {
-  const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright');
-  const t0 = Date.now(), end = t0 + limit * 1000, sec = () => Math.round((Date.now() - t0) / 1000), ok = {}, note = {}, errors = [];
+  const own = new URL('./browser/node_modules/playwright/index.mjs', import.meta.url);
+  const { chromium } = await import(process.env.PLAYWRIGHT || (existsSync(own) ? own.href : 'playwright'));
+  const t0 = Date.now(), end = t0 + limit * 1000, sec = () => Math.round((Date.now() - t0) / 1000), ok = {}, note = {}, errors = []; let closing = false;
+  const gone = missing(roots); ok.files = !gone.length; if (gone.length) return { bad: failed(ok, gpu), note: { missing: gone.length }, errors: gone.slice(0, 5), seconds: 0 };
   const server = await serve(roots); let browser = null;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   try {
@@ -38,6 +53,10 @@ export async function play(roots, { gpu = 'webgl', limit = gpu === 'webgpu' ? 12
     const page = await browser.newPage({ viewport: { width: 480, height: 270 } });
     page.on('pageerror', (e) => errors.push(e.message)); page.on('crash', () => errors.push('the page crashed'));
     page.on('console', (m) => { if (m.type() === 'error' && /frame error|district not loaded|GPU fault/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
+    /* nothing the game asks for may be missing: a city without its people drove, and passed (audit 8, R5) */
+    page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${new URL(r.url()).pathname}`); });
+    page.on('requestfailed', (r) => { if (!closing) errors.push(`not loaded: ${r.url().slice(0, 150)} ${r.failure()?.errorText ?? ''}`); });
+    page.on('console', (m) => { if (['warning', 'error'].includes(m.type()) && LOST.test(m.text())) errors.push(m.text().slice(0, 200)); });
     const ask = (f) => Promise.race([page.evaluate(f).catch(() => null), wait(gpu === 'webgpu' ? 400000 : 90000).then(() => null)]);   // a page that does not answer is not a pass
     const until = async (f, good) => { let v = null; while (Date.now() < end && !errors.length) { v = await ask(f); if (v !== null && good(v)) return [true, v]; await wait(500); } return [false, v]; };
     /* headless Chromium has no swap chain for WebGPU: hand the game an ordinary texture instead, and read the picture back from it */
@@ -83,7 +102,7 @@ export async function play(roots, { gpu = 'webgl', limit = gpu === 'webgpu' ? 12
       }
       }
     }
-  } catch (e) { errors.push('harness: ' + e.message.slice(0, 300)); } finally { await browser?.close().catch(() => {}); server.close(); server.closeAllConnections?.(); }
+  } catch (e) { errors.push('harness: ' + e.message.slice(0, 300)); } finally { closing = true; await browser?.close().catch(() => {}); server.close(); server.closeAllConnections?.(); }
   ok.noErrors = !errors.length;
   return { bad: failed(ok, gpu), note, errors, seconds: sec() };
 }

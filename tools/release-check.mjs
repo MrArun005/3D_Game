@@ -1,12 +1,53 @@
 // May this exact commit be published? Anything missing, failed, skipped, cancelled, pending or unreadable is a no. There is no override.
 //   node tools/release-check.mjs before      before the owner is asked: settings, CI run, every gate, the people's record
-//   node tools/release-check.mjs approved    in the deploy job: the owner, and nobody else, approved this very run
+//   node tools/release-check.mjs approved    in the deploy job, right before publishing: all of that again, and the owner, nobody else, approved this very run
 // Reads GitHub through GH_TOKEN; writes nothing. Test: test/releaseCheck.test.js. How to release: docs/RELEASE.md
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-export const CI = '.github/workflows/ci.yml', PLACE = 'github-pages', RECORDS = 'release-records';
+export const CI = '.github/workflows/ci.yml', PLACE = 'github-pages', RECORDS = 'release-records', OWNER = 'MrArun005';
+const P = { person: true };
+/** The owner's fourteen gates, held here as well: .github/release-gates.json must say exactly this, so emptying or bending the list blocks. */
+export const GATES = [
+  ['tests', ['tests-0', 'tests-1', 'tests-2']], ['build', ['build']], ['performance', ['performance'], P], ['pictures', ['pictures']], ['backends', ['play-webgl', 'play-webgpu']],
+  ['browsers', ['browsers'], P], ['phones', [], P], ['defects', ['defects'], P], ['missions', ['missions']], ['saves', ['saves']], ['memory', ['memory']], ['licences', ['licences'], P],
+  ['play', [], P], ['approval', [], { approval: true }],
+].map(([id, jobs, who = {}]) => ({ id, jobs, person: false, approval: false, ...who }));
+/** The two workflow files as they were read and agreed: sha256 of the file. Changing one means changing this line too, where the owner sees it. */
+export const PRINTS = {
+  'ci.yml': 'b6ebf08219a00a4210c8bb030021b329581872cb70f706ccc4bf975a092bf4da',
+  'release.yml': 'f5bb59a40c3a62e6a1f623729128ab0ed5df6223c9c4bd08949fa45962ba0d10',
+};
+export const print = (text) => createHash('sha256').update(text ?? '').digest('hex');
+const INSTALL = ['npm ci --ignore-scripts --prefix tools/browser', 'node tools/browser/node_modules/playwright/cli.js install --with-deps chromium'];
+const MEANT = {
+  'ci.yml': { jobs: ['tests', 'build', 'play-webgl', 'play-webgpu'], runs: ['npm ci', 'node tools/ci.mjs tests ${{ matrix.part }} 3', 'npm ci', 'node tools/ci.mjs build', ...INSTALL, 'node tools/ci.mjs play', ...INSTALL, 'node tools/ci.mjs play-webgpu'] },
+  'release.yml': { jobs: ['check', 'deploy'], runs: ['node tools/release-check.mjs before', 'tar --dereference --hard-dereference --directory dist -cf "$RUNNER_TEMP/artifact.tar" --exclude=.git --exclude=.github .', 'node tools/release-check.mjs approved'] },
+};
+/** What is wrong with the workflow files ({ name: text }). The fingerprint sees every change; the rest still holds when somebody renews it without looking. */
+export function workflowProblems(files, prints = PRINTS) {
+  const no = [];
+  for (const n of Object.keys(files ?? {})) if (!MEANT[n]) no.push(`an unknown workflow ${n}`);
+  for (const [n, want] of Object.entries(MEANT)) {
+    const raw = files?.[n];
+    if (typeof raw !== 'string') { no.push(`the workflow ${n} is missing`); continue; }
+    if (prints && print(raw) !== prints[n]) no.push(`${n} is not the file whose fingerprint is held here`);
+    const t = raw.replace(/^\s*#.*$/gm, ''), at = t.search(/^jobs:\s*$/m), jobs = at < 0 ? [] : [...t.slice(at).matchAll(/^ {2}(\S[^:]*):/gm)].map((m) => m[1]);
+    if (jobs.join() !== want.jobs.join()) no.push(`${n}: its jobs are not ${want.jobs.join(', ')}`);
+    if ([...t.matchAll(/\brun["']?\s*:[ \t]*(.*)$/gm)].map((m) => m[1].trim()).join('\n') !== want.runs.join('\n')) no.push(`${n}: its commands are not the agreed ones`);
+    if (/\bif["']?\s*:|continue-on-error|always\(|failure\(|cancelled\(|fail-fast:\s*true/.test(t)) no.push(`${n}: a condition, or an error that is allowed`);
+    for (const m of t.matchAll(/\buses["']?\s*:[ \t]*(.*)$/gm)) if (!/^actions\/[\w-]+@[0-9a-f]{40}( +#.*)?$/.test(m[1].trim())) no.push(`${n}: ${m[1].trim()} is not held to a full commit id`);
+  }
+  return no;
+}
 const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a !== '' && a.toLowerCase() === b.toLowerCase();
+
+/** A person's entry: passed, a name, a real day that has come, and words. Blanks and signs nobody can see are nothing. */
+export function signed(e, now = Date.now()) {
+  const words = (s) => typeof s === 'string' && /[\p{L}\p{N}]/u.test(s), day = typeof e?.date === 'string' && /^\d{4}-\d\d-\d\d$/.test(e.date) ? Date.parse(e.date) : NaN;
+  return e?.result === 'pass' && words(e.by) && words(e.what) && Number.isFinite(day) && new Date(day).toISOString().startsWith(e.date) && day <= now + 864e5;   // a day's grace: it is already tomorrow in India
+}
 
 /** Why not, as a list. Empty means yes. `f` holds what GitHub answered; null is "could not be read". */
 export function blockers(f, gates) {
@@ -14,6 +55,9 @@ export function blockers(f, gates) {
   if (!/^[0-9a-f]{40}$/.test(f.commit ?? '')) no.push('the commit is not a full 40-letter id');
   if (f.ref !== 'refs/heads/main') no.push('a release starts from main only');
   if (!same(f.commit, f.head)) no.push('the commit asked for is not the one this release runs on');
+  if (!same(f.owner, OWNER)) no.push('this repository does not belong to the owner named here');
+  if (String(f.attempt) !== '1') no.push('this release run was started again: an old check or approval does not count, start a new release');
+  no.push(...workflowProblems(f.workflows));
   // The settings only the owner can make. Without them nobody would be asked, so without them nothing goes out.
   const rule = f.place?.protection_rules?.find?.((r) => r.type === 'required_reviewers');
   if (!f.place) no.push(`the settings of the environment ${PLACE} cannot be read`);
@@ -29,8 +73,17 @@ export function blockers(f, gates) {
     if (!same(r.head_sha, f.commit)) no.push('that CI run tested another commit');
     if (r.head_branch !== 'main' || !same(r.head_repository?.full_name, f.repo)) no.push('that CI run was not on main of this repository');
     if (r.status !== 'completed' || r.conclusion !== 'success') no.push(`the CI run is ${r.conclusion ?? r.status ?? 'unknown'}`);
+    if (r.run_attempt !== 1) no.push(`that CI run is attempt ${r.run_attempt ?? 'unknown'}: only the first answer counts`);
   }
-  if (!Array.isArray(gates) || gates.length !== 14 || new Set(gates.map((g) => g.id)).size !== 14) return [...no, 'the list of fourteen gates is damaged'];
+  // Every CI run of this commit, on any branch: one that is red, stopped, unfinished or repeated is an answer too, and a later green one does not take it back.
+  if (!Array.isArray(f.runs) || !f.runs.length) no.push('the CI runs of this commit cannot be listed');
+  else for (const q of f.runs) {
+    if (!same(q?.head_sha, f.commit)) no.push('the list of CI runs is about another commit');
+    if (q?.status !== 'completed' || q?.conclusion !== 'success') no.push(`a CI run of this commit${q?.id ? ` (${q.id})` : ''} is ${q?.conclusion ?? q?.status ?? 'unknown'}`);
+    if (q?.run_attempt !== 1) no.push(`a CI run of this commit${q?.id ? ` (${q.id})` : ''} was repeated`);
+  }
+  const flat = (l) => JSON.stringify(l.map((g) => [g?.id, g?.jobs, g?.person ?? false, g?.approval ?? false]));
+  if (!Array.isArray(gates) || flat(gates) !== flat(GATES)) return [...no, 'the list of fourteen gates is not the one held in tools/release-check.mjs'];
   if (!f.jobs) no.push('the jobs of the CI run cannot be read');
   const people = gates.some((g) => g.person);
   if (people && !f.record) no.push("the people's record for this commit is missing or cannot be read");
@@ -42,7 +95,7 @@ export function blockers(f, gates) {
       if (js.length !== 1) no.push(`${g.name}: ${js.length ? 'more than one' : 'no'} job "${name}"`);
       else if (js[0].status !== 'completed' || js[0].conclusion !== 'success') no.push(`${g.name}: "${name}" is ${js[0].conclusion ?? js[0].status ?? 'unknown'}`);
     }
-    if (g.person) { const e = f.record?.gates?.[g.id]; if (!(e?.result === 'pass' && e.by && e.date && e.what)) no.push(`${g.name}: no person signed for it`); }
+    if (g.person) { if (!signed(f.record?.gates?.[g.id])) no.push(`${g.name}: no person signed for it`); }
   }
   return no;
 }
@@ -64,16 +117,24 @@ async function main() {
       return await r.json();
     } catch (x) { console.log(`  ${path}: ${x.message}`); return null; }
   };
-  let no;
-  if (process.argv[2] === 'approved') no = approvalBlockers(await get(`actions/runs/${e.GITHUB_RUN_ID}/approvals`), owner);
-  else if (process.argv[2] === 'before') {
-    const id = /^\d+$/.test(e.CI_RUN ?? '') ? e.CI_RUN : null, commit = e.COMMIT ?? '';
-    const jobs = id && await get(`actions/runs/${id}/jobs?filter=latest&per_page=100`), file = /^[0-9a-f]{40}$/.test(commit) && await get(`contents/${commit}.json?ref=${RECORDS}`);
+  const mode = process.argv[2]; let no;
+  if (mode === 'before' || mode === 'approved') {
+    const id = /^\d+$/.test(e.CI_RUN ?? '') ? e.CI_RUN : null, commit = e.COMMIT ?? '', full = /^[0-9a-f]{40}$/.test(commit), here = (p) => new URL('../.github/' + p, import.meta.url);
+    const jobs = id && await get(`actions/runs/${id}/jobs?filter=latest&per_page=100`), file = full && await get(`contents/${commit}.json?ref=${RECORDS}`);
+    const runs = full && await get(`actions/workflows/ci.yml/runs?head_sha=${commit}&per_page=100`);
     let record = null; try { record = file ? JSON.parse(Buffer.from(file.content, 'base64').toString('utf8')) : null; } catch { /* unreadable: blocks */ }
+    let gates = null, workflows = null;
+    try { gates = JSON.parse(readFileSync(here('release-gates.json'), 'utf8')).gates; workflows = Object.fromEntries(readdirSync(here('workflows')).map((n) => [n, readFileSync(here('workflows/' + n), 'utf8')])); } catch { /* unreadable: blocks */ }
     no = blockers({
-      commit, head: e.GITHUB_SHA, ref: e.GITHUB_REF, repo, owner, place: await get(`environments/${PLACE}`), branches: (await get(`environments/${PLACE}/deployment-branch-policies`))?.branch_policies ?? null,
-      run: id && await get(`actions/runs/${id}`), jobs: jobs && jobs.total_count === jobs.jobs?.length ? jobs.jobs : null, record,
-    }, JSON.parse(readFileSync(new URL('../.github/release-gates.json', import.meta.url), 'utf8')).gates);
+      commit, head: e.GITHUB_SHA, ref: e.GITHUB_REF, repo, owner, attempt: e.GITHUB_RUN_ATTEMPT, workflows, place: await get(`environments/${PLACE}`), branches: (await get(`environments/${PLACE}/deployment-branch-policies`))?.branch_policies ?? null,
+      run: id && await get(`actions/runs/${id}`), jobs: jobs && jobs.total_count === jobs.jobs?.length ? jobs.jobs : null, runs: runs && runs.total_count === runs.workflow_runs?.length ? runs.workflow_runs : null, record,
+    }, gates);
+    if (mode === 'approved') no.push(...approvalBlockers(await get(`actions/runs/${e.GITHUB_RUN_ID}/approvals`), owner));
+    else if (record) {      // for the owner's eyes before approving: who says so, and who put it there
+      const one = (v) => JSON.stringify(String(v ?? '').slice(0, 200)), log = await get(`commits?sha=${RECORDS}&path=${commit}.json&per_page=100`);
+      console.log('Signed by people:'); for (const [k, v] of Object.entries(record.gates ?? {})) console.log(`  ${one(k)}: ${one(v?.result)}, by ${one(v?.by)}, ${one(v?.date)}, ${one(v?.what)}`);
+      console.log(`The record was written by: ${Array.isArray(log) && log.length ? [...new Set(log.map((c) => one(c.author?.login ?? c.commit?.author?.name)))].join(', ') : 'GitHub does not say. Look at the branch ' + RECORDS}`);
+    }
   } else no = ['say "before" or "approved"'];
   console.log(no.length ? `NOT PUBLISHED, ${no.length} reason(s):\n- ${no.join('\n- ')}` : 'Nothing stands in the way.');
   process.exit(no.length ? 1 : 0);

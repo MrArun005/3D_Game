@@ -7,34 +7,69 @@ the settings here are not made. There is no override.
 ## What only the owner can set (once)
 
 1. GitHub, this repository: Settings, Environments, `github-pages`. Tick "Required reviewers" and add yourself, nobody else.
+   Leave "Prevent self-review" off if you also start the releases, or you cannot approve them.
    Untick "Allow administrators to bypass configured protection rules". Under "Deployment branches and tags" choose "Selected
    branches and tags" and add `main` only. Save. Do this first: it also holds the old workflow, which stays active until this branch is merged.
 2. Cloudflare: Workers & Pages, `3d-game`, Settings, Builds: disconnect the repository.
 3. Vercel: project `halstead-bay`, Settings, Git: disconnect the repository.
-4. GitHub: Settings, Rules, Rulesets, new branch ruleset for `main`: active, nobody on the bypass list, require a pull request,
+4. **Straight after this branch is merged, not before** (see "The day this is merged"). GitHub: Settings, Rules, Rulesets, new branch ruleset for `main`: active, nobody on the bypass list, require a pull request,
    require the checks `tests-0`, `tests-1`, `tests-2`, `build`, `play-webgl` and `play-webgpu`, block force pushes and deletion.
 
 Menu names may differ a little. Until 2 and 3 are done the repository refuses on its own: `vercel.json` tells Vercel not to start, and
 the build stops at both services (`tools/preview-guard.mjs`). What is already online there stays online until it is removed there.
 Until 1 is done `tools/release-check.mjs` refuses every release.
 
+## The day this is merged
+
+In this order (found by session 8, `docs/audit/8-tools-docs-licences/check-01-release.md` on its audit branch):
+
+1. Before, the owner: step 1 above. Until then the old workflow publishes every push to `main`.
+2. Before, the owner: steps 2 and 3, both services disconnected. Otherwise Cloudflare starts a build. The guard stops it, but nobody has seen that on the real service.
+3. The merge. Nothing is published: GitHub Pages, Cloudflare and Vercel keep the version they have.
+4. After, the owner: step 4, the ruleset. Earlier it would hold this very merge: its required checks stay "pending" on a commit marked `[skip ci]`.
+   Later branches need a last commit without that note.
+5. After: if the merge message says `[skip ci]`, start CI by hand (Actions, CI, Run workflow, `main`). That is the first proof that the play checks work on GitHub's machines.
+
+From then on nothing goes out until the eight missing gates exist, **an urgent repair of the live game included**. The owner should know that before the merge.
+
 ## Releasing
 
-1. Actions, CI: the run for the commit on `main` is green. Its number is the last part of its address.
+1. Actions, CI: the first run for the commit is green, on `main`. Its number is the last part of its address. **The first answer counts**: if any CI run
+   of this commit, on any branch, was red, cancelled or repeated ("Re-run jobs"), this commit is not published, even if a later run is green.
 2. People have tried this commit. What they found is in `<commit>.json` on the branch `release-records`:
    `{ "commit": "<full id>", "gates": { "phones": { "result": "pass", "by": "name", "date": "2026-12-24", "what": "iPhone 15, Safari, 20 minutes" } } }`,
-   one entry for each gate with `"person": true` in `.github/release-gates.json`.
+   one entry for each gate with `"person": true` in `.github/release-gates.json`. Name, day and words must be real; a blank is no signature.
 3. Actions, Release, Run workflow on `main`, with the full commit id and the CI number. It lists every reason against, or waits for you.
+   It also shows who signed for what, and which account wrote the record. Read that before you approve.
 4. The owner opens the run, "Review deployments", "Approve and deploy". The files published are the ones CI built and tested.
+   After your approval, right before publishing, everything is read once more. If a tester has taken a pass back or a setting was loosened meanwhile, nothing goes out.
+
+A release run cannot be repeated ("Re-run failed jobs" is refused): start a new one and approve that. CI's files are kept for 30 days, and so is a waiting release.
+
+### When a check fails without a fault in the game
+
+A machine broke down, or a check is flaky. There is no button for it, because that button would be an override:
+
+1. Look at why it failed and write it down.
+2. Mend the check if it is the check. Then make a **new commit** that says what happened. It gets its own first run, its own people's record and its own approval.
+3. A second red for the same reason means the check or the game is broken: mend it, do not try again.
 
 ## Checking a branch
 
-- Your own machine: `npm ci`, `npm install --no-save playwright@1.63.0`, `npx playwright install chromium`, then `node tools/ci.mjs`.
+- Your own machine: `npm ci`, `npm ci --ignore-scripts --prefix tools/browser`, `node tools/browser/node_modules/playwright/cli.js install chromium`, then `node tools/ci.mjs`.
   Same script as CI; publishes nothing. `node tools/ci.mjs play` alone tests what is in `dist`.
 - GitHub: every push runs CI, unless the newest commit says `[skip ci]`. That note stops GitHub's checks as well as Cloudflare's build.
   Then start it by hand: Actions, CI, Run workflow, choose the branch. GitHub offers that only once `ci.yml` is on `main`; until
   then the local command is the way.
 - Do not start "Deploy to GitHub Pages" by hand on any branch: that is the old workflow, and it publishes.
+
+## Changing the checks themselves
+
+- The fourteen gates stand in `.github/release-gates.json` **and** in `tools/release-check.mjs` (`GATES`), with their jobs, who signs, and the owner's name (`OWNER`).
+  If the two differ, nothing goes out. A new gate job is added in both, and written out once more in `test/releaseCheck.test.js`.
+- `ci.yml` and `release.yml` are fingerprinted (`PRINTS`), and their jobs and commands are listed there too. After an agreed change: `sha256sum .github/workflows/*.yml`,
+  put the new values and the new commands in. Actions are held to full commit ids, never to a tag.
+- Skipped and postponed tests fail the job, and so do fewer tests than `FLOOR` in `tools/ci.mjs`. Raise it when tests are added; lower it only for a test removed on purpose.
 
 ## The eight gates that have no complete check yet
 
@@ -66,7 +101,8 @@ that it cannot be read before the approval. Note that this build lacks `_headers
 
 ## How the play checks were proved
 
-Measured on 2026-12-24 (IST), 4 cores, software renderer, faults planted in copies of the game. Not run on GitHub yet.
+Measured on 2026-12-24 (IST), 4 cores, software renderer, faults planted in copies of the game. Not run on GitHub yet. The first table was
+measured before the check for missing files was added.
 
 | Build | WebGL | WebGPU, alone |
 | --- | --- | --- |
@@ -78,10 +114,20 @@ Measured on 2026-12-24 (IST), 4 cores, software renderer, faults planted in copi
 | Traffic never updated | failed: traffic | not covered |
 | Throttle dead | failed: car | not covered |
 
+Missing files, tried on WebGL (the same rule holds for both). Before this check existed, a build without people, buildings or props passed:
+
+| Taken out of the build, or spoilt | Result |
+| --- | --- |
+| `models/humans`; `models/vendor` | failed: 404, the file is named |
+| `models/buildings`; `models/props`; `models/vegetation` | failed before the browser started: listed in `manifest.json`, not there |
+| every prop cut off after 200 bytes | failed: the game says which could not be read |
+| 60 props missing from `manifest.json` | failed: "no asset named ..." |
+
 ## Limits
 
+- A model outside `manifest.json` and `library.json` that the short drive does not ask for (another district, a garage car) can be missing unnoticed.
 - Somebody using the owner's GitHub account is the owner to GitHub, and can approve or change all this.
-- Whoever may write to the repository can change these files or write a record. The ruleset (4) and reading the list before approving are what guard against it.
+- Whoever may write to the repository can change these files, the held copies included, write a record, or delete a red run. The copies make a change visible, not impossible. The ruleset (4) and reading the list before approving are what guard against it.
 - GitHub's software graphics are not a real card: the play checks say nothing about frame rate or real drivers. They do not notice a
   camera or a display that stands still.
 - `play-webgpu` checks that the game starts on WebGPU, advances frames and draws a picture without a GPU error. It does **not** drive: that

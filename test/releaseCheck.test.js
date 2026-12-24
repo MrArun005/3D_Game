@@ -1,14 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { blockers, approvalBlockers } from '../tools/release-check.mjs';
-import { failed } from '../tools/play-gate.mjs';
+import { blockers, approvalBlockers, workflowProblems, signed, print, GATES, PRINTS } from '../tools/release-check.mjs';
+import { failed, missing, LOST } from '../tools/play-gate.mjs';
+import { testProblems, partOf, FLOOR } from '../tools/ci.mjs';
 
-const { gates } = JSON.parse(readFileSync('.github/release-gates.json', 'utf8')), sha = 'a'.repeat(40), owner = 'Owner', repo = 'Owner/game';
+const { gates } = JSON.parse(readFileSync('.github/release-gates.json', 'utf8')), sha = 'a'.repeat(40), owner = 'MrArun005', repo = 'MrArun005/game';
+const DIR = '.github/workflows/', files = Object.fromEntries(readdirSync(DIR).map((f) => [f, readFileSync(DIR + f, 'utf8')]));
+const ciRun = () => ({ path: '.github/workflows/ci.yml', head_sha: sha, head_branch: 'main', head_repository: { full_name: repo }, status: 'completed', conclusion: 'success', run_attempt: 1 });
 const good = () => ({
-  commit: sha, head: sha, ref: 'refs/heads/main', repo, owner, branches: [{ name: 'main' }],
-  place: { can_admins_bypass: false, protection_rules: [{ type: 'required_reviewers', reviewers: [{ type: 'User', reviewer: { login: 'owner' } }] }, { type: 'branch_policy' }] },
-  run: { path: '.github/workflows/ci.yml', head_sha: sha, head_branch: 'main', head_repository: { full_name: repo }, status: 'completed', conclusion: 'success' },
+  attempt: '1', workflows: { ...files }, runs: [{ id: 7, ...ciRun() }], commit: sha, head: sha, ref: 'refs/heads/main', repo, owner, branches: [{ name: 'main' }],
+  place: { can_admins_bypass: false, protection_rules: [{ type: 'required_reviewers', reviewers: [{ type: 'User', reviewer: { login: 'mrarun005' } }] }, { type: 'branch_policy' }] },
+  run: ciRun(),
   jobs: gates.flatMap((g) => g.jobs).map((name) => ({ name, status: 'completed', conclusion: 'success' })),
   record: { commit: sha, gates: Object.fromEntries(gates.filter((g) => g.person).map((g) => [g.id, { result: 'pass', by: 'A', date: '2026-12-24', what: 'played' }])) },
 });
@@ -23,7 +26,7 @@ test('each mandatory job blocks when missing, failed, skipped, cancelled, pendin
   }
 });
 test('what cannot be read blocks', () => {
-  for (const k of ['commit', 'head', 'ref', 'repo', 'owner', 'branches', 'place', 'run', 'jobs', 'record']) { assert.ok(no((f) => { f[k] = null; }).length, k); assert.ok(no((f) => { delete f[k]; }).length, k); }
+  for (const k of ['commit', 'head', 'ref', 'repo', 'owner', 'branches', 'place', 'run', 'jobs', 'record', 'runs', 'workflows', 'attempt']) { assert.ok(no((f) => { f[k] = null; }).length, k); assert.ok(no((f) => { delete f[k]; }).length, k); }
   assert.ok(blockers({}, gates).length); assert.ok(blockers(good(), null).length); assert.ok(blockers(good(), gates.slice(1)).length);
 });
 test('another commit, branch, workflow or repository blocks', () => {
@@ -39,8 +42,8 @@ test('a person must sign for each gate that needs one', () => {
 });
 test('only the owner approves, in this run and for this place', () => {
   const a = (state, login, name = 'github-pages') => ({ state, user: { login }, environments: [{ name }] });
-  assert.deepEqual(approvalBlockers([a('approved', 'owner')], owner), []);
-  for (const l of [null, {}, [], [a('approved', 'x')], [a('approved', 'owner', 'x')], [a('rejected', 'owner')], [a('approved', 'owner'), a('rejected', 'x')], [a('approved')]]) assert.ok(approvalBlockers(l, owner).length, JSON.stringify(l));
+  assert.deepEqual(approvalBlockers([a('approved', 'mrarun005')], owner), []);
+  for (const l of [null, {}, [], [a('approved', 'x')], [a('approved', 'mrarun005', 'x')], [a('rejected', 'mrarun005')], [a('approved', 'mrarun005'), a('rejected', 'x')], [a('approved')]]) assert.ok(approvalBlockers(l, owner).length, JSON.stringify(l));
   assert.ok(approvalBlockers([a('approved', undefined)], undefined).length);
 });
 test('the workflows: one door, by hand, after the check and the approval', () => {
@@ -49,12 +52,53 @@ test('the workflows: one door, by hand, after the check and the approval', () =>
   const r = all['release.yml'];
   assert.match(r, /^on:\n {2}workflow_dispatch:/m); assert.doesNotMatch(r, /^ {2}(push|schedule|pull_request|workflow_run|repository_dispatch|workflow_call):/m);
   assert.doesNotMatch(Object.values(all).join('\n'), /continue-on-error|always\(\)|failure\(\)|\|\| *true/);
-  assert.ok(r.indexOf('release-check.mjs before') < r.indexOf('upload-pages-artifact')); assert.match(r, /needs: check/); assert.match(r, /name: github-pages/);
-  assert.ok(r.indexOf('release-check.mjs approved') > 0 && r.indexOf('release-check.mjs approved') < r.indexOf('deploy-pages@'));
+  assert.ok(r.indexOf('release-check.mjs before') < r.indexOf('name: github-pages, path')); assert.match(r, /needs: check/); assert.match(r, /name: github-pages/);
+  assert.match(r, /release-check\.mjs approved\n {8}env:\n {10}GH_TOKEN: .*\n {10}COMMIT: .*\n {10}CI_RUN: .*\n {6}- id: deployment\n {8}uses: actions\/deploy-pages@/, 'the last thing before publishing');
 });
 test('the play gate fails when any of its checks failed or never ran', () => {
-  const ok = { booted: true, frames: true, drawn: true, picture: true, drives: true, traffic: true, noErrors: true };
+  const ok = { booted: true, frames: true, drawn: true, picture: true, drives: true, traffic: true, files: true, noErrors: true };
   assert.deepEqual(failed({ ...ok, drives: false, backend: true }, 'webgpu'), []); assert.deepEqual(failed(ok, 'webgpu'), ['backend']); assert.deepEqual(failed({ ...ok, backend: true, picture: false }, 'webgpu'), ['picture']);
-  assert.deepEqual(failed(ok), []); assert.equal(failed(undefined).length, 7);
+  assert.deepEqual(failed(ok), []); assert.equal(failed(undefined).length, 8);
   for (const k of Object.keys(ok)) { assert.deepEqual(failed({ ...ok, [k]: false }), [k]); const { [k]: _, ...less } = ok; assert.deepEqual(failed(less), [k]); }
+});
+
+test('the list of gates is held in the code too: any change to it blocks', () => {
+  const bend = (f) => { const l = structuredClone(gates); return blockers(good(), f(l) ?? l); };
+  for (const f of [() => [], (l) => l.slice(0, 13), (l) => [...l, l[0]], (l) => l.reverse(), (l) => l.map((g) => ({ id: g.id, approval: true })), (l) => l.map((g) => ({ ...g, person: undefined })), (l) => l.map((g) => ({ ...g, jobs: ['build'] })),
+    (l) => { l[0].jobs = []; }, (l) => { l[0].jobs = ['tests-0']; }, (l) => { l[0].id = 'x'; }, (l) => { delete l[6].person; }, (l) => { l[1].approval = true; }, (l) => { l[2] = null; }]) assert.ok(bend(f).length, String(f));
+  assert.deepEqual(GATES.map((g) => [g.id, g.jobs.join(' '), g.person ? 'person' : g.approval ? 'owner' : ''].join('|')), ['tests|tests-0 tests-1 tests-2|', 'build|build|', 'performance|performance|person', 'pictures|pictures|', 'backends|play-webgl play-webgpu|', 'browsers|browsers|person', 'phones||person', 'defects|defects|person', 'missions|missions|', 'saves|saves|', 'memory|memory|', 'licences|licences|person', 'play||person', 'approval||owner'], 'the owner\'s fourteen, written out here a third time');
+  assert.ok(no((f) => { f.owner = 'x'; f.repo = 'x/game'; f.run.head_repository.full_name = 'x/game'; f.place.protection_rules[0].reviewers[0].reviewer.login = 'x'; }).length, 'another owner');
+});
+test('the first answer of CI counts: red, stopped, unfinished or repeated is not undone by a green run', () => {
+  for (const c of ['failure', 'cancelled', 'timed_out', 'skipped', 'neutral', 'startup_failure', null]) for (const at of [0, 1]) assert.ok(no((f) => f.runs.splice(at, 0, { ...ciRun(), id: 8, conclusion: c })).length, `${c} ${at}`);
+  for (const f of [(f) => { f.run.run_attempt = 2; }, (f) => { delete f.run.run_attempt; }, (f) => { f.runs[0].run_attempt = 3; }, (f) => { f.runs = []; }, (f) => { f.runs.push({ ...ciRun(), status: 'in_progress' }); }, (f) => f.runs.push(null), (f) => { f.runs[0].head_sha = 'b'.repeat(40); }, (f) => f.runs.push({ ...ciRun(), head_branch: 'review/x', conclusion: 'failure' }), (f) => { f.attempt = '2'; }]) assert.ok(no(f).length, String(f));
+  assert.deepEqual(no((f) => f.runs.push({ ...ciRun(), id: 9 })), [], 'two green runs are two green runs');
+});
+test('a changed workflow is seen, by its fingerprint and by what it says', () => {
+  assert.deepEqual(workflowProblems(files), []); for (const f of Object.keys(PRINTS)) assert.equal(print(files[f]), PRINTS[f], f);
+  assert.ok(workflowProblems(null).length); assert.ok(workflowProblems({ 'ci.yml': files['ci.yml'] }).length); assert.ok(workflowProblems({ ...files, 'pages.yml': 'x' }).length); assert.ok(workflowProblems({ ...files, 'ci.yml': files['ci.yml'] + '\n' }).length);
+  const swap = (f, a, b) => { assert.ok(files[f].includes(a), a); return { ...files, [f]: files[f].replace(a, b) }; };
+  const bad = [swap('ci.yml', 'node tools/ci.mjs play\n', 'echo ok\n'), swap('ci.yml', 'tools/ci.mjs build', 'tools/ci.mjs build || true'), swap('ci.yml', '    name: build\n', '    name: build\n    if: false\n'), swap('ci.yml', '    name: build\n', '    name: build\n    "if": ${{ false }}\n'),
+    swap('ci.yml', '    name: build\n', '    name: build\n    continue-on-error: true\n'), swap('ci.yml', '  play-webgpu:\n', '  play-other:\n'), { ...files, 'ci.yml': files['ci.yml'].slice(0, files['ci.yml'].indexOf('  play-webgpu:')) }, swap('ci.yml', '@11d5960a326750d5838078e36cf38b85af677262', '@v4'), swap('ci.yml', 'actions/setup-node@', 'other/setup-node@'),
+    swap('release.yml', 'release-check.mjs before', 'release-check.mjs before; echo done'), swap('release.yml', '- run: node tools/release-check.mjs before', '- if: ${{ false }}\n        run: node tools/release-check.mjs before'), swap('release.yml', '      - run: node tools/release-check.mjs approved\n', ''), swap('release.yml', '    needs: check\n', '    needs: check\n    if: always()\n')];
+  bad.forEach((f, i) => assert.ok(workflowProblems(f, null).length, `without the fingerprint, no. ${i}`));
+});
+test('a signature is a name, a day and words', () => {
+  const e = { result: 'pass', by: 'A', date: '2026-12-24', what: 'played' }, now = Date.parse('2026-12-24T12:00:00Z'); assert.ok(signed(e, now));
+  for (const k of ['by', 'what', 'date']) for (const v of ['', ' ', '\t\n', '\u200b', '\u00a0', '-', null, undefined, true, 1, {}, ['A']]) assert.ok(!signed({ ...e, [k]: v }, now), `${k} ${JSON.stringify(v)}`);
+  for (const d of ['2026-02-30', '2026-13-01', '24.12.2026', '2027-01-01']) assert.ok(!signed({ ...e, date: d }, now), d);
+  for (const r of ['PASS', 'fail', '', true, undefined]) assert.ok(!signed({ ...e, result: r }, now)); assert.ok(!signed(null, now));
+});
+test('skipped, put off, stopped or vanished tests are not passed tests', () => {
+  const tap = (o = {}) => Object.entries({ tests: 100, pass: 100, fail: 0, cancelled: 0, skipped: 0, todo: 0, ...o }).map(([k, v]) => `# ${k} ${v}`).join('\n');
+  assert.deepEqual(testProblems(tap(), 100), []);
+  for (const o of [{ skipped: 1, pass: 99 }, { todo: 1, pass: 99 }, { cancelled: 1 }, { fail: 1 }, { tests: 99, pass: 99 }, { pass: 99 }]) assert.ok(testProblems(tap(o), 100).length, JSON.stringify(o));
+  for (const f of [undefined, 0, NaN]) assert.ok(testProblems(tap(), f).length); assert.ok(testProblems('', 100).length);
+  assert.equal(FLOOR[3].reduce((a, b) => a + b), FLOOR[1][0]); assert.ok(FLOOR[3].every((n) => n > 200));
+  const parts = readdirSync('test').filter((f) => f.endsWith('.test.js')).map((f) => partOf(f, 3)); assert.ok(parts.every((p) => p === 0 || p === 1 || p === 2));
+});
+test('the play gate knows a lost model, and that every listed file is there', () => {
+  assert.deepEqual(missing(['public']), []); assert.ok(missing(['test']).length); assert.ok(missing([]).length);
+  for (const t of ['catalogue: no asset named props/bin', 'catalogue unavailable: x', 'asset props/bin Unexpected end of JSON input', 'texture /a.png failed', 'street people fetch', 'kit building commercial a x', 'district not loaded, staying on the grid: x', 'vendor car q (k) failed: x']) assert.match(t, LOST);
+  for (const t of ['[lag] 94.8s frame 10: 7619.6 ms, 3 asset fetches in flight', 'No available adapters.', '[.WebGL-0x1]GL Driver Message: GPU stall due to ReadPixels', 'THREE.KTX2Loader: Multiple active KTX2 loaders may cause performance issues.']) assert.doesNotMatch(t, LOST);
 });

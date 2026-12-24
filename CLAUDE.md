@@ -1422,10 +1422,7 @@ docs/                  ART_BIBLE, PIPELINE, BUDGETS, ROADMAP
     no pointer lock on touch, TAP TO START, rotate card in portrait.
 
 - Tests: `npm test` — 536/536 passing (2026-09-23, after the Shibuya set pieces). Node's built-in runner, no framework.
-- Deploy (2026-09-03): Vercel project `halstead-bay`, public at
-  https://halstead-bay.vercel.app. Git-triggered builds never leave UNKNOWN;
-  deploy with `vercel --prod --yes` run detached (>6 min upload), then check
-  `curl -sI https://halstead-bay.vercel.app/models/manifest.json`. Heavy vendor
+- Publishing: only as docs/RELEASE.md says, with the owner's approval of that commit. No deploy command, from any computer. Heavy vendor
   GLBs go through `tools/optimise-glb.mjs` first (`--keep-nodes` when code
   hides parts by node name); originals live in `assets/source/originals/`.
 - **Shooting layer (2026-09-05)**: `game/weapons.js` (ARSENAL: pistol / SMG /
