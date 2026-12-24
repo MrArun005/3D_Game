@@ -163,3 +163,10 @@ drive webgpu balanced &at=tokyo, at 2354,1431-1515: 0.71; nearbyBuildings 11.4 c
 50 fps: landed@2.42s, flat@1.04s, flat@1.04s, flat@1.04s
 30 fps: landed@2.43s, flat@1.10s, flat@1.10s, flat@1.10s
 30 with one 10 ms frame as the wheel meets the ramp fps: landed@2.44s, landed@2.44s, landed@2.44s, landed@2.44s
+
+== 9-05 against slice 14, and 9-03 against the repaired counter (cross-9.mjs; now takes the preset for hold too) ==
+"gz" = slice 9's lib.mjs with '.glb' and '.bin' added to its list of compressed files, as GitHub Pages does
+live site, curl with Accept-Encoding gzip: humans.glb 1167302 of 1493096, motion.bin 478368 of 625702, khumbu.bin 469039 of 527364, humans_data.ktx2 not compressed
+gz hold none high: playable, 39.14 MB in 280      gz hold none balanced: playable, 37.65 MB in 265
+gz hold /city/|/models/humans/ high: playable, 25.51 MB      the same, balanced: playable, 24.31 MB
+tris webgpu high on review/00-counters 7c30579, river-bank: API 1335 draws 4.58M; the game's own counter 4.58M
