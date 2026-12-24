@@ -94,5 +94,6 @@ Checked by the lead at a23e3a4 by reading the code, apart from the cross-check f
 - 9-14 to P2: only on the branch `fix/find-the-features`, and only the text on screen is wrong. To be repaired before that branch is merged.
 - 9-05 is 14-02. The first visit is 38 MB on Balanced and 39 on High (slice 14); slice 9's 49 MB came from a test server that does not compress .glb and .bin, which the live site does. Playable after 24.3 and 25.5 MB in one run without the people's files and the baked city (session 11, 4b412af).
 - 9-03 holds on true counts: 1,335 draws and 4.58 million triangles on High, WebGPU, at the river bank; the budget is 4.0.
-- Open: three's WebGL `destroyProgram` is empty. Whether shader programs still pile up after the leak repair is being measured.
+- Shader programs after the leak repair (session 11, `PROGRAMS.md`, 65799da): they level off. Over 510 blocks on WebGL 3,391 alive before, 404 after; page memory 1,061 and 507 MB. The empty `destroyProgram` is no leak in Chromium; Safari and Firefox not tested.
+- Still open there: WebGL builds new shaders for almost every new block (2,307 after 156 blocks; 247 with the change tried in a scratch copy).
 - With this, every P0 and P1 in the register has been checked by a second session.
