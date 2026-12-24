@@ -1,4 +1,4 @@
-// node docs/audit/2-little-tokyo/measure/widths.mjs : the streets of Little Tokyo by width (kerb to kerb), whole bay, and what the mean becomes under a proposal.
+// node docs/audit/2-little-tokyo/measure/widths.mjs : the streets of Little Tokyo by width (kerb to kerb), whole bay, and what the mean becomes under a proposal. Lengths here count overlapping roads twice: use blocks.mjs for lengths.
 import fs from 'node:fs'; import { District } from '../../../../src/world/district.js';
 const d = new District(JSON.parse(fs.readFileSync(new URL('../../../../public/halstead-bay.district.json', import.meta.url)))), T = 'LITTLE TOKYO', rows = {};
 let L0 = 0, A0 = 0; const inner = {};

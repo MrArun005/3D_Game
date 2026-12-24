@@ -11,7 +11,7 @@ Words in "quotes" are Arun's, from the directive or the tracker. **Everything el
 | **1. Fronts close to** | "Believable architectural variation" and "surface wear, dirt, cracks and decals". From 3 m a wall looks like tile, concrete or metal, and it is worn where water runs or people touch it. | Ten fronts at 3 m, day and night. At most 1 in 10 neighbours alike. **Arun** | **No.** 36% of neighbours alike (2-02, 2-03); flat walls without metal or wear (2-08, 2-09) |
 | **2. Ground floors and rooms** | "Detailed building entrances and storefronts", "accessible interiors". Every door looks as if it opens; nothing stands in front of it. Eight shops besides those you can rob can be entered. | Robot in and out of every room; no door blocked, no mirrored lettering. **Arun** | **Partly.** Painted rooms look good. None of 822 generated buildings opens (2-01); 39 of 83 walk-up doors blocked (2-07); mirrored text, flat shoppers (10-11, 10-12) |
 | **3. Signs** | Every sign can be read, fits its building and has something on it. No real Tokyo names. The entrance gate stands. | Test on the built city: none too wide, blank, or in the road. Someone who reads Japanese checks the words. **Arun** for the look | **No.** The street signs are the district's best part, but roof names are too wide (2-04), place signs stand in the road and show the wrong picture (2-05, 2-06), a panel and a drum are blank (10-06). Gate: planned |
-| **4. Streets, pavements, crossings, alleys** | "Dense urban streets, alleys, crossings and believable sidewalks". You know the scramble at once by its stripes. Two people pass each other on every pavement. | Every signalled approach painted; 2.5 m of free pavement; widths as below; no empty block without a purpose. Traffic, routes, collisions and missions tested. **Arun** | **No.** Pavements are wide enough (middle value 4.3 m) and 53 lanes exist. 0 of 203 approaches painted (2-31); streets too wide (10-04); 4 of 24 blocks empty (10-03) |
+| **4. Streets, pavements, crossings, alleys** | "Dense urban streets, alleys, crossings and believable sidewalks". You know the scramble at once by its stripes. Two people pass each other on every pavement. | Every signalled approach painted; 2.5 m of free pavement; widths as below; no empty block without a purpose. Traffic, routes, collisions and missions tested. **Arun** | **No.** Pavements are wide enough (middle value 4.3 m) and 53 lanes exist. 0 of 203 approaches painted (2-31); inner streets still too wide. Of 24 blocks one is truly empty (309); two have a shop and unused ground round it (292, 297) |
 | **5. Street furniture** | "Street furniture and environmental clutter" with a reason for being there: crates behind the bar, bicycles by the station. | Nothing floats, overlaps or blocks a door; a stranger can say why ten chosen things stand there. **Arun** | **Partly.** Plenty there, but strewn at random (2-28); lamps for walkers hang in the air (10-10) |
 | **6. People** | "The city must feel alive even when the player does nothing". People wait at red, cross on green, walk the lanes, step round you. No "clipping, floating feet, sliding feet". | One full light on film: 18 people near the scramble, 20 across in two minutes. Ten minutes watched: nobody shakes or passes through a wall. **Arun** | **No.** 5 to 6 people, 0 cross (10-05, 4-04); they shake, slide and go through walls (4-02, 4-03, 4-05, 4-06) |
 | **7. Traffic** | Cars flow, brake for people and give way. The driver you see is the one who gets out, and the car you take stays that car. | 30 minutes standing still, every preset: no car stuck for over a minute without a cause. The checking session plays it; **Arun** drives | **No.** 21 of 26 cars stood still after 15 minutes (5-01); the car changes when taken (10-19), drivers have no face (10-18) |
@@ -24,18 +24,21 @@ Words in "quotes" are Arun's, from the directive or the tracker. **Everything el
 Today no line passes. Three are partly there (2, 5, 8), two cannot be judged yet (9, 10).
 
 ## How wide should the streets be?
-Session 10 counts 23.5 m on average for the ordinary streets. That average mixes two kinds (counted, `measure/widths.mjs`):
+Session 10 counts 23.5 m on average for the ordinary streets. That average mixes three kinds (counted, `measure/blocks.mjs`; each street once, to the middle of its junctions):
 
-| Street | Today, kerb to kerb | I propose | Why |
-|---|---|---|---|
-| Inner streets, 2.8 km | 18 m | **12 m** | They carry **one** lane each way, so each car has 9 m. Two lanes of 3.5 m, parking or loading on one side and a margin need about 10 to 12 |
-| The street from the gate to the scramble | 18 m | **stay 18 m** | The main street: start, buses, chases, screens, and the new gate made to fit |
-| Other 26 m streets, 8.6 km, most of them on the edge | 26 m | **18 m**, except where the railway or Regent Street's fronts need the width | Also one lane each way. The other side belongs to another district, so this comes last |
-| Lanes | 4.2 to 7.4 m | stay | Already like the real ones |
+| Street | Length | Today, kerb to kerb | I propose | Why |
+|---|---|---|---|---|
+| Inner streets, Little Tokyo on both sides | 2.76 km | 18 m | **12 m** | They carry **one** lane each way, so each car has 9 m. Two lanes of 3.5 m, parking or loading on one side and a margin need about 10 to 12 |
+| of these, the street from the gate to the scramble | 0.11 km | 18 m | **stay 18 m** | The main street: start, buses, chases, screens, and the new gate made to fit |
+| The street under the railway viaduct | 0.56 km | 26 m | **stay** | The viaduct's legs stand on its kerb |
+| Edge streets, Little Tokyo on one side | 4.76 km | 26 m | **stay for now** | On 4.12 km the houses opposite are Regent Street's kind, and moving them changes another district |
+| Lanes | 3.5 km | 4.2 to 7.4 m | stay | Already like the real ones |
 
 With a pavement of 4 m on each side the inner street is about 20 m from wall to wall, 26 today. Our reference measured 22.6 m for main streets in Shibuya and 8 m for small ones. I would not go to 8 m: a bus, a chase and the camera behind the car need room.
 
-Done in full, the average falls from 23.5 to about 17 m (estimate). The inner streets alone bring it only to about 22 m, so **judge the street, not the average**.
+**Drop the average as a goal.** With the inner streets at 12 m it only falls to about 22 m, because the edge streets are longer (estimate). Judge the street, not the average. If the edges still look too wide after the trial,
+a wider pavement on the Little Tokyo side is the way that moves no house; that would be a separate decision.
+
 **Try one street first**, with its crossings. Continue only if traffic, routes, collisions and missions pass and Arun likes driving it. The traffic jams (5-01) must be repaired before, or a narrower street makes them worse.
 
 ## Not asked for in this pass mark
@@ -43,5 +46,9 @@ These are in the directive but belong to later phases: homes, jobs and memories 
 
 ## For Arun: yes or no
 1. The twelve lines. Strike or change any of them.
-2. The widths: 12 m inside, 18 m for the main street and the edges.
+2. The widths: 12 m for the inner streets, 18 m for the main street, the edges and the viaduct street as they are.
 3. Must the later things above wait, or does one belong here? I would add faces first: people are seen close to from the first minute.
+
+**Corrected on 24 December** after session 4's check: three of the four "empty" blocks are in use (313 is the garage; 292 and 297 each hold a shop that jobs rob, 292 also the way down to the metro).
+The first version also gave 8.6 km of wide streets, because roads overlap in the plan and were counted twice, and proposed 18 m for the edges, which most of them cannot have without moving Regent Street's houses.
+Session 4's lengths (2,450, 495 and 4,205 m) are measured another way and are shorter; leaving out the junctions, I get 2,250, 480 and 3,500 m. Both say the same: what is still 26 m wide is the viaduct street and the edge.
