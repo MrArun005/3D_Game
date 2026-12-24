@@ -3,8 +3,9 @@
 //   node tools/release-check.mjs approved    in the deploy job, right before publishing: all of that again, and the owner, nobody else, approved this very run
 // Reads GitHub through GH_TOKEN; writes nothing. Test: test/releaseCheck.test.js. How to release: docs/RELEASE.md
 import { createHash } from 'node:crypto';
-import { appendFileSync, readFileSync, readdirSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { appendFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const CI = '.github/workflows/ci.yml', PLACE = 'github-pages', RECORDS = 'release-records', OWNER = 'MrArun005';
 const P = { person: true };
@@ -46,15 +47,46 @@ const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a !== '
 
 /** Two figures that move with ordinary work. The owner reads how they moved (workSay), not that a rule changed. */
 export const FIGURES = { tests: 'tools/test-count.json', files: 'tools/public-files.txt' };
-/** The tools a release runs. test/releaseCheck.test.js follows the imports and fails when one is not named here. */
-export const USED = /^tools\/(browser\/.*|(release-check|ci|test-events|play-gate|build-check|preview-guard|bake-city|offline-list|avatar\/(avatar|shapes))\.mjs)$/;      // the last two are part of the game: src/game/character.js
-/** The tools the tests measure with: a fault can be hidden in one of these while every test passes. The same test holds this list. */
-export const MEASURES = 'assets/props/traffic_signal.mjs car-table.mjs humans/demo-clips.mjs inspect-world.mjs lib/mesh.mjs robot.mjs sense/body.mjs sense/events.mjs sense/feel.mjs sense/motion.mjs sense/play.mjs sense/ride.mjs sense/view.mjs sim/city.mjs sim/handling.mjs sim/police.mjs sim/raceway.mjs ultra-textures.py'.split(' ').map((f) => 'tools/' + f);
-const GUARDS = /^(test\/(releaseCheck|previewGuard)\.test\.js|docs\/RELEASE\.md)$/, isTest = (f) => f.startsWith('test/') && !GUARDS.test(f), isGame = (f) => /^(src|public|docs)\//.test(f) && !GUARDS.test(f);
-/** Changed and worth a name, but no part of a release itself: what the tests measure with, the other tools, and notes. */
-const isAside = (f) => !isGame(f) && !isTest(f) && !GUARDS.test(f) && !USED.test(f) && (f.startsWith('tools/') || f.endsWith('.md')) && !Object.values(FIGURES).includes(f);
-/** The rules: everything else, so that a new kind of file cannot be forgotten. */
-export const isRule = (f) => !isGame(f) && !isTest(f) && !isAside(f) && !Object.values(FIGURES).includes(f);
+const GUARDS = /^(test\/(releaseCheck|previewGuard)\.test\.js|docs\/RELEASE\.md)$/;
+/** Every file reached from `todo`: by import, require, new URL, a page's src, the npm scripts that run by themselves, and in anything but the game's own code by a path that is written out. test/releaseCheck.test.js forbids the ways that cannot be followed. */
+export function reach(todo, root) {
+  const seen = new Set(); todo = [...todo];
+  while (todo.length) {
+    const f = todo.pop(); if (seen.has(f) || !/\.\w+$/.test(f) || /^(public|node_modules|\.\.)\/|node_modules/.test(f) || !existsSync(join(root, f))) continue;
+    seen.add(f); if (!/\.([cm]?[jt]s|html|ya?ml|json)$/.test(f)) continue;
+    const text = codeOf(f, root), add = (p) => todo.push(join(dirname(f), p).replaceAll('\\', '/'));
+    for (const [, p] of text.matchAll(/(?:from\s*|import\s*\(?\s*|require\(\s*|new URL\(\s*)['"`](\.[^'"`]+)['"`]/g)) add(p);
+    for (const [, p] of text.matchAll(/new URL\(\s*['"`](\w[^'"`:]*)['"`]/g)) add(p);
+    if (f.endsWith('.html')) for (const [, p] of text.matchAll(/src="\/?([^":]+)"/g)) todo.push(p);
+    if (!f.startsWith('src/')) for (const [p] of text.matchAll(/tools\/[\w\-./]+\.\w+/g)) todo.push(p);
+  }
+  return seen;
+}
+/** A file without the lines that are only a comment; of package.json the scripts that npm, a release or the tests run. */
+export function codeOf(f, root) {
+  const text = readFileSync(join(root, f), 'utf8');
+  if (f === 'package.json') return Object.entries(JSON.parse(text).scripts ?? {}).filter(([k]) => /^(pre|post)?(install|prepare|build|test)$/.test(k)).map((e) => e[1]).join('\n');
+  return /js$/.test(f) ? text.replace(/^\s*(\/\/|\/?\*).*$/gm, '') : text;
+}
+/** Who uses which tool in this checkout, which is the very commit asked for. A tool is `idle` only when nothing leads to it and no file that counts so much as names it. Unreadable: null, and then no tool is idle. */
+export function toolsOf(root = fileURLToPath(new URL('..', import.meta.url))) {
+  try {
+    const list = (d) => readdirSync(join(root, d), { recursive: true }).map((f) => `${d}/${f.replaceAll('\\', '/')}`).filter((f) => !f.includes('node_modules') && /\.\w+$/.test(f)), all = list('tools');
+    const release = reach([...readdirSync(root).filter((f) => /^(package\.json|index\.html|\.?[\w.-]*(config|rc)\.\w+)$/.test(f)), ...list('.github/workflows')], root), tests = reach(list('test').filter((f) => f !== 'test/releaseCheck.test.js'), root);
+    if (!release.has('tools/release-check.mjs') || !release.has('src/main.js') || tests.size < 100) return null;
+    const names = new Set([...release, ...tests].filter((f) => /\.([cm]?[jt]s|html|ya?ml|json)$/.test(f)).flatMap((f) => codeOf(f, root).match(/[\w-]+\.\w+/g) ?? []));
+    return { release, tests, idle: new Set(all.filter((f) => !release.has(f) && !tests.has(f) && !names.has(f.split('/').pop()))) };
+  } catch { return null; }
+}
+let ours; const here = () => (ours === undefined ? (ours = toolsOf()) : ours);
+/** What kind of file is it? game, test, figure, rule, check (a tool that decides whether the tests pass, or may do so), aside (tools shown to be used by nothing, and notes). */
+export function kindOf(f, tools = here()) {
+  if (GUARDS.test(f)) return 'rule'; if (Object.values(FIGURES).includes(f)) return 'figure'; if (/^(src|public|docs)\//.test(f)) return 'game'; if (f.startsWith('test/')) return 'test';
+  if (f.endsWith('.md')) return 'aside';
+  if (f.startsWith('tools/')) return !tools || f.startsWith('tools/browser/') || tools.release.has(f) ? 'rule' : tools.idle.has(f) ? 'aside' : 'check';
+  return 'rule';      // everything else is a rule, so that a new kind of file cannot be forgotten
+}
+export const isRule = (f) => kindOf(f) === 'rule';
 /** What differs between two of GitHub's file trees, or null when they cannot be compared. */
 function differs(then, now) {
   const [a, b] = [then, now].map((t) => (Array.isArray(t?.tree) && t.truncated === false ? new Map(t.tree.filter((f) => typeof f?.path === 'string' && f.type !== 'tree').map((f) => [f.path, f.sha])) : null));
@@ -87,11 +119,11 @@ export function workSay(last, then, now, was, is) {
   }
   if (!d) loud.push('WARNING: GitHub did not let me compare the test files with the last release.');
   else {
-    const gone = d.gone.filter(isTest), tests = d.off.filter((f) => isTest(f) && !gone.includes(f)), measure = d.off.filter((f) => MEASURES.includes(f)), aside = d.off.filter((f) => isAside(f) && !MEASURES.includes(f));
+    const of = (k, l = d.off) => l.filter((f) => kindOf(f) === k), gone = of('test', d.gone), tests = of('test').filter((f) => !gone.includes(f)), checks = of('check'), aside = of('aside');
+    if (checks.length) loud.unshift(`CHECKS CHANGED: these tools decide whether tests pass: ${checks.join(', ')}. Ask what changed in them.`);
     if (gone.length) loud.push(`WARNING: ${many(gone.length, 'TEST FILE')} REMOVED: ${gone.join(', ')}.`);
     if (tests.length) calm.push(`${many(tests.length, 'test file')} added or changed.`);
-    if (measure.length) calm.push(`Tools that the tests measure with: ${measure.join(', ')}. The tests are only as good as these.`);
-    if (aside.length) calm.push(`Tools and notes that neither a release nor a test uses: ${some(aside)}.`);
+    if (aside.length) calm.push(`Tools and notes that nothing here uses: ${some(aside)}.`);
   }
   return [...loud, ...calm];
 }
