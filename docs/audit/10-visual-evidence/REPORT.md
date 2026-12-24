@@ -6,7 +6,8 @@ Taken on 2026-12-23 and 24 (IST) from the public build of a23e3a4.
 - `index.html`: 72 stills and 25 films with captions, marks and findings. Open it from disk.
 - Stills are 1920x1080. Films play at 30 frames a second at normal speed, every frame drawn.
 - `shots.json` holds places, hours and cameras; `remake.mjs` makes them again; `compare.mjs` compares two sets. They are the "before" pictures for repairs.
-- 23 findings, 7 proposals.
+- 23 findings, 7 proposals. `PLAN.md`: 23 tasks with acceptance criteria. `GALLERY.md`: all pictures, readable on GitHub.
+- `measure-bonnet.mjs`, `measure-crossing.mjs`, `measure-city.mjs`: the starting numbers, counted.
 
 ## How it was made
 The three model folders the Pages workflow removes were removed too. Headless Chromium, software renderer, WebGL, balanced preset. The game clock moves 1/30 s a frame, however long a frame takes to draw. **Nothing here says anything about speed.**

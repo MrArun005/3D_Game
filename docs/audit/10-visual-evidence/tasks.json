@@ -1,0 +1,633 @@
+[
+ {
+  "id": "V01",
+  "finding": "10-19",
+  "area": "vehicle consistency",
+  "priority": 1,
+  "wave": "A",
+  "size": "M",
+  "title": "The car you take stays the same car",
+  "do": "Compare the street body and the worn body of all seven drawn street cars, list every difference, then build both from one description. Set paint, finish and plate before the first frame. Keep the level of detail from jumping while the lens is within 6 m.",
+  "files": [
+   "src/game/garage.js",
+   "src/world/vendorCars.js",
+   "src/vehicle/bodies.js",
+   "src/game/takeCar.js"
+  ],
+  "needs": [],
+  "accept": [
+   "For all 7 street cars: wheel radius, hub places, body height above the road and lamp outlines differ by 10 mm or less before and after the swap.",
+   "Rim style and grille are the same piece in both; plate text is equal.",
+   "Paint in the frame before and the frame after differs by 2 of 255 or less per channel, with no frame in another colour."
+  ],
+  "verify": "A new node test measures all seven and must fail on a23e3a4; carjack.mp4 made again and read frame by frame round the swap.",
+  "evidence": [
+   "films/carjack.mp4"
+  ],
+  "sameAs": ""
+ },
+ {
+  "id": "V02",
+  "finding": "10-20",
+  "area": "vehicle consistency",
+  "priority": 1,
+  "wave": "A",
+  "size": "M",
+  "title": "Bent metal, not shards",
+  "do": "Push all points that share a place along one common direction, then renew the normals per crease. Keep the depth limits. Breaking lamps, glass and a hanging plate are a second step (6-P05).",
+  "files": [
+   "src/game/damage.js"
+  ],
+  "needs": [],
+  "accept": [
+   "Points that share a place stay within 1 mm of each other after 1, 2, 4 and 6 hits at 12 m/s, on every built car. Today up to 139 mm after one hit and 851 mm after six.",
+   "The deepest dent is still at least 60% as deep as today, so the damage has not been hidden.",
+   "Draws and triangles unchanged."
+  ],
+  "verify": "measure-bonnet.mjs, kept as a test; damage.jpg and collision.mp4 made again.",
+  "evidence": [
+   "stills/damage.jpg",
+   "films/collision.mp4"
+  ],
+  "sameAs": ""
+ },
+ {
+  "id": "V03",
+  "finding": "10-18",
+  "area": "vehicle consistency",
+  "priority": 2,
+  "wave": "B",
+  "size": "M",
+  "title": "The driver you see is the driver who gets out",
+  "do": "Cars within about 25 m carry a body of the street crowd in the seat; the same body steps out. Farther cars keep the simple figure, with skin and hair colour of that same person.",
+  "files": [
+   "src/game/traffic.js",
+   "src/vehicle/bodies.js",
+   "src/game/roadRage.js",
+   "src/game/takeCar.js"
+  ],
+  "needs": [
+   "V01"
+  ],
+  "accept": [
+   "In 50 of 50 scripted exits (carjack and road rage) the look of the person outside equals the look of the driver before.",
+   "No driver without a face within 15 m of the lens, police included.",
+   "At most 1 draw and 25,000 triangles more in the views carjack and police-close."
+  ],
+  "verify": "Node test over 50 seeds; driver-rage.mp4 and police-close.jpg made again.",
+  "evidence": [
+   "films/driver-rage.mp4",
+   "stills/police-close.jpg"
+  ],
+  "sameAs": "touches 4-11"
+ },
+ {
+  "id": "V04",
+  "finding": "10-16",
+  "area": "vehicle consistency",
+  "priority": 3,
+  "wave": "C",
+  "size": "S",
+  "title": "Tyres that look like tyres",
+  "do": "Sidewall lettering ring, shoulder and tread pattern on the shared sheet and as relief on your own car.",
+  "files": [
+   "src/vehicle/bodies.js",
+   "src/vehicle/streetArt.js"
+  ],
+  "needs": [
+   "V01"
+  ],
+  "accept": [
+   "In car-wheel.jpg the tyre shows a sidewall ring and tread: brightness inside the tyre varies by at least 12 of 255 (standard deviation, today's value taken first).",
+   "No draw added; at most 1,500 triangles more on your own car.",
+   "No white tyre edge at dusk (test/carLook.test.js still passes)."
+  ],
+  "verify": "car-wheel.jpg made again; carLook test.",
+  "evidence": [
+   "stills/car-wheel.jpg"
+  ],
+  "sameAs": ""
+ },
+ {
+  "id": "V05",
+  "finding": "10-06",
+  "area": "city density",
+  "priority": 1,
+  "wave": "A",
+  "size": "S",
+  "title": "Finish the opening crossing: blank panel and drum",
+  "do": "A dull casing with vents on the back of the screen, a real advertisement on the drum.",
+  "files": [
+   "src/world/tokyoTypes.js"
+  ],
+  "needs": [],
+  "accept": [
+   "No lit face without a picture over 2 m2 on the four corners of the big crossing: counted over the built geometry, 0.",
+   "No draw added; at most 500 triangles more."
+  ],
+  "verify": "Node test over the corner buildings; wall-blank-sign.jpg and tokyo-crossing-night.jpg made again.",
+  "evidence": [
+   "stills/wall-blank-sign.jpg",
+   "stills/tokyo-crossing-night.jpg"
+  ],
+  "sameAs": ""
+ },
+ {
+  "id": "V06",
+  "finding": "10-11",
+  "area": "city density",
+  "priority": 2,
+  "wave": "A",
+  "size": "S",
+  "title": "Lettering in shop rooms the right way round",
+  "do": "Flip the picture coordinate by the side the pane faces.",
+  "files": [
+   "src/world/tokyo.js",
+   "src/world/shopRooms.js"
+  ],
+  "needs": [],
+  "accept": [
+   "For panes facing all four ways, and on back and side walls, letters run left to right as seen from the street: 8 of 8 cases in a test.",
+   "No draw, texture or pass added."
+  ],
+  "verify": "Node test on the coordinate; wall-tokyo-ground.jpg and tokyo-street-day.jpg made again.",
+  "evidence": [
+   "stills/wall-tokyo-ground.jpg",
+   "stills/tokyo-street-day.jpg"
+  ],
+  "sameAs": ""
+ },
+ {
+  "id": "V07",
+  "finding": "10-24",
+  "area": "city density",
+  "priority": 2,
+  "wave": "A",
+  "size": "S",
+  "title": "Real adverts on the big wall boards",
+  "do": "Take the large boards from the sign atlas; keep the old surface for small plastic parts.",
+  "files": [
+   "src/world/dressing.js"
+  ],
+  "needs": [],
+  "accept": [
+   "No face larger than 1.5 m2 in the whole bay wears plastic_signage: counted, 0.",
+   "At least 12 different adverts in use, and no two boards within 60 m alike.",
+   "At most 1 draw more in wall-ashmoor-close."
+  ],
+  "verify": "Count over all built blocks in node; wall-ashmoor-close.jpg made again.",
+  "evidence": [
+   "stills/wall-ashmoor-close.jpg"
+  ],
+  "sameAs": ""
+ },
+ {
+  "id": "V08",
+  "finding": "10-25",
+  "area": "city density",
+  "priority": 2,
+  "wave": "C",
+  "size": "M",
+  "title": "Ground floors with doors, shops and light",
+  "do": "Use the painted shop rooms with English signs in Vellery Row, Ashmoor and the Old Quarter; doors and porches where people live.",
+  "files": [
+   "src/world/dressing.js",
+   "src/world/shopRooms.js"
+  ],
+  "needs": [
+   "V06",
+   "V10"
+  ],
+  "accept": [
+   "On street-facing ground floors in Vellery Row and Ashmoor, no blank stretch longer than 8 m, and a door on every building.",
+   "No Japanese lettering in these districts.",
+   "At most 6 draws and 60,000 triangles more in the views wall-vellery-close and wall-ashmoor-close."
+  ],
+  "verify": "Count over built facades in node; both stills made again.",
+  "evidence": [
+   "stills/wall-vellery-close.jpg",
+   "stills/wall-ashmoor-close.jpg"
+  ],
+  "sameAs": "needs 2-P10 (English rooms) or does it"
+ },
+ {
+  "id": "V09",
+  "finding": "10-03",
+  "area": "city density",
+  "priority": 1,
+  "wave": "C",
+  "size": "L",
+  "title": "Every empty block gets a purpose",
+  "do": "A table by district: car park with cars, works yard, market, allotments, low row of houses, playground. Parks get paths, benches and people. One district at a time, Old Quarter first, then Northline.",
+  "files": [
+   "src/world/district.js",
+   "src/world/districtWorld.js",
+   "src/world/dressing.js"
+  ],
+  "needs": [
+   "V10"
+  ],
+  "accept": [
+   "Blocks with nothing on them (vacant, lot, yard, no building): today 125 of 506. After the first district (Old Quarter): 0 of its 13. At the end: 25 or fewer, each named on a list with a reason.",
+   "Built share of land in each outer district at least 0.35 (today 0.15 to 0.29 in Northline, The Flats, Marrow Hill, Old Quarter, Vellery Row, Ashmoor).",
+   "No solid on a road; tools/inspect.mjs and tools/robot.mjs find nothing new.",
+   "Every counted view stays under 1,400 draws and 4.0 million triangles."
+  ],
+  "verify": "Count from the plan in node; inspector and robot; mountain-from-city.jpg and wall-oldquarter.jpg made again.",
+  "evidence": [
+   "stills/mountain-from-city.jpg",
+   "stills/wall-oldquarter.jpg"
+  ],
+  "sameAs": ""
+ },
+ {
+  "id": "V10",
+  "finding": "10-04",
+  "area": "road proportions",
+  "priority": 1,
+  "wave": "B",
+  "size": "L",
+  "title": "Roads the right width",
+  "do": "Ordinary streets narrowed in the plan, as was done for 23 streets in Little Tokyo; arterials keep their width but get a planted median, parking and a cycle lane. First one district as a trial (Old Quarter), then the rest.",
+  "files": [
+   "src/world/district.js",
+   "src/world/districtWorld.js",
+   "src/game/traffic.js"
+  ],
+  "needs": [
+   "decision D2"
+  ],
+  "accept": [
+   "Road class \"street\": average width 18 m or less by length (today 21.9 m); share 26 m or wider 5% or less (today 32%).",
+   "Every road still 26 m or wider has a median, parking or trees on at least 60% of its length.",
+   "The road graph still has 1,781 nodes and 2,915 edges.",
+   "tools/robot.mjs --full: cars get stuck in no more places than before; traffic never brakes for a wall."
+  ],
+  "verify": "Count from the plan in node; robot; wall-kingsway.jpg, wall-ashmoor.jpg and wall-oldquarter.jpg made again.",
+  "evidence": [
+   "stills/wall-kingsway.jpg",
+   "stills/wall-ashmoor.jpg",
+   "stills/wall-oldquarter.jpg"
+  ],
+  "sameAs": ""
+ },
+ {
+  "id": "V11",
+  "finding": "10-09",
+  "area": "road proportions",
+  "priority": 1,
+  "wave": "A",
+  "size": "S",
+  "title": "Zebra stripes at the crossings",
+  "do": "Paint them at signalled junctions, with the two diagonals at the big crossing. The owner has already decided that crossings come back with the traffic and pedestrian work.",
+  "files": [
+   "src/world/districtWorld.js"
+  ],
+  "needs": [],
+  "accept": [
+   "Big crossing: 4 crossings and 2 diagonals. Every other signalled approach with a pavement on both sides: 1 crossing.",
+   "Stripes 0.45 to 0.5 m wide, between the stop line and the junction, none on a pavement.",
+   "No draw added."
+  ],
+  "verify": "Node test on the painted geometry in place of the one that checks its own formula (7-17); tokyo-crossing-day.jpg made again.",
+  "evidence": [
+   "stills/tokyo-crossing-day.jpg"
+  ],
+  "sameAs": "2-31, 2-P13"
+ },
+ {
+  "id": "V12",
+  "finding": "10-05",
+  "area": "pedestrian activity",
+  "priority": 1,
+  "wave": "B",
+  "size": "M",
+  "title": "People where people gather",
+  "do": "Spawn by weight: crossings, station stairs, shop fronts and lanes first. Groups wait at red and cross on green, on top of the repaired walking rules.",
+  "files": [
+   "src/game/crowd.js",
+   "src/core/quality.js"
+  ],
+  "needs": [
+   "V11",
+   "4-P01",
+   "4-P02"
+  ],
+  "accept": [
+   "Balanced (80 people): at least 18 on average within 30 m of the middle of the big crossing by day and evening, three seeds (today 5 to 6).",
+   "At least 20 people cross in 120 s, 95% of them on green (today 0).",
+   "At least 3 people on average in a Little Tokyo lane you stand in (count today's value first).",
+   "The number of people does not rise, so neither does the most the crowd can draw."
+  ],
+  "verify": "measure-crossing.mjs; crowd-crossing.jpg and crowd-walk.mp4 made again.",
+  "evidence": [
+   "stills/crowd-crossing.jpg",
+   "films/crowd-walk.mp4"
+  ],
+  "sameAs": "4-04, 4-P02"
+ },
+ {
+  "id": "V13",
+  "finding": "10-10",
+  "area": "pedestrian activity",
+  "priority": 2,
+  "wave": "A",
+  "size": "S",
+  "title": "Pedestrian lamps in a housing",
+  "do": "A housing and a bracket on the mast, in the material the mast already has.",
+  "files": [
+   "src/world/districtWorld.js"
+  ],
+  "needs": [
+   "V11"
+  ],
+  "accept": [
+   "Every pedestrian lamp in Little Tokyo touches its housing, and the housing its mast: largest gap 10 mm.",
+   "No draw added; at most 60 triangles a lamp."
+  ],
+  "verify": "Node test on placements; tokyo-crossing-day.jpg made again.",
+  "evidence": [
+   "stills/tokyo-crossing-day.jpg"
+  ],
+  "sameAs": ""
+ },
+ {
+  "id": "V14",
+  "finding": "10-01",
+  "area": "harbour construction",
+  "priority": 1,
+  "wave": "A",
+  "size": "S",
+  "title": "The lift bridge on the public site",
+  "do": "Already made as T10 on review/08-lift-bridge and waiting for its check. Nothing new is written here.",
+  "files": [
+   "src/world/landmarks.js",
+   "src/main.js"
+  ],
+  "needs": [
+   "T10"
+  ],
+  "accept": [
+   "In the hosted build both towers and the span are drawn in harbour-view and liftbridge.",
+   "Exactly one bridge; you can drive over it both ways.",
+   "Views stay under 1,400 draws and 4.0 million triangles."
+  ],
+  "verify": "harbour-view.jpg and liftbridge.jpg made again from the hosted build of the review branch.",
+  "evidence": [
+   "stills/harbour-view.jpg",
+   "stills/liftbridge.jpg"
+  ],
+  "sameAs": "3-01, T10"
+ },
+ {
+  "id": "V15",
+  "finding": "10-02",
+  "area": "harbour construction",
+  "priority": 2,
+  "wave": "C",
+  "size": "M",
+  "title": "A working harbour",
+  "do": "Start from src/world/port.js: read and repair it (cranes, quay, containers, ship, sheds), give it solids, load it by distance. Then fill the bare lots behind it, with workers, forklifts and lamps.",
+  "files": [
+   "src/world/port.js",
+   "src/main.js",
+   "src/world/districtWorld.js"
+  ],
+  "needs": [
+   "V14",
+   "V10",
+   "decision D1"
+  ],
+  "accept": [
+   "From harbour-quay you see at least 3 cranes, 1 ship and 60 containers; no bare paving wider than 40 m along the 400 m next to the quay.",
+   "Every crane leg, container stack and shed stops a car and a walker: robot, 0 passes through.",
+   "Nothing on a road (tarmacDepth above 0.5 m for every solid).",
+   "At most 30 draws and 350,000 triangles more in harbour-view and harbour-quay (today 256 and 405 draws, 0.72 and 1.38 million triangles). Nothing built or drawn at the opening street."
+  ],
+  "verify": "Node test on placements; robot in Harbour Point; both stills made again, by day and at night.",
+  "evidence": [
+   "stills/harbour-view.jpg",
+   "stills/harbour-quay.jpg"
+  ],
+  "sameAs": ""
+ },
+ {
+  "id": "V16",
+  "finding": "10-22",
+  "area": "character consistency",
+  "priority": 1,
+  "wave": "A",
+  "size": "S",
+  "title": "No odd sleeves",
+  "do": "Find the body whose sleeve is read as skin or shirt on one side; cover it with a check over all bodies and tops.",
+  "files": [
+   "src/world/humanLook.js",
+   "src/world/looks.js"
+  ],
+  "needs": [],
+  "accept": [
+   "All 12 bodies in every long-sleeved top: left and right forearm have the same cloth colour, difference 6 of 255 or less.",
+   "Skin shows on a forearm only where the look says short sleeves."
+  ],
+  "verify": "Contact sheet from tools/humans/preview.mjs, read by a script; crowd-walk.mp4 made again.",
+  "evidence": [
+   "films/crowd-walk.mp4"
+  ],
+  "sameAs": ""
+ },
+ {
+  "id": "V17",
+  "finding": "10-12",
+  "area": "character consistency",
+  "priority": 2,
+  "wave": "B",
+  "size": "S",
+  "title": "No cut-out shoppers",
+  "do": "Take the painted people off the front card of the shop rooms, or move them to the back wall in softer light.",
+  "files": [
+   "src/world/shopRooms.js"
+  ],
+  "needs": [
+   "V06"
+  ],
+  "accept": [
+   "No painted person within 1.5 m of the glass in any of the 8 rooms.",
+   "No draw or texture added."
+  ],
+  "verify": "Check on the room table; painted-shop.jpg made again.",
+  "evidence": [
+   "stills/painted-shop.jpg"
+  ],
+  "sameAs": ""
+ },
+ {
+  "id": "V18",
+  "finding": "10-17",
+  "area": "character consistency",
+  "priority": 3,
+  "wave": "C",
+  "size": "M",
+  "title": "Hair with a soft edge",
+  "do": "Broken hairline, strands at the edge, softer shine. Within 11 m only.",
+  "files": [
+   "src/world/humanLook.js",
+   "src/world/humanParts.js"
+  ],
+  "needs": [
+   "V16"
+  ],
+  "accept": [
+   "All 12 heads: no bald spot and no hole in the sheets heads-<body>.",
+   "A second reviewer who is not told which is which prefers the new picture for at least 9 of 12 heads.",
+   "At most 1,200 triangles more for a person within 11 m; no draw added."
+  ],
+  "verify": "Preview sheets before and after; face-marcus.jpg and face-player.jpg made again.",
+  "evidence": [
+   "stills/face-marcus.jpg",
+   "stills/face-player.jpg"
+  ],
+  "sameAs": ""
+ },
+ {
+  "id": "V19",
+  "finding": "10-21",
+  "area": "visual effects",
+  "priority": 1,
+  "wave": "A",
+  "size": "S",
+  "title": "Muzzle flash and smoke",
+  "do": "A star-shaped flash picture for one or two frames, turned at random; four drawn smoke shapes that grow, turn and fade.",
+  "files": [
+   "src/game/weapon.js",
+   "src/world/puffs.js",
+   "src/core/spriteCloud.js"
+  ],
+  "needs": [],
+  "accept": [
+   "The flash lasts 50 ms at most and is never wider than 0.6 m for a pistol.",
+   "Smoke: 4 shapes or more, each puff at its own angle, opacity at the edge of its quad 0.",
+   "No draw added; one texture of 512 x 512 at most."
+  ],
+  "verify": "Node test on timing and size; shooting.mp4 and collision.mp4 made again.",
+  "evidence": [
+   "films/shooting.mp4",
+   "films/collision.mp4"
+  ],
+  "sameAs": ""
+ },
+ {
+  "id": "V20",
+  "finding": "10-23",
+  "area": "visual effects",
+  "priority": 2,
+  "wave": "B",
+  "size": "M",
+  "title": "Water without straight rays",
+  "do": "First find the cause by switching parts off (the line named in the finding is a suspicion). Then break the pattern with noise and fade it with distance.",
+  "files": [
+   "src/world/water.js"
+  ],
+  "needs": [],
+  "accept": [
+   "The cause is proven: rays gone with one named part switched off.",
+   "In swim.mp4 and sea.mp4 no pale straight line longer than 5 m on the water.",
+   "No pass or draw added; at most 1 texture read more a pixel."
+  ],
+  "verify": "swim.mp4 and sea.mp4 made again and read by a second reviewer.",
+  "evidence": [
+   "films/swim.mp4",
+   "films/sea.mp4"
+  ],
+  "sameAs": ""
+ },
+ {
+  "id": "V21",
+  "finding": "10-13",
+  "area": "visual effects",
+  "priority": 2,
+  "wave": "D",
+  "size": "M",
+  "title": "Smooth edges on the balanced preset",
+  "do": "Follow 3-P06. Try the cheapest pass first. It goes in only after a measurement on a real graphics card.",
+  "files": [
+   "src/core/grade.js",
+   "src/core/quality.js"
+  ],
+  "needs": [
+   "3-P06",
+   "T4",
+   "decision D4"
+  ],
+  "accept": [
+   "On the M2 Air the frame time rises by 1.0 ms or less (middle and 95th percentile), measured with the hardware suite.",
+   "Wires in tokyo-crossing-day break into half as many dashes or fewer (today's number counted first).",
+   "Off again by one switch."
+  ],
+  "verify": "Hardware suite on the owner's Mac; tokyo-crossing-day.jpg made again. The software renderer decides nothing about speed here.",
+  "evidence": [
+   "stills/tokyo-crossing-day.jpg"
+  ],
+  "sameAs": "3-06"
+ },
+ {
+  "id": "V22",
+  "finding": "10-08",
+  "area": "visual effects",
+  "priority": 3,
+  "wave": "D",
+  "size": "M",
+  "title": "Rain good enough to switch on",
+  "do": "Thin long streaks, a grey sky by day, street reflections on wet tarmac (3-P05). Rain stays off until the owner has seen it.",
+  "files": [
+   "src/world/weather.js",
+   "src/game/daylight.js",
+   "src/main.js"
+  ],
+  "needs": [
+   "3-P05",
+   "T4",
+   "decision D3"
+  ],
+  "accept": [
+   "A drop at 5 m is drawn 3 cm wide or less and at least 10 times as long as wide.",
+   "No blue sky at noon while it rains.",
+   "At night at least 5 signs or lamps show a stretched reflection on the road in tokyo-street-rain.",
+   "On the M2 Air the frame time rises by 1.5 ms or less over dry, measured."
+  ],
+  "verify": "rain stills made again; hardware suite.",
+  "evidence": [
+   "stills/tokyo-street-rain.jpg",
+   "stills/tokyo-street-rainday.jpg"
+  ],
+  "sameAs": "3-P05, 3-P09, 11-03"
+ },
+ {
+  "id": "V23",
+  "finding": "10-15",
+  "area": "visual effects",
+  "priority": 3,
+  "wave": "C",
+  "size": "M",
+  "title": "Palms, sea, clouds and far rock",
+  "do": "Four separate pieces, one at a time: palm fronds, finer waves, sharper clouds, rock with layers.",
+  "files": [
+   "src/world/props.js",
+   "src/world/water.js",
+   "src/world/textures.js"
+  ],
+  "needs": [
+   "V20"
+  ],
+  "accept": [
+   "A second reviewer who is not told which is which prefers the new picture in each of beach, liftbridge and mountain-from-city.",
+   "At most 5 draws and 80,000 triangles more in each of the three views; at most 4 MB more texture memory."
+  ],
+  "verify": "The three stills made again.",
+  "evidence": [
+   "stills/beach.jpg",
+   "stills/liftbridge.jpg",
+   "stills/mountain-from-city.jpg"
+  ],
+  "sameAs": ""
+ }
+]

@@ -68,8 +68,8 @@
   "where": [
    "src/core/quality.js:104"
   ],
-  "evidence": "crowd-crossing.jpg and crowd-day.jpg, after 900 and 600 settling steps: one or two people near the lens, a few far off. Lanes in tokyo-lane-day.jpg have none.",
-  "how": "ran",
+  "evidence": "crowd-crossing.jpg and crowd-day.jpg, after 900 and 600 settling steps: one or two people near the lens, a few far off. measure-crossing.mjs (the game's own crowd, 80 people as on balanced, three seeds, buildings not loaded): 5 to 6 people on average within 30 m of the middle of the big crossing, 9 to 11 at most, 30 to 36 within 60 m; nobody crossed in 120 s. Lanes in tokyo-lane-day.jpg have none.",
+  "how": "measured",
   "effect": "The city does not feel alive in its busiest place.",
   "fix": "Gather people at crossings and lanes instead of spreading them evenly.",
   "effort": "M",
@@ -270,8 +270,8 @@
    "src/game/damage.js:53",
    "src/game/damage.js:83"
   ],
-  "evidence": "damage.jpg: black gaps between shards. Cause by reading: vertices on a shared seam are pushed along their own normals, which differ after the normals are computed again, so a second hit pulls the seam open.",
-  "how": "ran",
+  "evidence": "damage.jpg: black gaps between shards. measure-bonnet.mjs (counted on geometry): points that share a place before a 12 m/s contact lie up to 139 mm apart after one hit on the RIVA SIX, 103 mm on the saloon, 0 on the SUV, and 810 to 851 mm on all three after six. Each such point is pushed along its own normal, and normals differ across a crease from the start.",
+  "how": "measured",
   "effect": "A crash is what this game shows most, and it looks like a drawing error.",
   "fix": "Push points at the same place along one shared direction and smooth the result; break lamps and glass, let the plate hang.",
   "effort": "M",
