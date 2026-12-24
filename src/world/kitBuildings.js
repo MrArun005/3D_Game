@@ -14,7 +14,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
  * fine at street level because the kit's detail is all silhouette.
  */
 const BASE = '/models/vendor/kenney/';
-const KITS = {
+export const KITS = {
   suburban:   { files: 'abcdefghijklmnopqrstu'.split('').map((c) => `building-type-${c}`) },
   industrial: { files: [...'abcdefghijklmnopqrst'].map((c) => `building-${c}`) },
 };
