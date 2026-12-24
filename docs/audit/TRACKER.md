@@ -31,7 +31,7 @@ Licence files stay as they are until ownership, contributor agreements and third
 | A4 | Every finding in `DEBT.md` | lead | open |
 | A5 | `inventory.mjs --strict` passes | 8, lead | **done**: 734 read whole, 1 third-party file identical to its package, 1,848 assets, none left |
 | A6 | Every P0 checked by a second session | lead | open |
-| A7 | Second check of the findings of 9 and 10 | 4 (for 10), 11 (for 9) | 10 with session 4 since 24 December, 06:55 IST; 9 waits for its upload |
+| A7 | Second check of the findings of 9 and 10 | 4 (for 10), 11 (for 9) | 10 **done** (3382e05); 9 waits for its upload |
 | A8 | Hosting audit: purpose, configuration, duplication | 8 | **done**: `audit/8-tools-docs-licences`, `HOSTING.md` (701748c). Not seen: the three dashboards (plans, visitors, Cloudflare's build command) |
 | A9 | Audit pinned to the reviewed commit | lead | open |
 
