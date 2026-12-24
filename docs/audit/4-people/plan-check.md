@@ -1,13 +1,88 @@
-# The visual plan, all 24 tasks, checked by slice 4
+# The visual plan: one verdict for each of the 25 tasks
 
-Checked: `PLAN.md` and `tasks.json` at 9ca9992 (`audit/10-visual-evidence`), against the code at a23e3a4 and the whole bay, which is what the public site opens.
-Numbers are counted in node unless marked. No frame rate, no WebGPU, no real graphics card. "Seen" means I looked at session 10's pictures (software renderer), or made my own.
-Repeat: `probe-widths`, `probe-empty`, `probe-swap`, `probe-dent`, `probe-sleeves`, `probe-roads` (.mjs, this folder).
+Checked by slice 4: `PLAN.md` and `tasks.json` at **4a93620** (`audit/10-visual-evidence`), against the code at a23e3a4, whole bay as on the public site. The check of the version before (9ca9992) is below; its list of ways to pass badly still explains the "missing" column.
+Counted in node, or measured in session 10's own pictures (software renderer). No frame rate and no real graphics card. New numbers: `probe-plan3.mjs`, `probe-empty.mjs`, `probe-widths.mjs`.
+
+**7 ready, 17 ready after a small change to the text, 1 to rewrite (V24).**
+
+| Task | Verdict | What is missing |
+|---|---|---|
+| V01 same car | small change | The limit of 6 of 255 is a guess with no value for today, and a mean over a whole part hides a wrong rim. Take today's value for all 7 cars first; keep "same rim pieces" as the hard line. Add: your car loses no detail |
+| V02 bent metal | **ready** | |
+| V03 drivers | small change | Ten carjacks give at least five different bodies. Nobody in view vanishes. Order with V04 (`bodies.js`) |
+| V04 tyres | small change | Today's number is now taken: brightness 1 of 255, spread 1.6 (lower half of the tyre in car-wheel.jpg). The target of 12 fails today, good. Add: no shimmer when it turns, or noise passes |
+| V05 screen back | **ready** | |
+| V06 lettering | **ready** | |
+| V07 adverts | small change | See below: the rule also hits 4,765 shop fronts and the playground slides |
+| V08 ground floors | small change | Today's number: 149 of 491 buildings in Vellery Row and 173 of 850 in Ashmoor have no ground-floor piece at all. The 8 m rule still needs its own count. Add: doors not behind a lamp, tree or parked car |
+| V09 empty blocks | small change, important | See below: bare paving passes the new rule |
+| V10 roads | small change, important | Still quotes my wrong "285 of 571"; it is 1 of 571. Name the streets in the trial: where Little Tokyo is on both sides, 2,450 of 3,135 m are 18 m already, and the rest is wide on purpose. "Hard braking with nothing ahead" is a good line, but a car slowing for a bend must not count; say so, and take today's number on the same seeds. Kerb moved, not painted |
+| V11 stripes | small change | Drop "people use the stripes" from this task altogether, it belongs to V12. Add: no flicker from 80 m |
+| V12 people | small change | "No car drives through a person" and "nobody starts on red" are right. "At 04:00 fewer" is a new feature: say so, or split it off. "Nobody slides" needs a number: use slice 4's probe |
+| V13 lamps | small change | "Every crossing" should read "every crossing in Little Tokyo"; other districts have no such lamps |
+| V14 bridge | **ready** | Walk it on both sides too |
+| V15 harbour | small change | The list of faults does not exist yet, so nobody can judge the task. Make the list first, by someone other than the author |
+| V16 bag | small change | "Nothing over the arm seen from the front" can fail on a good bag when the arm swings behind it. Keep "no point inside the arm" and the picture |
+| V17 shoppers | **ready** | |
+| V18 hair | **ready** | |
+| V19 flash | small change | See below: the size rule is nearly met today and would leave the white ball |
+| V20 water | small change | Can pass by removing all foam. Add: surf at the edge and foam at the piers as strong as before |
+| V21 smooth edges | small change | Take the wire picture at the pixels the Mac really draws, or the fault may not be there. Needs the owner's Mac |
+| V22 rain | small change | Film while driving at 100 and while turning. Handling tests must cover the wet road |
+| V23 palms and rest | small change | "Prefers the new picture" is the only test, and V18 has already dropped that one. Give each piece a line: fronds bend; no brick pattern in the sea; clouds have a shaded side; rock shows layers |
+| V24 gate | **rewrite** | Unchanged, and against the gate's own plan. See below |
+| V25 lanes | **ready** | Good that it is its own task |
+
+## The answers in detail
+
+**V09: yes, bare paving with a few lamps passes.** On a block of 112 x 82 m:
+
+| One lamp every | Points within 8 m of something |
+|---|---|
+| 12 m | 100% |
+| 14 m | 90% |
+| 16 m | 75% |
+| 18 m | 64% |
+
+About 35 lamps on empty paving are enough. And 15 of the 125 empty blocks pass today with yard clutter. Little Tokyo's four stand at 57 to 68%.
+The text says bare paving cannot count, but the number does not see it. Replace the number by three lines:
+1. No open stretch of plain ground larger than 12 x 12 m, unless it is the use itself (a pitch, a parking bay, a lawn). Lamps, bins and bollards do not break up a stretch.
+2. At least three kinds of thing that belong to the use, and one of them taller than 2.5 m.
+3. At least three people use it by day.
+
+Also still wrong: "all 4 empty blocks". 313 is the Halstead Garage, 292 and 297 have a shop you can rob, and 292 a way down to the metro. Only 309 is open.
+
+**V07: the rule catches too much.** Faces over 1.5 m2 in `plastic_signage` today:
+
+| Piece | Largest face | Placed in the bay |
+|---|---|---|
+| `billboard_wall` (the fault) | 17.4 m2 | 885 |
+| `sign_wall_box` | 1.8 m2 | 796 |
+| `hoarding` (building sites) | 1.6 m2 | 363 |
+| Three shop fronts (`ground_shopfront`, with awning, `ground_cafe`) | 2.2 m2 | 4,765 |
+| Slide, climbing frame, basketball hoop | 1.9 to 2.6 m2 | 23 each |
+
+Say: 0 of the 885 wall boards wear it. Decide on the shop fronts apart. And 885 boards with 12 adverts means each is seen about 74 times, so also: at most one board a house front, fewer where people live.
+
+**V19: measure the picture, not the ball.** In shooting.mp4 a shot turns 6.9% of the picture white (above 200 of 255, 9 shots); between shots it is 0.3%. The ball itself is 0.52 m wide and lasts 55 ms, against limits of 0.6 m and 50 ms.
+Add: from behind the shoulder a shot whitens at most 2% of the picture. Add `src/game/traffic.js` to the files: police flashes are made there.
+
+**V24: take `GATE.md` as the task** (`audit/2-little-tokyo`, 6a2b60d). The street is 18 m wide now and the old posts stand inside buildings. With V24's text, somebody gives those posts solids and all number lines pass.
+GATE.md has the right place for the posts, 5.5 m of clear height, 2,000 triangles instead of 3,000, its own file and its own play test. It leaves two questions to the owner: an arch or the shrine shape, and the lettering.
+
+## Order, still open
+- V03 and V04 share `bodies.js`. V25 and V12 share `crowd.js` (ordered). 4-P01 and 4-P02 come before both.
+- V19 goes before V03 and V10 once `traffic.js` is in its list.
+- Wave C waits for a standard nobody has written. Proposal: every "seen" and "in play" line of waves A and B passed on the public build, the named views under budget, and the owner's yes.
+
+---
+
+# The version before (9ca9992): how each task could pass badly
 
 **Correction to my first check (3382e05).** I wrote that 285 of 571 wide road stretches already met V10's 60% rule with parked cars alone. Wrong: I had counted lamps and bins as cars.
 With cars only it is **1 of 571**, and 17% of the length. The rule could fail. The revised plan no longer has it.
 
-## Stop and change before work starts
+## Stop and change before work starts (9ca9992)
 
 1. **V09: three of the four "empty" Little Tokyo blocks are in use.**
 
@@ -80,6 +155,6 @@ With cars only it is **1 of 571**, and 17% of the length. The rule could fail. T
 - V19 must be in before V03 and V10 if it touches `traffic.js`.
 - Against the tracker: T2 and T8 (`districtWorld.js`, `main.js`), T5 (`district.js`), T10 (`landmarks.js`), 4-P01 and 4-P02 (`crowd.js`).
 
-## Not checked
+## Not checked (both versions)
 
 How any of this looks once built. The jam count, the police's time to reach you and the mission run-through that V10 compares against: nobody has taken them yet. Kingsway's own road widths.
